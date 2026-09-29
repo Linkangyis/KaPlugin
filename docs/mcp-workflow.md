@@ -1,0 +1,153 @@
+# 通过 MCP 制作、检查和导出卡纸产品
+
+客户端最终位置为 `D:\XListCom\KaPluginUserApp\KaPluginEditor.exe`。先手动打开客户端，再让 AI 使用 `kaplugin-editor-local` 服务；工具不会自动启动窗口。配置样例是发布目录中的 `mcp-config.example.json`，不会自动写入用户全局配置。
+
+```json
+{
+  "mcpServers": {
+    "kaplugin_editor": {
+      "command": "D:\\XListCom\\KaPluginUserApp\\KaPluginEditor.exe",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+## 协议与返回约定
+
+支持官方 MCP Go SDK 的 STDIO 协议。兼容会话可发送 `initialize`，协商 `2025-11-25` 后发送 `notifications/initialized`。通过 `tools/list` 枚举实际目录并处理 `nextCursor`；详细参数以当前 `inputSchema` 为准，生成目录见 `mcp-tool-index.md`。
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"my-client","version":"1"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kap_project_list","arguments":{}}}
+```
+
+每次调用等待相同请求 ID 的响应后再决定下一步。正常工具数据位于 `structuredContent`；工具失败为 `isError:true`，并带 `{error:{code,message,details?}}`，这与顶层 JSON-RPC 协议错误不同。没有客户端是 `EDITOR_NOT_STARTED`，主机已启动但页面没有连接是 `EDITOR_OFFLINE`。超时和断线的写入不自动重试；先重新查询项目状态。
+
+所有尺寸单位为 mm，XYZ 旋转单位为度。新建对象返回稳定 `id`、`projectId`、`revision`，后续调用必须使用真实返回 ID。示例中的 `$project`、`$base`、`$upright` 等仅表示这些已返回 ID，不是工具接受的字面值。
+
+## 从空工程建立两片插接玩具
+
+依次调用以下工具，不依赖内置示例或界面选中状态：
+
+```json
+{"name":"kap_project_create","arguments":{"name":"自制插接观测台"}}
+{"name":"kap_part_create","arguments":{"projectId":"$project","name":"观测台底座","code":"OBS-B01","shape":"rectangle","width":140,"height":100,"thickness":2,"position":[0,0,0],"rotation":[-90,0,0]}}
+{"name":"kap_part_create","arguments":{"projectId":"$project","name":"观测立牌","code":"OBS-U01","shape":"rectangle","width":80,"height":60,"thickness":2,"position":[0,31,0],"rotation":[0,0,0]}}
+{"name":"kap_connector_create","arguments":{"projectId":"$project","partA":"$upright","partB":"$base","name":"立牌与底座插接","edgeCenter":[0,-30],"width":16,"depth":4,"angle":-90,"clearance":0.2}}
+```
+
+底座在 XZ 平面，厚度 2 mm；立牌在 XY 平面，其下边缘世界高度为 1 mm，恰好落在底座上表面。连接工具将立牌底边向下延伸出插舌，并在底座生成完整槽孔和连接记录。`clearance` 是总间隙，不能当作每侧间隙。工具检查两片是否正交、接触位置、轮廓和槽口有效性；失败会完整回滚。
+
+```json
+{"name":"kap_module_create","arguments":{"projectId":"$project","name":"观测台组件","color":"#367f92"}}
+{"name":"kap_module_assign","arguments":{"projectId":"$project","moduleId":"$module","partIds":["$base","$upright"]}}
+{"name":"kap_material_create","arguments":{"projectId":"$project","name":"海蓝印刷卡纸","type":"paper","color":"#367f92","backColor":"#8abbc5","edgeColor":"#cbb693","roughness":0.8}}
+{"name":"kap_material_assign","arguments":{"projectId":"$project","materialId":"$material","partIds":["$base","$upright"]}}
+{"name":"kap_step_create","arguments":{"projectId":"$project","name":"放置底座","partIds":["$base"],"direction":[0,1,0],"distance":25,"duration":1.2}}
+{"name":"kap_step_create","arguments":{"projectId":"$project","name":"插入立牌","partIds":["$upright"],"direction":[0,1,0],"distance":65,"duration":1.5,"notes":"对准槽口后竖直插入。"}}
+```
+
+## 轮廓、资源与更多编辑能力
+
+任意薄板可使用 `kap_part_create` 的 `shape:"polygon"` 和 `outline:[[x,y],...]` 创建。`kap_profile_set` 替换轮廓；`kap_profile_vertex_add/update/remove` 调整顶点；`kap_profile_hole_add/update/delete` 管理孔洞；`kap_profile_tab_add`、`kap_profile_slot_add` 或 `kap_profile_boolean` 制作局部几何。槽和孔必须满足几何检查，分离成多片的布尔结果会拒绝。
+
+```json
+{"name":"kap_profile_hole_add","arguments":{"projectId":"$project","partId":"$upright","outline":[[-8,10],[8,10],[8,20],[-8,20]]}}
+{"name":"kap_part_transform","arguments":{"projectId":"$project","partId":"$upright","position":[0,31,0],"rotation":[0,0,0]}}
+{"name":"kap_part_resize","arguments":{"projectId":"$project","partId":"$upright","width":90,"height":70,"thickness":2}}
+{"name":"kap_import_svg","arguments":{"projectId":"$project","inputPath":"D:\\Designs\\shape.svg","scale":1,"thickness":2}}
+{"name":"kap_import_image","arguments":{"projectId":"$project","inputPath":"D:\\Designs\\print.png","name":"正面印刷"}}
+{"name":"kap_material_update","arguments":{"projectId":"$project","materialId":"$material","changes":{"type":"image","textureAssetId":"$asset","textureScale":[1,1],"textureRotation":0}}}
+{"name":"kap_part_texture_import","arguments":{"projectId":"$project","partId":"$base","inputPath":"D:\\Designs\\back-print.png","side":"back"}}
+```
+
+这些是独立能力示例，不应在上面的已对准装配中随意缩放后继续假设连接有效。几何或厚度修改后重新调用 `kap_joint_check` 与 `kap_project_validate`。各类对象均有 list/get/create/update/delete；复制使用 `kap_part_duplicate`、`kap_module_duplicate`。删除操作会检查或清理相关引用。
+
+`kap_part_texture_import` 直接将本机图像贴到指定纸片的front/back；如果纸片共享材质，会为目标纸片隔离材质，避免改变其他零件。需要给多片共同换图时，才使用资源导入和显式共享材质更新。
+
+## 相机、播放与 AI 预览
+
+```json
+{"name":"kap_camera_create","arguments":{"projectId":"$project","name":"总装镜头","position":[190,160,230],"target":[0,24,0],"projection":"perspective","zoom":1}}
+{"name":"kap_view_set","arguments":{"projectId":"$project","changes":{"mode":"split","cameraId":"$camera","materialMode":"printed","labels":true}}}
+{"name":"kap_selection_set","arguments":{"projectId":"$project","partIds":["$upright"]}}
+{"name":"kap_playback_set","arguments":{"projectId":"$project","changes":{"playing":false,"time":1.2,"stepId":null}}}
+{"name":"kap_preview_image","arguments":{"projectId":"$project","cameraId":"$camera","width":1000,"height":750}}
+{"name":"kap_preview_texture","arguments":{"projectId":"$project","partId":"$base","side":"back","maxPixels":640}}
+```
+
+只有明确调用 `kap_preview_image` 或 `kap_preview_texture` 才会返回真正的 MCP PNG `ImageContent` 供 AI 查看。前者显示整体产品，后者按指定纸片正反面裁切，保留外轮廓及孔洞透明区。默认的工程读取、保存和导出返回结构化数据、资源摘要或本机文件路径，不自动返回图像。预览的大段 base64 从文本及 structuredContent 中移除，只存在于图像内容块；非预览工具意外返回此载荷会被代理拒绝。
+
+## 并发保护、锁定和撤销
+
+先读取 `kap_project_get` 得到当前 revision，重要写入传入 `expectedRevision`。版本过期返回 `REVISION_CONFLICT`。锁定零件拒绝几何和位姿修改；解锁须单独修改 `locked:false`。
+
+```json
+{"name":"kap_part_update","arguments":{"projectId":"$project","partId":"$upright","expectedRevision":12,"changes":{"locked":true}}}
+{"name":"kap_part_update","arguments":{"projectId":"$project","partId":"$upright","changes":{"locked":false}}}
+{"name":"kap_batch","arguments":{"projectId":"$project","commands":[{"name":"kap_part_update","args":{"partId":"$base","changes":{"notes":"已确认样板尺寸"}}},{"name":"kap_part_update","args":{"partId":"$upright","changes":{"notes":"需先试插"}}}]}}
+{"name":"kap_history_undo","arguments":{"projectId":"$project"}}
+{"name":"kap_history_redo","arguments":{"projectId":"$project"}}
+```
+
+批处理是单条历史记录，任一子操作失败则整体回滚。文件 IO、生命周期操作和导出不能放入原子批处理。撤销和重做不会倒退 revision，仍需重新获取最新版本。
+
+## 生产参数、检查和实际文件
+
+```json
+{"name":"kap_manufacturing_set","arguments":{"projectId":"$project","changes":{"process":"die-cut","sheetWidth":300,"sheetHeight":220,"margin":8,"spacing":8,"bleed":2,"kerf":0,"fitClearance":0.2,"printDpi":150,"materialThickness":2}}}
+{"name":"kap_layout_pack","arguments":{"projectId":"$project"}}
+{"name":"kap_production_preflight","arguments":{"projectId":"$project"}}
+{"name":"kap_measure","arguments":{"projectId":"$project","partIds":["$base","$upright"]}}
+{"name":"kap_joint_check","arguments":{"projectId":"$project"}}
+```
+
+检查有 error 时先修复。激光模式才使用实测 kerf 补偿；模切模式 kerf 为 0。`kap_layout_set` 可显式编辑板号、位置和 0/90 度旋转，但仍会检查边界与重叠。参数和检查不替代实际板材、机器及配合试样。
+
+```json
+{"name":"kap_project_save","arguments":{"projectId":"$project","format":"kaproj","outputPath":"D:\\Designs\\observatory.kaproj"}}
+{"name":"kap_export_image","arguments":{"projectId":"$project","width":1600,"height":1200,"cameraId":"$camera","outputPath":"D:\\Designs\\observatory.png"}}
+{"name":"kap_export_cut_svg","arguments":{"projectId":"$project","sheetWidth":320,"outputPath":"D:\\Designs\\cut.svg"}}
+{"name":"kap_export_sheet","arguments":{"projectId":"$project","sheet":0,"format":"dxf","outputPath":"D:\\Designs\\sheet-1.dxf"}}
+{"name":"kap_export_bom","arguments":{"projectId":"$project","outputPath":"D:\\Designs\\parts.csv"}}
+{"name":"kap_export_glb","arguments":{"projectId":"$project","outputPath":"D:\\Designs\\observatory.glb"}}
+{"name":"kap_export_tutorial","arguments":{"projectId":"$project","format":"pdf","outputPath":"D:\\Designs\\assembly.pdf"}}
+{"name":"kap_export_production","arguments":{"projectId":"$project","outputPath":"D:\\Designs\\production.zip"}}
+```
+
+指定文件夹须存在，已有文件默认拒绝覆盖。确有覆盖意图时显式传入 `overwrite:true`。省略 outputPath 则导出到 `%LOCALAPPDATA%\KaPluginEditor\exports` 的唯一文件名。参考 `D:\XListCom\EditorMOX\Ht` 为只读，导出到其内部会返回 `READ_ONLY_REFERENCE`。
+
+KAPROJ 保存全部工程与图像资源。完整生产 ZIP 包括印刷、切割、BOM、工程、工艺、校准和装配说明相关文件，以实际清单为准。重开保存包使用：
+
+```json
+{"name":"kap_project_close","arguments":{"projectId":"$project"}}
+{"name":"kap_project_open","arguments":{"inputPath":"D:\\Designs\\observatory.kaproj"}}
+```
+
+如果同 ID 工程已经打开，先激活现有项目，或明确使用 `replace:true`。保存再重开应保留工程及实体稳定 ID。
+
+## 可重放产品验收
+
+在静态构建完成后运行：
+
+```powershell
+cd D:\XListCom\KaPluginEditor
+node scripts/mcp-product-check.mjs
+# 最终目录验收也可显式指定：
+node scripts/mcp-product-check.mjs --executable D:\XListCom\KaPluginUserApp\KaPluginEditor.exe --static-dir D:\XListCom\KaPluginUserApp\static
+```
+
+测试启动自己的隐藏 `--serve` 主机和 `--mcp` 子进程，使用隔离 Playwright 浏览器打开真实产品页面。所有领域编辑走真实 STDIO 工具，HTTP 轮询由产品前端完成；不会调用内置示例，也不修改全局 MCP 配置或正常客户端数据。
+
+测试数据位于 `tmp/test-host/<本轮ID>`；场景位于 `test/mcp-product-scenario.json`；结果、完整工具协议记录与文件摘要位于 `test/mcp-product-report.json`。图像内容块仅记录大小与哈希，发现令牌从报告中去除。测试检查实际文件签名、PNG 非空渲染、GLB 网格、PDF 页面、生产包条目、原始工程重开一致性、界面对象可见、引用目录写保护，以及锁定/过期版本/事务回滚。进程退出时关闭浏览器和测试主机。
+
+当前测试结果以报告的 `passed` 为准，不能只凭某个工具返回成功宣称整体验收通过。
+
+2026-09-30（本地时间）最新实测通过 12 项检查，工具目录共 95 项。自建场景得到有效 KAPROJ、960×720 PNG、毫米 SVG/DXF、两零件 CSV、含两片网格的 GLB、3 页教程 PDF，以及包含 16 个文件的生产 ZIP。生产检查为 `valid:true`、`diagnostics:[]`。普通工程/状态读取的资源摘要、显式 MCP 图像、完整工程和原始图像字节重开、界面显示与参考目录写保护均已验证。
+
+新增验证通过本机路径导入底板背面纹理，确认共享材质被隔离而另一零件未改变。`kap_preview_texture` 实际返回640×457 PNG，其中291,648个不透明像素、666个透明像素，真实插槽中心alpha为0；文本内容块和普通JSON不包含预览base64。
+
+成功运行目录：`tmp/test-host/2026-09-29T16-43-13-334Z-c1cd7d`，界面截图为其中 `mcp-created-product.png`。故意触发参考目录禁止写入的 HTTP 400 会由浏览器记录错误行；测试按精确的被拒绝请求路径把这一行列入 `expectedConsoleErrors`，其他控制台错误及运行异常均为零。

@@ -1,0 +1,13 @@
+KaPluginEditor 0.1.0 — third-party notices
+
+This directory contains the Windows desktop host, its pinned Microsoft WebView2 Loader,
+and the Go module license texts in licenses/. Microsoft WebView2 Runtime must be installed
+on the target machine. The loader is version 1.0.4191.47, x64, signed by Microsoft.
+
+The desktop window, save and lock integration is adapted from the user's existing local
+Go/WebView2 host. This notice does not grant or change a license for the user's project.
+Dependency licenses apply to their respective third-party components.
+
+Frontend static assets are built separately into static/. Their dependency notices are
+managed by the frontend build. mcp-config.example.json is an example only; the build never
+edits any global AI-client or MCP configuration.

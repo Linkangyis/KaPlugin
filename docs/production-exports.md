@@ -1,0 +1,102 @@
+# 生产包导出
+
+入口：`src/manufacturing/export-production.ts`。
+
+```ts
+exportProduction(
+  project: Project,
+  options?: { includeTutorial?: boolean },
+  onProgress?: (text: string) => void
+): Promise<{
+  blob: Blob;
+  manifest: Record<string, unknown>;
+  diagnostics: Diagnostic[];
+}>
+```
+
+函数只返回 ZIP 内容与记录，不选择本机路径、不写文件、不更改工程。导出开始时复制工程，以同一份参数、素材与排版完成全部文件。调用方负责文件保存、覆盖策略及桌面作业状态。
+
+## 使用条件
+
+必须已有 `project.layout`，导出不会自动重排或改变板材编号。先执行 `productionPreflight`；存在 error 时抛出 `EditorError('PRODUCTION_PREFLIGHT_FAILED', ..., {diagnostics})`，不开始印刷渲染。warning 会保留在返回值、`diagnostics.json` 和 manifest 中。
+
+采用 `getManufacturing` 合并默认值；默认 300dpi。板材尺寸、出血、板厚、间隙、工艺、刀缝、双面翻转、套准标记和旋转都来自工程。
+
+## ZIP 文件
+
+```text
+project.json                     完整工程与当前排版，素材内嵌
+project.kaproj                   可重开工程，资源由 zipProject 打包
+BOM.csv                          零件、模块、材料、尺寸与备注
+manufacturing.json               实际制造参数与排版
+diagnostics.json                 预检结果
+manifest.json                    工程版本、坐标、工艺、文件字节数与SHA-256
+README.txt                       文件用途、尺寸、双面方向、打印方式
+print-front.pdf                  每板一页，正面正式印刷
+print-back.pdf                   同页码对应同一板，背面正式印刷
+calibration.svg                  试插校准条
+sheets/001/CUT.svg               该板的实际切割路径与独立套准层
+sheets/001/CUT.dxf               同一排版，毫米DXF
+sheets/001/print-front-preview.png
+sheets/001/print-back-preview.png
+sheets/002/...                   随实际板数增加
+tutorial/assembly.html           默认包含，可用includeTutorial:false关闭
+tutorial/assembly.pdf
+```
+
+每个正式印刷 PDF 页的 MediaBox 都是实际板材宽高，以毫米对应，不是固定 A4/A3。教程 PDF 单独采用 A3 竖版。预览 PNG 最长边不超过1600px，仅用于核对，不能代替正式印刷 PDF。manifest 文件清单记录其他交付文件的 SHA-256，不对自身建立循环摘要。
+
+## 正反面坐标与配准
+
+零件本地 XY 是二维轮廓，Y 向上。`placementPoint` 将轮廓转换为板材左上原点、X 向右、Y 向下，并应用排版旋转 0°/90°。纸板基准不采用零件三维装配位置。
+
+生产图复用 `exportFlatPart` 的同一材质、正反面资产、程序纹理、UV 缩放/旋转和 `flipPrint`。正面图从物理 +Z 观看，背面图从物理 -Z 观看，所以背面图像自身的横向坐标与零件本地 +X 相反。导出先把背面图像还原到物理零件坐标，再应用零件排版旋转，最后翻转整张板材坐标。这样背面文字保持其从背面观看时的方向，孔和边缘又能与正面加工位置对应。
+
+| 板材方向 | 翻纸设置 | 背面PDF坐标 |
+| --- | --- | --- |
+| 高 ≥ 宽 | long-edge | `(W-x, y)` |
+| 高 ≥ 宽 | short-edge | `(x, H-y)` |
+| 宽 > 高 | long-edge | `(x, H-y)` |
+| 宽 > 高 | short-edge | `(W-x, y)` |
+
+PDF 已处理这些变换，打印时按对应长/短边翻纸，不要额外开启镜像。背面的90°排版也经过同一仿射变换，不能只镜像零件放置位置而遗漏图像方向。
+
+## 出血与刀缝分别处理
+
+正式印刷没有红色 CUT 线。印刷区域使用 `offsetArtworkProfile(part,bleed)` 扩张外轮廓、缩小孔，再按完整区域进行 even-odd 裁切，未占据的缺角和较大孔保持白色。小孔/窄槽若被出血完全覆盖，允许该废料区域印满；这不改变刀线中的孔或槽。
+
+锐角 miter 可能超出“轮廓包围盒+名义出血”。实现读取实际出血轮廓的外伸量，扩大共享纹理输出范围后再裁切，避免尖角出现未覆盖白区。满矩形图像从不直接放入最终印刷页，只有出血轮廓内的部分被绘制。
+
+加工文件调用严格的 `sheetSVG` / `sheetDXF`：
+
+- 模切：几何不做刀缝补偿，kerf 必须为0。
+- 激光：外轮廓向外、孔向内，偏移量为 kerf/2；补偿导致孔消失或连接区域数量变化时，由严格 offset 与预检拒绝。
+
+套准标记的中心、十字4mm、圆半径1.25mm和线宽0.2mm与模型中的 registrationSVG 规则一致，位于独立 SVG `REGISTRATION` 层和正式印刷中。DXF 只含 CUT 层；Y向上，数值与SVG/印刷通过板高转换对应。设备只应将 CUT 层用于切割。
+
+校准试条由 `calibrationSVG` 生成，文件内注明名义槽宽与补偿使用方式。它不替代当前工程的实际板材参数。
+
+## 内存与分辨率
+
+每个正式 PDF 页按最多 2048×2048px 的图块依次生成，图块按实际毫米位置写入 PDF。600×450mm 等板材不需要同时建立整张300dpi画布。单页处理完成后释放预览画布，正反PDF顺序输出。零件印刷图采用约64MiB预算的 LRU ImageBitmap 缓存；被淘汰和任务结束时关闭位图。
+
+每个零件纹理仍经过共享的单件渲染器：单边最多8192px、最多3200万像素。超出时预检增加 `PRINT_PART_RASTER_LIMIT` 并阻止导出，不偷偷降低生产dpi。当前输出采用RGB，不伪称PDF/X、CMYK或专色工作流；需要这些格式时由承印方进行印前转换。
+
+## 实测证据
+
+`test/production-export.test.ts` 和 `test/production-export-browser.test.ts` 共5项通过。浏览器测试使用本机隐藏 Edge、临时Vite服务与左右不对称四色贴图，实际生成并解压生产ZIP，不是仅检查函数名称。
+
+覆盖：
+
+- 100×140mm竖版、140×100mm横版，分别验证长边和短边翻转。
+- 每个配置两块板，零件含0°和90°排版、非对称缺角、贯穿孔和flipPrint。
+- 同一物理点正面黄色 `[255,255,0]`、背面紫色 `[128,0,255]`；90°旋转和双面翻纸后仍一致。
+- 大孔和缺角检查点保持白色；1mm窄槽配1mm出血时印刷槽区有色，但模切 CUT 仍保留该槽轮廓。
+- 250×180mm、300dpi场景实际采用多图块，并核对每份PDF两页的真实毫米尺寸。
+- 激光 kerf=0.2mm 的manifest偏移为0.1mm，刀线与模切不同，DXF声明毫米单位。
+- 默认含教程，关闭选项不生成教程；ZIP具有完整工程、参数、BOM与文件SHA-256。
+- project.kaproj重新读取后与原工程一致，导出没有改动源数据。
+- 锐角出血外伸量超过名义bleed时，纹理包围范围同步扩大。
+
+正反页缩略图已人工查看，本次检查材料位于本机临时目录 `kap-production-check`。所有内容保持本机处理。
+

@@ -1,0 +1,19 @@
+.kap-menubar-items{display:flex;align-items:center;gap:1px;flex:0 0 auto;min-width:0;height:100%;color:#d7d7d7;user-select:none}
+.kap-menu-entry{display:flex;align-items:center;position:relative;height:100%}
+.kap-menu-trigger{border:0;border-radius:3px;background:transparent;color:inherit;font:12px "Segoe UI","Microsoft YaHei",sans-serif;padding:4px 8px;line-height:18px;min-height:24px;cursor:default}
+.kap-menu-trigger:hover,.kap-menu-trigger[aria-expanded="true"]{background:#4a4a4a;color:#fff}
+.kap-menu-trigger:focus-visible{outline:1px solid #81b9d4;outline-offset:-2px}
+.kap-menu-panel{position:fixed;z-index:10000;display:block;width:248px;min-width:210px;max-width:calc(100vw - 12px);padding:4px;border:1px solid #111;border-radius:3px;background:#303030;box-shadow:0 10px 26px #0008;color:#dedede;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#666 #303030;overscroll-behavior:contain}
+.kap-menu-panel[hidden]{display:none!important}
+.kap-menu-item{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;min-height:28px;margin:0;border:0;border-radius:2px;background:transparent;color:#dedede;padding:5px 8px;text-align:left;font:11px/18px "Segoe UI","Microsoft YaHei",sans-serif;white-space:nowrap;cursor:default}
+.kap-menu-item:hover,.kap-menu-item:focus-visible,.kap-menu-item[aria-expanded="true"]{outline:0;border:0;background:#4b4b4b;color:#fff}
+.kap-menu-item:disabled{opacity:.42;cursor:default}
+.kap-menu-item:disabled:hover{background:transparent;color:#dedede}
+.kap-menu-item .kap-menu-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.kap-menu-item kbd{flex:0 0 auto;color:#999;font:10px/1.2 "Segoe UI",Consolas,monospace}
+.kap-menu-item:hover kbd,.kap-menu-item:focus-visible kbd{color:#ddd}
+.kap-menu-arrow{flex:0 0 12px;width:12px;margin-left:auto;color:#b8b8b8;font:18px/14px "Segoe UI",sans-serif;text-align:center}
+.kap-menu-separator{height:1px;margin:4px 3px;background:rgba(255,255,255,.13)}
+.kap-menu-branch{position:relative;display:block}
+@media(max-width:880px){.kap-menu-trigger{padding:4px 6px;font-size:11px}}
+@media(max-width:650px){.kap-menu-trigger{padding:4px 5px;font-size:10px}.kap-menu-panel{width:226px}}

@@ -1,0 +1,220 @@
+{
+  "verified_at": "2026-09-29T15:13:05Z",
+  "server": "D:\\XListCom\\KaPluginEditor\\proof\\native\\bin\\mcp-proof.exe",
+  "protocol": "2025-11-25",
+  "passed": true,
+  "checks": [
+    "initialize negotiated 2025-11-25",
+    "tools/list returned the typed proof tool and JSON Schema",
+    "tools/call: 210 x 297 mm returned 62370 mm^2 as structuredContent",
+    "missing height_mm rejected by JSON Schema validation with isError=true",
+    "negative dimensions returned isError=true",
+    "stdin EOF caused clean exit 0; stdout was protocol-only; stderr empty"
+  ],
+  "transcript": [
+    {
+      "direction": "client_to_server",
+      "message": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "native-proof-wire-check",
+            "version": "0.0.1"
+          },
+          "protocolVersion": "2025-11-25"
+        }
+      }
+    },
+    {
+      "direction": "server_to_client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "capabilities": {
+            "logging": {},
+            "tools": {
+              "listChanged": true
+            }
+          },
+          "protocolVersion": "2025-11-25",
+          "serverInfo": {
+            "name": "kaplugineditor-native-proof",
+            "version": "0.0.1"
+          }
+        }
+      }
+    },
+    {
+      "direction": "client_to_server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "notifications/initialized"
+      }
+    },
+    {
+      "direction": "client_to_server",
+      "message": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "method": "tools/list",
+        "params": {}
+      }
+    },
+    {
+      "direction": "server_to_client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "ttlMs": 0,
+          "cacheScope": "public",
+          "tools": [
+            {
+              "annotations": {
+                "idempotentHint": true,
+                "readOnlyHint": true
+              },
+              "description": "Technical proof: calculate a rectangular sheet area without opening or changing a project.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "width_mm": {
+                    "type": "number",
+                    "description": "Sheet width in millimetres, greater than zero"
+                  },
+                  "height_mm": {
+                    "type": "number",
+                    "description": "Sheet height in millimetres, greater than zero"
+                  }
+                },
+                "required": [
+                  "width_mm",
+                  "height_mm"
+                ],
+                "additionalProperties": false
+              },
+              "name": "proof_measure_sheet",
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "area_mm2": {
+                    "type": "number",
+                    "description": "Flat rectangular sheet area in square millimetres"
+                  },
+                  "proof": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "area_mm2",
+                  "proof"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "direction": "client_to_server",
+      "message": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "height_mm": 297,
+            "width_mm": 210
+          },
+          "name": "proof_measure_sheet"
+        }
+      }
+    },
+    {
+      "direction": "server_to_client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"area_mm2\":62370,\"proof\":true}"
+            }
+          ],
+          "structuredContent": {
+            "area_mm2": 62370,
+            "proof": true
+          }
+        }
+      }
+    },
+    {
+      "direction": "client_to_server",
+      "message": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "width_mm": 210
+          },
+          "name": "proof_measure_sheet"
+        }
+      }
+    },
+    {
+      "direction": "server_to_client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "validating \"arguments\": validating root: required: missing properties: [\"height_mm\"]"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "direction": "client_to_server",
+      "message": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "height_mm": 297,
+            "width_mm": -1
+          },
+          "name": "proof_measure_sheet"
+        }
+      }
+    },
+    {
+      "direction": "server_to_client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "width_mm and height_mm must be positive and produce a finite area"
+            }
+          ],
+          "isError": true
+        }
+      }
+    }
+  ],
+  "stderr": ""
+}

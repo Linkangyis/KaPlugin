@@ -1,0 +1,9 @@
+{
+  "loader_source": "D:\\XListCom\\EditorUserApp\\WebView2Loader.dll",
+  "loader_copy": "D:\\XListCom\\KaPluginEditor\\proof\\native\\bin\\WebView2Loader.dll",
+  "signature_status": "Valid",
+  "signer": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+  "loader_version": "1.0.4191.47",
+  "sha256": "c66e4a92fdc7a216118e43b7a5024ea2200e8c43f9310bf20d96a0084f82c5bc",
+  "probe_exit_code": 0
+}

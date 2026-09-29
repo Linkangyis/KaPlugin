@@ -1,0 +1,239 @@
+import * as THREE from 'three';
+import { EditorError,type WorkspaceState,type Project,type Part,type Material,type Module,type Joint,type AssemblyStep,type CameraPreset,type Asset,type Vec2,type Vec3 } from './types';
+import { createProject,createWorkspace,defaultMaterial,newId } from './defaults';
+import { DOMAIN_TOOLS,validateToolArguments } from './schema';
+import { assertValidProject,assertValidWorkspace,validateProject } from './validation';
+import { rectangle,normalizeProfile,booleanProfile,orientedRectangle,partBounds,partQuaternion,localToWorld,measureParts,jointCheck } from './geometry';
+
+export { DOMAIN_TOOLS } from './schema';
+type Args=Record<string,any>;
+interface HistoryEntry {label:string;before:Project;after:Project;time:string}
+interface History {undo:HistoryEntry[];redo:HistoryEntry[]}
+const clone=<T>(value:T):T=>structuredClone(value);
+const collectionNames={part:'parts',module:'modules',joint:'joints',material:'materials',asset:'assets',step:'steps',camera:'cameras'} as const;
+const readonly=new Set(DOMAIN_TOOLS.filter(t=>t.annotations?.readOnlyHint).map(t=>t.name));
+const transient=new Set(['kap_selection_set','kap_view_set','kap_playback_set']);
+const disallowedBatch=new Set(['kap_batch','kap_project_create','kap_project_import_data','kap_project_activate','kap_project_close','kap_history_undo','kap_history_redo',...transient]);
+const find=<T extends{id:string}>(items:T[],id:string,label='对象'):T=>{const item=items.find(x=>x.id===id);if(!item)throw new EditorError('NOT_FOUND',`${label}不存在：${id}`);return item;};
+const editable=(part:Part)=>{if(part.locked)throw new EditorError('LOCKED',`零件已锁定：${part.name}`,{partId:part.id});return part;};
+const getPart=(project:Project,id:string,write=false)=>{const part=find(project.parts,id,'零件');return write?editable(part):part;};
+const angleDegrees=(quaternion:THREE.Quaternion):Vec3=>{const euler=new THREE.Euler().setFromQuaternion(quaternion,'XYZ');return[euler.x,euler.y,euler.z].map(THREE.MathUtils.radToDeg) as Vec3;};
+
+/** DOM-free authoritative domain state. All public commands share one serial transaction queue. */
+export class EditorEngine {
+  private workspace:WorkspaceState;
+  private listeners=new Set<(state:WorkspaceState)=>void>();
+  private histories=new Map<string,History>();
+  private savedRevisions=new Map<string,number>();
+  private queue:Promise<unknown>=Promise.resolve();
+  constructor(initial?:WorkspaceState){this.workspace=clone(initial??createWorkspace());assertValidWorkspace(this.workspace);}
+  get state():WorkspaceState{return clone(this.workspace);}
+  get activeProject():Project|null{return clone(this.workspace.projects.find(p=>p.id===this.workspace.activeProjectId)??null);}
+  get tools(){return clone(DOMAIN_TOOLS);}
+  getProject(id?:string):Project{return clone(this.project(id));}
+  subscribe(fn:(state:WorkspaceState)=>void):()=>void{this.listeners.add(fn);return()=>this.listeners.delete(fn);}
+  hydrate(state:WorkspaceState){const next=clone(state);assertValidWorkspace(next);this.workspace=next;this.histories.clear();this.savedRevisions.clear();this.emit();}
+  markSaved(projectId:string,revision:number){const p=this.project(projectId);if(!Number.isInteger(revision)||revision<0||revision>p.revision)throw new EditorError('INVALID_ARGUMENT','保存版本无效');this.savedRevisions.set(projectId,revision);this.emit();}
+  isDirty(projectId:string):boolean{return this.savedRevisions.get(projectId)!==this.project(projectId).revision;}
+  execute(name:string,args:Args={}):Promise<any>{
+    const captured=clone(args),run=this.queue.then(()=>this.run(name,captured));this.queue=run.then(()=>undefined,()=>undefined);return run;
+  }
+  private project(id?:string){const target=id??this.workspace.activeProjectId;if(!target)throw new EditorError('NOT_FOUND','没有活动工程');return find(this.workspace.projects,target,'工程');}
+  private history(id:string):History{let h=this.histories.get(id);if(!h){h={undo:[],redo:[]};this.histories.set(id,h);}return h;}
+  private expected(project:Project,args:Args){if(args.expectedRevision!==undefined&&args.expectedRevision!==project.revision)throw new EditorError('REVISION_CONFLICT','工程已发生变化，请重新读取后再修改',{expectedRevision:args.expectedRevision,actualRevision:project.revision});}
+  private emit(){for(const fn of this.listeners){try{fn(this.state);}catch(error){console.error('EditorEngine subscriber failed',error);}}}
+  private resetTransient(){this.workspace.selection=[];this.workspace.view.cameraId=null;this.workspace.playback={playing:false,time:0,stepId:null};}
+  private cleanTransient(project:Project){if(this.workspace.activeProjectId!==project.id)return;this.workspace.selection=this.workspace.selection.filter(id=>project.parts.some(p=>p.id===id));if(this.workspace.view.cameraId&&!project.cameras.some(c=>c.id===this.workspace.view.cameraId))this.workspace.view.cameraId=null;if(this.workspace.playback.stepId&&!project.steps.some(s=>s.id===this.workspace.playback.stepId))this.workspace.playback={playing:false,time:0,stepId:null};}
+  private install(project:Project){const index=this.workspace.projects.findIndex(p=>p.id===project.id);if(index<0)this.workspace.projects.push(project);else this.workspace.projects[index]=project;this.cleanTransient(project);}
+  private commit(before:Project,draft:Project,label:string){assertValidProject(draft);draft.revision=before.revision+1;draft.updatedAt=new Date().toISOString();this.install(draft);const history=this.history(draft.id);history.undo.push({label,before:clone(before),after:clone(draft),time:draft.updatedAt});if(history.undo.length>100)history.undo.shift();history.redo=[];this.emit();}
+  private result(project:Project,result:Args={}){return clone({...result,projectId:project.id,revision:project.revision});}
+  private run(name:string,args:Args):any{
+    validateToolArguments(name,args);
+    if(name==='kap_get_state')return this.state;
+    if(name==='kap_get_capabilities')return{schemaVersion:1,tools:this.tools,units:'mm',rotation:'XYZ degrees',durationUnit:'seconds'};
+    if(name==='kap_project_list')return{projects:this.workspace.projects.map(p=>({id:p.id,name:p.name,revision:p.revision,partCount:p.parts.length,dirty:this.isDirty(p.id)})),activeProjectId:this.workspace.activeProjectId};
+    if(name==='kap_project_create'){
+      const project=createProject(args.name);this.workspace.projects.push(project);this.workspace.activeProjectId=project.id;this.resetTransient();this.emit();return this.result(project,{id:project.id,project});
+    }
+    if(name==='kap_project_import_data')return this.importProject(args);
+    const current=this.project(args.projectId);this.expected(current,args);
+    if(name==='kap_project_get')return this.result(current,{id:current.id,project:current});
+    if(name==='kap_project_validate'){const diagnostics=validateProject(current);return this.result(current,{valid:!diagnostics.some(d=>d.severity==='error'),diagnostics});}
+    if(name==='kap_project_activate'){this.workspace.activeProjectId=current.id;this.resetTransient();this.emit();return this.result(current,{project:current});}
+    if(name==='kap_project_close'){
+      this.workspace.projects=this.workspace.projects.filter(p=>p.id!==current.id);this.histories.delete(current.id);this.savedRevisions.delete(current.id);
+      if(this.workspace.activeProjectId===current.id){this.workspace.activeProjectId=this.workspace.projects[0]?.id??null;this.resetTransient();}this.emit();return{projectId:current.id,revision:current.revision,closed:true,activeProjectId:this.workspace.activeProjectId};
+    }
+    if(name==='kap_history_get'){const history=this.history(current.id);return this.result(current,{canUndo:history.undo.length>0,canRedo:history.redo.length>0,undo:history.undo.map(({label,time})=>({label,time})),redo:history.redo.map(({label,time})=>({label,time}))});}
+    if(name==='kap_history_undo'||name==='kap_history_redo')return this.travelHistory(current,name==='kap_history_undo');
+    if(transient.has(name))return this.updateTransient(current,name,args);
+    if(readonly.has(name))return this.read(current,name,args);
+    const draft=clone(current);let result:Args;
+    if(name==='kap_batch'){
+      const results=[];
+      for(let index=0;index<args.commands.length;index++){
+        const command=args.commands[index];if(disallowedBatch.has(command.name)||readonly.has(command.name))throw new EditorError('INVALID_ARGUMENT','批处理仅支持工程数据写入，不支持生命周期、历史、视图或文件操作',{index,name:command.name});
+        const subArgs={...command.args,projectId:command.args.projectId??current.id};
+        if(subArgs.projectId!==current.id)throw new EditorError('INVALID_ARGUMENT','批处理不能跨工程写入',{index});
+        validateToolArguments(command.name,subArgs);this.expected(current,subArgs);
+        try{results.push(this.mutate(draft,command.name,subArgs));}catch(error){if(error instanceof EditorError)throw new EditorError(error.code,error.message,{index,name:command.name,cause:error.details});throw error;}
+      }
+      result={results};
+    }else result=this.mutate(draft,name,args);
+    this.commit(current,draft,name==='kap_batch'?`批量编辑 · ${args.commands.length} 项`:name);
+    if(Array.isArray(result.results))result.results=result.results.map((entry:Args)=>({...entry,projectId:draft.id,revision:draft.revision}));
+    return this.result(draft,result);
+  }
+  private importProject(args:Args){
+    const imported=clone(args.project) as Project;assertValidProject(imported);const targetId=args.projectId??imported.id,existing=this.workspace.projects.find(p=>p.id===targetId);
+    if(args.projectId&&!existing)throw new EditorError('NOT_FOUND','目标工程不存在；新增工程请省略projectId');
+    if(existing){
+      if(!args.projectId&&args.replace!==true)throw new EditorError('PROJECT_EXISTS','该工程已经打开；激活现有工程或明确replace',{projectId:existing.id});
+      this.expected(existing,args);imported.id=existing.id;imported.createdAt=existing.createdAt;this.commit(existing,imported,'导入工程数据');
+    }else{
+      if(args.expectedRevision!==undefined&&args.expectedRevision!==imported.revision)throw new EditorError('REVISION_CONFLICT','导入工程版本不一致');
+      this.workspace.projects.push(imported);this.savedRevisions.set(imported.id,imported.revision);
+    }
+    this.workspace.activeProjectId=imported.id;this.resetTransient();this.emit();return this.result(imported,{id:imported.id,project:imported});
+  }
+  private travelHistory(current:Project,undo:boolean){
+    const history=this.history(current.id),source=undo?history.undo:history.redo,target=undo?history.redo:history.undo,entry=source.at(-1);
+    if(!entry)throw new EditorError('NOT_FOUND',undo?'没有可撤销的操作':'没有可重做的操作');
+    const restored=clone(undo?entry.before:entry.after);restored.revision=current.revision+1;restored.updatedAt=new Date().toISOString();assertValidProject(restored);source.pop();target.push(entry);this.install(restored);this.emit();return this.result(restored,{project:restored,label:entry.label});
+  }
+  private updateTransient(project:Project,name:string,args:Args){
+    if(this.workspace.activeProjectId!==project.id)throw new EditorError('INVALID_ARGUMENT','先激活目标工程再修改选择、视图或播放状态');
+    const next=clone(this.workspace);
+    if(name==='kap_selection_set'){args.partIds.forEach((id:string)=>getPart(project,id));next.selection=[...args.partIds];}
+    if(name==='kap_view_set'){if(args.changes.cameraId)find(project.cameras,args.changes.cameraId,'相机');Object.assign(next.view,args.changes);}
+    if(name==='kap_playback_set'){if(args.changes.stepId)find(project.steps,args.changes.stepId,'装配步骤');Object.assign(next.playback,args.changes);}
+    assertValidWorkspace(next);this.workspace=next;this.emit();return this.result(project,{selection:next.selection,view:next.view,playback:next.playback});
+  }
+  private read(project:Project,name:string,args:Args){
+    if(name==='kap_joint_check')return this.result(project,{checks:(args.jointId?[find(project.joints,args.jointId,'接头')]:project.joints).map(j=>jointCheck(project,j))});
+    if(name==='kap_measure'){
+      if((args.pointA===undefined)!==(args.pointB===undefined))throw new EditorError('INVALID_ARGUMENT','距离测量需同时提供pointA与pointB');
+      const parts=args.partIds?args.partIds.map((id:string)=>getPart(project,id)):project.parts;
+      return this.result(project,{...measureParts(parts),...(args.pointA?{distance:new THREE.Vector3(...args.pointA as Vec3).distanceTo(new THREE.Vector3(...args.pointB as Vec3))}:{})});
+    }
+    for(const [entity,collection] of Object.entries(collectionNames)){
+      const items=project[collection] as {id:string}[];
+      if(name===`kap_${entity}_list`)return this.result(project,{items,[collection]:items});
+      if(name===`kap_${entity}_get`){const item=find(items,args[`${entity}Id`],entity);return this.result(project,{id:item.id,[entity]:item});}
+    }
+    throw new EditorError('NOT_FOUND',`未实现读取命令：${name}`);
+  }
+  private assignModule(project:Project,moduleId:string|null,partIds:string[]){
+    if(moduleId!==null)find(project.modules,moduleId,'模块');
+    const parts=partIds.map(id=>getPart(project,id,true));
+    for(const part of parts){for(const m of project.modules)m.partIds=m.partIds.filter(id=>id!==part.id);part.moduleId=moduleId;if(moduleId)find(project.modules,moduleId).partIds.push(part.id);}
+  }
+  private normalizePart(part:Part){Object.assign(part,normalizeProfile(part));}
+  private removePart(project:Project,id:string){
+    getPart(project,id,true);project.parts=project.parts.filter(p=>p.id!==id);for(const m of project.modules)m.partIds=m.partIds.filter(p=>p!==id);project.joints=project.joints.filter(j=>j.partA!==id&&j.partB!==id);for(const step of project.steps)step.partIds=step.partIds.filter(p=>p!==id);if(project.layout)project.layout.placements=project.layout.placements.filter(p=>p.partId!==id);
+  }
+  private copyPart(project:Project,source:Part,name?:string,offset:Vec3=[10,0,0],moduleId=source.moduleId){
+    const part=clone(source);part.id=newId('part');part.name=name??`${source.name} 副本`;part.code=this.nextCode(project);part.position=part.position.map((n,i)=>n+offset[i]) as Vec3;part.locked=false;part.moduleId=moduleId;project.parts.push(part);if(moduleId)find(project.modules,moduleId).partIds.push(part.id);return part;
+  }
+  private nextCode(project:Project){let n=1;while(project.parts.some(p=>p.code===`P${String(n).padStart(2,'0')}`))n++;return`P${String(n).padStart(2,'0')}`;}
+  private mutate(project:Project,name:string,args:Args):Args{
+    if(name==='kap_project_update'){Object.assign(project,args.changes);return{project};}
+    if(name==='kap_settings_update'){Object.assign(project.settings,args.changes);return{settings:project.settings};}
+    if(name==='kap_part_create'){
+      const shape=args.shape??(args.outline?'polygon':'rectangle');let outline:Vec2[];
+      if(shape==='polygon'){if(!args.outline)throw new EditorError('INVALID_ARGUMENT','多边形需要outline');outline=clone(args.outline);}
+      else if(shape==='circle'){const radius=args.radius??25,count=args.segments??48;outline=Array.from({length:count},(_,i)=>[Math.cos(i/count*2*Math.PI)*radius,Math.sin(i/count*2*Math.PI)*radius]);}
+      else{const width=args.width??100,height=args.height??80;outline=rectangle(-width/2,-height/2,width,height);}
+      const materialId=args.materialId??project.materials[0].id;find(project.materials,materialId,'材质');
+      if(args.moduleId)find(project.modules,args.moduleId,'模块');
+      const part:Part={id:newId('part'),name:args.name??'新零件',code:args.code??this.nextCode(project),outline,holes:clone(args.holes??[]),thickness:args.thickness??project.settings.defaultThickness,position:clone(args.position??[0,0,0]),rotation:clone(args.rotation??[0,0,0]),moduleId:args.moduleId??null,materialId,visible:args.visible??true,locked:args.locked??false,notes:args.notes??'',...(args.flipPrint!==undefined?{flipPrint:args.flipPrint}:{}),...(args.printFeatures?{printFeatures:clone(args.printFeatures)}:{})};
+      this.normalizePart(part);project.parts.push(part);if(part.moduleId)find(project.modules,part.moduleId).partIds.push(part.id);return{id:part.id,part};
+    }
+    if(name==='kap_part_update'){
+      const part=getPart(project,args.partId),changes=args.changes;
+      if(part.locked&&!(Object.keys(changes).length===1&&changes.locked===false))editable(part);
+      if(changes.moduleId!==undefined&&changes.moduleId!==part.moduleId)this.assignModule(project,changes.moduleId,[part.id]);
+      Object.assign(part,clone(changes));this.normalizePart(part);return{id:part.id,part};
+    }
+    if(name==='kap_part_duplicate'){const part=this.copyPart(project,getPart(project,args.partId),args.name,args.offset);return{id:part.id,part};}
+    if(name==='kap_part_transform'){
+      const part=getPart(project,args.partId,true);
+      if(args.position){if(args.relative){const delta=new THREE.Vector3(...args.position as Vec3);if(args.space==='local')delta.applyQuaternion(partQuaternion(part));part.position=new THREE.Vector3(...part.position).add(delta).toArray() as Vec3;}else part.position=clone(args.position);}
+      if(args.rotation){if(args.relative){const q=partQuaternion(part),delta=partQuaternion({rotation:args.rotation});part.rotation=angleDegrees(args.space==='local'?q.multiply(delta):q.premultiply(delta));}else part.rotation=clone(args.rotation);}
+      return{id:part.id,part};
+    }
+    if(name==='kap_part_resize'){
+      const part=getPart(project,args.partId,true),bounds=partBounds(part),sx=(args.width??bounds.width)/bounds.width,sy=(args.height??bounds.height)/bounds.height,sz=(args.thickness??part.thickness)/part.thickness,cx=bounds.x+bounds.width/2,cy=bounds.y+bounds.height/2;
+      const scale=(p:Vec2):Vec2=>[cx+(p[0]-cx)*sx,cy+(p[1]-cy)*sy];part.outline=part.outline.map(scale);part.holes=part.holes.map(h=>h.map(scale));if(args.thickness!==undefined)part.thickness=args.thickness;
+      if(part.printFeatures)part.printFeatures=part.printFeatures.map(f=>({...f,from:scale(f.from),to:scale(f.to),width:f.width*Math.sqrt(sx*sy)}));
+      for(const joint of project.joints){if(joint.partA===part.id){joint.anchorA=[...scale([joint.anchorA[0],joint.anchorA[1]]),joint.anchorA[2]*sz];if(joint.tab){const d=new THREE.Vector2(...joint.tab.direction).normalize();joint.tab.width*=Math.hypot(-d.y*sx,d.x*sy);joint.tab.depth*=Math.hypot(d.x*sx,d.y*sy);joint.tab.direction=new THREE.Vector2(d.x*sx,d.y*sy).normalize().toArray() as Vec2;}}if(joint.partB===part.id)joint.anchorB=[...scale([joint.anchorB[0],joint.anchorB[1]]),joint.anchorB[2]*sz];}
+      this.normalizePart(part);return{id:part.id,part};
+    }
+    if(name.startsWith('kap_profile_'))return this.profile(project,name,args);
+    if(name==='kap_module_assign'){this.assignModule(project,args.moduleId,args.partIds);return{module:args.moduleId?find(project.modules,args.moduleId):null,partIds:args.partIds};}
+    if(name==='kap_module_duplicate'){
+      const source=find(project.modules,args.moduleId,'模块'),module:Module={...clone(source),id:newId('module'),name:args.name??`${source.name} 副本`,partIds:[]};project.modules.push(module);
+      const mapping=new Map<string,string>();for(const id of source.partIds){const part=this.copyPart(project,getPart(project,id),undefined,args.offset??[20,0,0],module.id);mapping.set(id,part.id);}
+      for(const joint of [...project.joints])if(mapping.has(joint.partA)&&mapping.has(joint.partB)){const copied=clone(joint);copied.id=newId('joint');copied.partA=mapping.get(joint.partA)!;copied.partB=mapping.get(joint.partB)!;project.joints.push(copied);}
+      return{id:module.id,module,partIds:module.partIds,idMap:Object.fromEntries(mapping)};
+    }
+    if(name==='kap_material_assign'){find(project.materials,args.materialId,'材质');for(const id of args.partIds)getPart(project,id,true).materialId=args.materialId;return{material:find(project.materials,args.materialId),partIds:args.partIds};}
+    if(name==='kap_joint_align'){
+      const joint=find(project.joints,args.jointId,'接头'),movingA=args.movingPart==='A',moving=getPart(project,movingA?joint.partA:joint.partB,true),fixed=getPart(project,movingA?joint.partB:joint.partA),movingAnchor=movingA?joint.anchorA:joint.anchorB,fixedAnchor=movingA?joint.anchorB:joint.anchorA;
+      if(args.alignRotation){const q=partQuaternion(fixed);if(joint.type!=='glue')q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2));moving.rotation=angleDegrees(q);}
+      const target=new THREE.Vector3(...localToWorld(fixed,fixedAnchor)),current=new THREE.Vector3(...localToWorld(moving,movingAnchor));moving.position=new THREE.Vector3(...moving.position).add(target.sub(current)).toArray() as Vec3;
+      return{id:joint.id,joint,part:moving,check:jointCheck(project,joint)};
+    }
+    if(name==='kap_step_reorder'){if(args.stepIds.length!==project.steps.length||args.stepIds.some((id:string)=>!project.steps.some(s=>s.id===id)))throw new EditorError('INVALID_ARGUMENT','必须包含所有步骤ID且各一次');project.steps=args.stepIds.map((id:string)=>find(project.steps,id));return{steps:project.steps};}
+    for(const [entity,collection] of Object.entries(collectionNames)){
+      const items=project[collection] as any[],idKey=`${entity}Id`;
+      if(name===`kap_${entity}_create`)return this.createEntity(project,entity,args);
+      if(name===`kap_${entity}_update`){
+        const item=find(items,args[idKey],entity) as any;
+        if(entity==='material')for(const p of project.parts.filter(p=>p.materialId===item.id))editable(p);
+        Object.assign(item,clone(args.changes));return{id:item.id,[entity]:item};
+      }
+      if(name===`kap_${entity}_delete`){
+        const item=find(items,args[idKey],entity) as any;
+        if(entity==='part')this.removePart(project,item.id);
+        else{
+          if(entity==='module')this.assignModule(project,null,[...item.partIds]);
+          if(entity==='material'&&(project.materials.length===1||project.parts.some(p=>p.materialId===item.id)))throw new EditorError('INVALID_REFERENCE','先将引用零件换用其他材质，工程需至少保留一种材质');
+          if(entity==='asset'&&project.materials.some(m=>m.textureAssetId===item.id||m.backTextureAssetId===item.id))throw new EditorError('INVALID_REFERENCE','图片仍被材质引用，请先解除贴图引用');
+          if(entity==='camera')for(const step of project.steps)if(step.cameraId===item.id)step.cameraId=null;
+          (project[collection] as any[])=items.filter(x=>x.id!==item.id);
+        }
+        return{id:item.id,deleted:true};
+      }
+    }
+    throw new EditorError('NOT_FOUND',`未实现写入命令：${name}`);
+  }
+  private createEntity(project:Project,entity:string,args:Args){
+    const {projectId,expectedRevision,...properties}=args;
+    if(entity==='module'){
+      const module:Module={id:newId('module'),name:'新模块',color:'#d3a55e',partIds:[],notes:'',...clone(properties)};const members=[...module.partIds];module.partIds=[];project.modules.push(module);this.assignModule(project,module.id,members);return{id:module.id,module};
+    }
+    if(entity==='material'){const material:Material={...defaultMaterial(),...clone(properties)};project.materials.push(material);return{id:material.id,material};}
+    if(entity==='joint'){const joint:Joint={id:newId('joint'),name:'新连接',type:'tab-slot',partA:args.partA,partB:args.partB,anchorA:[0,0,0],anchorB:[0,0,0],clearance:project.settings.clearance,notes:'',...clone(properties)};project.joints.push(joint);return{id:joint.id,joint};}
+    if(entity==='step'){const step:AssemblyStep={id:newId('step'),name:`步骤 ${project.steps.length+1}`,partIds:[],direction:[0,1,0],distance:40,duration:2,notes:'',cameraId:null,...clone(properties)};project.steps.push(step);return{id:step.id,step};}
+    if(entity==='camera'){const camera:CameraPreset={id:newId('camera'),name:'相机视角',position:[300,250,400],target:[0,50,0],projection:'perspective',zoom:1,...clone(properties)};project.cameras.push(camera);return{id:camera.id,camera};}
+    if(entity==='asset'){const asset:Asset={id:newId('asset'),name:args.name,mime:args.mime,dataUrl:args.dataUrl};project.assets.push(asset);return{id:asset.id,asset};}
+    throw new EditorError('NOT_FOUND',`未知对象类型：${entity}`);
+  }
+  private profile(project:Project,name:string,args:Args){
+    const part=getPart(project,args.partId,true);
+    if(name==='kap_profile_set'){part.outline=clone(args.outline);if(args.holes!==undefined)part.holes=clone(args.holes);}
+    else if(name.startsWith('kap_profile_vertex_')){
+      const ring=args.ring==='hole'?part.holes[args.holeIndex??-1]:part.outline;if(!ring)throw new EditorError('NOT_FOUND','目标孔洞不存在');
+      const add=name==='kap_profile_vertex_add';if(args.index>ring.length||(args.index===ring.length&&!add))throw new EditorError('INVALID_ARGUMENT','顶点索引超出范围');
+      if(add)ring.splice(args.index,0,clone(args.point));else if(name==='kap_profile_vertex_update')ring[args.index]=clone(args.point);else ring.splice(args.index,1);
+    }else if(name==='kap_profile_hole_add')part.holes.push(clone(args.outline));
+    else if(name==='kap_profile_hole_update'||name==='kap_profile_hole_delete'){
+      if(!part.holes[args.holeIndex])throw new EditorError('NOT_FOUND','孔洞索引不存在');
+      if(name==='kap_profile_hole_update')part.holes[args.holeIndex]=clone(args.outline);else part.holes.splice(args.holeIndex,1);
+    }else if(name==='kap_profile_boolean')Object.assign(part,booleanProfile(part,args.polygon,args.operation));
+    else if(name==='kap_profile_tab_add'||name==='kap_profile_slot_add')Object.assign(part,booleanProfile(part,orientedRectangle(args.center,args.width,args.depth,args.angle??0),name==='kap_profile_tab_add'?'union':'difference'));
+    else throw new EditorError('NOT_FOUND',`未知轮廓命令：${name}`);
+    this.normalizePart(part);return{id:part.id,part};
+  }
+}

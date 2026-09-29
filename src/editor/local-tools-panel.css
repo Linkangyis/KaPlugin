@@ -1,0 +1,38 @@
+/* Compact local-tools content. The shared floating-dialog manager owns the shell. */
+.kap-local-tools { width:100%; min-width:0; color:#d6d6d6; font:400 12px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
+.kap-local-tools * { box-sizing:border-box; }
+.kap-local-tools__status-row { display:flex; align-items:center; gap:12px; margin:0 0 10px; }
+.kap-local-tools__status { display:inline-flex; align-items:center; gap:7px; min-width:0; color:#d7d7d7; font-size:12px; font-weight:500; }
+.kap-local-tools__status i { width:6px; height:6px; border-radius:50%; background:#929292; flex:0 0 auto; }
+.kap-local-tools[data-connection="ready"] .kap-local-tools__status i { background:#89bb96; }
+.kap-local-tools[data-connection="busy"] .kap-local-tools__status i,.kap-local-tools[data-connection="connecting"] .kap-local-tools__status i { background:#d6b477; }
+.kap-local-tools[data-connection="offline"] .kap-local-tools__status i { background:#cf8585; }
+.kap-local-tools__count { margin-left:auto; color:#969696; font-size:11px; white-space:nowrap; }
+.kap-local-tools .kap-local-tools__description { margin:0 0 12px; color:#c0c0c0; font-size:12px; line-height:1.6; }
+.kap-local-tools .kap-local-tools__detail { margin:0 0 12px; padding:7px 9px; border:1px solid #514946; border-radius:2px; color:#d0b5a8; background:#342f2c; font-size:11px; line-height:1.55; overflow-wrap:anywhere; }
+.kap-local-tools__detail[hidden] { display:none; }
+.kap-local-tools__config-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 6px; color:#bdbdbd; font-size:11px; }
+.kap-local-tools__formats { display:flex; align-items:center; gap:0; }
+.kap-local-tools__formats button { margin:0; padding:3px 7px; min-height:23px; border:1px solid #494949; border-radius:0; background:#303030; color:#929292; font:400 10px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; }
+.kap-local-tools__formats button:first-child { border-radius:2px 0 0 2px; }
+.kap-local-tools__formats button:last-child { border-left:0; border-radius:0 2px 2px 0; }
+.kap-local-tools__formats button[aria-pressed="true"] { background:#3d3d3d; color:#dfdfdf; }
+.kap-local-tools__formats button:hover { color:#ededed; background:#444; }
+.kap-local-tools pre.kap-local-tools__config,#output-body .kap-local-tools pre.kap-local-tools__config { margin:0 0 11px; padding:10px; min-height:0; max-height:180px; overflow:auto; border:1px solid #494949; border-radius:2px; background:#272727; color:#d5d5d5; font:400 11px/1.6 Consolas,"Cascadia Mono",monospace; white-space:pre; word-break:normal; user-select:text; }
+.kap-local-tools__config code { font:inherit; color:inherit; }
+.kap-local-tools__metadata { margin:0 0 8px; }
+.kap-local-tools__metadata>div { display:flex; align-items:baseline; gap:10px; }
+.kap-local-tools__metadata>div[hidden] { display:none; }
+.kap-local-tools__metadata>div+div { margin-top:3px; }
+.kap-local-tools__metadata dt { color:#969696; font-size:11px; flex:0 0 58px; }
+.kap-local-tools__metadata dd { min-width:0; margin:0; color:#b1b1b1; overflow-wrap:anywhere; font:400 11px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
+.kap-local-tools .kap-local-tools__hint { margin:0; color:#969696; font-size:11px; line-height:1.6; }
+.kap-local-tools__actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:15px; padding-top:12px; border-top:1px solid #454545; }
+.kap-local-tools__feedback { flex:1; min-width:0; color:#a9b7a8; font-size:11px; line-height:1.4; overflow-wrap:anywhere; }
+.kap-local-tools__feedback.is-error { color:#d79898; }
+.kap-local-tools button.kap-local-tools__button { display:inline-flex; align-items:center; justify-content:center; min-height:27px; margin:0; padding:4px 10px; border:1px solid #575757; border-radius:2px; background:#3c3c3c; color:#dedede; font:400 11px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; white-space:nowrap; }
+.kap-local-tools button.kap-local-tools__button:hover:not(:disabled) { background:#494949; border-color:#707070; }
+.kap-local-tools button.kap-local-tools__button--reconnect { border-color:#64615a; background:#46423b; color:#e0d7c6; }
+.kap-local-tools button:disabled { opacity:.45; cursor:default; }
+.kap-local-tools :is(button,pre):focus-visible { outline:1px solid #83a7bb; outline-offset:2px; }
+@media(max-width:520px) { .kap-local-tools__config-heading { align-items:flex-start; flex-direction:column; gap:5px; }.kap-local-tools__metadata>div { flex-direction:column; gap:1px; }.kap-local-tools__metadata dt { flex-basis:auto; }.kap-local-tools__actions { flex-wrap:wrap; }.kap-local-tools__feedback { flex-basis:100%; } }

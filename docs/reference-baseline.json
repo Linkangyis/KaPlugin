@@ -1,0 +1,2470 @@
+[
+  {
+    "path": "AGENTS.md",
+    "sha256": "2311AAF1045E748FF56AEB84CD4FDA7A547EB44517BC5B6A7F48F51B6BE07B1C"
+  },
+  {
+    "path": "editor.html",
+    "sha256": "618430789563748732B62730B5CC0A8102A368F8433897E92D6DE052E6928935"
+  },
+  {
+    "path": "fbx-explode.schema.json",
+    "sha256": "E26C6BF586EF4ED414AD3F64B695616D65EBB86C37AE900853065097510302DB"
+  },
+  {
+    "path": "tmp-samba.fbx",
+    "sha256": "B9003EE562C87BF03051C3A502411B0808D3513F1D74A2011F7530D9F067069F"
+  },
+  {
+    "path": "assets\\animation-bake-contract.js",
+    "sha256": "5FE5C3A6F5103E4BCAE76FA47EDBFB6FE87D26BF20585356285857249EF6EED1"
+  },
+  {
+    "path": "assets\\animation-channels.js",
+    "sha256": "D03EEC2B216B102AB6F0B552382A82FAFE1874EB2003C616C8E302E53B409F07"
+  },
+  {
+    "path": "assets\\animation-character-deformation.js",
+    "sha256": "A1483B6F4A5978B5185B3089F82C813BF2EE2FAFCBB2D36EEF592B3896AB051F"
+  },
+  {
+    "path": "assets\\animation-character-ik.js",
+    "sha256": "ACF62F45A768A37B59FA76B43B2582804716AE1250764421F42B315CACAE1D3F"
+  },
+  {
+    "path": "assets\\animation-character-sources.js",
+    "sha256": "8CBCF8DEF8649C42101157675A6F349ACF65358C2B55B1907FE38CD15A353230"
+  },
+  {
+    "path": "assets\\animation-character.js",
+    "sha256": "7DD123CD3BE24A4AE4AE82E0ADAFE5ED9E003787717A97E45E577BC87A60A9E5"
+  },
+  {
+    "path": "assets\\animation-clip-timing.js",
+    "sha256": "5A84963DA65D9AF41CFD8C83A7FEA9748D19B7BF231084C2E9D59E5194C2EEC2"
+  },
+  {
+    "path": "assets\\animation-constraints.js",
+    "sha256": "7F348BA8370B4256E8E97C5D06A938683557373D09C4039928FE50ED335ECA49"
+  },
+  {
+    "path": "assets\\animation-paths.js",
+    "sha256": "98A386093D73B88A3C3D0DB02521B84E6BB5C74B0EDC1A1A7268B18E6C157D81"
+  },
+  {
+    "path": "assets\\animation-properties.js",
+    "sha256": "980E1883C0C880A2F4D4B7357081C65E245FCB149D6AD474B62C0F9C90455713"
+  },
+  {
+    "path": "assets\\animation-resources.js",
+    "sha256": "90242FDDC468695BA36FA40BEC4D5201EC15EDC420CF5A36728B42EBFD093978"
+  },
+  {
+    "path": "assets\\animation-retarget.js",
+    "sha256": "4E88EE159C8E25B12BE3B43C035C7F9526456F45EFAC3C6A386A8E6FB35A7E50"
+  },
+  {
+    "path": "assets\\animation-rig-authoring.js",
+    "sha256": "6293712F6C7D30B684578E78B9A516703CDF13E39678DFC7342C56E007871477"
+  },
+  {
+    "path": "assets\\animation-runtime.js",
+    "sha256": "2E8A5454B9759F2E971DC3451AA3021A0D561A8DF6C15CC6DC480B839E05A1ED"
+  },
+  {
+    "path": "assets\\animation-scene.js",
+    "sha256": "11BE1870D8A1E99A0ED1CCAB50FC83CA7229088967D1C1F43B06C900C8E394E1"
+  },
+  {
+    "path": "assets\\animation-simulation-proxy.js",
+    "sha256": "67566E91D5F5C1F26C7F3CA7E6C2C28F7F5421C35117196122FD112046E5C3D6"
+  },
+  {
+    "path": "assets\\animation-simulation-runtime.js",
+    "sha256": "9228AF371E8E9F563056A2AAB307B4432A211BF51065708BE008E17C1D3B9CCC"
+  },
+  {
+    "path": "assets\\animation-simulation-spec.js",
+    "sha256": "81DD9F2953006BAF69B06CC0D3D3E9E097C15776C994BB4EFF04007141F22A3E"
+  },
+  {
+    "path": "assets\\animation-track-participation.js",
+    "sha256": "9139DCE33F2FBE6BA84DD199EA9FC83C97E0D12CBCC959B4864E75BEDBBE87D8"
+  },
+  {
+    "path": "assets\\animation-transform-math.js",
+    "sha256": "302954B93D9DCAFDF9C3F4D48AD9EE89FAC417BF3C17F93F0A5EFF1C05B03A20"
+  },
+  {
+    "path": "assets\\animation-weight-locks.js",
+    "sha256": "943E64BBA96AC1D8FF3318EBB37ED928F6752FA734AFDF5C5F7F1F8F081DE00C"
+  },
+  {
+    "path": "assets\\animation-weights.js",
+    "sha256": "80510872551259701B59E1485D34BF2A4AECD5E279DF75844BC2EF1C82248AC2"
+  },
+  {
+    "path": "assets\\camera-clipping.js",
+    "sha256": "5608372AB3CAA9FF42CFFD76ECC47A9DDEC2FED28203D01917CF3AAF68DA91B2"
+  },
+  {
+    "path": "assets\\collada-compat.js",
+    "sha256": "24345C9E6B88A15C960CE8DE0A68984FA5C93F3C435F1833808B884F8C39B9F0"
+  },
+  {
+    "path": "assets\\config-resource-copy.js",
+    "sha256": "E3958E12E43F0AF8D1F245994F21FC5568D4716DA6E2C1A9988EAE0E7B629A4B"
+  },
+  {
+    "path": "assets\\editor-context.js",
+    "sha256": "C5EE8B618A3E9D7393FFD2398E7F2CD5E9E64F8439FDB20065A98DDB37A1F12F"
+  },
+  {
+    "path": "assets\\editor.css",
+    "sha256": "E3DEBE7226212E769F3E19DBEE0ABBC9F298B4415E9C3840CA44B23F08B134DB"
+  },
+  {
+    "path": "assets\\editor.js",
+    "sha256": "798EE48A37032D8633E84F0D2B44AAD9ADFF00F70A9A7B798416DDA25DBBA291"
+  },
+  {
+    "path": "assets\\editor.js.bak",
+    "sha256": "70B965934A455A2BA7056144F783CB78228426CC4ADAEAAC27F3827D8C3A1DD2"
+  },
+  {
+    "path": "assets\\environment-hdr.js",
+    "sha256": "357699C40F2A9B757B7170EB18EFA76C39BA097C9E080E6FBFFCB7E2B1003FF8"
+  },
+  {
+    "path": "assets\\environment-library.js",
+    "sha256": "5C71A63F88458A2F2A652E6569FF67F69CE5BEE3C191FC5F45D2A1E346A64CC5"
+  },
+  {
+    "path": "assets\\environment-loader.js",
+    "sha256": "551DE476B7A9EC884F57A8C2322DEBE1C7CB2646BE2AD56A14E1FAF99B51D264"
+  },
+  {
+    "path": "assets\\environment-quality.js",
+    "sha256": "5E65A902F32457889067935E2C797D49C051CF5E3517AC169A0196DC703C5DB6"
+  },
+  {
+    "path": "assets\\environment-runtime.js",
+    "sha256": "3AE4F9D3A008D5EDFC7C585383353EDB95EE0A7D3C2FD791400DAA491BA2863C"
+  },
+  {
+    "path": "assets\\explode-package.js",
+    "sha256": "89CD02E4C3E89C685F8E53032EEC7597344B1DF7A83EF9377B9F4BA7BFB1EA32"
+  },
+  {
+    "path": "assets\\explode-runtime.js",
+    "sha256": "70DC81794F15662FA6F39C42337AA3B8D091DAF8CF078B6352EEB7D623E91C9B"
+  },
+  {
+    "path": "assets\\fbx-geometry.js",
+    "sha256": "19D996C73483FA438FFFAF211AEBA17B1984450DC548197CA5F88C52FFBE874A"
+  },
+  {
+    "path": "assets\\image-element-math.js",
+    "sha256": "81D185D00ECC378D0C23F83850ECA50E5F7DE5CE1C65CBDE99DE67D2035E697F"
+  },
+  {
+    "path": "assets\\image-layer-runtime.js",
+    "sha256": "1A959CDEFD67BCE0785CE9842C0C91E2CDB503AAC45675C63F2BC486BCAD39AC"
+  },
+  {
+    "path": "assets\\image-surface.js",
+    "sha256": "9AB9C9E7C6408C713806D5D5CDCAD3CB80061433A0C74AC7D3DE70541A1A1724"
+  },
+  {
+    "path": "assets\\legacy-environment-material.js",
+    "sha256": "B8DB397F61D0141F37EAF316D0CEA2A55B40165DAC2D309D8A294D4C019AA688"
+  },
+  {
+    "path": "assets\\lighting-runtime.js",
+    "sha256": "3CFC6F694CE7C807965CE2A8F887770C3A3D9440C977338F5CC9CA2ACBF98C1A"
+  },
+  {
+    "path": "assets\\material-runtime.js",
+    "sha256": "37150DAC48C9498157F75325D54ABCCE7B78AA80530B8EE09707A7A720F467F2"
+  },
+  {
+    "path": "assets\\material-slot-surface.js",
+    "sha256": "063703ACCABA7102DA986115D592879D7BCF8C2A869F12F12C0E36AC54811E4D"
+  },
+  {
+    "path": "assets\\material-slots.js",
+    "sha256": "F24979C9C1EAF25C1605999EBA64171C139B9D440AD796EF0DE6B3D0064D0640"
+  },
+  {
+    "path": "assets\\model-loader.js",
+    "sha256": "743887477CF4392992D322D007F361E66520B7D1F14C450BECE04133A0DCD08F"
+  },
+  {
+    "path": "assets\\model-source.js",
+    "sha256": "5BD0EB5DED150C6CDCD6B7646387D368AE123250C9F36191884137554F00B7C0"
+  },
+  {
+    "path": "assets\\sandbox-runtime.js",
+    "sha256": "252E7B448B02786F5A7CE2AC481D6D4BFAF9A32D2F53B59E4F71D32DABB0BDFD"
+  },
+  {
+    "path": "assets\\scene-background.js",
+    "sha256": "C2850271E509F948658DD3D705C8BC5938FF662280B13634F608BA43B2C2AD65"
+  },
+  {
+    "path": "assets\\scene-studio.js",
+    "sha256": "34C671B6456CB431ADB203CC967C1892E04A37995D454127E4AC4E887DEC7F2F"
+  },
+  {
+    "path": "assets\\studio-environment.js",
+    "sha256": "ADE085A1CDC7549E04E0D6DD4F1A70F3E4B17DC2914EB55ECEDDA31A4D2480BE"
+  },
+  {
+    "path": "assets\\studio-props.js",
+    "sha256": "73B1646B32794B172F7DF61BAE93900084AE02F5079EFA9272D275B08BF6B5F2"
+  },
+  {
+    "path": "assets\\studio-templates.js",
+    "sha256": "2DDBC5FF75CF30BD287E7C1A4D86DB7BDDD5E4C642B74905AE4529C2A900C936"
+  },
+  {
+    "path": "assets\\texture-correction-math.js",
+    "sha256": "C7BDAD683B291A921EC89ECD1611B16B3065BBC5B19A8AC81516C176182A5B06"
+  },
+  {
+    "path": "assets\\trigger-runtime.js",
+    "sha256": "06AA849544FEA2A971AA4BA218094B1E524BF5F432D58591B2770F965B885D94"
+  },
+  {
+    "path": "assets\\editor\\animation-action-import.js",
+    "sha256": "072A9BC869DBAE4CE92CB663C54956A63D452C004243B750538C3F6AC010E0D9"
+  },
+  {
+    "path": "assets\\editor\\animation-baking.js",
+    "sha256": "5B7A586E16FD60895DB50E9AAEF89024FA3F080003E483A75CE30B45C35FC7AF"
+  },
+  {
+    "path": "assets\\editor\\animation-channel-editing.js",
+    "sha256": "C61DB6FEAC65F029A6DD3805229C9C8538C4AB95DC324D4B9F87F0613F2CB618"
+  },
+  {
+    "path": "assets\\editor\\animation-character-actions.js",
+    "sha256": "06E36165737D40DBC64DFC077763F6F1ECBDA1DE0F22246A81631D651647C49E"
+  },
+  {
+    "path": "assets\\editor\\animation-character-editing.js",
+    "sha256": "72A4CE094DDC46A794D7ACB012BE525B2C052F14A20D6F9F5539B92FF05855D1"
+  },
+  {
+    "path": "assets\\editor\\animation-character-import.js",
+    "sha256": "0B486BE094890823E9F20F7DA2C557522622F70FE3E00E2C1D4C7178E605016A"
+  },
+  {
+    "path": "assets\\editor\\animation-character-integration.js",
+    "sha256": "33560BFC9912F9D5BDC32F422641DB2C26D52CB7EEC47D7D720D10F1D3FF8328"
+  },
+  {
+    "path": "assets\\editor\\animation-character-matching.js",
+    "sha256": "0698A95E19F99889F5714358E53A72DB31B911AD74A572DB14AABD4EB699F737"
+  },
+  {
+    "path": "assets\\editor\\animation-character-skinning.js",
+    "sha256": "98D8C329FEC1963EC07BC2824CF99C77C3C69AB374B23E95B08F3036A9E4ABF7"
+  },
+  {
+    "path": "assets\\editor\\animation-character-ui.js",
+    "sha256": "041C5980ACE36051B874B94AE09F1BD3386617B9602206D81FDC4F1F5E9F0EED"
+  },
+  {
+    "path": "assets\\editor\\animation-clips-ui.js",
+    "sha256": "CC63F15FB5475995B8CF60F36A0C07CBCCCA24C8997ACBED3F6E101D57C42D34"
+  },
+  {
+    "path": "assets\\editor\\animation-curves.js",
+    "sha256": "B2855DCFD048E4C9787F1CC5395C40C47C599D0B30DF8680900D9EF9E0964D54"
+  },
+  {
+    "path": "assets\\editor\\animation-editing.js",
+    "sha256": "AA9BCDEF2055F4D54C2BF8ABD9A5EC7CD0F16FAC7890ECE697988E52035D62FF"
+  },
+  {
+    "path": "assets\\editor\\animation-integration.js",
+    "sha256": "C792AFB79EFC9BBA5DC3D28BB9BC8299CF9C2243A86116A2AC1FF3F00B9E9910"
+  },
+  {
+    "path": "assets\\editor\\animation-key-timing.js",
+    "sha256": "947EFAF0139E11263D23E7D14EFC6C4E907A39EA6F1228D6CF5013A1B40368D4"
+  },
+  {
+    "path": "assets\\editor\\animation-library-ui.js",
+    "sha256": "3A31559A51ECB7388D2487FF43E7ED7198A2845DBF2F293C49353DD591F4C337"
+  },
+  {
+    "path": "assets\\editor\\animation-library.js",
+    "sha256": "AAB95A2769881120E4FEFE243426FD9D3D336F7259D7B8E9F2ABE362B54CBF75"
+  },
+  {
+    "path": "assets\\editor\\animation-path-guides.js",
+    "sha256": "72B4037CA699FD946A8D98509BBE450BD7BCB2535FD6CA012B5BB5306E302A41"
+  },
+  {
+    "path": "assets\\editor\\animation-scene-baking.js",
+    "sha256": "1800D884252B3FC3705ECE7C134F21B7037400EDD1479587B0BA0DCB693197C8"
+  },
+  {
+    "path": "assets\\editor\\animation-scene-editing.js",
+    "sha256": "B526D9F3A2BB33A966DB5DA9BEF6E8947DA8D484C2DDC3775F582ED44F36F0AF"
+  },
+  {
+    "path": "assets\\editor\\animation-scene-playback.js",
+    "sha256": "188A59494A7FB4938A66397E30F7F9A14E1889CB9BFED9B9F10E6D4B1FB612C1"
+  },
+  {
+    "path": "assets\\editor\\animation-scene-ui.js",
+    "sha256": "A40A9270BED0549DEFEC14E2DFC099285A0E9F7E928D7EAB69357C72386B9F80"
+  },
+  {
+    "path": "assets\\editor\\animation-simulation-authoring.js",
+    "sha256": "97ED8F373B0D1034A4219395091195D8BF0F42352468EABDDB87430591DE5E49"
+  },
+  {
+    "path": "assets\\editor\\animation-simulation-editing.js",
+    "sha256": "95DC486BC95C382C6AE0246B9732290FC7299B03BE16BD226374BF0C1B6530DD"
+  },
+  {
+    "path": "assets\\editor\\animation-simulation-runtime-integration.js",
+    "sha256": "AC718E2259DDB3483667C5D5E8AED8EE316BDC2CA8E5C2A0533A87E77B5E77F1"
+  },
+  {
+    "path": "assets\\editor\\animation-simulation-services.js",
+    "sha256": "179633317B1F1B8C8A819A878904F0B025D3A128A53DBC5C7932AE43C8BA9650"
+  },
+  {
+    "path": "assets\\editor\\animation-simulation-ui.js",
+    "sha256": "05C4393996ABFDFABF16FBE6D77B683E616186C2232A9BD81AC18F7ECCAFFA69"
+  },
+  {
+    "path": "assets\\editor\\animation-snapping.js",
+    "sha256": "0FB13F5A1ECE7E27F5E7232764D3C1E13598D21A8EE251EDBA1E0A309C20A41B"
+  },
+  {
+    "path": "assets\\editor\\animation-tasks.js",
+    "sha256": "E67336309DA2D0D07DF4A1640BF0FC5BEB291E295E357648864F68AD0E7A2ABB"
+  },
+  {
+    "path": "assets\\editor\\animation-timeline.js",
+    "sha256": "F4FCA56CAF2B823A64F0DB3AFB1AF6B3A531C158B6373C028C65AC36E53A4DD4"
+  },
+  {
+    "path": "assets\\editor\\animation-views.js",
+    "sha256": "B0C317C233EC55A1848BBED8D27D1C051D6EE89C29BE4BC875751D5413EBF6D7"
+  },
+  {
+    "path": "assets\\editor\\animation-workspace.js",
+    "sha256": "7B1E84256D256E85869250D81E6A8EB3F533F80BBD6ADBBC9521177DF67BB98E"
+  },
+  {
+    "path": "assets\\editor\\appearance-ui.js",
+    "sha256": "2BD93CF93196C5EF392B627E728699516F2FF2D9546AD8AA6B1B04DA047EA2CD"
+  },
+  {
+    "path": "assets\\editor\\appearance.css",
+    "sha256": "6D55A74F684C655425317D1FA7283060A80E93249DB1292EBE8749E06299A157"
+  },
+  {
+    "path": "assets\\editor\\appearance.js",
+    "sha256": "EA94333BECEA483F762AE261FE096A3D97C017906B1DA3DDA9773F3B8E1E3693"
+  },
+  {
+    "path": "assets\\editor\\box-selection.js",
+    "sha256": "97F64890E9E3A7A5E64C009076DBBAB8507D1B091664D62ED98788659CA6048E"
+  },
+  {
+    "path": "assets\\editor\\camera-runtime.js",
+    "sha256": "66545CCE8AE47AF1A749A88E8EEED92C0DCF45B52D8E5E5D2AA4D9860D858B0F"
+  },
+  {
+    "path": "assets\\editor\\character-interaction.js",
+    "sha256": "7DE645DA493FD83500AEB98618E5D36FB0DD30D8C46DBF43AD471069F116C3B2"
+  },
+  {
+    "path": "assets\\editor\\character-morph-ui.js",
+    "sha256": "95B3C7E7808F70203BC303B1B7DC519E89090F8121E42D66F5EA36FCA249BB7A"
+  },
+  {
+    "path": "assets\\editor\\character-pose-ui.js",
+    "sha256": "9A47D0433E5F18E23A437A0CFD8A07B309BE0E56430765ABEA653F57D5D2CEF6"
+  },
+  {
+    "path": "assets\\editor\\character-retarget-ui.js",
+    "sha256": "7C0A5CA90D8E27979239B667F85FAC22FDE88C8C4E142B64BF45799F8FCA2B7C"
+  },
+  {
+    "path": "assets\\editor\\character-skeleton-ui.js",
+    "sha256": "46F2DBB9D23CBFD7AAD79202D60CB5E4FE127F5045AEDE59186B7C4331EBBCAF"
+  },
+  {
+    "path": "assets\\editor\\character-ui-common.js",
+    "sha256": "3340E1E9A3EB21540EC8CDA80415A2810675EE24DC50DC9037FBC91241FFD9E4"
+  },
+  {
+    "path": "assets\\editor\\character-weights-ui.js",
+    "sha256": "46524EF293CD87591C75C08BB69633CFD2ED54EBF042542B9535CCA86DD4A364"
+  },
+  {
+    "path": "assets\\editor\\config-model.js",
+    "sha256": "88C35EA30885B9D4EDA80CF0F85A0E5A98B291CD6BAA61E4B3477F4E87F30B52"
+  },
+  {
+    "path": "assets\\editor\\context-actions.js",
+    "sha256": "99BE7C6E77BA1D781146FFC8B6570CC9784A740AF9873AF602EAE014E251C6E9"
+  },
+  {
+    "path": "assets\\editor\\context-menu.js",
+    "sha256": "4948AB24695F024697FCDD85BAB1949DD6C687201F06AE24022A7245437DC44C"
+  },
+  {
+    "path": "assets\\editor\\desktop-activity.js",
+    "sha256": "F98E8EA4F55BFAB6074AABFAE331F0DBB95877885B89ADA84221BD41C783E889"
+  },
+  {
+    "path": "assets\\editor\\desktop-bridge.js",
+    "sha256": "CF5473F5CA23F797B6FA6E922CE783FE8477CB53EE4686771F83B6D2FE859F2C"
+  },
+  {
+    "path": "assets\\editor\\desktop-chrome.js",
+    "sha256": "B33E57A3E9F95910400EFB03B8EDE54A6438AB558E25E0B5A77FE95994CDAFCC"
+  },
+  {
+    "path": "assets\\editor\\dock-layout.js",
+    "sha256": "7AD7D863234C3C9AAC9821893B8061415A8B68A15CD194AA649657FA269BEB95"
+  },
+  {
+    "path": "assets\\editor\\editor-tools.js",
+    "sha256": "196F12F2C8504AF16EB99EE00C68192A46982CE83FE0C8DD76D49E39F9468D40"
+  },
+  {
+    "path": "assets\\editor\\environment-editor.js",
+    "sha256": "4372470F9A16BF267866B9A6CDFC5AE08B39F7F9ED968D2873DBE59771795F12"
+  },
+  {
+    "path": "assets\\editor\\environment-hdr-worker.js",
+    "sha256": "61DC17351D602D1EDF298A97A9245F40656655B1893B8DA16365B8182D4A7C1E"
+  },
+  {
+    "path": "assets\\editor\\environment-import.js",
+    "sha256": "D64B5897BC7263891A28C5492F2A2EE5DDF9E13C09E1EDC8CA12719138E61DE6"
+  },
+  {
+    "path": "assets\\editor\\export-cameras.js",
+    "sha256": "46A4F10CC9E73840CD1C57FF5E43C3304ECA9DCF7BD9A9CAEFBE7A5BE76197BC"
+  },
+  {
+    "path": "assets\\editor\\export-image-pixels.js",
+    "sha256": "6B709C4E45CB5A1FF690059F55C65D12070BF99AD9420734706B4432A718EEE2"
+  },
+  {
+    "path": "assets\\editor\\export-media-client.js",
+    "sha256": "A031066B59017E7AE2D1ACADC67DE979AE907C33790BF0EA2A5AB43B952D5FFC"
+  },
+  {
+    "path": "assets\\editor\\export-media-worker.js",
+    "sha256": "9115A4DF6010E9EA466642A17257747248C39F83AC9FAD3FE94A26A84FFE1A77"
+  },
+  {
+    "path": "assets\\editor\\file-drop.js",
+    "sha256": "25D80FC42D7642C03643558D4F1B06604A1E18B38F5AF40C667DD489787D519E"
+  },
+  {
+    "path": "assets\\editor\\file-save.js",
+    "sha256": "28DBD812534C1AF44BF7EADC27088868AF77320CEF0E27C11FD7DA1F711A2C33"
+  },
+  {
+    "path": "assets\\editor\\files-projects.js",
+    "sha256": "2B3BEAAA0D85E8189193001A5B559BAD284205C3B4B00BEFB96F1E1DE5177CE3"
+  },
+  {
+    "path": "assets\\editor\\hierarchy-editor.js",
+    "sha256": "AE5EBE03F3BDC7DD4EEB2DFD7A5B8697E1B251D39AE006AFF099D00857F6D596"
+  },
+  {
+    "path": "assets\\editor\\history-budget.js",
+    "sha256": "13E4198A26C567D70D759E7429DAF54DF4EAC211E02F599B51CBD6A1EE463F59"
+  },
+  {
+    "path": "assets\\editor\\history-resources.js",
+    "sha256": "F741AA8BA105B66B5B1F22AD35E60C50B25F1F115C15F500AF8AA8B12E3A8D14"
+  },
+  {
+    "path": "assets\\editor\\image-element-editor.js",
+    "sha256": "B84424C6F2D9C946AE0FEE2281312CA1E7504CDE5CCA2F773BF5F067204B8629"
+  },
+  {
+    "path": "assets\\editor\\image-element-flat.js",
+    "sha256": "DA44AD0C4964A49DAF0632DB594D6F0C7B66AAED705EF26F851A633DE2E3A102"
+  },
+  {
+    "path": "assets\\editor\\image-element-interaction.js",
+    "sha256": "0BFEE38717A0DA9FA7E31D9FDFBF1BCF098AE46B75BFD15026749CAD26F7B5AA"
+  },
+  {
+    "path": "assets\\editor\\image-export-renderer.js",
+    "sha256": "D146AC2D7034BEDC15751BC542BE17AA7D919495177DC471AD3DC3F214AF5E10"
+  },
+  {
+    "path": "assets\\editor\\image-export.js",
+    "sha256": "B74C4FD95521B11109EED6E4788D3D858E973D913C2F2E4CBF3F2D0DC49161EE"
+  },
+  {
+    "path": "assets\\editor\\image-layer-editing.js",
+    "sha256": "CABE369F955622E16DC4FA4760EBFBC243F301D84DFBBFEFAEA7B31139EE84A8"
+  },
+  {
+    "path": "assets\\editor\\image-stream-client.js",
+    "sha256": "4C9254D36CD45ED156036A48BBA71A599C5896C0061C1A38B9BBD9B62B8D709E"
+  },
+  {
+    "path": "assets\\editor\\image-stream-worker.js",
+    "sha256": "496598FCC61237F5E32C0C048641CFC4AF8054993FA82707B87F91AE1836CED4"
+  },
+  {
+    "path": "assets\\editor\\image-surface-worker.js",
+    "sha256": "3FC41343211B5FC0BE2304D9609D1622D0F1AF6E76A4FA7305AF937CE7C39FC5"
+  },
+  {
+    "path": "assets\\editor\\keyframe-edit.js",
+    "sha256": "C037F748CF25D2E3235E11A3CC1CD7DD238F11282CA2DF7BE2090B93B265691C"
+  },
+  {
+    "path": "assets\\editor\\keyframes-time.js",
+    "sha256": "EF9DAFCDED30CB36F2904EEAA0A76F083F906C8B1D4BE616719434EE56523951"
+  },
+  {
+    "path": "assets\\editor\\light-preview.js",
+    "sha256": "5C9542FC35A83E3490647801C881BA916835A8087E7D932951CCA61AF6A75367"
+  },
+  {
+    "path": "assets\\editor\\lighting-editor.js",
+    "sha256": "D18BFFD4F7AD23018AEEDB96A377F1F17A9B247D6B618F4807ECC4F0585A63D2"
+  },
+  {
+    "path": "assets\\editor\\lighting-tree.js",
+    "sha256": "52D6B9D7285FFC267440D44B6A2E8D29B8E05FD0F73CC6F051373636F728BF39"
+  },
+  {
+    "path": "assets\\editor\\material-slot-editing.js",
+    "sha256": "FE4B36777C98A1B9C223E53C26663241AC8413438CE02EDB6BB7B27E2BF95523"
+  },
+  {
+    "path": "assets\\editor\\material-slot-window.js",
+    "sha256": "BD4186AD957976B6834D8521BA7AD9E80729E2BDCEA638D540D3CDC39D122957"
+  },
+  {
+    "path": "assets\\editor\\menu-utils.js",
+    "sha256": "676FC021E7F60AAD694AE7CCE5345339072D5D2FD4D2FBB44BA1457293B54C4C"
+  },
+  {
+    "path": "assets\\editor\\menus.js",
+    "sha256": "30C97899977C7C0038EC2208C786DABA2F55D9EDB9CEF909218E1F9D92519936"
+  },
+  {
+    "path": "assets\\editor\\native-path-denoiser.js",
+    "sha256": "FBA99BF780DD2A25AD035602DD8BF6105BDA6C4F1BD6A1401E27DB710E721B9C"
+  },
+  {
+    "path": "assets\\editor\\native-save-picker.js",
+    "sha256": "D60D85D8FC6C44F73C09CCE4A2D9CB27E5CE0C8DABFC483CF1458EA5BA5478D0"
+  },
+  {
+    "path": "assets\\editor\\path-bvh-quality.js",
+    "sha256": "B6D22AF214756DC4C673223DCD696D36B4C5E6A459D20BB947B9F2CBBECF6D8C"
+  },
+  {
+    "path": "assets\\editor\\path-denoise-guides.js",
+    "sha256": "8A28D9D8D63DE46C31B9DFBB30F2DEF2CE65A6DD806315FEF902D9772BF28A7C"
+  },
+  {
+    "path": "assets\\editor\\path-denoiser.js",
+    "sha256": "D492A8D140812A03A894574B2C602B0E52C80461086C7023E6936B7900D6A43E"
+  },
+  {
+    "path": "assets\\editor\\path-material-groups.js",
+    "sha256": "9F4DF6BB05D00A8210B6CE6BEB32CEEBBAAF1B1626E5A1AB122458CC79EAA289"
+  },
+  {
+    "path": "assets\\editor\\path-tracing-compile.js",
+    "sha256": "94033272D639770587DAA87C6E8284BDFAAD2947EAF2EC89A2C1E7862C747F4B"
+  },
+  {
+    "path": "assets\\editor\\path-tracing.js",
+    "sha256": "14CCFA6AAD86A43CF4B54D1E717EBFB850CF3A93915F579A833601E6188AC6AE"
+  },
+  {
+    "path": "assets\\editor\\persistence.js",
+    "sha256": "D1BF7DD392483F7ACEEC3452354DD6C2E0FFA14CFE5E0C534FFC2A4B1E4AB801"
+  },
+  {
+    "path": "assets\\editor\\png-stream.js",
+    "sha256": "3FE6ECFFB726F2DFA19B5FF261C92710160DAAC90C9588A6C7008FC9B903484C"
+  },
+  {
+    "path": "assets\\editor\\popup-actions.js",
+    "sha256": "295552F7DFD84728B4B22E10B4FB0486AABAEFEB4BAF7722DC54C230D8AECFE1"
+  },
+  {
+    "path": "assets\\editor\\popup-bezier.js",
+    "sha256": "A9BB086A6B465EA442957AA92119C45DCE4ED0D5D16AB01D5886334985288196"
+  },
+  {
+    "path": "assets\\editor\\popup-core.js",
+    "sha256": "4322A58FBF7B1184546ED4682ADB96370E9549EC2C1B9E9933FC259593926888"
+  },
+  {
+    "path": "assets\\editor\\popup-lifecycle.js",
+    "sha256": "8D8EFB80F4B648C193EFBFFA153E501B76AC0B244F9797A5DC1C389AED5D6C0D"
+  },
+  {
+    "path": "assets\\editor\\popup-shell.js",
+    "sha256": "868EB5766C478DED434AC2E029E9037B55FB56FDB449123613A29FD00263EE2B"
+  },
+  {
+    "path": "assets\\editor\\popup-sync.js",
+    "sha256": "CB3C9D71495074D9BEBB4DBFC500FA1146AF4C38D1F7A57051A256921C5F5B67"
+  },
+  {
+    "path": "assets\\editor\\project-state.js",
+    "sha256": "3AD4DBF89825B79FCABAFD629823079C492E6B38B82F1C5EF39239F157653394"
+  },
+  {
+    "path": "assets\\editor\\raster-accumulator.js",
+    "sha256": "17D9028870897163D7D46B3FD5997887E35D1F33758C16E7B2D663F597562603"
+  },
+  {
+    "path": "assets\\editor\\render-loop.js",
+    "sha256": "C6E3622A8A677976F063FE3079FF88D9BAE12F0457F5E4BA83088C84E51D4A5B"
+  },
+  {
+    "path": "assets\\editor\\render-quality-controller.js",
+    "sha256": "4728614C84FAC5C9CE4002A964852F1628FB0D9AD91B3D50C5FE66F29E45B918"
+  },
+  {
+    "path": "assets\\editor\\render-quality.js",
+    "sha256": "8C031B1E7B2F3778AC1DD3B7217E31855DF672D0838B2F80E4A2EB7ED5E44299"
+  },
+  {
+    "path": "assets\\editor\\render-targets.js",
+    "sha256": "01CD73FEDFDDC9B78A79DD24B1102BE6CC8224A6AAEB45363323D81E87A2B968"
+  },
+  {
+    "path": "assets\\editor\\scene-hierarchy.js",
+    "sha256": "91C0C03765B0FDE9C576F302C02F68EC8105FD537D3AE01699C05C888081C180"
+  },
+  {
+    "path": "assets\\editor\\scene-studio-imaging.js",
+    "sha256": "3426AE9DF45660934D23D916169D74650BAF9D932043846B7A7A1A7571BE3F5F"
+  },
+  {
+    "path": "assets\\editor\\scene-studio.js",
+    "sha256": "A22D24B293E5648BE519BC3411237258D4DB8DA8711343030CFE13DD2B7875EC"
+  },
+  {
+    "path": "assets\\editor\\selection.js",
+    "sha256": "FCE2EAD5DBE74E1289419C18F1C794C139CE97A6F07DAB7DB0BE192BCB302ACC"
+  },
+  {
+    "path": "assets\\editor\\serialization.js",
+    "sha256": "5DBC7ECBFA4AAABCF06CD832A7450B12AB4E912FA5B9C8D0ACF259FE9FC2FF5D"
+  },
+  {
+    "path": "assets\\editor\\settings.js",
+    "sha256": "367149B6877A6A572D90357ED814945465515C9B739C16EA25A4C851E3D3A5C5"
+  },
+  {
+    "path": "assets\\editor\\simulation-body-ui.js",
+    "sha256": "73FE74B6AE155CD2BC23BC36C195EBE028D93323B7718ADB177E1A178D3FDA14"
+  },
+  {
+    "path": "assets\\editor\\simulation-cache-ui.js",
+    "sha256": "E0AA79F7E04616F7B9062B70EC178BE235DBC029ADEEFE8E2B0DA52557CA59D4"
+  },
+  {
+    "path": "assets\\editor\\simulation-flex-ui.js",
+    "sha256": "D1B65230A3C1CC2BA0512AFB269FA15CED3A8239A5ADCD75A95571621A0873DE"
+  },
+  {
+    "path": "assets\\editor\\simulation-interaction.js",
+    "sha256": "CB1CF3E910200F84A75ACEBC8F8E5B2B365483802B7C7FEC1B2E5B133E436244"
+  },
+  {
+    "path": "assets\\editor\\simulation-joint-ui.js",
+    "sha256": "4AE4C2B494E78D016DB52B893314A61581CDD8889E0C85650D18FD4951409743"
+  },
+  {
+    "path": "assets\\editor\\simulation-sample-data.js",
+    "sha256": "97B58E1B058315B4334070F2DE9E7918776C78781F406B82456D375A8102903E"
+  },
+  {
+    "path": "assets\\editor\\simulation-ui-common.js",
+    "sha256": "17B9B7413B07B69EAC0F616B489055AF54EB2CDF346E3E616EF76E8F4B11A4EB"
+  },
+  {
+    "path": "assets\\editor\\simulation-world-ui.js",
+    "sha256": "656BDE2D5D557CFE18C73293279E9E4FEDA2A42416ED12FACA10A95325A5F220"
+  },
+  {
+    "path": "assets\\editor\\state.js",
+    "sha256": "6365E61329F335796E9BE1FB0A9CB0076952438EAE2BC4E54BC9EFAC8C4E0F35"
+  },
+  {
+    "path": "assets\\editor\\studio-light-tools.js",
+    "sha256": "4FEC61160441E8954724255AF0784A0D3CA75520EA673A7C683F9CC6BCB5A445"
+  },
+  {
+    "path": "assets\\editor\\studio-prop-tools.js",
+    "sha256": "6F0EC095F705354F8E30A3D374021EDD01DB9D1AA6A5B6F20F92479A9BDAFD05"
+  },
+  {
+    "path": "assets\\editor\\studio-shot-tools.js",
+    "sha256": "497BFF5DAEB295E52733FAE0AE9B0539FA684BE45FAA409BBFFD841AE663412B"
+  },
+  {
+    "path": "assets\\editor\\studio-template-tools.js",
+    "sha256": "FF3E1F21C65068B6489A81096FF3A040035C37C667281C8850700943FCCE6166"
+  },
+  {
+    "path": "assets\\editor\\texture-correction-interaction.js",
+    "sha256": "12A7F9C9D046E5F1D6919DED389F0C5B6E6AD784DEF2C16E7C4DA7B2BFE70F32"
+  },
+  {
+    "path": "assets\\editor\\texture-correction-preview.js",
+    "sha256": "F547976A6C977449654ECBCC932EF15AF4A98744A2245CBD6EA38A04FC697FE8"
+  },
+  {
+    "path": "assets\\editor\\texture-correction-window.js",
+    "sha256": "46534E28CFA76E3D3EE8A0C070513241082D7F2C30DA7B85DB5753E3948B4F59"
+  },
+  {
+    "path": "assets\\editor\\tiled-image-renderer.js",
+    "sha256": "EA0CF12FC601A02474B39F175006DC5213890173AFCD3E6571F2272669FEDD56"
+  },
+  {
+    "path": "assets\\editor\\timeline-commands.js",
+    "sha256": "4E0E08769776AF6A0EEA906B8D903E6572CE0F1380ED34396BAC081E2578F72D"
+  },
+  {
+    "path": "assets\\editor\\timeline-core.js",
+    "sha256": "CC7E8DD5700F79F324D62260C7F75849C46CADBED2B0EC8BEA6C9B2BC6D2FD72"
+  },
+  {
+    "path": "assets\\editor\\timeline-dnd-tracks.js",
+    "sha256": "4F9DEB35749E8D1CB3498BD6C2BF826DA5D7ACF689C68D374FA264524E46C7DC"
+  },
+  {
+    "path": "assets\\editor\\timeline-keys.js",
+    "sha256": "C2F33D3C5B3841BCC5AFCAA88D2CADBEEAD86036AF62568D60DA2FBC35841630"
+  },
+  {
+    "path": "assets\\editor\\timeline-lanes.js",
+    "sha256": "F5F52C2208F520F350ECDD6C17E92E289B6CF562D46E1A437FA012CBB35A564F"
+  },
+  {
+    "path": "assets\\editor\\timeline-paste.js",
+    "sha256": "E9CDE7CA0DC5405DA0B0F1D1E420B1E752A67565C0DC963A5BD8EEFE8EAB9DE9"
+  },
+  {
+    "path": "assets\\editor\\timeline-view.js",
+    "sha256": "31D3B9AA5EA1AD0728EC6B14BF59536628445A323CACCEF58FA39ED760E19A78"
+  },
+  {
+    "path": "assets\\editor\\tool-catalog.json",
+    "sha256": "C6147CBE005F0F7A719DFDA2B72D51755D83D19CA0E0C6560F70B545A6B1E1EC"
+  },
+  {
+    "path": "assets\\editor\\track-commands.js",
+    "sha256": "37A76731ACBE25B3D1333306649DD89D50AAF041DF7BAD361B71F149475CC36A"
+  },
+  {
+    "path": "assets\\editor\\track-editor.js",
+    "sha256": "8BD3DAA5193018336B4142209150FBBC0A099F6C5A029FCC5C9B3DDF01C131A3"
+  },
+  {
+    "path": "assets\\editor\\transform-controls.js",
+    "sha256": "2D40513F39C3203DDB79082A563AF468EA166CCA044697E84C30B2CE9CDFF27F"
+  },
+  {
+    "path": "assets\\editor\\triggers.js",
+    "sha256": "04DB5E0DDDAB88FD0F9115B576B7A908D007FA325EE839BCC6B8E3D93489C7CA"
+  },
+  {
+    "path": "assets\\editor\\ui-wiring.js",
+    "sha256": "63B0DD537C30BD88110FC4F65DD81745DC1001FAA7CE32332DC32031583A4B34"
+  },
+  {
+    "path": "assets\\editor\\video-export.js",
+    "sha256": "76F67C597E90454E230D00E387E66AEF03A4D88A599F185F74E5EB1C9C1A5375"
+  },
+  {
+    "path": "assets\\editor\\video-frame-pipeline.js",
+    "sha256": "2A7C1631B01453207886C758038FE9A20ADAAD0D5FA5890808BC93AA6AA5DFA4"
+  },
+  {
+    "path": "assets\\editor\\video-frame-renderer.js",
+    "sha256": "B90DF9D40AA9C994358818A16867885A5D636F2B9D8E63A4DAE3DD5BD6782AFC"
+  },
+  {
+    "path": "assets\\editor\\video-frame-store.js",
+    "sha256": "36EDE4B5626A7B6BD469917785D8811C906F31812A4D2AC2C1BC95DF38C8C94C"
+  },
+  {
+    "path": "assets\\editor\\video-progress.js",
+    "sha256": "6AB25BA97E01DEBB2631647D325257B85B40D02E564C0F5F0F8EEC6F4BD063EA"
+  },
+  {
+    "path": "assets\\editor\\video-render-options.js",
+    "sha256": "D02C8112FC8DCB6ED22E83A60A9D34E934A21AEA0611A6CD05CB2124C0F2912D"
+  },
+  {
+    "path": "assets\\editor\\viewport.js",
+    "sha256": "5B242B353FEEE72A7E57D1DF7511A0921270962CC93A44997569920D94A19444"
+  },
+  {
+    "path": "assets\\editor\\wiring-1.js",
+    "sha256": "A67FE8BD114ADCE359B059FB154518EEFF90586CAC0ABEAFAF61DDBDF0012E41"
+  },
+  {
+    "path": "assets\\editor\\wiring-2.js",
+    "sha256": "B5459BCE5B2C1F17919DEC2A2414502DD1C63743BEF55634AAF65C26496CCD8F"
+  },
+  {
+    "path": "assets\\editor\\wiring-3.js",
+    "sha256": "FC7F1F1DCA610ED764E0BBCCEFBDFDC83F84BE02841CE866333F864FCC2A6197"
+  },
+  {
+    "path": "assets\\editor\\wiring.js",
+    "sha256": "AD7E3BD52F7048AB21432838D09D8EFB937EE433F690668571F6A81A504D3578"
+  },
+  {
+    "path": "assets\\editor\\tools\\animation-catalog.json",
+    "sha256": "22BB1B8E8EBCB399F26824CA8CAB3663EFAFA0B689B5F03F1B5EBD6406671B56"
+  },
+  {
+    "path": "assets\\editor\\tools\\animation-layers-catalog.json",
+    "sha256": "26426295250B95A931AA02BFDB82858EACF49BD04A5B6303A7A90AE145328188"
+  },
+  {
+    "path": "assets\\editor\\tools\\animation-layers.js",
+    "sha256": "17E20BE3ADA413DADC3FD06A17D10E529E010099545418B02965F2E29B347342"
+  },
+  {
+    "path": "assets\\editor\\tools\\animation.js",
+    "sha256": "E7C8A2E7580C1D7E281ABD7BC046B950EC196F07C290BF499D8BCF7E3BA3F954"
+  },
+  {
+    "path": "assets\\editor\\tools\\appearance-catalog.json",
+    "sha256": "4D9E2BE61305400F705E13DA4A802706D4F9355ADD5552F478ABCEC00CBEC509"
+  },
+  {
+    "path": "assets\\editor\\tools\\appearance-common.js",
+    "sha256": "C1284E928FA8BF99C991C879F6282FD36F374CDAF878717F961B3F4E637119A6"
+  },
+  {
+    "path": "assets\\editor\\tools\\appearance-images.js",
+    "sha256": "AFDD162170FDF84845C0ED27943A1F8739EE966DC44839CAAD6F8DDF8733E2E7"
+  },
+  {
+    "path": "assets\\editor\\tools\\appearance-materials.js",
+    "sha256": "ACE303961AA1BC5307A5731C56F3C958D915A7AF8B94ED14E4E59103D8FC60EB"
+  },
+  {
+    "path": "assets\\editor\\tools\\appearance-revisions.js",
+    "sha256": "10B2AF0074C07A2F7AAAF939A32293FF50D85CEA2AAC97D6F44ADDC8EB59A252"
+  },
+  {
+    "path": "assets\\editor\\tools\\appearance-windows.js",
+    "sha256": "928172D6B0CDA92C68CA15A9946BB0650FB6EC296EB756DECCDBF11E72C7D1C2"
+  },
+  {
+    "path": "assets\\editor\\tools\\appearance.js",
+    "sha256": "883156E892B5424C19618EACB8A21892824347920617E48852F549FABB5FECF2"
+  },
+  {
+    "path": "assets\\editor\\tools\\character-catalog.json",
+    "sha256": "9D5F2CEB290C75C330C439F1D93F92AE1A7009A6E43723D8E5F7F434312BBDB1"
+  },
+  {
+    "path": "assets\\editor\\tools\\character.js",
+    "sha256": "20B8F45CAD7EE2D7F8FFD9E945DD52B8B284C8487D23F43A4B4653C528F371FA"
+  },
+  {
+    "path": "assets\\editor\\tools\\core-catalog.json",
+    "sha256": "A080E61817DC68B0C7E79CF89293A1BA28D57C28F8F553C124890FF2A07FBEE1"
+  },
+  {
+    "path": "assets\\editor\\tools\\key-timing-catalog.json",
+    "sha256": "CB9094078587C713211E6288154834B29E3124987DA20A7D23E6F5EBA22FD850"
+  },
+  {
+    "path": "assets\\editor\\tools\\key-timing.js",
+    "sha256": "3CB40729911C5C7D9F380E33F705A633084415ED90904970BF1877C6A74C4D30"
+  },
+  {
+    "path": "assets\\editor\\tools\\motion-catalog.json",
+    "sha256": "94C236C1FFBE3E45899177958E1C15F94A686FB0140DF080E5F31E4918408256"
+  },
+  {
+    "path": "assets\\editor\\tools\\motion.js",
+    "sha256": "8F58B039EC5D092AF159667B11B3B2DF1EB71D342086E01A291FF69853AB24EC"
+  },
+  {
+    "path": "assets\\editor\\tools\\scene-animation-catalog.json",
+    "sha256": "F67AAE0A7BD45FFF480EE0F9A53C538608A186B337569DF446F059FE99AEF86F"
+  },
+  {
+    "path": "assets\\editor\\tools\\scene-animation.js",
+    "sha256": "61D0740D19251A5CBBDCD83020CD6392329724BC110221C41E49CA5EDEF2ACAF"
+  },
+  {
+    "path": "assets\\editor\\tools\\scene-catalog.json",
+    "sha256": "D961E79D72D110682BDCF952EF0134441F17ABA262EEEE2CEE350133D44C5528"
+  },
+  {
+    "path": "assets\\editor\\tools\\scene.js",
+    "sha256": "299CC978460810BB7B2983D02659F6F987A99EC92E0B96AF13D84B2FEBB57F52"
+  },
+  {
+    "path": "assets\\editor\\tools\\simulation-catalog.json",
+    "sha256": "8AC4CF315B084C90AF9C65EE5DBDF6C34A82BAA192C2AA07AF986E6890C5AD43"
+  },
+  {
+    "path": "assets\\editor\\tools\\simulation.js",
+    "sha256": "678D0878230E27AB580E670BF42625228B1FC80F06FD2974A02B84D0D07F5BFF"
+  },
+  {
+    "path": "assets\\editor\\tools\\timeline-view-catalog.json",
+    "sha256": "5BACF177EC8816DF5DEF40AF7F006D306E484A35CCECC7F954B62A681CB4426B"
+  },
+  {
+    "path": "assets\\editor\\tools\\timeline-view-tools.js",
+    "sha256": "3174641ACD081265DB2F7565B9DEB585AB54A37FE31B69B5FD5CAA7587DBDBD2"
+  },
+  {
+    "path": "assets\\editor\\tools\\workspace-catalog.json",
+    "sha256": "87B03CEA7744672DB54844EB67093BDC790B8688930315FEF7DC43D3F70251D2"
+  },
+  {
+    "path": "assets\\editor\\tools\\workspace.js",
+    "sha256": "F73177E068AEAC2B9C6B3D06745A77CCBAF7A5E24465E6FFCBA64FC10902BBD0"
+  },
+  {
+    "path": "assets\\ffmpeg\\classes.js",
+    "sha256": "AC411E19C69CFFCF2669AA9E56C90DC120D5F6AC89D7AAFB0000FC7841376C70"
+  },
+  {
+    "path": "assets\\ffmpeg\\const.js",
+    "sha256": "0AB9923718FA83AFEFEEF6A1BE98F25B7321250DBE06365C5C73D3BD6AE2CDE5"
+  },
+  {
+    "path": "assets\\ffmpeg\\errors.js",
+    "sha256": "32239F8677B09D949A321A752EF16DD8D2C729BAAD3B0D3C2974EC2F98946794"
+  },
+  {
+    "path": "assets\\ffmpeg\\ffmpeg-core.js",
+    "sha256": "67A48F11645F85439F3FDE4F2119042C16B374B910206B7A7A24F342E28DCAE3"
+  },
+  {
+    "path": "assets\\ffmpeg\\ffmpeg-core.wasm",
+    "sha256": "9F57947A5BD530D8F00C5B3F2CB2A3492FAA7E5D823315342D6A8656D0A6B7B7"
+  },
+  {
+    "path": "assets\\ffmpeg\\ffmpeg.js",
+    "sha256": "B08695FEA8EFF663C7E4FF4C28BD6E356AEB95E608F2A8A3F12FC1FE29D91123"
+  },
+  {
+    "path": "assets\\ffmpeg\\util.js",
+    "sha256": "0B33F10AF6800C3CA00A4533963F66A8ADC541269EC40E605B0336DC026880C0"
+  },
+  {
+    "path": "assets\\ffmpeg\\utils.js",
+    "sha256": "8C2E0E16445F8D3A0ACBB812F2C60541A92C88ED0BF9FFE96C52E7FB6C8B1D72"
+  },
+  {
+    "path": "assets\\ffmpeg\\worker.js",
+    "sha256": "B35BF79766EB53547655C5142AB90B50134F0B6DE56AB5CDB2AE73D1E8AEACA5"
+  },
+  {
+    "path": "assets\\physics\\simulation-engine.js",
+    "sha256": "A5191AD7B548FBA0B26BF0C99365618D9AEE37DFB1B48A2188ED7370BBD62A6D"
+  },
+  {
+    "path": "assets\\physics\\simulation-input.js",
+    "sha256": "061464298D460277E07ED44FD720DB091EFDFD4CE75D25D1E195D235D7F441CF"
+  },
+  {
+    "path": "assets\\physics\\simulation-worker.js",
+    "sha256": "7BA94A344984579C9F1A7CC0E33F8190235BAA757955FF8625A1F14F8AE8F6A4"
+  },
+  {
+    "path": "assets\\vendor\\ammo\\AMMO-LICENSE",
+    "sha256": "F9A230C1A7F6CB856A80B31041E8C0228C5EECE8EF6F564B79B3BC8097927A97"
+  },
+  {
+    "path": "assets\\vendor\\ammo\\ammo.idl",
+    "sha256": "D0DEEA68D172C121417C4E3D8769610FD6904790E64E544E9B4B2DDACCCE0B1E"
+  },
+  {
+    "path": "assets\\vendor\\ammo\\ammo.wasm.js",
+    "sha256": "D620A58EF788C42B5C3FF999263C4BE66DA7316685915B86D85C00A84DD8E5BC"
+  },
+  {
+    "path": "assets\\vendor\\ammo\\ammo.wasm.wasm",
+    "sha256": "F50A3ABE515DB64EAF1E767A560807F1AB0E2669D42EFA082567C1D58F16164D"
+  },
+  {
+    "path": "assets\\vendor\\ammo\\BUILD.md",
+    "sha256": "06CD39464644431DFA471E07CDDA2C1E2CA22C7CE5183EDB7717DA77D361875B"
+  },
+  {
+    "path": "assets\\vendor\\ammo\\BULLET-AUTHORS",
+    "sha256": "948A3920BD78A2C0B9E5C291DE93386505B6F09E65A5926137EF906BEE045773"
+  },
+  {
+    "path": "assets\\vendor\\ammo\\BULLET-LICENSE.txt",
+    "sha256": "95EC743B1C2F071B207C5840D52AC44B9B0F2222EB814A6DE6A10867E4BB6672"
+  },
+  {
+    "path": "assets\\vendor\\ammo\\manifest.json",
+    "sha256": "9C28417F51F9907584707DDD1A0898F64A8E853A517FCAD73810BC601E625E8E"
+  },
+  {
+    "path": "assets\\vendor\\ammo\\physics-bindings.patch",
+    "sha256": "2E92182D227C9F3BE08E56CBA24A9525AF484681F4106DAE3F89372F5F05067C"
+  },
+  {
+    "path": "assets\\vendor\\ammo\\production-build-options.patch",
+    "sha256": "B332BAB437F0575C2D5D39AF146924BF88F6200F110BA176472CB9FA44623A8A"
+  },
+  {
+    "path": "assets\\vendor\\ammo\\rebuild.ps1",
+    "sha256": "EA1BBBE8A02157368F00C892B7CF2F90DAC906491787F0824E87CAC14FFD5344"
+  },
+  {
+    "path": "assets\\vendor\\pathtracer-0.0.24\\generateMeshBVH.worker.js",
+    "sha256": "F18FD0BAE916A7F145FFA1BEE01BC8634C90C5581488F1E4FFFCDF1E03A1632C"
+  },
+  {
+    "path": "assets\\vendor\\pathtracer-0.0.24\\glslSmartDeNoise-LICENSE.txt",
+    "sha256": "6480C75D77EEC432D9685BD557BB4267B897B83ECE6C1AC6A829887A225A2115"
+  },
+  {
+    "path": "assets\\vendor\\pathtracer-0.0.24\\index.js",
+    "sha256": "A93962D238EF1893328B64CDB08CAFED910AC4F8E54A26C2E507C612766B7F2E"
+  },
+  {
+    "path": "assets\\vendor\\pathtracer-0.0.24\\manifest.json",
+    "sha256": "FD34B8F1D9D4831A0FF573DA0581A8A963CDA3705E49F56757DD80333C565248"
+  },
+  {
+    "path": "assets\\vendor\\pathtracer-0.0.24\\README.md",
+    "sha256": "D9BA88B534BA25EFC4D5D53C9E662154FF594CA3CCEDC57CACAB140E158E9E02"
+  },
+  {
+    "path": "assets\\vendor\\pathtracer-0.0.24\\three-gpu-pathtracer-LICENSE.txt",
+    "sha256": "2DF239F3787D174FBD6EAD7BC4C748BEE526564AA2E67315AFCAE47E15552E00"
+  },
+  {
+    "path": "assets\\vendor\\pathtracer-0.0.24\\three-LICENSE.txt",
+    "sha256": "BFE119EA4FD413F5F7CA3FCD63ADB0C4A073ED39DAA2FE7D3E6B769E21272601"
+  },
+  {
+    "path": "assets\\vendor\\pathtracer-0.0.24\\three-mesh-bvh-LICENSE.txt",
+    "sha256": "B106EF6198A9862ED2B5B873E944ECF3583C631A84A7462D400ECC1910CE7FEE"
+  },
+  {
+    "path": "assets\\vendor\\watlas-1.0.0\\LICENSE",
+    "sha256": "2C16D5B1C2808277FE975B4F70F0FD9AFC9B3BCF04E6C676665A82CB2D5579E3"
+  },
+  {
+    "path": "assets\\vendor\\watlas-1.0.0\\README.md",
+    "sha256": "D7CF06F4B8AB09763C5B75EC31B8A976A54A12164C70A099D77EE0C81D7A5C05"
+  },
+  {
+    "path": "assets\\vendor\\watlas-1.0.0\\watlas.js",
+    "sha256": "D1E1FDEA7FF237B330851346A7C92F9AA190CAD594C0E2DF58367CD096C1FEDF"
+  },
+  {
+    "path": "assets\\vendor\\watlas-1.0.0\\watlas.wasm",
+    "sha256": "5A250CC2699E202F902EF8FB25C66CE11FB45AD026B96197FF3DD6C57003596D"
+  },
+  {
+    "path": "backApp\\build.ps1",
+    "sha256": "3B2AA0029BB8D46DC60B785419E89834646B0DE3BF209F43AB75B30A61697790"
+  },
+  {
+    "path": "backApp\\go.mod",
+    "sha256": "8F6A9F4472C72F217114D203370B9310731B85DF8907D35135B76F0B22C0A3C1"
+  },
+  {
+    "path": "backApp\\go.sum",
+    "sha256": "E533F98160852D5C2EAF5B15A4CE2EF395209B877E5BC8E7E6AD08D1036D6F35"
+  },
+  {
+    "path": "backApp\\README.md",
+    "sha256": "85DAE9428CCA5EE5339760BD11523586B95B659E312BA8B301AE0219CB5B5C9A"
+  },
+  {
+    "path": "backApp\\cmd\\editorapp\\main.go",
+    "sha256": "FBC858EC6F7A567F6B1300BBF6F690B2560AF818AD769E35717FD7925B7F8B4A"
+  },
+  {
+    "path": "backApp\\internal\\app\\options.go",
+    "sha256": "BD007F727F6459FC6CB8CE77D438BCFD7D784E696D48F0918DD817D934F22A23"
+  },
+  {
+    "path": "backApp\\internal\\app\\run_windows.go",
+    "sha256": "5825B30418166A7FA1FC5FE4DC9687D3B25A2704CB6B34A05C434B8816B66BEC"
+  },
+  {
+    "path": "backApp\\internal\\denoise\\process_other.go",
+    "sha256": "F1410C89982BD111549DDF938AEEACE0849A82F3746AA9C1960AC9A1B154EE27"
+  },
+  {
+    "path": "backApp\\internal\\denoise\\process_windows_test.go",
+    "sha256": "4C8DC47D3D9D2542EEC5B61720DFDA0899F2BF036A02332F82C4CD3ACF3CEF44"
+  },
+  {
+    "path": "backApp\\internal\\denoise\\process_windows.go",
+    "sha256": "1B71FF0BCC8011EF327B17803C758AC9B072C31AA656190B82505F55006B6CE9"
+  },
+  {
+    "path": "backApp\\internal\\denoise\\service_test.go",
+    "sha256": "9E453D10FB980BCABD7A23F7C58B7FE51D1B1ED140CB301E60E768F5E781CCDE"
+  },
+  {
+    "path": "backApp\\internal\\denoise\\service.go",
+    "sha256": "B59292695ACB891DD19E687D68E6A88CA9AD8E3B358475DF3877682BB278BA56"
+  },
+  {
+    "path": "backApp\\internal\\desktop\\chrome_windows_test.go",
+    "sha256": "D2A14BC69367B07E88C94DA7EDDDEB73A152D549D8760ADF353A265F99E6A0F3"
+  },
+  {
+    "path": "backApp\\internal\\desktop\\chrome_windows.go",
+    "sha256": "51E7669E2D0BA801D6E8A83ED265B2C303A26DDB358D554B6BEC3FD94F0E92BB"
+  },
+  {
+    "path": "backApp\\internal\\desktop\\launch_windows_test.go",
+    "sha256": "9BE7C22557E5FF750A82A192EE36902F6ECD393C6E2CA89B484857FABE217AB7"
+  },
+  {
+    "path": "backApp\\internal\\desktop\\launch_windows.go",
+    "sha256": "FB15C3695F2BF182379564FE042F250BEE1C4CE236A3D1DE22150C2F96A8F3AF"
+  },
+  {
+    "path": "backApp\\internal\\desktop\\lock_windows_test.go",
+    "sha256": "0280F9B18EF69DF8BB0D5D2DC36BC785067CDD14A5A9B1B3076E07F186D23D64"
+  },
+  {
+    "path": "backApp\\internal\\desktop\\lock_windows.go",
+    "sha256": "C3ACE99055A7A98403FF6E506286C9CBBE3B350DCEBFF5FC2FA0688DC12FDE6C"
+  },
+  {
+    "path": "backApp\\internal\\desktop\\save_windows_test.go",
+    "sha256": "27DF85B80F7FD69D85DCA588D3A04DA914669F109326A6143CB579FF75492814"
+  },
+  {
+    "path": "backApp\\internal\\desktop\\save_windows.go",
+    "sha256": "DEE4DA61A8C42F7D288384A4AAAE8BB6104704D83BA47834B6AA753551D28D01"
+  },
+  {
+    "path": "backApp\\internal\\desktop\\window_windows_test.go",
+    "sha256": "FD95B1D5D8E608A665AFFEE0D637FE384C4C1CC1670813B71B19F8D81E7495C3"
+  },
+  {
+    "path": "backApp\\internal\\desktop\\window_windows.go",
+    "sha256": "FCF2AAF2E67BDD4BA1A68BBB3132B7837910ADEA80EB96699E9973B7B913876C"
+  },
+  {
+    "path": "backApp\\internal\\filestore\\quantity_test.go",
+    "sha256": "785299033B506CB003E912072D12BF1C08E51F2580E1A5C1B8FBA2AE55A19A38"
+  },
+  {
+    "path": "backApp\\internal\\filestore\\store_test.go",
+    "sha256": "308EA8ABE9C77FDC042294909C60A2684E0014296B788176D8B3594EE45C073F"
+  },
+  {
+    "path": "backApp\\internal\\filestore\\store.go",
+    "sha256": "D0AFE42E2DB46244801A4DBCC771940FB71304A155201D5CDD623B851A46D1CF"
+  },
+  {
+    "path": "backApp\\internal\\localapi\\catalog.go",
+    "sha256": "1B7EB5134DE1AC6E2CC093063D515F5ED7445FA6DECEF2F2168449AA91266A61"
+  },
+  {
+    "path": "backApp\\internal\\localapi\\discovery.go",
+    "sha256": "43A2828F733B024C7772ED8DD84C3B5321F3525726121D6626DB9C0BAFB91778"
+  },
+  {
+    "path": "backApp\\internal\\localapi\\host_test.go",
+    "sha256": "8F1F5F910E6850406CECBDD50BF688597714CD49A36BFBF4EBA63BE70CB3C044"
+  },
+  {
+    "path": "backApp\\internal\\localapi\\host.go",
+    "sha256": "DBBEB650D80AF9A06DBF760D297DCFB3C007099E2C4D7CA9D676D6304EA2B42F"
+  },
+  {
+    "path": "backApp\\internal\\localapi\\quantity_test.go",
+    "sha256": "BA1FF2B7D906F45F336EC6921D5E0BF5AC5F9970770FDDBB89ED5BDB00085937"
+  },
+  {
+    "path": "backApp\\internal\\localapi\\queue_test.go",
+    "sha256": "B413D8F54B6F0FA217359D77BDF5F1C3DE83ED26882FEDF254437549371C8ACC"
+  },
+  {
+    "path": "backApp\\internal\\localapi\\queue.go",
+    "sha256": "7616A4C4898AA2A43010859406D23FEF92E5CEF7C292231BA7F86A2A1BB8298E"
+  },
+  {
+    "path": "backApp\\internal\\mcpserver\\proxy.go",
+    "sha256": "9ADBD84FF8EA4564326ACEC1162561A64D1BE3851B0607734808FF2738E46E7C"
+  },
+  {
+    "path": "backApp\\internal\\mcpserver\\server_test.go",
+    "sha256": "229DC23093188029B274637FC50B564D7113FCCDD11FFB44488A23A3CB1B48E9"
+  },
+  {
+    "path": "backApp\\internal\\mcpserver\\server.go",
+    "sha256": "571EC843E00C3F32F1D562B3B6E58433F61DBA9FA56982B6577AE097C2426245"
+  },
+  {
+    "path": "backApp\\internal\\mcpserver\\startup_test.go",
+    "sha256": "B1EC6F49CB5F342B6CA09A41CB512319351B52072A6F7711A2D6622D0679CB30"
+  },
+  {
+    "path": "docs\\ai-activity-status.md",
+    "sha256": "73F158232DDE1458EE4C20A70DA53F29413AA59E0F8CA069864E56954B4B86EF"
+  },
+  {
+    "path": "docs\\animation-character-algorithms.md",
+    "sha256": "4DF613CEB9325AA8B1B202B0C5E254764AAD28388BB7CA28C3FE8F70983E36F6"
+  },
+  {
+    "path": "docs\\animation-character-tools.md",
+    "sha256": "4765621AE566CE630E2AE4A3162E2C7FED6A94105EDAFC47EFEE4C71255F9EA7"
+  },
+  {
+    "path": "docs\\animation-character-ui.md",
+    "sha256": "E95AA2964FD50C0EB906A9E6954F94FB230AB22A217C0C74598FD7FBCED40834"
+  },
+  {
+    "path": "docs\\animation-character-vehicle-validation.md",
+    "sha256": "12ED2170D46317E6705FD1C29646B4E8EE94C9401DCDA1070DC9EDDFA225E54A"
+  },
+  {
+    "path": "docs\\animation-properties-design.md",
+    "sha256": "513B31D8B5FB57D323BB9454EABD79CBFE30120AD89297949F932C1C0DCDE63F"
+  },
+  {
+    "path": "docs\\animation-scene-tools.md",
+    "sha256": "DC137800FF28646CA698DD18E77CB607102D8C9DD9E2A3337C5D98AEF8E61663"
+  },
+  {
+    "path": "docs\\animation-simulation-engine.md",
+    "sha256": "C0DB6EE3D82B4BC5C0D5D64D2013C1ACDCA43FDEEFE17FCA69DFC4282D7A94E9"
+  },
+  {
+    "path": "docs\\animation-simulation-ui.md",
+    "sha256": "7A571C290A112C2344ED069BA9B0372403DD1B7D2C4F254C1E0C9E86E8821CD1"
+  },
+  {
+    "path": "docs\\animation-system-implementation.md",
+    "sha256": "9ECDFFC54A7CF1C78A0D0F9B85BEDEAEA2AC706C6CDAFB5D504E3060D01A787E"
+  },
+  {
+    "path": "docs\\animation-system.md",
+    "sha256": "D11FDD7D31B5B7EC22BC489DEC7C6AB5B72ECD0CA49B69F57D53A93442E0EBB0"
+  },
+  {
+    "path": "docs\\audit-animation-browser-output.txt",
+    "sha256": "CC55AB041680BC62E2804A771788BE939AA5E39C7BC9BB75CE3583AD2784E783"
+  },
+  {
+    "path": "docs\\audit-animation-files.md",
+    "sha256": "14567422AE485BFD0B192A0A3E101A9E8ABEBF05A561F011A01E41B96CAB8AB7"
+  },
+  {
+    "path": "docs\\audit-editor-files.md",
+    "sha256": "CDABC727E5A37951B85BDB2311698D135825063C68FD5E38AFD178A477257D10"
+  },
+  {
+    "path": "docs\\audit-mcp-files.md",
+    "sha256": "F40DAD967FB8C13CACC7800098FE2685383BE89B817FA4A9F13ADFDB7C14833E"
+  },
+  {
+    "path": "docs\\audit-shared-player-files.md",
+    "sha256": "0E2A146823F13900B7B3DAD4826FD0EF1AACFCA75ABA32130507FC886C0692F6"
+  },
+  {
+    "path": "docs\\backapp-structure.md",
+    "sha256": "E975D9663378B73620CDA14B7291CA8DD9B4E632984E56F92B31A548E629ED73"
+  },
+  {
+    "path": "docs\\blend-native-notes.md",
+    "sha256": "BB4B8CB86BE6E1DF0F4CD4DD549FECC682154D136DE8371657F1235073BD4F1F"
+  },
+  {
+    "path": "docs\\dae-model-import.md",
+    "sha256": "EB58E40C504595B2E19DD4173E9A9AF531927259A4987F96652B0584084C67D5"
+  },
+  {
+    "path": "docs\\default-neutral-lighting.md",
+    "sha256": "E594A006700E1FAE6ED95EF23AA3D69E1F44C7FE552D4BB3329542D3200176C0"
+  },
+  {
+    "path": "docs\\export-permission-and-file-drop.md",
+    "sha256": "1BE7F09FA1FB13CFF98FC4A02260C279B1F56D74DD93B263FF28BA2B334796BB"
+  },
+  {
+    "path": "docs\\export-worker-plan.md",
+    "sha256": "3ACBFE57CEB8C746A4A900F6FA2DC4A6967551749AF6848DE7DEDCCACC3B627B"
+  },
+  {
+    "path": "docs\\file-permission-and-export-path.md",
+    "sha256": "53B827B80580FA30120E02BC3DDAC7F5558F6EE9E9B244691BB905DAB0ACCB9F"
+  },
+  {
+    "path": "docs\\final-desktop-validation-20260920.md",
+    "sha256": "5897AB0D04144289EFBFE2726DD7F3BC3A4A7F7698AD0A073A41AEB9AABA22D8"
+  },
+  {
+    "path": "docs\\glass-transparency-compatibility.md",
+    "sha256": "AA635F1F5740FD44A13308ADDD68DDA5CA2C25A791EEDE62DFD8EBB0192A18C0"
+  },
+  {
+    "path": "docs\\hdr-environment.md",
+    "sha256": "A6934A8AB754F33C5E730420FCA5FF6C0331F064E1905F221542ED23D951BC60"
+  },
+  {
+    "path": "docs\\hierarchy-label-width.md",
+    "sha256": "10CC3AD92A70E6A4B7428ACCB7335D60E7E29A54DC9B5BE1CA00591B1D375F6A"
+  },
+  {
+    "path": "docs\\high-quality-rendering.md",
+    "sha256": "324B6DCE74BCD3DA7CCBA8DE2C3A850372F29FBB32A211FAE1CD4A253C291C0C"
+  },
+  {
+    "path": "docs\\integrated-window-titlebar.md",
+    "sha256": "6CF3B1209F3902C4F79141AB673ADE8C749D986CA67EB08B041D7DA9C0D1D155"
+  },
+  {
+    "path": "docs\\js-functional-audit.md",
+    "sha256": "68B6151CDFE9FAC800C2AF13D7A5802AB61A0D4FAF05787B677C666892D4B7D6"
+  },
+  {
+    "path": "docs\\large-project-save.md",
+    "sha256": "91AC479847FCF5C2CC6F7D3B1AD468549CDF20BF18AF3C0790AE47BF0B9F4C24"
+  },
+  {
+    "path": "docs\\local-mcp-container.md",
+    "sha256": "5B93EB22CC090FE9CEF982255E19061484E273A773F53FCAAB9CBD10499B7BC2"
+  },
+  {
+    "path": "docs\\material-lighting-compatibility.md",
+    "sha256": "6C9A25D18D9027BBFE14739510BA9920B54F0D28619A979DF33E257C528A1FBA"
+  },
+  {
+    "path": "docs\\mcp-appearance-verification.md",
+    "sha256": "09FEC65FF7A210531CA562F0CC906955C74BD366F5805034F6DC5D4AA102A25F"
+  },
+  {
+    "path": "docs\\mcp-audit-current.md",
+    "sha256": "F39D3C52BA1405E6F7CBCBF478A12716A3963AEF3F962ADC033DDE7CA1D78A72"
+  },
+  {
+    "path": "docs\\mcp-capabilities-current.md",
+    "sha256": "E1B1792DACABAA8A0E2BBEB87D8D4858C631127BF5554D96561CDA67C39FEA5B"
+  },
+  {
+    "path": "docs\\mcp-capabilities.md",
+    "sha256": "253EC396EF2A3C19E2198B63FCEFF0BD676F372372B16E8381D8F54B3AFDD5F0"
+  },
+  {
+    "path": "docs\\mcp-coverage-audit.md",
+    "sha256": "786E46BC528BF41AEC829AD2221819FE8CDA61EB6DAFF407D8EEE57394AFF013"
+  },
+  {
+    "path": "docs\\mcp-defects.md",
+    "sha256": "39B31E6C41BA54558D027F4384310891A4B77A25F802E907EE47D9953593BF85"
+  },
+  {
+    "path": "docs\\mcp-material-copy.md",
+    "sha256": "8489BEFE57F968F0755457EF3C04695877E0D21D816D1EA940E7C74EBF83775D"
+  },
+  {
+    "path": "docs\\mcp-second-audit.md",
+    "sha256": "E2260DC6E9A13C56E4199E1CEAD85CF5178F79C3330D827198ED10ECAE282689"
+  },
+  {
+    "path": "docs\\mcp-startup.md",
+    "sha256": "C6F278004B154138A5C1AF3DE696487F63E4685C4FCFCE590BBD2DF5BC0B01E7"
+  },
+  {
+    "path": "docs\\mcp-system-audit.md",
+    "sha256": "EDB4F8430A2D9DA77A2FBACA0FE345A6282104705DF9DF0DF375875569C39E91"
+  },
+  {
+    "path": "docs\\mcp-tool-index.md",
+    "sha256": "8C0B69479599292A5BA4C0C6D0F0CD32F33A29546CE8FF93D7615B3BBC2D74C2"
+  },
+  {
+    "path": "docs\\mcp-unbounded-quantities.md",
+    "sha256": "92486F979914590BA0796DA8165982D922A4BED7BC0DCCACC97E9833A69821DD"
+  },
+  {
+    "path": "docs\\model-geometry-precision.md",
+    "sha256": "5C33FED9EC492A4D82017D1B2A9ACF586A747B561B3EF0B06873AD6510EF08FD"
+  },
+  {
+    "path": "docs\\multi-format-model-import.md",
+    "sha256": "F286FE4C8BF47DA0D11DF280DAC0E0CAC1EEFEA022DA7760EA068433FFDABF9F"
+  },
+  {
+    "path": "docs\\native-blend-keyshot-feasibility.md",
+    "sha256": "70EB618B59D0621A01A4F14B3BA7A0F878A35523729E722BD107E60527A01C2E"
+  },
+  {
+    "path": "docs\\native-render-denoising.md",
+    "sha256": "BE35D0CC7B62827374E7ACFBF4EE02F27A63326FA3087CCACF29CA5F92518855"
+  },
+  {
+    "path": "docs\\obj-dds-import.md",
+    "sha256": "DED054F1AC71C1D729C32F07B8455BF285E3AEAC33D1698A478B1294CCB05C1A"
+  },
+  {
+    "path": "docs\\path-collada-surface-compatibility.md",
+    "sha256": "DED2F3B1E7F69BEAF001FCEA9C3041A52133B7AFF60C86D8C3AC7166C3E20400"
+  },
+  {
+    "path": "docs\\project-audit.md",
+    "sha256": "3C262973AE61B48BD0BD4E99822C4755DE8B877738372F96D22E1215E9C72C48"
+  },
+  {
+    "path": "docs\\remove-legacy-preview.md",
+    "sha256": "265BE39FF4AA4C08C79747941FE828983C93F749CE1BD0C65E55668D207E4005"
+  },
+  {
+    "path": "docs\\scene-studio-expansion.md",
+    "sha256": "85F113D460B9909F3199948E2D952A0ECAC1BD71AD8805186C58251561BD9212"
+  },
+  {
+    "path": "docs\\scene-studio-imaging.md",
+    "sha256": "022FE66FEBDBDAD6CE59B6A2A1AC864760DC36FD42B26E81EB311432450C1DD5"
+  },
+  {
+    "path": "docs\\scene-studio.md",
+    "sha256": "C065DF4B3C3B1483E50D9120507959BD69D2619AA512E9A794381FCF3DA8F296"
+  },
+  {
+    "path": "docs\\selection-and-focus-tools.md",
+    "sha256": "BA13D7558B203612E363649813B9316F44CCFF49C713971290A4F33FDD20A4A3"
+  },
+  {
+    "path": "docs\\texture-mirror.md",
+    "sha256": "4C88F4387CCA373AE4EDD8A53C6CDC77CF0991C8EA9023358CD1853F10569DCB"
+  },
+  {
+    "path": "docs\\video-render-modes.md",
+    "sha256": "6F1C16045D40053A052DEB1089000C8F02B18C9B019EF1495465768441AAB943"
+  },
+  {
+    "path": "docs\\video-render-performance.md",
+    "sha256": "476376E6739258B328C288E58A1401BD52B8A32B42243B58E261C69FD8633BC7"
+  },
+  {
+    "path": "docs\\video-render-pipeline.md",
+    "sha256": "DBF4A3A9345139D260F6CD07C0E6B376DB72D288B5776554EF7EF2A5EC3B983F"
+  },
+  {
+    "path": "docs\\video-temporal-stability.md",
+    "sha256": "24E5543DE62F5F3DFE0F0EF25E90E1DA1F4348695362A2EB3C8AA60AE026D755"
+  },
+  {
+    "path": "docs\\viewport-path-grid-depth.md",
+    "sha256": "7D7F1C89C0581E6179DC7AC02619EAA42F3500CDD0F75A3DEC00581696A055F7"
+  },
+  {
+    "path": "docs\\audit-browser-gpu\\environment-material-browser.png",
+    "sha256": "AE5B3515EC0F7474F0C148874000DA8B136E557A1EA43DDDC34636F001B71F14"
+  },
+  {
+    "path": "docs\\audit-browser-gpu\\image-export-browser.png",
+    "sha256": "3DEB526D88981B93A697934FA66E42B1E8F993839D33A780F900B0F62FF0ECF2"
+  },
+  {
+    "path": "docs\\audit-browser-gpu\\image-layer-browser.png",
+    "sha256": "C984566A83C4A6EFEFD087021E2CA3E377951105B4E158F0F946BC6D545CA41A"
+  },
+  {
+    "path": "docs\\audit-browser-gpu\\image-planar-group-browser.png",
+    "sha256": "D467200BEEB1613DA3B1944AF9A210E306E3B19730C36544C69D84B192645975"
+  },
+  {
+    "path": "docs\\audit-browser-gpu\\lighting-motion-browser.png",
+    "sha256": "83A4308BFC12925F6202540F697730F29C006BB7D60EE8EC54CF58E125A0E4DE"
+  },
+  {
+    "path": "docs\\audit-browser-gpu\\material-slot-browser.png",
+    "sha256": "95E50BB8963D7C16BA46E343920B1464AA357BBCCFCFED3A749F8B67F3243E7A"
+  },
+  {
+    "path": "docs\\audit-browser-gpu\\report.md",
+    "sha256": "D75E12444A6E8CD35140F94B7D9A73D47487DEBECE0ABAEA43FEA69083104628"
+  },
+  {
+    "path": "docs\\audit-browser-gpu\\results.json",
+    "sha256": "550AE6DF7E27E89792D4E6267228719C019AECD1496406DC681002057A956CEB"
+  },
+  {
+    "path": "scripts\\build-pathtracer.mjs",
+    "sha256": "E352B215936A3E09B5C876C9ABAADBF4CBF0CB0CD2D16D834A04BE1B0A83B234"
+  },
+  {
+    "path": "scripts\\generate-tool-catalog.mjs",
+    "sha256": "CA662D69FE83E49D953DC4671C8E9911B87F2D90B29E785FE2B546590805BA9E"
+  },
+  {
+    "path": "scripts\\install-oidn.ps1",
+    "sha256": "C29454FB19C770D0EC9860899FCEE978E9910C79324F211A16BB4A9D740DEA26"
+  },
+  {
+    "path": "test\\__audit_root_unique.fbx",
+    "sha256": "B9003EE562C87BF03051C3A502411B0808D3513F1D74A2011F7530D9F067069F"
+  },
+  {
+    "path": "test\\__audit_root_unique2.fbx",
+    "sha256": "B9003EE562C87BF03051C3A502411B0808D3513F1D74A2011F7530D9F067069F"
+  },
+  {
+    "path": "test\\__audit_root_unique3.fbx",
+    "sha256": "B9003EE562C87BF03051C3A502411B0808D3513F1D74A2011F7530D9F067069F"
+  },
+  {
+    "path": "test\\__test_root_tmp_samba.fbx",
+    "sha256": "B9003EE562C87BF03051C3A502411B0808D3513F1D74A2011F7530D9F067069F"
+  },
+  {
+    "path": "test\\__test_root2_tmp_samba.fbx",
+    "sha256": "B9003EE562C87BF03051C3A502411B0808D3513F1D74A2011F7530D9F067069F"
+  },
+  {
+    "path": "test\\__test_root3_tmp_samba.fbx",
+    "sha256": "B9003EE562C87BF03051C3A502411B0808D3513F1D74A2011F7530D9F067069F"
+  },
+  {
+    "path": "test\\__test_root4_tmp_samba.fbx",
+    "sha256": "B9003EE562C87BF03051C3A502411B0808D3513F1D74A2011F7530D9F067069F"
+  },
+  {
+    "path": "test\\__test_tmp_samba.fbx",
+    "sha256": "B9003EE562C87BF03051C3A502411B0808D3513F1D74A2011F7530D9F067069F"
+  },
+  {
+    "path": "test\\__test_track2_tmp_samba.fbx",
+    "sha256": "B9003EE562C87BF03051C3A502411B0808D3513F1D74A2011F7530D9F067069F"
+  },
+  {
+    "path": "test\\animation-action-fbx.mjs",
+    "sha256": "9FD363390D0CB2A04493113B47166AF259A32786373235B44F0F1CDA6A8BD965"
+  },
+  {
+    "path": "test\\animation-action-import.mjs",
+    "sha256": "06EE650F18C55784812A7785A556871C30A74DD583765AB2833874CA7C16855F"
+  },
+  {
+    "path": "test\\animation-baking.mjs",
+    "sha256": "19912A9D332E7FBBE617454F717D04EA6BDF834AD698A4255C77DD6756A0BAA3"
+  },
+  {
+    "path": "test\\animation-channel-editing.mjs",
+    "sha256": "B29076832C464C275B7122D1B33B68B68871D3A53CA6D93A10DD746104352C75"
+  },
+  {
+    "path": "test\\animation-channels.mjs",
+    "sha256": "D95CFE9F57FDF75C20CD311CE3C1220E3F013446E97B5EDEC48A02EA8A2CF9BB"
+  },
+  {
+    "path": "test\\animation-character-actions.mjs",
+    "sha256": "7628190E5852AF76EE4146752F8EEE89B527257FD4F2D144AEB80C54E3655B3E"
+  },
+  {
+    "path": "test\\animation-character-editing.mjs",
+    "sha256": "9FD907A5C862936368ED948A674F953E158790D4897C4A33B804A8BD1874DD3E"
+  },
+  {
+    "path": "test\\animation-character-import-ui-browser.mjs",
+    "sha256": "DB9018876F42B05D88C96F2F8BEB8485DA70B7E4032DC3FBC12AFFEA560BF8AD"
+  },
+  {
+    "path": "test\\animation-character-matching.mjs",
+    "sha256": "59E6A6818E992D30427C5A4B8E8FBB8243EE0DC18FFFBB0B69675A3FA32F6BEB"
+  },
+  {
+    "path": "test\\animation-character-native.mjs",
+    "sha256": "56215CEAF8E065641A5DB05044E13A32C2755EB7B2CF445227E60FFABC0D8CA7"
+  },
+  {
+    "path": "test\\animation-character-preview-browser.mjs",
+    "sha256": "2E39408FF6FA91E4829DF95FB079F195514BEC66EA1E7B07B77820628B0CDF8E"
+  },
+  {
+    "path": "test\\animation-character-roundtrip-browser.mjs",
+    "sha256": "8C3DE5120898878FF029977E5798D61B5CEC80496F0508E1E78892E1E7799492"
+  },
+  {
+    "path": "test\\animation-character-schema.py",
+    "sha256": "51A87CDC02734911A0CA3B73D9725E7226E6A483A7B11B88FF50D7271675E2F6"
+  },
+  {
+    "path": "test\\animation-character-sources.mjs",
+    "sha256": "B25F9FB590FE51BF612A76C18FEC8018E66A5C3712C41EED0F79F0509C879D7A"
+  },
+  {
+    "path": "test\\animation-character-ui-browser.mjs",
+    "sha256": "33FEF7BAD63382A247CF2E0DE49DE9511C14A8F7B26CE0D33FCCD1FAA6957D90"
+  },
+  {
+    "path": "test\\animation-character-vehicle-browser.mjs",
+    "sha256": "9732907CCF4032D9A9A218B6948E288349B48AC03E9E2C8B0D8C100FB8CE6E10"
+  },
+  {
+    "path": "test\\animation-character.mjs",
+    "sha256": "AF76AFD0B6F71F965ED08D5004CD86AE1FBFFA91E3B17D902DCE43D95FC40EC6"
+  },
+  {
+    "path": "test\\animation-clip-timing.mjs",
+    "sha256": "58152A8F09F9925954AD781648DE906463CE09D487017AC90DB4CFAD203C162A"
+  },
+  {
+    "path": "test\\animation-constraints.mjs",
+    "sha256": "74D323E575A8A1964606136A01C5E8972DD1A68E6B657DAFEC45619FDE11535E"
+  },
+  {
+    "path": "test\\animation-curves-browser.mjs",
+    "sha256": "B6A89B81E8EF6C0BE9AAF9E5767B0178E1667F4E14917674705C8557F2928356"
+  },
+  {
+    "path": "test\\animation-editing.mjs",
+    "sha256": "5DCE186B0C476F16C33C8AD2377A497174689F8CD112B8647570176606BBCEF8"
+  },
+  {
+    "path": "test\\animation-integration.mjs",
+    "sha256": "4093DE211974C186D217A88F053C18945F80D69ADDFBD04486D509F985FCD03B"
+  },
+  {
+    "path": "test\\animation-key-timing-browser.mjs",
+    "sha256": "CB00E371896A4AD0D5CDBC5E56FE1103F2EA8D20150FA5950420FE9F6B5C5FB5"
+  },
+  {
+    "path": "test\\animation-key-timing.mjs",
+    "sha256": "0C36F57ACACDD9F41644555AED7C90E3292E4A3A0F1036EA23F74108D5943507"
+  },
+  {
+    "path": "test\\animation-library-browser.mjs",
+    "sha256": "87101CDEAA7A436065B4B64E49E7C7C518B0F0F24E2AC11579D272245CD1727B"
+  },
+  {
+    "path": "test\\animation-material-tail.mjs",
+    "sha256": "B6146128078C20EC9E89C82BD3854575D7A9D765E3951E2D2DC90B7C6A014DCF"
+  },
+  {
+    "path": "test\\animation-paths.mjs",
+    "sha256": "E17BDC165E440F6597DA3ECE7957C88C99D4198FFB14EFDD80BC780DCFE784FD"
+  },
+  {
+    "path": "test\\animation-properties-browser.mjs",
+    "sha256": "B1B40858A1304A15B40C70406F3365332D2CC591276F06EA39AF9A49D35F419E"
+  },
+  {
+    "path": "test\\animation-properties.mjs",
+    "sha256": "662FE9E489933F860E4D5F2EDAAA7B7805BBFF2C0BF880D08C3535FCE4EFDC06"
+  },
+  {
+    "path": "test\\animation-property-ui-browser.mjs",
+    "sha256": "9861B930C4AD96FCBA1633C4E25C18651547C57CE28A3D1058E03540C49D7614"
+  },
+  {
+    "path": "test\\animation-resources.mjs",
+    "sha256": "E6574A0A94CB349BBD1F6F9457B2282099576B72590C02B7330C714EDB0933C7"
+  },
+  {
+    "path": "test\\animation-rig-authoring.mjs",
+    "sha256": "A39CAC4D61485CDE44D90CC512F1B7B2A045CCF69E5CD22217A423CEEDA3A8C8"
+  },
+  {
+    "path": "test\\animation-roundtrip-browser.mjs",
+    "sha256": "CAFCA55E5D849B89B889FA6BF6485F6C3294EE5D0A970EBA272B9A4984A7958B"
+  },
+  {
+    "path": "test\\animation-runtime.mjs",
+    "sha256": "420BFCBE9BE08459EE3594B81E064579B2DCB5EB4BDFF23C77A0D04DEC193A23"
+  },
+  {
+    "path": "test\\animation-scene-baking.mjs",
+    "sha256": "60C3E1556E26580D13727F341A0A3B685BD53C7E82DE6DDD0BA9B131268A3E19"
+  },
+  {
+    "path": "test\\animation-scene-schema.py",
+    "sha256": "5A6C381C9C56841EE0D54D753C4A8023E5BDDBE8935D57CDB517BE802FD2CC37"
+  },
+  {
+    "path": "test\\animation-scene-ui-browser.mjs",
+    "sha256": "77844341EF95FC70B8F6525FFDA2D56431A9B677DC1BB53FBB81A6C3831B8E7E"
+  },
+  {
+    "path": "test\\animation-scene.mjs",
+    "sha256": "2BB80AA46AFE8B204CB40B09439B5EDD699D43033CAF97960C11B4E151E4E7CB"
+  },
+  {
+    "path": "test\\animation-sequence-browser.mjs",
+    "sha256": "467914945FA9FB0608A36B4805CE7581999D9AEBE3E6E3C6FF88BEA8B819088A"
+  },
+  {
+    "path": "test\\animation-simulation-dependency.mjs",
+    "sha256": "04A2167BA02C1B78AAAF419D58CA04E3865A2B295952AD0EDC4C3F7021D3F7DB"
+  },
+  {
+    "path": "test\\animation-simulation-engine.mjs",
+    "sha256": "76DC32D5964C7FA0CAC415AEB4696A7FA32F3BBA76D0146FCEA3C82C792BA6CB"
+  },
+  {
+    "path": "test\\animation-simulation-package.mjs",
+    "sha256": "F9F1237D1FFFC0608E8DF94AFB1F344CC9B202AF482B4BD7146F5BA6CF7BE878"
+  },
+  {
+    "path": "test\\animation-simulation-proxy.mjs",
+    "sha256": "313B9F814ABEEAD53EF65395E4C2AF94E5119C760C8D2A6C3603A70B36E3114A"
+  },
+  {
+    "path": "test\\animation-simulation-runtime.mjs",
+    "sha256": "EC416E0F0248AC585908F1953367A0BA87082D2843C956390CD2C256109ABA62"
+  },
+  {
+    "path": "test\\animation-simulation-services-browser.mjs",
+    "sha256": "35DAD1E92DF3273BD5224AD82F6D1B70205D4818F9C2EF64D2B26FA3F21AE4B8"
+  },
+  {
+    "path": "test\\animation-simulation-ui-browser.mjs",
+    "sha256": "F0536C4E1E673D2BE01727058B1FFE1E452A4827D9DF1F1691522DC64EB7735F"
+  },
+  {
+    "path": "test\\animation-simulation-worker-browser.mjs",
+    "sha256": "20F9A58AD1F16DF99D75FA22DB182055D6969CB4A8BA831645E5C5DFE3F5DDFA"
+  },
+  {
+    "path": "test\\animation-simulation-worker-node.mjs",
+    "sha256": "EC4FC6290C2D30B14449B5130E46E103AFDB0E8C57185EBEEB27091C423EC84E"
+  },
+  {
+    "path": "test\\animation-snapping-paste-browser.mjs",
+    "sha256": "5144914E99E1950F4294F34F0D69A2682476DB7461DF234C8066EA701CBE63CB"
+  },
+  {
+    "path": "test\\animation-snapping-paste.mjs",
+    "sha256": "AABF5660848DAEAEFA39AA5ED204F3041F7A5B706B5A2D6D794E889BCEE413FE"
+  },
+  {
+    "path": "test\\animation-track-participation.mjs",
+    "sha256": "6999FE21CE352E60F1B2E789CEEE8CBA2BA4327BC9BA20C3A9E955D56849D715"
+  },
+  {
+    "path": "test\\animation-transforms.mjs",
+    "sha256": "7E6D2C5E2687AA60F50A26FC8DB514933BC188F9746576A364F0375C9EFF1C7E"
+  },
+  {
+    "path": "test\\animation-weights.mjs",
+    "sha256": "499DED23AF4E67BBEF22535109B6305543603D5372A5775D906ADD95A5EF409B"
+  },
+  {
+    "path": "test\\animation-workspace-browser.mjs",
+    "sha256": "B1237B9A80498C09D6DE235B439D1542616383180B80D3A7EB9BC9D45549685B"
+  },
+  {
+    "path": "test\\animation-workspace-fields-browser.mjs",
+    "sha256": "EF0EC86A7075CF8C8CE30EFF3831A99683F855DEBA3F3C912D97558404B0C22D"
+  },
+  {
+    "path": "test\\appearance-memory.mjs",
+    "sha256": "A6B7FFE0AEDD4BC5101ABB0C7E6C6D227007B5C2D93AC1E8CBC05F0CCDA6C7EB"
+  },
+  {
+    "path": "test\\audi-glass-project-browser.js",
+    "sha256": "251C209E496332B342C892C619DDCB5F78FA8C329AE0953066A9BEABAB953B80"
+  },
+  {
+    "path": "test\\auto union typ c5号车（平面）.fbx",
+    "sha256": "3FA522CB9663A118D3B74E28D14291848FEAF7D04919C63DF227F9F0491F16B9"
+  },
+  {
+    "path": "test\\camera-gizmo-browser.js",
+    "sha256": "52EAA50784DAB712BEF195BF79BE9F5D484C3F1D1AE1D6AAF6D36923EC925241"
+  },
+  {
+    "path": "test\\collada-compat.mjs",
+    "sha256": "89E1514C128709D0C336DBC1C9AFF4F1670CC8E8272293A932618AF1B7628AF6"
+  },
+  {
+    "path": "test\\dae-fixtures.mjs",
+    "sha256": "5A1191290624B4660B0C9E739A2B9F3E381655B59A37BF7439CEECE861A753F5"
+  },
+  {
+    "path": "test\\dae-formats-e2e.mjs",
+    "sha256": "1C1C66E0280342979DB857496B3845E8335918D9A7ADD5C6FD9DDC4EF8B56475"
+  },
+  {
+    "path": "test\\desktop-activity-e2e.mjs",
+    "sha256": "CF5D3F1241A51BF60E4BA8853D6FD5060D67C27E6663B1908F79D0AE47064941"
+  },
+  {
+    "path": "test\\desktop-activity.mjs",
+    "sha256": "0BC2BE6E459C37856186698AEFE70C427CA980D4A5E1FCAAA0C666ECB0FA79C6"
+  },
+  {
+    "path": "test\\desktop-appearance-e2e.mjs",
+    "sha256": "328134559E8866D31DF202B40F2E3F36CA38A64CA605249B8A8CDD5E538E17F8"
+  },
+  {
+    "path": "test\\desktop-capabilities-e2e.mjs",
+    "sha256": "D13E883E8F551A2EF0C73C3568A60296AC6AA8AF18C8A103E1F4189559D0673E"
+  },
+  {
+    "path": "test\\desktop-chrome-e2e.mjs",
+    "sha256": "8E2398584F67DF90D762AF239531850E8C38C4DB336197E342B9163E72D2F96D"
+  },
+  {
+    "path": "test\\desktop-close.mjs",
+    "sha256": "BC24B4DB0E8BCD05CAA4B58CF97A72F9945C4E5B1B2FCB1C71BC1C89AD7D1CF8"
+  },
+  {
+    "path": "test\\desktop-devtools.mjs",
+    "sha256": "64E8B2F10E5D276673DBCFD0E7839B1042F3775B44613C38320C506A89762F6A"
+  },
+  {
+    "path": "test\\desktop-e2e.mjs",
+    "sha256": "6C8F27BEF988E986AD394D56167391926DECDB9CE7A252772BF290FE586C6305"
+  },
+  {
+    "path": "test\\desktop-project-save.mjs",
+    "sha256": "9F6DA772671DC3C69867932BF759769D5545EB0ABC076E5EBF68117AD8D85CDB"
+  },
+  {
+    "path": "test\\desktop-reconnect.mjs",
+    "sha256": "85255F26FFA3A4026846A8F20BC4BB75242D1516E75DE89D4D3D3549F167FF65"
+  },
+  {
+    "path": "test\\desktop-second-audit.mjs",
+    "sha256": "ED0B77EF9A8E29B6D42F58E0A3682B1A1D4FD1F02923E9232877A2A39F40C89E"
+  },
+  {
+    "path": "test\\desktop-smoke.mjs",
+    "sha256": "A0D16E75CCFB1BF9C486EECE24520B2B57A9EE8817019C405945A779C71BBACD"
+  },
+  {
+    "path": "test\\desktop-transport.mjs",
+    "sha256": "E51CD33D04A4704168323209BF0B61CF34827A4EA63F65B633AC2463B7E5D461"
+  },
+  {
+    "path": "test\\desktop-ui.mjs",
+    "sha256": "7F742B582E533EF2E5A18F795B21DF8FB653EFF487FC97B53BBAA272BA804AB1"
+  },
+  {
+    "path": "test\\editor-timing.mjs",
+    "sha256": "F2FDE47EC2B894F1F910EDE7A3850DB0DDE06B9DBE8E0C344F33D287F91A2383"
+  },
+  {
+    "path": "test\\editor-tools-animation.mjs",
+    "sha256": "36E1022F66E5D4F30A39C60C342DC526864705FAD82EB9068DFD79F122A16B9B"
+  },
+  {
+    "path": "test\\editor-tools-appearance-window.mjs",
+    "sha256": "61F5935CE9B2E9C1D5AC39CAD64E1D4005F404F941DC1E1CB23E95D4B320A92A"
+  },
+  {
+    "path": "test\\editor-tools-appearance.mjs",
+    "sha256": "7643AD185531969668C40AC9D036399401D9242B7CE4A35907732040CB54C486"
+  },
+  {
+    "path": "test\\editor-tools-character.mjs",
+    "sha256": "C91A0A6F58380196C3730E6553583084E88045E8A622CA633AE326989AE51936"
+  },
+  {
+    "path": "test\\editor-tools-scene-animation.mjs",
+    "sha256": "D287186D3D29B101E1E5BEA5D65A82722BA570055EC3CF369469FDADD4F44BE4"
+  },
+  {
+    "path": "test\\editor-tools-scene.mjs",
+    "sha256": "29B3F9C94673AB52A870FE83BD06B3B93B97D843E8E439CE4BB1C8802417201D"
+  },
+  {
+    "path": "test\\editor-tools-simulation.mjs",
+    "sha256": "597C9E768D1BE2C187BC554F0ED08F0F7E83F2D21B86D0536612E75042832575"
+  },
+  {
+    "path": "test\\editor-tools-timeline-view.mjs",
+    "sha256": "427BEBBB863C764F542F052028BCDBCFF1D50EC0FB750831E3F6F6822B57B342"
+  },
+  {
+    "path": "test\\editor-tools-workspace.mjs",
+    "sha256": "D1AFF4AAE342DD24AF9BFF1AB61C4A79A05D9EFC7DEC8C2FE5D1D0E38A996A4F"
+  },
+  {
+    "path": "test\\editor-tools.mjs",
+    "sha256": "AEC080ECD99281FAF234D4A9A4E1A8F32FFC7C7D099FFFA1A4B611EFF3784176"
+  },
+  {
+    "path": "test\\environment-4k.mjs",
+    "sha256": "513BB5E0C5E94052360442413A9D2BF9838A8E4DC1C2C86B4D9C2DDD930C4BC8"
+  },
+  {
+    "path": "test\\environment-editor-fixture.js",
+    "sha256": "30FE5B556187197786BF15D19A345CB8307BA306CAF499298B297526AF77B533"
+  },
+  {
+    "path": "test\\environment-editor-rig.mjs",
+    "sha256": "0EDA0B4737AB59F13F74AD2D0F153C0F5097AF97B8772885117B5E589E002059"
+  },
+  {
+    "path": "test\\environment-editor.mjs",
+    "sha256": "26FBB55428A4726CF3F3AC9FDA09650F28C1A84CD4CCBB9011934B376F9BF915"
+  },
+  {
+    "path": "test\\environment-hdr-file.mjs",
+    "sha256": "1D7EC6D792A1AA3A720CDBE9B610789E7763F315171CEF84322551301C90AFD2"
+  },
+  {
+    "path": "test\\environment-hdr.mjs",
+    "sha256": "7880D6B4F230CF367BDD8DFF92DD07F67A2CB65758DF1C82157166179000E8E4"
+  },
+  {
+    "path": "test\\environment-library-package.mjs",
+    "sha256": "9D0B479195DECE3EA6B0F13206C11C95B16E617263A921C503E6CEC9D9C24B8B"
+  },
+  {
+    "path": "test\\environment-library.mjs",
+    "sha256": "1113CCEF4F04A8BD486BBD0E0037134ADBBC017A5CC7D70D89E9B4A942F7412B"
+  },
+  {
+    "path": "test\\environment-loader.mjs",
+    "sha256": "AD82CC437F617262DD1F626990F53717C31B76C06C273BFB74626567A8567BD3"
+  },
+  {
+    "path": "test\\environment-material-browser.html",
+    "sha256": "F5D68F682159EBFAD2D10B1005728DA72159CA0C60E009794581B19D4659BE6A"
+  },
+  {
+    "path": "test\\environment-material-browser.js",
+    "sha256": "33B6BD7F52209D615ECFBA4F51DE9FB28180307EFD7A1A2CF55CE4411467A0E4"
+  },
+  {
+    "path": "test\\environment-material.mjs",
+    "sha256": "CA1167BB6A66ABC430AF00792E2CA6B250BBE6D36029CD2FBA64320B758668A9"
+  },
+  {
+    "path": "test\\environment-package.mjs",
+    "sha256": "D468159B0BEB578ECCB6BAC9525F7920F4D4E1D47F2CA3D890F6D6F177BCC27E"
+  },
+  {
+    "path": "test\\environment-preview.mjs",
+    "sha256": "736652552E74D0FDB48BCD89629F530BDE4961BC5B4F316AE06490798EB9CAF1"
+  },
+  {
+    "path": "test\\environment-runtime.mjs",
+    "sha256": "EB7B8AA5CA4184261CAE4B2D664210AD5BE9E0CBE555AFD1A3CD9348A0A79C90"
+  },
+  {
+    "path": "test\\export-cameras.mjs",
+    "sha256": "37C47287B09DBCDBAB20665ED13C23ABED274D19A3B71214A5967ABF69329A8F"
+  },
+  {
+    "path": "test\\export-media-worker.mjs",
+    "sha256": "E56DBDE4EBBD1E2A74516FD0CFEFCB387BADF00D6ECC8AABE54EF27D2A7A4CFC"
+  },
+  {
+    "path": "test\\export-resource-copy.mjs",
+    "sha256": "CA78FF0B28EBABC6C9AA6E5DDB0E6D303DE89C8090A07D9017EB1003B2762E6B"
+  },
+  {
+    "path": "test\\fbx-transparency-fixture.mjs",
+    "sha256": "F1E2581DD10D59B05C4BF05C014FEE8D631B1F96E7D9609796EB0B4560CB7F0F"
+  },
+  {
+    "path": "test\\fbx-transparency.mjs",
+    "sha256": "34439927CAF007B050D347CE0DE21114C624B632EE8916D61A376BCA8C633409"
+  },
+  {
+    "path": "test\\file-drop.mjs",
+    "sha256": "F3CF700B64DB585D2443C93B7DA303935D891DE1167FD765D964A4318ABEB488"
+  },
+  {
+    "path": "test\\file-save.mjs",
+    "sha256": "7533911DA0E7E72B7CCD6B4C8BC64A455EC3BCF8EA64F9FE60A7C16092C9AC66"
+  },
+  {
+    "path": "test\\glass-transparency-browser.js",
+    "sha256": "61E1983DF0781AFB2F6DB5738E60A7EB75C759071F9766C64B515B456715461D"
+  },
+  {
+    "path": "test\\guided-export-browser.js",
+    "sha256": "70CBBD097DC68E9E66411204C55687BF164B94DB620250E56915BD760962359F"
+  },
+  {
+    "path": "test\\hierarchy-labels-e2e.mjs",
+    "sha256": "C03F5327759CB952240D8D921B7CDD023772B347B74DDCBE4E2AFC820A1CB844"
+  },
+  {
+    "path": "test\\hierarchy-lifecycle.mjs",
+    "sha256": "771909181556648CE2585022A2D0838093CBC7D305009D8C634F9067B09BFA06"
+  },
+  {
+    "path": "test\\hierarchy-unmerge.mjs",
+    "sha256": "181B2135A5932FF87225425F80B902182E27B5D16BAAC286B49046E668988029"
+  },
+  {
+    "path": "test\\high-quality-browser.js",
+    "sha256": "D3329B311B942A55B0B50C41C5BD41F48C84ACEC7DC3E573745910ED48B85A7B"
+  },
+  {
+    "path": "test\\high-quality-e2e.mjs",
+    "sha256": "573C84486C4D655F24927B61E8B35B784F4A0E98357BA77CE052899F3020ECD7"
+  },
+  {
+    "path": "test\\history-budget.mjs",
+    "sha256": "5613B6188850FCDBC52D399F071A8BBB70537E2D3BCC6810526483072FB2B6FE"
+  },
+  {
+    "path": "test\\history-resources.mjs",
+    "sha256": "6110F44DD23289C921A05B349F54EDAE5AE0C66FB7EF5A54EAA364907336A82C"
+  },
+  {
+    "path": "test\\image-element-flat.mjs",
+    "sha256": "1F53B0E00835FA9F8265E58A6D0CFBCD9782F6D22885A1BD7CD6D1774227F80B"
+  },
+  {
+    "path": "test\\image-element-math.mjs",
+    "sha256": "A811D48BDB7916F1729478258CDC15E501F73D8CBDB296D796A3E64B9DDA775B"
+  },
+  {
+    "path": "test\\image-elements.md",
+    "sha256": "5E97ED8A74DEC87CA8C166A2824F94EDB9E512C5D54F0886D3BB51F0FDC1482C"
+  },
+  {
+    "path": "test\\image-export-browser.html",
+    "sha256": "A0393C9C68827586DC98D1EE608C04CE3782F0E80BA96AECB27DBC0E49811B9A"
+  },
+  {
+    "path": "test\\image-export-browser.js",
+    "sha256": "724CC0F5BD3992C9AB615BD072E1EE8126FBC0EA2DAF9ABD410D1515D643D743"
+  },
+  {
+    "path": "test\\image-export-options.mjs",
+    "sha256": "C02AC5D0AFE81A5D8B787CC4AEA74BA0E78441EFA12F767F5AA614D22FAA1DEB"
+  },
+  {
+    "path": "test\\image-export-renderer.mjs",
+    "sha256": "71525B16E70E33FCAFB007A284C476F5D3C42C250FDCD020E12D5DAAD4E4FDA3"
+  },
+  {
+    "path": "test\\image-layer-browser.html",
+    "sha256": "0F048851033F70C122B38E0D89AC6D493ACF284B948A0EAA73E1BF73463B6488"
+  },
+  {
+    "path": "test\\image-layer-browser.js",
+    "sha256": "E276FCB9B72725BA20C5EB6B0CEB81E9E964CBC89F6B35787A7C887EB394F4E6"
+  },
+  {
+    "path": "test\\image-layer-editing.mjs",
+    "sha256": "019078B0E20E13639DD5F16EB486CAC1187E90DAEFB546AB7CD94353EA5AF372"
+  },
+  {
+    "path": "test\\image-layer-package.mjs",
+    "sha256": "2C4469C098D61B153DDF3BA6DA048162842CB66C983710D2D41AC570F9A86572"
+  },
+  {
+    "path": "test\\image-layer-runtime.mjs",
+    "sha256": "F1F6438EBF8B2C6DDB567C9EE732C4678263941E7EAECCF18F59DBF6FB0A733F"
+  },
+  {
+    "path": "test\\image-mirror-ui-browser.mjs",
+    "sha256": "8497827F1E402FF4BEA9E416F3CCC0775AAF658BD5D065057C55D0B35072EA60"
+  },
+  {
+    "path": "test\\image-planar-group-browser.html",
+    "sha256": "6BAC1D7FCF2D87AEA9848FA0EAB3287DB0E67527B7A853C2AFFA86AE4FF16F51"
+  },
+  {
+    "path": "test\\image-planar-group-browser.js",
+    "sha256": "6F08FF087A94A42FE035DCA62FC0083BDB3006D4E6C50961194EA059424BD270"
+  },
+  {
+    "path": "test\\image-planar-group-editing.mjs",
+    "sha256": "AD7C1022A4DEA58225A9B8BEBD8C2BB1523B98ECEF4FFA0ED2445926CE74C48A"
+  },
+  {
+    "path": "test\\image-planar-group.md",
+    "sha256": "7CE1A73EEABA0978C925DAD423C5005690F1C4112665DB2D0CBEBC77E3A9C6D1"
+  },
+  {
+    "path": "test\\image-planar-group.mjs",
+    "sha256": "07CF8395D48B9716A0D2E8AA0775532DB36F4188959630F55C813A7E2A1045BE"
+  },
+  {
+    "path": "test\\image-surface.mjs",
+    "sha256": "2D39C8EFCCCAB57120217AB1DFC6F33CAABC101BEB7C83F025BD55F6B64865B2"
+  },
+  {
+    "path": "test\\lighting-area.mjs",
+    "sha256": "25DF9C26BA85AA28A0D09E5C9BDC8E8F0D91BA219D6031C62816DA6782982831"
+  },
+  {
+    "path": "test\\lighting-brightness.mjs",
+    "sha256": "77A128E004770C66C3FE980428789A4B507A64859225B10E497ED2F2665C7848"
+  },
+  {
+    "path": "test\\lighting-motion-browser.html",
+    "sha256": "7BB0C15D55D62B05E40BDAAC2C45195B14CDE0523347A68FFD2627AC9202520C"
+  },
+  {
+    "path": "test\\lighting-motion-browser.js",
+    "sha256": "7C32AAEE6C74B4C4D5852DB6A4D607DA738F558467BA3693963803F5215E9F00"
+  },
+  {
+    "path": "test\\lighting-motion.mjs",
+    "sha256": "CC71194779476272563C92400F5F44FF26E60C22F8EAD4BF973E255B0F80030E"
+  },
+  {
+    "path": "test\\lighting-neutral-e2e.mjs",
+    "sha256": "432400D0F251EFF2C99646FDD49A6A68B0C557C2CCABCBBE144FE9B5C09859A5"
+  },
+  {
+    "path": "test\\lighting-neutral.mjs",
+    "sha256": "ECE2D9C76AE9382B4F80144B4A9FE05FB8A402DC49C17346378965658582FE03"
+  },
+  {
+    "path": "test\\lighting-scene.mjs",
+    "sha256": "8C039E096B116A680CD47AF8D3ACCC010779B792F306D8FDC0A925D3CD592590"
+  },
+  {
+    "path": "test\\material-lighting-compatibility.mjs",
+    "sha256": "AA586B554DBBB4347CDB91D5813E64D8C15A0C6B7F172BC840B13FFDAA155568"
+  },
+  {
+    "path": "test\\material-lighting-e2e.mjs",
+    "sha256": "85ACAE8C6821ECF710F3A9EBD53C5E74876AD715A6C7A2B63CC31113DA6FF9AE"
+  },
+  {
+    "path": "test\\material-physical-copy.mjs",
+    "sha256": "24B6DE60EC4D39ECD85DA8E09793D7D9BAACC6A12B44DDDE5B7FCAAF5356F927"
+  },
+  {
+    "path": "test\\material-projection.mjs",
+    "sha256": "B911E12D46255E456A1B6FADFCADAB0DD290F79FFFCBBA83D8F94C23578797D5"
+  },
+  {
+    "path": "test\\material-slot-browser.html",
+    "sha256": "62029FD9FB77566001810D85105EDFC915CC083C2ADD4EFA676F5E05A76F12BF"
+  },
+  {
+    "path": "test\\material-slot-browser.js",
+    "sha256": "203C6AB04F2A8EAA86F41125CB2BD6C89970F6040A8836D0A1E6D71079D2A655"
+  },
+  {
+    "path": "test\\material-slot-editing.mjs",
+    "sha256": "560F89ED22DCBF4520D3D6273B7B50D435E45610D965F58806588E9F523337B0"
+  },
+  {
+    "path": "test\\material-slot-surface.mjs",
+    "sha256": "6705897C0476473D90788B3FA05C4FC8B73BE4083AFE1DEB9EEC994CE755855F"
+  },
+  {
+    "path": "test\\material-slots.md",
+    "sha256": "EFFBAEF61E7491EF5136856520290455193425DF62C5BDCEB3BD6B4B78AAE76E"
+  },
+  {
+    "path": "test\\material-slots.mjs",
+    "sha256": "A171943879835F84474223BE80C0C7360D66B4C20D099C1C1ED60189395D3F47"
+  },
+  {
+    "path": "test\\mcp-catalog.mjs",
+    "sha256": "D135CA4FBEDFFC60938BD8D126AA4FFE180E83EBABF4D9FDC05CB23DFF714C8F"
+  },
+  {
+    "path": "test\\mcp-quantities-browser.js",
+    "sha256": "640D1D814F7E939A2BC3D92C4EDC629A45BA82203E92665D7D0AD9D6529ACE76"
+  },
+  {
+    "path": "test\\mcp-quantities-e2e.mjs",
+    "sha256": "43E38559F7507E49FC265A8D4B83BDE4324A1F5CAF30C58AA50D38B69DA68E2A"
+  },
+  {
+    "path": "test\\model-fixtures.mjs",
+    "sha256": "6A4E91216B5B05D79469CD81EBD9F737DF71DE0273C6D64F4ABCC29B3E2A0FB1"
+  },
+  {
+    "path": "test\\model-formats-e2e.mjs",
+    "sha256": "7C5962C3095879DFF7F6933E0DEF8E62209691B799B70EBEBF5DBE0EC90ACCA1"
+  },
+  {
+    "path": "test\\model-formats.mjs",
+    "sha256": "45B171404B167E267B59A09C585B210EB882E530C3BE646EA14CDF15DC132C50"
+  },
+  {
+    "path": "test\\native-path-denoiser.mjs",
+    "sha256": "36CDE5506553FFD5A35B25B934A3F9562B185ED2E7A0AB58BED065973776BE2F"
+  },
+  {
+    "path": "test\\native-save-picker.mjs",
+    "sha256": "E433EFB0A4C959250E48849969D390B1B16F140BE01408E259304388C29DAEDA"
+  },
+  {
+    "path": "test\\numeric-transform-browser.js",
+    "sha256": "8E11DF5EB50905D7614E54617A07CFB9004745DF99354CA5ECC3F74782D48BEB"
+  },
+  {
+    "path": "test\\numeric-transform-precision.mjs",
+    "sha256": "70D23B8642C82104842EAD4D55A8463C2772249BB384690319501EEC19118F77"
+  },
+  {
+    "path": "test\\obj-dds-browser.js",
+    "sha256": "0B86F155E9353C290E99B7F4F253F839EE58E186D9B330BD9A209B013B955ACD"
+  },
+  {
+    "path": "test\\obj-dds.mjs",
+    "sha256": "6DABE48A24ED3E2CA4A1605B55ADDF18385050213D0ABB8D4EEEC10176D2A705"
+  },
+  {
+    "path": "test\\object-select-interaction.mjs",
+    "sha256": "B745A67DDDD32949837186862038BF587CF62FCE98F829770635D10CEE847E9E"
+  },
+  {
+    "path": "test\\path-bvh-quality.mjs",
+    "sha256": "D6EFAD0E2D3C6B65154E02A3A0B18D3ECA644A7B0FE6922AA9C54F73E529BFC2"
+  },
+  {
+    "path": "test\\path-collada-surfaces-browser.js",
+    "sha256": "2C7752EBE13674B0605BFFA3FF8EDCFCEA41EDCC6A28C63A5C933A265AD70993"
+  },
+  {
+    "path": "test\\path-denoise-browser.js",
+    "sha256": "660EF401BAFAC1190B743DC8A7AC62195259A069F0625173D7067CE4DFEBD931"
+  },
+  {
+    "path": "test\\path-denoise-guides.mjs",
+    "sha256": "F7A241BD6EAC8C59BEA22B9736ED05AC411F39CBA57AF7200D19651205EDCA97"
+  },
+  {
+    "path": "test\\path-denoiser.mjs",
+    "sha256": "BD24833943D1897D7C4DDF8FECB3D7FC2A46915D7AB90E39A8DC421DE5C6BF16"
+  },
+  {
+    "path": "test\\path-material-groups.mjs",
+    "sha256": "C453135782FEF2CC866DA793FE11BF7971BC46B9AF2192B945E7F6B30BC79990"
+  },
+  {
+    "path": "test\\path-temporal-stability.mjs",
+    "sha256": "16264492BF3BB511C94F8A79A699D48521E0A47D647C09FB1B8F5500BCE8ED46"
+  },
+  {
+    "path": "test\\path-tracing-compile.mjs",
+    "sha256": "3C1FE0D57F24D86F5533C04EAB4A7D4970F12324CE756A6E1553243A396B9823"
+  },
+  {
+    "path": "test\\path-tracing-snapshot.mjs",
+    "sha256": "D593B070E441C56C54E440F1A67448BD6EFBAB8050F97CB1ED7D0564C2777E62"
+  },
+  {
+    "path": "test\\project-save.mjs",
+    "sha256": "3DD3781B92530CC94E29F05A963C57D8A86866B47B848F606FE409D3BFA9E6F2"
+  },
+  {
+    "path": "test\\project-workflow-browser.js",
+    "sha256": "E887FD85B701FF1D55D8DBF61D8B949E9484937702ED07EBFA08044EE86464B7"
+  },
+  {
+    "path": "test\\raster-quality-browser.js",
+    "sha256": "663462FA8872ACAEBB0B796D56B15F8D6C553575222CB8F3237201D7E64528C3"
+  },
+  {
+    "path": "test\\README.md",
+    "sha256": "C3193BF96B45E4DEEBC7696155B8F2F0F9ABAAC283F1C80802CCD6EF9D26A685"
+  },
+  {
+    "path": "test\\reflection-noise-browser.js",
+    "sha256": "DD2EE5D4146BC67C7DB172774F413F81D4BACCE08108EA7AF4CBA275AADF345C"
+  },
+  {
+    "path": "test\\render-idle-browser.js",
+    "sha256": "1D822F2C5C30148E291404D0558600B0952623FFDADBB6DFADDDFD47621F97D3"
+  },
+  {
+    "path": "test\\render-quality-controller.mjs",
+    "sha256": "938E7C588DB74FEA37FDFA6D6463848A1EE155A46186E9FFC4B480FC493F6BA5"
+  },
+  {
+    "path": "test\\render-quality-gizmo.mjs",
+    "sha256": "42745631BBBBA9C7E155DFA574D5C559F3E23B50A419FDA72F4949053F44EBDD"
+  },
+  {
+    "path": "test\\render-quality-idle.mjs",
+    "sha256": "B8437723ED4E47FF9E6768361D06ED9727F95D79E7163F60ED50EA42C9DBBC7D"
+  },
+  {
+    "path": "test\\render-quality.mjs",
+    "sha256": "A279B85076CAC528760F278F0614A4A0AA72E9E8F81A1538E1442731A4E7FFCF"
+  },
+  {
+    "path": "test\\retired-preview-e2e.mjs",
+    "sha256": "5E04A5AA85E8D16DC62BDC5378B4532E219C00A0644867AE9D7E8B8E07BB999B"
+  },
+  {
+    "path": "test\\runtime-sampling.mjs",
+    "sha256": "63CCEBF026F67B4C9FB1711D71FA228AB2F0D59E85D831477F4D3455789641EA"
+  },
+  {
+    "path": "test\\sandbox-package.mjs",
+    "sha256": "0D3DE709776B47C2A73615C47328A065FF3A9BA1CAB7F178A9E149F5F20A836E"
+  },
+  {
+    "path": "test\\sandbox-player.mjs",
+    "sha256": "14B963EB9D7F44E834164A1292E49F8E2EF317412EFB450EB38A44F1E2F19A48"
+  },
+  {
+    "path": "test\\scene-background.mjs",
+    "sha256": "AC5B904269EC67D1233ADC712AE3397C256BBFCE4CE0F69F11FFAA4EDD80A701"
+  },
+  {
+    "path": "test\\scene-studio-e2e.mjs",
+    "sha256": "6F0CD37340E389588C7D89C445E11318A6BAF8B2BC61920F37F614C3B5A96341"
+  },
+  {
+    "path": "test\\scene-studio-grade-browser.js",
+    "sha256": "130E2350AF8A9698F9DB8326000276B98221514AAEA4A76B77678B3C4FA29E90"
+  },
+  {
+    "path": "test\\scene-studio-grade-e2e.mjs",
+    "sha256": "607179D7005FED824BFB592D68E049AFE447264A33C90283DABFB3719E6E6A75"
+  },
+  {
+    "path": "test\\scene-studio-imaging-browser.js",
+    "sha256": "8C1CC8FFB55F788E9163EC5F7D6D96FE1531B84443D2C7508A0FBBB747C599DD"
+  },
+  {
+    "path": "test\\scene-studio-imaging.mjs",
+    "sha256": "437751F7B6B9E5F507EBAB4D1F674AE952E7AF0107358F8A661C60024FD00716"
+  },
+  {
+    "path": "test\\scene-studio.mjs",
+    "sha256": "10B7A17BAD74914FAF209649A58F977B5C8876756FE1F4375AF4348E5CB489F1"
+  },
+  {
+    "path": "test\\selection-focus-e2e.mjs",
+    "sha256": "C2986E73EA91A4748B71713A457AAFB9FF34894CF10A8EDDB560BCE28D589B3F"
+  },
+  {
+    "path": "test\\studio-expansion-e2e.mjs",
+    "sha256": "8313F6CCC9529BCEADC8CAE858E244A512B59DC0CF8FAF278B03ED490C5B6583"
+  },
+  {
+    "path": "test\\studio-light-tools.mjs",
+    "sha256": "D221DEBBD4510E8CA0BC3D52FF0057EE75EBF70E67E54AF9FC346BF15E4F1FB8"
+  },
+  {
+    "path": "test\\studio-props.mjs",
+    "sha256": "9D33642CDAA378A9B0F3B8C4A4EAA9611AFB5F3DCDDCC13A742FEEFBE67AEF45"
+  },
+  {
+    "path": "test\\studio-shot-tools-browser.js",
+    "sha256": "3ED687F607CE7BB3582EF0679ECC70E0502B1D7945C7B54B9EDB82E93560737F"
+  },
+  {
+    "path": "test\\studio-shot-tools-e2e.mjs",
+    "sha256": "8867CD0F719D4311349143E577DB8D7E33A8C4BC9B472B45C79AD3E9FC6C8EF4"
+  },
+  {
+    "path": "test\\studio-shot-tools.mjs",
+    "sha256": "2834BAE1DA827C474819814EA1E102BAA5F5CCB0E86AF9452A9ADED46E00E7CD"
+  },
+  {
+    "path": "test\\studio-templates.mjs",
+    "sha256": "AC237236682B5AB0E4B00C56A30A39017E164C5B35CAF0AECC446E655D67F5F6"
+  },
+  {
+    "path": "test\\texture-correction.mjs",
+    "sha256": "64D73D79A79E438134E626F5E28690E771F23D859B50047194992844E72A172C"
+  },
+  {
+    "path": "test\\timeline-view-browser.mjs",
+    "sha256": "93828C2764E1B50122100CAAB65C2EF943DC0B8C35CDFB69942C41C5E297DA13"
+  },
+  {
+    "path": "test\\timeline-view.mjs",
+    "sha256": "A88AA9B031FA6FD756405966F88486EFBAE3D8E834FB2D8BDD6569D5396CDAA3"
+  },
+  {
+    "path": "test\\tool-rail-browser.js",
+    "sha256": "B951D67D61B74A87F9166578B26054B4128F4BD4B8B432982D3487F295FF2E9D"
+  },
+  {
+    "path": "test\\transform-visibility.mjs",
+    "sha256": "0024CD1FE168B2253231F7C55B72208332A35BAD7C8E746D88EFCF81C0679403"
+  },
+  {
+    "path": "test\\video-bvh-performance-browser.js",
+    "sha256": "48263D87EA434DC622F44927891DD6853C23AE0339F8F3A0F15BF8550C3D0C4B"
+  },
+  {
+    "path": "test\\video-export-resources.mjs",
+    "sha256": "CBB54CF64EC6626209136DBF270937341A6A86DC97465BAC4D204C98CCD2AFD7"
+  },
+  {
+    "path": "test\\video-frame-renderer.mjs",
+    "sha256": "867B024C3A5637BFED2298DC2593A5E8BF45A7ED8CD2C3AD216083DCD83E6123"
+  },
+  {
+    "path": "test\\video-frame-store-browser.js",
+    "sha256": "E0553BEDFE93C75D3E10BC53ECED4C9A8D9F17FC1010C086286A01356C4FE427"
+  },
+  {
+    "path": "test\\video-render-advanced-browser.js",
+    "sha256": "19C680A14AB45132C02D183077496602F5BAC5D3077E956AB00AC65284F8CD30"
+  },
+  {
+    "path": "test\\video-render-modes-browser.js",
+    "sha256": "CD47D25C582681B9209AE9B7541392FD3C412B449678746E20639E12DA033277"
+  },
+  {
+    "path": "test\\video-render-options.mjs",
+    "sha256": "7A46B7712D9BC9E32C9ABC9A36368508FF5E355DE8AE22135189DDA6DD942055"
+  },
+  {
+    "path": "test\\video-render-pipeline-browser.js",
+    "sha256": "9343CFFC6AA3785C6498C327953DC2E0A8460C2D170930104C8015311FA37707"
+  },
+  {
+    "path": "test\\video-render-pipeline-scene-browser.js",
+    "sha256": "BD246C68CFCC2B2E811406CE0EF9AA4502D1264D482C467C93259A5193860C4A"
+  },
+  {
+    "path": "test\\video-render-resources-browser.js",
+    "sha256": "88C09B131D4A0924057C34A480E8809D7F295B4783B86259CB81531B9BAE9FCA"
+  },
+  {
+    "path": "test\\video-temporal-browser.js",
+    "sha256": "8185F56E4CE06AC49FB605F6D248B813DA047AC6B3D25BE6F1629EDF84340F8F"
+  },
+  {
+    "path": "test\\viewport-path-grid-browser.js",
+    "sha256": "BC029A03C72A7A41F06D671A6F9F15AA3427A418B23A3AAFFF57BE125B27C509"
+  },
+  {
+    "path": "test\\viewport-path-grid-scene-browser.js",
+    "sha256": "208E324C8C8A7E642230C542DBC63BCAD226EB3E1C7A2656FB011FBFB81020AF"
+  }
+]

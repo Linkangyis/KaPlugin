@@ -1,0 +1,13 @@
+[
+  {
+    "name": "kap_native_smoke",
+    "description": "Integration fixture only; never included in product static assets",
+    "inputSchema": {
+      "type": "object",
+      "properties": { "value": { "type": "number" } },
+      "required": ["value"],
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": true }
+  }
+]

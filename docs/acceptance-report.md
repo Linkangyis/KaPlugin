@@ -1,0 +1,43 @@
+# KaPlugin Editor 交付验收
+
+验收日期：2026-09-30（香港时间）。源码 `D:\XListCom\KaPluginEditor`；最终客户端 `D:\XListCom\KaPluginUserApp`。
+
+## 完成范围与实际证据
+
+| 用户要求 | 已实现与验证 | 证据 |
+|---|---|---|
+| 先完成技术验证再开发 | 几何/ZIP/事务56项；官方MCP真实STDIO；隐藏WebView2真实WebGL2读回 | `technical-validation.md`、`proof/geometry/evidence/results.json`、`proof/native/evidence/render-probe.json` |
+| 参考架构与只读约束 | Three功能模块、Go/WebView2、localapi队列、MCP代理、文件通道；617文件SHA完全一致 | `reference-architecture.md`、`reference-integrity.json` |
+| 通用编辑器，可制作新的玩具 | 从空工程建凹形/圆形/矩形、修改孔与板厚，真实成对插舌/承接槽，模块、材质、步骤、镜头和变换 | `test/core.test.ts`、`test/manufacturing-connectors.test.ts`、`scripts/ui-product-check.mjs` |
+| 三维效果与原Demo类型一致 | 可编辑31片废墟样例；独立新建两片观测台作为非Demo验收 | `examples/ruined-townhouse.kaproj`、`test/mcp-product-report.json` |
+| 模切和激光两种生产工艺 | 实测厚度/间隙、刀缝补偿、出血/拼板、孔拓扑与细桥、实际裁切间距、首板试插条 | `test/manufacturing-model.test.ts`、`production-workflow.md` |
+| 正反印刷与生产输出 | 同版正反PDF、每板SVG/DXF、BOM、工艺/检查记录、完整工程、校准条、教程ZIP；实测两种翻纸方向和90°旋转 | `test/production-export-browser.test.ts`、`test/production-export.test.ts` |
+| 输出图像可印刷且无拼块接缝 | 600×450mm、300dpi、3页正面/3页背面PDF；纯色边界558,712点扫描 | `test/production-export-seams.test.ts`、`examples/ruined-townhouse-production.zip` |
+| 说明书 | 按任意模块/步骤数量自动分页；31片样例输出6页A3教程和18张图 | `test/render-browser.test.ts`、`render-api.md` |
+| 完整MCP控制 | 95个注册工具；72领域工具逐一实际调用；真实STDIO穿过HTTP/页面/文件链路，12项通过 | `mcp-tool-index.md`、`test/core.test.ts`、`test/mcp-product-report.json` |
+| 纸片图片贴图与预览 | 当前纸片正背导入/拖放、共享材质隔离、独立缩放/偏移/旋转、裁切透明孔和放大；AI明确预览图像 | `scripts/texture-ui-check.mjs`（6项）、`kap_part_texture_import` / `kap_preview_texture` |
+| 项目标签 | 参考式文件图标、工程名/未保存状态、独立关闭和＋新建 | `scripts/tab-check.mjs` |
+| 启动Loading | 首帧显示、准备后淡出、失败重试、减少动态效果设置 | `scripts/loading-check.mjs` |
+| 图标对齐 | 统一SVG与几何居中，最大化切换还原图标 | `scripts/window-icon-check.mjs` |
+| 一级/二级菜单 | 互斥展开、悬停、键盘、边界翻转、点击外部/Esc/Tab/失焦关闭 | `scripts/menu-check.mjs`（8项） |
+| 浮窗与文字样式 | 标题拖动/置顶/边界限制，modeless无暗罩/blur；本地工具540px紧凑专用面板 | `scripts/dialog-check.mjs --app`（11项）、`ui-fidelity-audit.md` |
+| 保存/关闭与坐标工具 | 三按钮确认；取消/失败不丢工程；保存当前属性草稿、未完成窗口保护；世界/局部和自动选择/变换控件实际生效 | `scripts/editor-interaction-check.mjs`、`scripts/native-ui-check.mjs` |
+| 工程持久化 | KAPROJ含图片往返；稳定ID与图像字节一致；独立原生恢复文件解决随机端口问题 | `test/mcp-product-report.json`、`test/native-ui-report.json` |
+| 最终Windows客户端 | 真WebView2窗口、原生绑定、最大化/还原、关闭取消/退出、跨端口重开恢复；11项通过 | `test/native-ui-report.json` |
+
+## 测试结果
+
+- `npm run build`：TypeScript与Vite通过。
+- `npm test`：46组通过，0失败；浏览器测试各用独立端口和依赖缓存，保持并行。
+- Go包测试和队列/代理race测试通过。
+- 实际MCP端到端：95工具、12项通过；图像资源的常规读取为摘要，只有明确预览工具返回图片。
+- 实际原生窗口：11项通过；测试实例正常退出，未关闭用户进程。
+- 参考只读核对：617/617 SHA256一致，修改/缺失/新增为0。
+
+## 发布内容
+
+最终目录包含EXE、固定官方WebView2 Loader、离线static资源、依赖许可证、MCP JSON/TOML配置、README/使用与生产文档、可重开废墟工程和约28MB的完整示例生产ZIP。运行无需Node.js或Go工具链；系统需要WebView2 Runtime。
+
+## 制造边界
+
+工程和输出是真实毫米几何及印刷/裁切资料。软件检查覆盖几何、引用、版面和明确声明的接头截面，不能替代材料/设备首板验证。废墟样例中由参考图推定的锚点连接明确保留“截面未验证”警告，没有被假标为实物通过。印刷PDF为RGB，承印方需要CMYK/专色/ICC时按其印前要求处理。首次制作请检查实际厚度、刀缝、套准和试插配合。

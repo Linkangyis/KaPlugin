@@ -1,0 +1,177 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import type { Project, ViewState, PlaybackState, CameraPreset, Vec3 } from '../core/types';
+import { createCamera, createStage, DEFAULT_PLAYBACK, DEFAULT_VIEW, fitCamera, RenderAssembly, type RenderCamera } from './scene';
+import { SnapshotRenderer, type SnapshotOptions } from './snapshot';
+
+export interface ViewportCallbacks {
+  onSelect: (ids: string[]) => void;
+  onTransform: (id: string, position: Vec3, rotation: Vec3, scale?: Vec3) => void;
+  onCameraChange?: (camera: CameraPreset) => void;
+}
+const initialCamera: CameraPreset = { id: 'viewport', name: '工作视角', position: [420, 300, 550], target: [0, 0, 0], projection: 'perspective', zoom: 1 };
+
+export class EditorViewport {
+  readonly renderer: THREE.WebGLRenderer;
+  private readonly stage = createStage();
+  private camera: RenderCamera = createCamera(initialCamera);
+  private readonly controls: OrbitControls;
+  private readonly transform: TransformControls;
+  private readonly resizeObserver: ResizeObserver;
+  private readonly labels: HTMLDivElement;
+  private readonly events = new AbortController();
+  private assembly: RenderAssembly | null = null;
+  private project: Project | null = null;
+  private revision = -1;
+  private view: ViewState = { ...DEFAULT_VIEW };
+  private playback: PlaybackState = { ...DEFAULT_PLAYBACK };
+  private selection: string[] = [];
+  private frame = 0;
+  private disposed = false;
+  private pointer: [number, number] | null = null;
+  private transformed = false;
+  private transformChanged = false;
+  private lastCameraName = '工作视角';
+  private lastCameraId = 'viewport';
+  private beforeFlat: CameraPreset | null = null;
+  private labelNodes = new Map<string, HTMLButtonElement>();
+  constructor(private readonly host: HTMLElement, private readonly callbacks: ViewportCallbacks) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: false });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace; this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.2;
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;outline:none;touch-action:none';
+    this.renderer.domElement.setAttribute('aria-label', '卡纸产品三维视口'); this.renderer.domElement.tabIndex = 0;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    host.appendChild(this.renderer.domElement);
+    this.labels = document.createElement('div'); this.labels.className = 'kap-part-label-layer'; this.labels.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; host.appendChild(this.labels);
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement); this.controls.enableDamping = true; this.controls.dampingFactor = .09; this.controls.target.set(0, 0, 0);
+    this.controls.addEventListener('end', () => this.callbacks.onCameraChange?.(this.getCamera()));
+    this.transform = new TransformControls(this.camera, this.renderer.domElement); this.transform.setSize(.85); this.stage.scene.add(this.transform.getHelper());
+    this.transform.addEventListener('dragging-changed', event => { this.controls.enabled = !event.value; });
+    this.transform.addEventListener('mouseDown', () => { this.transformed = true; this.transformChanged = false; });
+    this.transform.addEventListener('objectChange', () => { this.transformChanged = true; });
+    this.transform.addEventListener('mouseUp', () => {
+      const object = this.transform.object, id = object?.userData.partId as string | undefined;
+      if (!object || !id || !this.transformChanged) return;
+      const rotation = new THREE.Euler().setFromQuaternion(object.quaternion, 'XYZ');
+      this.callbacks.onTransform(id, object.position.toArray() as Vec3, [rotation.x, rotation.y, rotation.z].map(THREE.MathUtils.radToDeg) as Vec3, this.view.tool === 'scale' ? object.scale.toArray() as Vec3 : undefined);
+      this.transformChanged = false;
+    });
+    const signal = this.events.signal;
+    this.renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 0) this.pointer = [e.clientX, e.clientY]; }, { signal });
+    this.renderer.domElement.addEventListener('pointerup', e => this.pick(e), { signal });
+    this.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.host.dataset.renderError = '显卡上下文已中断，请重开工程视口'; }, { signal });
+    this.resizeObserver = new ResizeObserver(() => this.resize()); this.resizeObserver.observe(host); this.resize();
+    setTimeout(() => { if (!this.disposed) this.animate(); }, 0);
+  }
+  setProject(project: Project | null) {
+    if (project === this.project && project?.revision === this.revision) return;
+    const changedProject = this.project?.id !== project?.id;
+    delete this.host.dataset.renderError;
+    this.transform.detach();
+    if (this.assembly) { this.stage.scene.remove(this.assembly.root); this.assembly.dispose(); }
+    this.project = project; this.revision = project?.revision ?? -1; this.assembly = null; this.labels.replaceChildren(); this.labelNodes.clear();
+    if (!project) return;
+    this.assembly = new RenderAssembly(project); this.stage.scene.add(this.assembly.root); this.stage.scene.background = new THREE.Color(project.settings.background || '#202020');
+    this.stage.updateBounds(this.assembly.bounds(), project.settings.gridSize);
+    for (const part of project.parts) {
+      const button = document.createElement('button'); button.type = 'button'; button.textContent = part.code || part.name; button.title = `${part.code} · ${part.name}`;
+      button.style.cssText = 'position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;border:1px solid #707070;border-radius:3px;background:#292929df;color:#ddd;font:10px Arial,sans-serif;padding:3px 5px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+      button.addEventListener('click', e => { e.stopPropagation(); this.callbacks.onSelect(e.shiftKey ? [...new Set([...this.selection, part.id])] : [part.id]); });
+      this.labelNodes.set(part.id, button); this.labels.appendChild(button);
+    }
+    const activeAssembly = this.assembly;
+    void activeAssembly.ready.then(() => { if (this.assembly === activeAssembly && activeAssembly.errors.length) this.host.dataset.renderError = activeAssembly.errors.join('；'); });
+    this.update();
+    if (changedProject) this.fit();
+    const activeCamera = this.view.cameraId && project.cameras.find(camera => camera.id === this.view.cameraId);
+    if (activeCamera && this.view.mode !== '2d') this.setCamera(activeCamera);
+  }
+  setSelection(ids: string[]) { this.selection = [...ids]; this.assembly?.select(ids); this.attachTransform(); this.updateLabels(); }
+  setViewState(view: ViewState) {
+    const wasFlat = this.view.mode === '2d', cameraChanged = this.view.cameraId !== view.cameraId; this.view = { ...view };
+    if (!wasFlat && view.mode === '2d') { this.beforeFlat = this.getCamera(); this.setCamera({ id: 'flat', name: '平面排布', position: [0, 0, 1000], target: [0, 0, 0], projection: 'orthographic', zoom: 1 }); }
+    if (wasFlat && view.mode !== '2d' && this.beforeFlat) this.setCamera(this.beforeFlat);
+    this.controls.enableRotate = view.mode !== '2d'; this.update();
+    if (wasFlat !== (view.mode === '2d')) this.fit();
+    if (cameraChanged && view.mode !== '2d') {
+      const preset = view.cameraId && this.project?.cameras.find(camera => camera.id === view.cameraId);
+      if (preset) this.setCamera(preset); else this.fit();
+    }
+  }
+  setPlayback(playback: PlaybackState) { this.playback = { ...playback }; this.update(); }
+  private update() {
+    if (this.transform.dragging) return;
+    this.assembly?.update(this.view, this.playback); this.assembly?.select(this.selection);
+    this.stage.grid.visible = this.view.grid && this.view.mode !== '2d'; this.stage.floor.visible = this.view.mode !== '2d'; this.attachTransform(); this.updateLabels();
+  }
+  private attachTransform() {
+    const record = this.selection.length === 1 ? this.assembly?.parts.get(this.selection[0]) : null;
+    if (!record || record.part.locked || this.view.showTransform === false || this.view.tool === 'select' || this.view.mode === '2d' || this.view.explosion > 0 || this.playback.playing || this.playback.stepId || this.playback.time > 0 || !record.group.visible) { this.transform.detach(); return; }
+    this.transform.setMode(this.view.tool); this.transform.setSpace(this.view.space); this.transform.attach(record.group);
+    this.transform.setTranslationSnap(this.project?.settings.snap ? this.project.settings.gridSize : null); this.transform.setRotationSnap(this.project?.settings.snap ? Math.PI / 36 : null);
+  }
+  setCamera(preset: CameraPreset) {
+    this.lastCameraId = preset.id; this.lastCameraName = preset.name; this.camera = createCamera(preset, Math.max(1, this.host.clientWidth) / Math.max(1, this.host.clientHeight));
+    this.controls.object = this.camera; this.controls.target.fromArray(preset.target); this.controls.update(); this.transform.camera = this.camera; this.resize();
+  }
+  getCamera(): CameraPreset {
+    const zoom = this.camera instanceof THREE.OrthographicCamera ? 400 / (this.camera.top - this.camera.bottom) * this.camera.zoom : this.camera.zoom;
+    return { id: this.lastCameraId, name: this.lastCameraName, position: this.camera.position.toArray() as Vec3, target: this.controls.target.toArray() as Vec3, projection: this.camera instanceof THREE.PerspectiveCamera ? 'perspective' : 'orthographic', zoom };
+  }
+  async whenReady(): Promise<void> {
+    await this.assembly?.ready;
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  }
+  fit(ids?: string[]) {
+    if (!this.assembly) return;
+    fitCamera(this.camera, this.assembly.bounds(ids), this.controls.target, Math.max(1, this.host.clientWidth) / Math.max(1, this.host.clientHeight)); this.controls.update(); this.updateLabels();
+  }
+  resize() {
+    if (this.disposed) return;
+    const width = Math.max(1, this.host.clientWidth), height = Math.max(1, this.host.clientHeight), aspect = width / height;
+    this.renderer.setSize(width, height, false);
+    if (this.camera instanceof THREE.PerspectiveCamera) this.camera.aspect = aspect;
+    else { const half = (this.camera.top - this.camera.bottom) / 2; this.camera.left = -half * aspect; this.camera.right = half * aspect; }
+    this.camera.updateProjectionMatrix(); this.updateLabels();
+  }
+  private pick(event: PointerEvent) {
+    const start = this.pointer; this.pointer = null;
+    if (this.transformed) { this.transformed = false; return; }
+    if (this.view.autoSelect === false && this.view.tool !== 'select') return;
+    if (!start || event.button !== 0 || Math.hypot(event.clientX - start[0], event.clientY - start[1]) > 4 || !this.assembly) return;
+    const rect = this.renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), this.camera);
+    const hit = ray.intersectObjects([...this.assembly.parts.values()].filter(r => r.group.visible).map(r => r.mesh), false)[0];
+    const id = hit?.object.userData.partId as string | undefined;
+    if (!id) { if (!event.shiftKey) this.callbacks.onSelect([]); return; }
+    this.callbacks.onSelect(event.shiftKey ? this.selection.includes(id) ? this.selection.filter(x => x !== id) : [...this.selection, id] : [id]);
+  }
+  private updateLabels() {
+    if (!this.assembly || this.disposed) return;
+    this.camera.updateMatrixWorld(); const w = this.host.clientWidth, h = this.host.clientHeight, occupied: { x: number; y: number }[] = [];
+    this.assembly.root.updateMatrixWorld(true);
+    for (const [id, button] of this.labelNodes) {
+      const record = this.assembly.parts.get(id)!; const center = this.assembly.centerOf(id)!; center.project(this.camera);
+      const x = (center.x * .5 + .5) * w; let y = (-center.y * .5 + .5) * h;
+      const show = this.view.labels && record.group.visible && center.z > -1 && center.z < 1 && x > 12 && x < w - 12 && y > 12 && y < h - 12;
+      button.hidden = !show; if (!show) continue;
+      for (let i = 0; i < 4 && occupied.some(p => Math.abs(p.x - x) < 55 && Math.abs(p.y - y) < 21); i++) y += 22;
+      occupied.push({ x, y }); button.style.left = `${x}px`; button.style.top = `${Math.min(h - 14, y)}px`; button.style.borderColor = this.selection.includes(id) ? '#55b9ee' : '#707070';
+    }
+  }
+  private animate = () => { if (this.disposed) return; this.frame = requestAnimationFrame(this.animate); this.controls.update(); this.updateLabels(); this.renderer.render(this.stage.scene, this.camera); };
+  async capture(options: SnapshotOptions = {}): Promise<string> {
+    if (!this.project) throw new Error('没有可导出的工程');
+    const snapshot = new SnapshotRenderer(this.project);
+    try { return (await snapshot.render({ width: this.host.clientWidth, height: this.host.clientHeight, view: this.view, playback: this.playback, camera: this.getCamera(), fit: false, ...options })).toDataURL('image/png'); }
+    finally { snapshot.dispose(); }
+  }
+  dispose() {
+    if (this.disposed) return; this.disposed = true; cancelAnimationFrame(this.frame); this.events.abort(); this.resizeObserver.disconnect(); this.controls.dispose(); this.transform.dispose();
+    if (this.assembly) { this.stage.scene.remove(this.assembly.root); this.assembly.dispose(); }
+    this.stage.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.remove(); this.labels.remove();
+  }
+}

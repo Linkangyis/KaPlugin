@@ -1,0 +1,26 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const root=process.cwd(),destination=path.resolve(process.argv[2]||'D:/XListCom/KaPluginUserApp');
+const allowed=['D:/XListCom/KaPluginUserApp',path.join(root,'release')].map(p=>path.resolve(p).toLowerCase());
+if(!allowed.includes(destination.toLowerCase()))throw new Error('Publish destination must be the approved app folder or project release staging.');
+await fs.access(path.join(root,'dist','index.html'));await fs.access(path.join(root,'public','tool-catalog.json'));
+await fs.mkdir(destination,{recursive:true});await fs.cp(path.join(root,'dist'),path.join(destination,'static'),{recursive:true,force:true});
+await fs.mkdir(path.join(destination,'docs'),{recursive:true});
+for(const name of ['user-guide.md','production-workflow.md','mcp-workflow.md','mcp-tool-index.md','desktop.md','production-exports.md','core-api.md','render-api.md','reference-integrity.json','acceptance-report.md']){try{await fs.copyFile(path.join(root,'docs',name),path.join(destination,'docs',name));}catch(e){if(e.code!=='ENOENT')throw e;}}
+try{await fs.copyFile(path.join(root,'README.md'),path.join(destination,'README.md'));}catch(e){if(e.code!=='ENOENT')throw e;}
+const examples=path.join(root,'release','examples');if(path.resolve(examples)!==path.join(destination,'examples')){try{await fs.cp(examples,path.join(destination,'examples'),{recursive:true,force:true});}catch(e){if(e.code!=='ENOENT')throw e;}}
+const lock=JSON.parse(await fs.readFile(path.join(root,'package-lock.json'),'utf8')),notices=[];
+for(const [relative,info]of Object.entries(lock.packages||{})){
+  if(!relative.startsWith('node_modules/')||info.dev)continue;const folder=path.join(root,relative),name=relative.split('node_modules/').at(-1),licenseDir=path.join(destination,'licenses','frontend',name.replaceAll('/','_'));
+  let entries;try{entries=await fs.readdir(folder,{withFileTypes:true});}catch{continue;}
+  const licenseFiles=entries.filter(e=>e.isFile()&&/^(LICEN[CS]E|COPYING|NOTICE)(\.|$)/i.test(e.name));if(licenseFiles.length){await fs.mkdir(licenseDir,{recursive:true});for(const file of licenseFiles)await fs.copyFile(path.join(folder,file.name),path.join(licenseDir,file.name));}
+  notices.push({name,version:info.version,license:info.license||'see package license',files:licenseFiles.map(f=>'licenses/frontend/'+name.replaceAll('/','_')+'/'+f.name)});
+}
+await fs.writeFile(path.join(destination,'THIRD_PARTY_NOTICES.md'),'# Third-party front-end dependencies\n\n'+notices.map(n=>`- ${n.name} ${n.version} — ${n.license}${n.files.length?'; '+n.files.join(', '):''}`).join('\n')+'\n\nNative dependency notices are in licenses/.\n');
+const catalog=JSON.parse(await fs.readFile(path.join(destination,'static','tool-catalog.json'),'utf8'));
+await fs.writeFile(path.join(destination,'mcp-config.toml'),`[mcp_servers.kaplugin_editor]\ncommand = '${path.join(destination,'KaPluginEditor.exe')}'\nargs = ['--mcp']\ntool_timeout_sec = 180\n`);
+const digest=async name=>{const bytes=await fs.readFile(path.join(destination,name));return {path:name,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};};
+const files=await Promise.all(['static/index.html','static/tool-catalog.json','mcp-config.toml'].map(digest));
+await fs.writeFile(path.join(destination,'frontend-manifest.json'),JSON.stringify({app:'KaPlugin Editor',version:'0.1.0',builtAt:new Date().toISOString(),toolCount:catalog.length,sourceRoot:root,files},null,2));
+console.log(`Packaged ${catalog.length} tools and offline frontend at ${destination}`);

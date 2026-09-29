@@ -1,0 +1,68 @@
+{
+  "verified_at": "2026-09-29T15:13:05.7580605Z",
+  "go_version": "go version go1.26.1 windows/amd64",
+  "compiler_version": "gcc.exe (x86_64-posix-seh-rev3, Built by MinGW-W64 project) 11.2.0",
+  "native_build_command": "go build -trimpath -ldflags \"-H windowsgui\" -o .\\bin\\native-proof.exe .\\cmd\\desktop",
+  "mcp_build_command": "go build -trimpath -o .\\bin\\mcp-proof.exe .\\cmd\\mcp",
+  "native_probe": {
+    "arch": "amd64",
+    "go": "go1.26.1",
+    "os": "windows",
+    "proof": "native-link",
+    "runtimeRenderingVerified": false,
+    "webviewLinked": true,
+    "windowCreated": false
+  },
+  "render_probe": {
+    "proof": "hidden-webview2-webgl2",
+    "verifiedAt": "2026-09-29T15:12:31Z",
+    "passed": true,
+    "windowCreated": true,
+    "hostHiddenBeforeWebView": true,
+    "hostHiddenAfterRendering": true,
+    "runtimeRenderingVerified": true,
+    "loaderPath": "D:\\XListCom\\KaPluginEditor\\proof\\native\\bin\\WebView2Loader.dll",
+    "loaderSHA256": "c66e4a92fdc7a216118e43b7a5024ea2200e8c43f9310bf20d96a0084f82c5bc",
+    "profileDirectory": "D:\\XListCom\\KaPluginEditor\\proof\\native\\proofprofile",
+    "browser": {
+      "javascriptOK": true,
+      "bridgeOK": true,
+      "webgl2": true,
+      "pixelRGBA": [
+        17,
+        85,
+        204,
+        255
+      ],
+      "expectedRGBA": [
+        17,
+        85,
+        204,
+        255
+      ],
+      "readbackOK": true,
+      "glError": 0,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU (0x00002860) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36 Edg/154.0.0.0",
+      "viewport": [
+        640,
+        400
+      ]
+    }
+  },
+  "mcp_protocol": "2025-11-25",
+  "artifacts": [
+    {
+      "name": "native-proof.exe",
+      "bytes": 6541280,
+      "sha256": "b939ac3520160b4a136c39698cd560531b18a5d20e96cea1d924b076ee0be4f7"
+    },
+    {
+      "name": "mcp-proof.exe",
+      "bytes": 9064960,
+      "sha256": "5c8a62dbd4357328cc718783846f677f61d6095acbfa2395dd4c4a2625d2f5ab"
+    }
+  ],
+  "reference_project_was_executed": false
+}

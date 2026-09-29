@@ -1,0 +1,185 @@
+{
+  "startedAt": "2026-09-29T16:46:16.147Z",
+  "executable": "D:\\XListCom\\KaPluginUserApp\\KaPluginEditor.exe",
+  "runDir": "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-29T16-46-16-146Z-230095",
+  "dataDir": "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-29T16-46-16-146Z-230095\\data",
+  "passed": true,
+  "checks": [
+    {
+      "name": "Final packaged EXE opens its real WebView2 with native window/save/close bindings",
+      "passed": true
+    },
+    {
+      "name": "Startup loading overlay is removed only after the editor becomes ready",
+      "passed": true
+    },
+    {
+      "name": "A new toy is created and changed in the native UI; host recovery persists the workspace",
+      "passed": true
+    },
+    {
+      "name": "Native toolbar switches world/local coordinates and hides/restores transform controls",
+      "passed": true
+    },
+    {
+      "name": "Native texture tab exposes front/back, direct import, preview and UV placement controls",
+      "passed": true
+    },
+    {
+      "name": "Native maximize and restore commands complete through the real HWND",
+      "passed": true
+    },
+    {
+      "name": "Native close shows the unsaved-work confirmation; Cancel leaves window and project intact",
+      "passed": true
+    },
+    {
+      "name": "Explicit exit without saving a project file closes normally and flushes automatic recovery",
+      "passed": true
+    },
+    {
+      "name": "Restart on a different HTTP port restores the same project ID, part ID, geometry and metadata",
+      "passed": true,
+      "detail": {
+        "oldBaseUrl": "http://127.0.0.1:56915",
+        "newBaseUrl": "http://127.0.0.1:56148",
+        "projectId": "project_40b629e9-9df5-4eec-94bd-7703adc22e40",
+        "partId": "part_1ee2f746-ab01-428f-860e-86db2979dc72"
+      }
+    },
+    {
+      "name": "Restored native window also exits cleanly with no abandoned test window",
+      "passed": true
+    },
+    {
+      "name": "Native WebView2 reports no runtime exceptions or console errors",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-29T16-46-16-146Z-230095\\01b-native-texture-panel.png",
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-29T16-46-16-146Z-230095\\01-native-created-product.png",
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-29T16-46-16-146Z-230095\\02-native-close-confirmation.png",
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-29T16-46-16-146Z-230095\\03-native-restored-after-restart.png"
+  ],
+  "sessions": [
+    {
+      "pid": 36580,
+      "baseUrl": "http://127.0.0.1:56915",
+      "cdpPort": 56913,
+      "nativeBindings": {
+        "close": "function",
+        "window": "function",
+        "save": "function",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36 Edg/154.0.0.0"
+      }
+    },
+    {
+      "pid": 42808,
+      "baseUrl": "http://127.0.0.1:56148",
+      "cdpPort": 56141,
+      "nativeBindings": {
+        "close": "function",
+        "window": "function",
+        "save": "function",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36 Edg/154.0.0.0"
+      }
+    }
+  ],
+  "browserErrors": [],
+  "consoleErrors": [],
+  "expectedProject": {
+    "schemaVersion": 1,
+    "id": "project_40b629e9-9df5-4eec-94bd-7703adc22e40",
+    "name": "原生客户端重启恢复玩具",
+    "revision": 3,
+    "createdAt": "2026-09-29T16:46:17.950Z",
+    "updatedAt": "2026-09-29T16:46:18.137Z",
+    "settings": {
+      "units": "mm",
+      "defaultThickness": 2,
+      "clearance": 0.15,
+      "gridSize": 5,
+      "snap": true,
+      "background": "#282b31"
+    },
+    "parts": [
+      {
+        "id": "part_1ee2f746-ab01-428f-860e-86db2979dc72",
+        "name": "自动恢复卡纸",
+        "code": "P01",
+        "outline": [
+          [
+            -46,
+            -29
+          ],
+          [
+            46,
+            -29
+          ],
+          [
+            46,
+            29
+          ],
+          [
+            -46,
+            29
+          ]
+        ],
+        "holes": [],
+        "thickness": 2,
+        "position": [
+          12,
+          29,
+          5
+        ],
+        "rotation": [
+          0,
+          0,
+          15
+        ],
+        "moduleId": null,
+        "materialId": "material_20c8798e-44bd-45f9-bb49-2c9c4651d98c",
+        "visible": true,
+        "locked": false,
+        "notes": "本机窗口创建，跨端口恢复验收"
+      }
+    ],
+    "modules": [],
+    "joints": [],
+    "materials": [
+      {
+        "id": "material_20c8798e-44bd-45f9-bb49-2c9c4651d98c",
+        "name": "牛皮卡纸",
+        "type": "paper",
+        "color": "#c7ad82",
+        "backColor": "#b9a27f",
+        "edgeColor": "#8d7251",
+        "roughness": 0.92,
+        "textureAssetId": null,
+        "backTextureAssetId": null,
+        "textureScale": [
+          1,
+          1
+        ],
+        "textureRotation": 0
+      }
+    ],
+    "assets": [],
+    "steps": [],
+    "cameras": []
+  },
+  "finishedAt": "2026-09-29T16:46:21.545Z",
+  "stderr": [
+    {
+      "session": 1,
+      "stderr": "2026/09/30 00:46:16 KaPluginEditor本机地址：http://127.0.0.1:56915/index.html?host=1\n",
+      "exitCode": 0
+    },
+    {
+      "session": 2,
+      "stderr": "2026/09/30 00:46:19 KaPluginEditor本机地址：http://127.0.0.1:56148/index.html?host=1\n",
+      "exitCode": 0
+    }
+  ]
+}

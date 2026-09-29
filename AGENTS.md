@@ -1,0 +1,13 @@
+# KaPlugin Editor
+
+- 源码在本目录。用户指定最终可运行成品发布到 `D:\XListCom\KaPluginUserApp`；本目录 `release` 可用于集成暂存。`D:\XListCom\EditorMOX\Ht` 及其子目录严格只读，不运行会写入其中的构建或脚本，不继承该项目的发布路径。
+- 用户要求先完成技术验证再正式开发，gate 记录在 `docs/technical-validation.md`。目标范围与验收见 `docs/plan.md`、`docs/acceptance-matrix.md`。
+- 以中文沟通。界面匹配参考项目的深灰编辑器布局；不是原纸模演示页的浅色展示站。
+- 领域模型以毫米、XYZ 角度制、稳定 ID 为准。二维轮廓为真源，三维网格、刀线与教程均为派生输出。
+- UI 和 MCP 使用同一领域命令；必须检查 schema、锁定、引用和 revision。原子批处理失败不能留下部分改动。
+- 每个注册 MCP 工具必须有实际 handler，不使用任意 eval/JavaScript 执行接口代替缺失能力。
+- 原生主机独立命名 `KaPluginEditor`；MCP `kaplugin-editor-local` / `kaplugin_editor` / `kap_` 工具前缀。
+- MCP 不自动打开窗口；只连接已经运行的编辑器。只监听 loopback，验证来源与 token；超时/断线不自动重放写操作。
+- 文件默认不覆盖，明确 overwrite 才覆盖。不得向参考目录写出文件。资源只在本机处理，正式前端依赖离线打包。
+- `npm run build`、领域测试、UI/MCP 工作流与客户端运行验证应与实现范围匹配。不能把演示模型成功当作通用编辑完成。
+- 多 Agent 并行按目录所有权协作；改变共享类型和接口前通知相关 Agent。禁止覆盖他人正在修改的文件。

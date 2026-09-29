@@ -1,0 +1,517 @@
+{
+  "generatedAt": "2026-09-29T15:11:00.515Z",
+  "node": "v24.9.0",
+  "platform": "win32",
+  "architecture": "x64",
+  "elapsedMs": 81.34,
+  "passed": 56,
+  "failed": 0,
+  "cases": [
+    {
+      "name": "geometry.rectangular-sheet-with-two-holes.closed-volume",
+      "status": "PASS",
+      "durationMs": 3.02,
+      "evidence": {
+        "triangleCount": 52,
+        "weldedVertexCount": 24,
+        "edgeCount": 78,
+        "openOrNonManifoldEdges": 0,
+        "inconsistentEdges": 0,
+        "eulerCharacteristic": -2,
+        "degenerateTriangles": 0,
+        "volumeMm3": 11780.000000000002,
+        "frontAreaMm2": 5890,
+        "backAreaMm2": 5890
+      }
+    },
+    {
+      "name": "geometry.concave-sheet-with-hole.closed-volume",
+      "status": "PASS",
+      "durationMs": 0.699,
+      "evidence": {
+        "triangleCount": 40,
+        "weldedVertexCount": 20,
+        "edgeCount": 60,
+        "openOrNonManifoldEdges": 0,
+        "inconsistentEdges": 0,
+        "eulerCharacteristic": 0,
+        "degenerateTriangles": 0,
+        "volumeMm3": 6508.7998275756845,
+        "frontAreaMm2": 3616,
+        "backAreaMm2": 3616
+      }
+    },
+    {
+      "name": "geometry.winding-and-explicit-closing-point.normalize",
+      "status": "PASS",
+      "durationMs": 0.744,
+      "evidence": {
+        "acceptedWinding": "either direction",
+        "duplicateClosingPoint": "removed"
+      }
+    },
+    {
+      "name": "geometry.raycast.holes-remain-open-through-sheet",
+      "status": "PASS",
+      "durationMs": 1.926,
+      "evidence": {
+        "holesHit": false,
+        "materialHit": true
+      }
+    },
+    {
+      "name": "geometry.reject.self-crossing-bowtie",
+      "status": "PASS",
+      "durationMs": 0.15
+    },
+    {
+      "name": "geometry.reject.self-crossing-nonzero-area",
+      "status": "PASS",
+      "durationMs": 0.015
+    },
+    {
+      "name": "geometry.reject.self-touching",
+      "status": "PASS",
+      "durationMs": 0.01
+    },
+    {
+      "name": "geometry.reject.adjacent-overlap-backtracking",
+      "status": "PASS",
+      "durationMs": 0.012
+    },
+    {
+      "name": "geometry.reject.zero-length-edge",
+      "status": "PASS",
+      "durationMs": 0.008
+    },
+    {
+      "name": "geometry.reject.zero-area",
+      "status": "PASS",
+      "durationMs": 0.008
+    },
+    {
+      "name": "geometry.reject.nonfinite",
+      "status": "PASS",
+      "durationMs": 0.015
+    },
+    {
+      "name": "geometry.reject.invalid-coordinate-dimension",
+      "status": "PASS",
+      "durationMs": 0.006
+    },
+    {
+      "name": "geometry.reject.hole-outside",
+      "status": "PASS",
+      "durationMs": 0.014
+    },
+    {
+      "name": "geometry.reject.hole-touching-outline",
+      "status": "PASS",
+      "durationMs": 0.009
+    },
+    {
+      "name": "geometry.reject.hole-crossing-concave-boundary",
+      "status": "PASS",
+      "durationMs": 0.02
+    },
+    {
+      "name": "geometry.reject.holes-overlapping",
+      "status": "PASS",
+      "durationMs": 0.016
+    },
+    {
+      "name": "geometry.reject.holes-touching",
+      "status": "PASS",
+      "durationMs": 0.014
+    },
+    {
+      "name": "geometry.reject.holes-nested",
+      "status": "PASS",
+      "durationMs": 0.016
+    },
+    {
+      "name": "geometry.reject.nonpositive-thickness",
+      "status": "PASS",
+      "durationMs": 0.054
+    },
+    {
+      "name": "boolean.integral-tab-union.shared-edge",
+      "status": "PASS",
+      "durationMs": 2.43,
+      "evidence": {
+        "areaMm2": 4896,
+        "triangleCount": 28,
+        "weldedVertexCount": 16,
+        "edgeCount": 42,
+        "openOrNonManifoldEdges": 0,
+        "inconsistentEdges": 0,
+        "eulerCharacteristic": 2,
+        "degenerateTriangles": 0,
+        "volumeMm3": 9792,
+        "frontAreaMm2": 4896,
+        "backAreaMm2": 4896
+      }
+    },
+    {
+      "name": "boolean.closed-slot-difference",
+      "status": "PASS",
+      "durationMs": 1.13,
+      "evidence": {
+        "holeCount": 1,
+        "triangleCount": 48,
+        "weldedVertexCount": 24,
+        "edgeCount": 72,
+        "openOrNonManifoldEdges": 0,
+        "inconsistentEdges": 0,
+        "eulerCharacteristic": 0,
+        "degenerateTriangles": 0,
+        "volumeMm3": 9738.319978027343,
+        "frontAreaMm2": 4869.159989013671,
+        "backAreaMm2": 4869.159989013671
+      }
+    },
+    {
+      "name": "boolean.open-edge-slot-difference",
+      "status": "PASS",
+      "durationMs": 1.173,
+      "evidence": {
+        "holesRemain": 1,
+        "openSlotBecomesOutline": true,
+        "triangleCount": 64,
+        "weldedVertexCount": 32,
+        "edgeCount": 96,
+        "openOrNonManifoldEdges": 0,
+        "inconsistentEdges": 0,
+        "eulerCharacteristic": 0,
+        "degenerateTriangles": 0,
+        "volumeMm3": 9703.119965820311,
+        "frontAreaMm2": 4851.559982910156,
+        "backAreaMm2": 4851.559982910156
+      }
+    },
+    {
+      "name": "boolean.reject.detached-tab",
+      "status": "PASS",
+      "durationMs": 0.539
+    },
+    {
+      "name": "boolean.reject.cut-splits-part",
+      "status": "PASS",
+      "durationMs": 0.307
+    },
+    {
+      "name": "boolean.reject.removes-whole-part",
+      "status": "PASS",
+      "durationMs": 0.155
+    },
+    {
+      "name": "boolean.millimetre-clearance-not-lost",
+      "status": "PASS",
+      "durationMs": 0.414,
+      "evidence": {
+        "triangleCount": 32,
+        "weldedVertexCount": 16,
+        "edgeCount": 48,
+        "openOrNonManifoldEdges": 0,
+        "inconsistentEdges": 0,
+        "eulerCharacteristic": 0,
+        "degenerateTriangles": 0,
+        "volumeMm3": 49.838749890327456,
+        "frontAreaMm2": 99.6774997806549,
+        "backAreaMm2": 99.6774997806549
+      }
+    },
+    {
+      "name": "alignment.transformed-host-and-child.0",
+      "status": "PASS",
+      "durationMs": 0.43,
+      "evidence": {
+        "fits": true,
+        "passesThroughHost": true,
+        "minMarginMm": 0.09999999999999787,
+        "zRangeMm": [
+          -3,
+          3
+        ],
+        "centerMm": [
+          20,
+          30,
+          0
+        ]
+      }
+    },
+    {
+      "name": "alignment.transformed-host-and-child.1",
+      "status": "PASS",
+      "durationMs": 0.063,
+      "evidence": {
+        "fits": true,
+        "passesThroughHost": true,
+        "minMarginMm": 0.09999999999997122,
+        "zRangeMm": [
+          -3,
+          3
+        ],
+        "centerMm": [
+          19.99999999999997,
+          29.999999999999986,
+          0
+        ]
+      }
+    },
+    {
+      "name": "alignment.transformed-host-and-child.2",
+      "status": "PASS",
+      "durationMs": 0.066,
+      "evidence": {
+        "fits": true,
+        "passesThroughHost": true,
+        "minMarginMm": 0.09999999999988063,
+        "zRangeMm": [
+          -2.999999999999942,
+          3.000000000000058
+        ],
+        "centerMm": [
+          20.00000000000012,
+          30.000000000000007,
+          5.81756864903582e-14
+        ]
+      }
+    },
+    {
+      "name": "alignment.transformed-host-and-child.3",
+      "status": "PASS",
+      "durationMs": 0.04,
+      "evidence": {
+        "fits": true,
+        "passesThroughHost": true,
+        "minMarginMm": 0.09999999999636344,
+        "zRangeMm": [
+          -2.9999999999990896,
+          3.0000000000009095
+        ],
+        "centerMm": [
+          19.99999999999909,
+          29.999999999996362,
+          9.099387909827783e-13
+        ]
+      }
+    },
+    {
+      "name": "alignment.reject.translation-beyond-clearance",
+      "status": "PASS",
+      "durationMs": 0.096,
+      "evidence": {
+        "fits": false,
+        "passesThroughHost": true,
+        "minMarginMm": -0.2000000000000064,
+        "zRangeMm": [
+          -2.9999999999999987,
+          3.000000000000001
+        ],
+        "centerMm": [
+          20.000000000000007,
+          30.300000000000004,
+          1.1102230246251565e-15
+        ]
+      }
+    },
+    {
+      "name": "alignment.reject.rotated-tab-with-perfect-center",
+      "status": "PASS",
+      "durationMs": 0.088,
+      "evidence": {
+        "fits": false,
+        "passesThroughHost": true,
+        "minMarginMm": -3.9000000000000057,
+        "zRangeMm": [
+          -2.9999999999999987,
+          3.000000000000001
+        ],
+        "centerMm": [
+          20.000000000000004,
+          29.999999999999993,
+          1.1102230246251565e-15
+        ]
+      }
+    },
+    {
+      "name": "alignment.reject.tab-does-not-cross-host",
+      "status": "PASS",
+      "durationMs": 0.164,
+      "evidence": {
+        "fits": true,
+        "passesThroughHost": false,
+        "minMarginMm": 0.09999999999999432,
+        "zRangeMm": [
+          27,
+          33
+        ],
+        "centerMm": [
+          20,
+          30.000000000000004,
+          30
+        ]
+      }
+    },
+    {
+      "name": "geometry.seeded-64-concave-profiles-and-holes",
+      "status": "PASS",
+      "durationMs": 23.145,
+      "evidence": {
+        "seed": 20260929,
+        "profileCount": 64,
+        "triangleCount": 6304
+      }
+    },
+    {
+      "name": "data.ajv-and-semantic-validation.fixture",
+      "status": "PASS",
+      "durationMs": 3.435
+    },
+    {
+      "name": "data.json-roundtrip.stable-ids-and-values",
+      "status": "PASS",
+      "durationMs": 0.732,
+      "evidence": {
+        "partIds": [
+          "part_00000000-0000-4000-8000-000000000001",
+          "part_00000000-0000-4000-8000-000000000002"
+        ],
+        "revision": 0
+      }
+    },
+    {
+      "name": "data.zip-roundtrip.image-bytes-sha256-and-all-references",
+      "status": "PASS",
+      "durationMs": 13.194,
+      "evidence": {
+        "archiveBytes": 1450,
+        "imageBytes": 67,
+        "imageSha256": "e7d52dc8bc4561caabc839aec9a6b4d63134c920fd42acf4e3ed6da2b9df1bf8",
+        "exactProjectEquality": true,
+        "exactImageEquality": true
+      }
+    },
+    {
+      "name": "data.reject.duplicate-id",
+      "status": "PASS",
+      "durationMs": 0.275
+    },
+    {
+      "name": "data.reject.missing-material",
+      "status": "PASS",
+      "durationMs": 0.215
+    },
+    {
+      "name": "data.reject.dangling-joint",
+      "status": "PASS",
+      "durationMs": 0.161
+    },
+    {
+      "name": "data.reject.dangling-feature",
+      "status": "PASS",
+      "durationMs": 0.207
+    },
+    {
+      "name": "data.reject.dangling-step",
+      "status": "PASS",
+      "durationMs": 0.187
+    },
+    {
+      "name": "data.reject.dangling-image",
+      "status": "PASS",
+      "durationMs": 0.163
+    },
+    {
+      "name": "data.reject.non-normalized-quaternion",
+      "status": "PASS",
+      "durationMs": 0.153
+    },
+    {
+      "name": "data.reject.unknown-fields",
+      "status": "PASS",
+      "durationMs": 0.193
+    },
+    {
+      "name": "data.reject.module-cycle",
+      "status": "PASS",
+      "durationMs": 0.135
+    },
+    {
+      "name": "data.reject.newer-schema-version",
+      "status": "PASS",
+      "durationMs": 0.115
+    },
+    {
+      "name": "data.zip-reject.image-corruption",
+      "status": "PASS",
+      "durationMs": 1.663
+    },
+    {
+      "name": "data.zip-reject.missing-image",
+      "status": "PASS",
+      "durationMs": 0.88
+    },
+    {
+      "name": "data.zip-reject.path-traversal",
+      "status": "PASS",
+      "durationMs": 0.977
+    },
+    {
+      "name": "history.batch-success.commits-once",
+      "status": "PASS",
+      "durationMs": 0.407,
+      "evidence": {
+        "operationCount": 2,
+        "committedRevisionIncrement": 1
+      }
+    },
+    {
+      "name": "history.batch-failure.all-prior-changes-rolled-back",
+      "status": "PASS",
+      "durationMs": 0.201,
+      "evidence": {
+        "failedOperation": 3,
+        "unchangedProjectSha256": "62b8d3e08de3911188c141da4ac504cc5ef5b1979c21e207eb7ed33930fc8ae1",
+        "committedRevisionIncrement": 0
+      }
+    },
+    {
+      "name": "history.batch-failure.dangling-references-rolled-back",
+      "status": "PASS",
+      "durationMs": 0.183
+    },
+    {
+      "name": "history.batch-reject.stale-revision",
+      "status": "PASS",
+      "durationMs": 0.038
+    },
+    {
+      "name": "history.undo.restores-entire-batch-and-increments-revision",
+      "status": "PASS",
+      "durationMs": 0.293,
+      "evidence": {
+        "revisions": [
+          0,
+          1,
+          2
+        ],
+        "contentRestored": true
+      }
+    },
+    {
+      "name": "performance.150-perforated-extrusions-and-100-booleans",
+      "status": "PASS",
+      "durationMs": 15.507,
+      "evidence": {
+        "extrusionCount": 150,
+        "triangleCount": 7800,
+        "extrusionMs": 8.56,
+        "booleanCount": 100,
+        "booleanMs": 6.9,
+        "scope": "Node CPU only; no WebGL/UI performance claim"
+      }
+    }
+  ]
+}

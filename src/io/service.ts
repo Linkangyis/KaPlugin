@@ -1,0 +1,44 @@
+import Ajv from 'ajv';
+import type {EditorEngine} from '../core/engine';
+import {DOMAIN_TOOLS} from '../core/schema';
+import {EditorError, type Project} from '../core/types';
+import type {EditorViewport} from '../render/viewport';
+import {IO_TOOLS} from './tool-catalog';
+import {MANUFACTURING_TOOLS,manufacturingExecute} from '../manufacturing/tools';
+import {readNativeFile,writeOutput} from '../bridge/desktop';
+import {zipProject,decodeProject,safeName,importSVG,fileDataUrl,cutSVG,bom} from './project';
+import {loadExample} from './example';
+import {exportGLB,exportPNG,generateTutorial} from './render-exports';
+import {applyTextureFileToPart,renderClippedTexture} from '../editor/texture-panel';
+export function createToolService(engine:EditorEngine,getViewport:()=>EditorViewport,hooks:{progress:(message:string)=>void;tutorialReady:(html:string)=>void}){
+ const catalog=[...DOMAIN_TOOLS,...IO_TOOLS,...MANUFACTURING_TOOLS],ajv=new Ajv({allErrors:true,strict:false}),validators=new Map(catalog.map(t=>[t.name,ajv.compile(t.inputSchema)]));
+ const ioNames=new Set(IO_TOOLS.map(t=>t.name)),manufacturingNames=new Set(MANUFACTURING_TOOLS.map(t=>t.name));
+ const active=()=>{const p=engine.activeProject;if(!p)throw new EditorError('NOT_FOUND','没有活动工程');return p;};
+ async function importImage(file:File,projectId:string,name?:string){if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new EditorError('INVALID_ASSET','只支持 PNG/JPEG/WebP 印刷图像');if(file.size>32*1024*1024)throw new EditorError('FILE_TOO_LARGE','图像超过32 MB');const dataUrl=await fileDataUrl(file);await new Promise<void>((resolve,reject)=>{const image=new Image();image.onload=()=>resolve();image.onerror=()=>reject(new EditorError('INVALID_ASSET','图像文件无法解码'));image.src=dataUrl;});return engine.execute('kap_asset_create',{projectId,name:name||file.name,mime:file.type,dataUrl});}
+ async function importSvgFile(file:File,projectId:string,scale=1,thickness?:number){const p=engine.getProject(projectId),profiles=importSVG(await file.text());const commands=profiles.map(profile=>({name:'kap_part_create',args:{shape:'polygon',name:profile.name,outline:profile.outline.map(v=>v.map(x=>x*scale)),holes:profile.holes.map(h=>h.map(v=>v.map(x=>x*scale))),thickness:thickness||p.settings.defaultThickness}}));return engine.execute('kap_batch',{projectId,commands});}
+ async function openFile(file:File,options:{replace?:boolean;projectId?:string}={}){if(file.name.toLowerCase().endsWith('.svg'))return importSvgFile(file,options.projectId||active().id);if(file.type.startsWith('image/'))return importImage(file,options.projectId||active().id);const project=await decodeProject(file,file.name);const result=await engine.execute('kap_project_import_data',{project,replace:options.replace===true});engine.markSaved(result.projectId,result.revision);return result;}
+ async function execute(name:string,args:Record<string,any>={}){
+   // UI-only preview flag is removed before validating the public protocol schema.
+   const preview=Boolean(args.preview);const clean={...args};delete clean.preview;
+   if(name==='kap_get_capabilities')return {schemaVersion:1,units:'mm',rotation:'XYZ degrees',tools:catalog,productionProcesses:['die-cut','laser']};
+   const validate=validators.get(name);if(!validate)throw new EditorError('UNKNOWN_TOOL',`不存在工具 ${name}`);if(!validate(clean))throw new EditorError('INVALID_ARGUMENT',ajv.errorsText(validate.errors,{separator:'; '}));args=clean;
+   if(manufacturingNames.has(name))return manufacturingExecute(engine,name,args,hooks.progress);
+   if(!ioNames.has(name))return engine.execute(name,args);
+   if(name==='kap_load_example'){const project=await loadExample();return engine.execute('kap_project_import_data',{project});}
+   if(name==='kap_project_open')return openFile(await readNativeFile(args.inputPath),{replace:args.replace});
+   const p=engine.getProject(args.projectId),prefix=safeName(p.name);
+   if(name==='kap_import_image')return importImage(await readNativeFile(args.inputPath),p.id,args.name);
+   if(name==='kap_part_texture_import')return applyTextureFileToPart(p.id,args.partId,await readNativeFile(args.inputPath),args.side||'front',(tool,arguments_)=>engine.execute(tool,arguments_));
+   if(name==='kap_preview_texture'){const part=p.parts.find(part=>part.id===args.partId);if(!part)throw new EditorError('NOT_FOUND','纸片不存在');const canvas=await renderClippedTexture(p,part,args.side||'front',args.maxPixels||640);const data=canvas.toDataURL('image/png').split(',')[1],width=canvas.width,height=canvas.height;canvas.width=canvas.height=1;return {projectId:p.id,revision:p.revision,partId:part.id,side:args.side||'front',width,height,_mcpImage:{mimeType:'image/png',data}};}
+   if(name==='kap_import_svg')return importSvgFile(await readNativeFile(args.inputPath),p.id,args.scale||1,args.thickness);
+   if(name==='kap_project_save'){const format=args.format||'kaproj',blob=format==='json'?new Blob([JSON.stringify(p,null,2)],{type:'application/json'}):await zipProject(p);const result=await writeOutput(blob,prefix+'.'+format,args);engine.markSaved(p.id,p.revision);return {...result,projectId:p.id,revision:p.revision};}
+   if(name==='kap_export_cut_svg')return writeOutput(new Blob([cutSVG(p,args.sheetWidth||600)],{type:'image/svg+xml'}),prefix+'-cut.svg',args);
+   if(name==='kap_export_bom')return writeOutput(new Blob([bom(p)],{type:'text/csv;charset=utf-8'}),prefix+'-BOM.csv',args);
+   if(name==='kap_export_glb'){hooks.progress('正在生成 GLB…');return writeOutput(await exportGLB(p),prefix+'.glb',args);}
+   if(name==='kap_export_image'){hooks.progress('正在渲染 PNG…');return writeOutput(await exportPNG(p,{width:args.width||1600,height:args.height||1200,camera:p.cameras.find(c=>c.id===args.cameraId),transparent:args.transparent}),prefix+'.png',args);}
+   if(name==='kap_preview_image'){const dataUrl=await fileDataUrl(await exportPNG(p,{width:args.width||1000,height:args.height||750,camera:p.cameras.find(c=>c.id===args.cameraId)}));return {projectId:p.id,revision:p.revision,_mcpImage:{mimeType:'image/png',data:dataUrl.split(',')[1]}};}
+   if(name==='kap_export_tutorial'){hooks.progress('正在生成装配图解…');const output=await generateTutorial(p,{},(progress,message)=>hooks.progress(message||`图解 ${Math.round(progress*100)}%`));if(preview)hooks.tutorialReady(output.html);return writeOutput(args.format==='html'?new Blob([output.html],{type:'text/html;charset=utf-8'}):output.pdf,prefix+'-assembly.'+(args.format||'pdf'),args);}
+   throw new EditorError('UNKNOWN_TOOL',name);
+ }
+ return {catalog,execute,openFile,isExternal:(name:string)=>ioNames.has(name)||name.startsWith('kap_export_')};
+}

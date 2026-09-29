@@ -1,0 +1,186 @@
+import JSZip from 'jszip';
+import { jsPDF } from 'jspdf';
+import type { Diagnostic, ManufacturingSettings, Part, Project, SheetPlacement, Vec2 } from '../core/types';
+import { EditorError } from '../core/types';
+import { bom, zipProject } from '../io/project';
+import { exportFlatPart, generateTutorial } from '../io/render-exports';
+import { getManufacturing, box, placementPoint, offsetArtworkProfile, sheetSVG, sheetDXF, calibrationSVG, productionPreflight } from './model';
+
+export interface ProductionOptions { includeTutorial?: boolean }
+export type PrintSide = 'front' | 'back';
+export type FlipAxis = 'x' | 'y';
+const TILE_PIXELS = 2048;
+const TILE_OVERLAP_PIXELS = 2;
+const BITMAP_BUDGET = 64 * 1024 * 1024;
+const yieldTask = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+
+/** Axis reversed in the back PDF when the physical sheet is turned over. */
+export function duplexAxis(settings: Pick<ManufacturingSettings, 'sheetWidth' | 'sheetHeight' | 'duplexFlip'>): FlipAxis {
+  const portrait = settings.sheetHeight >= settings.sheetWidth;
+  return (settings.duplexFlip === 'long-edge') === portrait ? 'x' : 'y';
+}
+export function duplexPoint(point: Vec2, settings: ManufacturingSettings, side: PrintSide): Vec2 {
+  if (side === 'front') return [...point];
+  return duplexAxis(settings) === 'x' ? [settings.sheetWidth - point[0], point[1]] : [point[0], settings.sheetHeight - point[1]];
+}
+export function printPoint(part: Part, placement: SheetPlacement, point: Vec2, settings: ManufacturingSettings, side: PrintSide): Vec2 {
+  return duplexPoint(placementPoint(part, placement, point), settings, side);
+}
+/** Canvas affine matrix maps a per-part image in physical millimetres to sheet mm. */
+export function artworkTransform(part: Part, placement: SheetPlacement, settings: ManufacturingSettings, side: PrintSide, extent?: { widthMm: number; heightMm: number }): [number, number, number, number, number, number] {
+  const b = box(part), width = extent?.widthMm ?? b.w + 2 * settings.bleed, height = extent?.heightMm ?? b.h + 2 * settings.bleed;
+  const bleedX = (width - b.w) / 2, bleedY = (height - b.h) / 2;
+  const left = side === 'front' ? b.x - bleedX : b.x + b.w + bleedX;
+  const right = side === 'front' ? b.x + b.w + bleedX : b.x - bleedX;
+  const top = b.y + b.h + bleedY, bottom = b.y - bleedY;
+  const p0 = printPoint(part, placement, [left, top], settings, side);
+  const px = printPoint(part, placement, [right, top], settings, side);
+  const py = printPoint(part, placement, [left, bottom], settings, side);
+  return [(px[0] - p0[0]) / width, (px[1] - p0[1]) / width, (py[0] - p0[0]) / height, (py[1] - p0[1]) / height, p0[0], p0[1]];
+}
+export function artworkBleed(part: Part, settings: ManufacturingSettings): number {
+  const b = box(part), points = offsetArtworkProfile(part, settings.bleed).flat();
+  // A miter can project beyond nominal bleed. Cover the true expanded profile so
+  // clipped acute corners receive ink instead of exposing a white rectangle edge.
+  return Math.max(settings.bleed, ...points.flatMap(p => [b.x - p[0], p[0] - b.x - b.w, b.y - p[1], p[1] - b.y - b.h]));
+}
+interface CachedArtwork { bitmap: ImageBitmap; widthMm: number; heightMm: number; bytes: number }
+class ArtworkCache {
+  private entries = new Map<string, CachedArtwork>();
+  private bytes = 0;
+  constructor(private project: Project, private settings: ManufacturingSettings) {}
+  async get(part: Part, side: PrintSide): Promise<CachedArtwork> {
+    const key = `${part.id}:${side}`, existing = this.entries.get(key);
+    if (existing) { this.entries.delete(key); this.entries.set(key, existing); return existing; }
+    const image = await exportFlatPart(this.project, part.id, { side, dpi: this.settings.printDpi, bleed: artworkBleed(part, this.settings) });
+    const bitmap = await createImageBitmap(image.blob), bytes = bitmap.width * bitmap.height * 4;
+    while (this.entries.size && this.bytes + bytes > BITMAP_BUDGET) {
+      const oldest = this.entries.keys().next().value!; const item = this.entries.get(oldest)!; item.bitmap.close(); this.bytes -= item.bytes; this.entries.delete(oldest);
+    }
+    const item = { bitmap, widthMm: image.widthMm, heightMm: image.heightMm, bytes }; this.entries.set(key, item); this.bytes += bytes; return item;
+  }
+  dispose() { for (const entry of this.entries.values()) entry.bitmap.close(); this.entries.clear(); this.bytes = 0; }
+}
+function clipProfile(ctx: CanvasRenderingContext2D, part: Part, placement: SheetPlacement, profile: Vec2[][], settings: ManufacturingSettings, side: PrintSide) {
+  ctx.beginPath();
+  for (const ring of profile) { ring.forEach((point, index) => { const mapped = printPoint(part, placement, point, settings, side); if (index) ctx.lineTo(...mapped); else ctx.moveTo(...mapped); }); ctx.closePath(); }
+  ctx.clip('evenodd');
+}
+function markPositions(settings: ManufacturingSettings): Vec2[] {
+  const inset = Math.max(3, settings.margin / 2);
+  return [[inset, inset], [settings.sheetWidth - inset, inset], [inset, settings.sheetHeight - inset], [settings.sheetWidth - inset, settings.sheetHeight - inset]];
+}
+function drawRegistration(ctx: CanvasRenderingContext2D, settings: ManufacturingSettings, side: PrintSide) {
+  if (!settings.registrationMarks) return;
+  ctx.save(); ctx.strokeStyle = '#000000'; ctx.lineWidth = .2;
+  for (const point of markPositions(settings)) { const [x, y] = duplexPoint(point, settings, side); ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x + 2, y); ctx.moveTo(x, y - 2); ctx.lineTo(x, y + 2); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 1.25, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.restore();
+}
+function intersectsTile(part: Part, placement: SheetPlacement, settings: ManufacturingSettings, side: PrintSide, tile: { x: number; y: number; w: number; h: number }) {
+  const b = box(part), bleed = artworkBleed(part, settings);
+  const points = [[b.x - bleed, b.y - bleed], [b.x + b.w + bleed, b.y - bleed], [b.x - bleed, b.y + b.h + bleed], [b.x + b.w + bleed, b.y + b.h + bleed]].map(p => printPoint(part, placement, p as Vec2, settings, side));
+  const minX = Math.min(...points.map(p => p[0])), maxX = Math.max(...points.map(p => p[0])), minY = Math.min(...points.map(p => p[1])), maxY = Math.max(...points.map(p => p[1]));
+  return minX <= tile.x + tile.w && maxX >= tile.x && minY <= tile.y + tile.h && maxY >= tile.y;
+}
+function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> { return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new EditorError('IMAGE_ENCODING_FAILED', '印刷图像编码失败')), 'image/png')); }
+
+async function renderPrintPDF(project: Project, side: PrintSide, addFile: (path: string, content: Blob | string | Uint8Array) => Promise<void>, onProgress: (text: string) => void): Promise<Blob> {
+  const settings = getManufacturing(project), layout = project.layout!, orientation = settings.sheetWidth > settings.sheetHeight ? 'landscape' : 'portrait';
+  const pdf = new jsPDF({ unit: 'mm', format: [settings.sheetWidth, settings.sheetHeight], orientation, compress: true });
+  const pixelsX = Math.ceil(settings.sheetWidth / 25.4 * settings.printDpi), pixelsY = Math.ceil(settings.sheetHeight / 25.4 * settings.printDpi), ppmX = pixelsX / settings.sheetWidth, ppmY = pixelsY / settings.sheetHeight;
+  const cache = new ArtworkCache(project, settings), profiles = new Map(project.parts.map(part => [part.id, offsetArtworkProfile(part, settings.bleed)]));
+  const parts = new Map(project.parts.map(part => [part.id, part]));
+  const canvas = document.createElement('canvas'), preview = document.createElement('canvas');
+  try {
+    for (let sheet = 0; sheet < layout.sheetCount; sheet++) {
+      if (sheet > 0) pdf.addPage([settings.sheetWidth, settings.sheetHeight], orientation);
+      const scale = Math.min(1, 1600 / Math.max(pixelsX, pixelsY)); preview.width = Math.max(1, Math.round(pixelsX * scale)); preview.height = Math.max(1, Math.round(pixelsY * scale));
+      const previewContext = preview.getContext('2d')!; previewContext.fillStyle = '#ffffff'; previewContext.fillRect(0, 0, preview.width, preview.height);
+      const placements = layout.placements.filter(item => item.sheet === sheet), totalTiles = Math.ceil(pixelsX / TILE_PIXELS) * Math.ceil(pixelsY / TILE_PIXELS); let tileIndex = 0;
+      for (let y = 0; y < pixelsY; y += TILE_PIXELS) for (let x = 0; x < pixelsX; x += TILE_PIXELS) {
+        const coreWidth = Math.min(TILE_PIXELS, pixelsX - x), coreHeight = Math.min(TILE_PIXELS, pixelsY - y);
+        // Render a common pixel grid, with a guard on every interior boundary.
+        // PDF viewers may interpolate an image edge against the page; overlapping
+        // the same opaque pixels ensures that edge already has artwork behind it.
+        const left = Math.max(0, x - TILE_OVERLAP_PIXELS), top = Math.max(0, y - TILE_OVERLAP_PIXELS);
+        const right = Math.min(pixelsX, x + coreWidth + TILE_OVERLAP_PIXELS), bottom = Math.min(pixelsY, y + coreHeight + TILE_OVERLAP_PIXELS);
+        canvas.width = right - left; canvas.height = bottom - top;
+        const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(ppmX, 0, 0, ppmY, -left, -top); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        const tile = { x: left / ppmX, y: top / ppmY, w: canvas.width / ppmX, h: canvas.height / ppmY };
+        for (const placement of placements) {
+          const part = parts.get(placement.partId)!; if (!intersectsTile(part, placement, settings, side, tile)) continue;
+          const artwork = await cache.get(part, side); ctx.save();
+          clipProfile(ctx, part, placement, profiles.get(part.id)!, settings, side);
+          ctx.transform(...artworkTransform(part, placement, settings, side, artwork)); ctx.drawImage(artwork.bitmap, 0, 0, artwork.widthMm, artwork.heightMm); ctx.restore();
+        }
+        drawRegistration(ctx, settings, side);
+        pdf.addImage(canvas, 'PNG', tile.x, tile.y, tile.w, tile.h, `${side}-${sheet}-${x}-${y}`, 'FAST');
+        // All adjacent rectangles share the *same integer boundary*. Fractional
+        // drawImage edges blend separately with white and form pale grid lines.
+        // The source crop excludes the PDF overlap while keeping filter guards.
+        const previewLeft = Math.round(x / pixelsX * preview.width), previewTop = Math.round(y / pixelsY * preview.height);
+        const previewRight = Math.round((x + coreWidth) / pixelsX * preview.width), previewBottom = Math.round((y + coreHeight) / pixelsY * preview.height);
+        previewContext.drawImage(canvas, x - left, y - top, coreWidth, coreHeight, previewLeft, previewTop, previewRight - previewLeft, previewBottom - previewTop);
+        onProgress(`${side === 'front' ? '正面' : '背面'}印刷：第 ${sheet + 1}/${layout.sheetCount} 板，图块 ${++tileIndex}/${totalTiles}`); await yieldTask();
+      }
+      await addFile(`sheets/${String(sheet + 1).padStart(3, '0')}/print-${side}-preview.png`, await canvasBlob(preview));
+      preview.width = preview.height = 1;
+    }
+    pdf.setProperties({ title: `${project.name} · ${side === 'front' ? '正面' : '背面'}生产印刷`, subject: `${settings.sheetWidth} × ${settings.sheetHeight} mm / ${settings.printDpi} dpi / ${settings.duplexFlip}`, creator: 'KaPlugin Editor' });
+    return pdf.output('blob');
+  } finally { cache.dispose(); canvas.width = canvas.height = preview.width = preview.height = 1; }
+}
+
+function memoryDiagnostics(project: Project): Diagnostic[] {
+  const settings = getManufacturing(project), result: Diagnostic[] = [];
+  for (const part of project.parts) {
+    const b = box(part); let bleed = settings.bleed;
+    try { bleed = artworkBleed(part, settings); } catch (error) { result.push({ severity: 'error', code: 'INVALID_ARTWORK_PROFILE', message: `${part.code} 无法生成印刷出血：${error instanceof Error ? error.message : String(error)}`, partId: part.id }); continue; }
+    const w = Math.max(16, Math.round((b.w + 2 * bleed) / 25.4 * settings.printDpi)), h = Math.max(16, Math.round((b.h + 2 * bleed) / 25.4 * settings.printDpi));
+    if (w > 8192 || h > 8192 || w * h > 32_000_000) result.push({ severity: 'error', code: 'PRINT_PART_RASTER_LIMIT', message: `${part.code} 的单件印刷图 ${w}×${h}px 超出当前渲染上限（8192px/边，3200万像素）。请降低印刷dpi或将该零件拆为可独立制作的片件。`, partId: part.id });
+  }
+  const pixels = Math.ceil(settings.sheetWidth / 25.4 * settings.printDpi) * Math.ceil(settings.sheetHeight / 25.4 * settings.printDpi);
+  if (pixels > 200_000_000) result.push({ severity: 'warning', code: 'LARGE_PRINT_SHEET', message: '单板印刷超过2亿像素，将按图块输出PDF，编码与文件体积可能较大。' });
+  return result;
+}
+
+export async function exportProduction(source: Project, options: ProductionOptions = {}, onProgress: (text: string) => void = () => {}): Promise<{ blob: Blob; manifest: Record<string, unknown>; diagnostics: Diagnostic[] }> {
+  const project = structuredClone(source), diagnostics = [...productionPreflight(project), ...memoryDiagnostics(project)];
+  const errors = diagnostics.filter(item => item.severity === 'error');
+  if (errors.length) throw new EditorError('PRODUCTION_PREFLIGHT_FAILED', `生产预检未通过：${errors.map(item => item.message).join('；')}`, { diagnostics });
+  const layout = project.layout!; if (!layout || !Number.isInteger(layout.sheetCount) || layout.sheetCount < 1) throw new EditorError('PRODUCTION_PREFLIGHT_FAILED', '必须先生成有效生产拼板', { diagnostics });
+  const settings = getManufacturing(project), zip = new JSZip(), files: { path: string; bytes: number; sha256: string }[] = [];
+  const addFile = async (path: string, content: Blob | string | Uint8Array) => {
+    const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content instanceof Blob ? new Uint8Array(await content.arrayBuffer()) : content;
+    const hash = await crypto.subtle.digest('SHA-256', bytes as BufferSource); const sha256 = [...new Uint8Array(hash)].map(n => n.toString(16).padStart(2, '0')).join('');
+    zip.file(path, bytes); files.push({ path, bytes: bytes.byteLength, sha256 });
+  };
+  onProgress('准备可重开工程与制造参数');
+  await addFile('project.json', JSON.stringify(project, null, 2)); await addFile('project.kaproj', await zipProject(project)); await addFile('BOM.csv', bom(project));
+  await addFile('manufacturing.json', JSON.stringify({ ...settings, layout }, null, 2)); await addFile('diagnostics.json', JSON.stringify(diagnostics, null, 2));
+  for (let sheet = 0; sheet < layout.sheetCount; sheet++) {
+    const prefix = `sheets/${String(sheet + 1).padStart(3, '0')}`;
+    await addFile(`${prefix}/CUT.svg`, sheetSVG(project, layout, sheet)); await addFile(`${prefix}/CUT.dxf`, sheetDXF(project, layout, sheet));
+  }
+  await addFile('calibration.svg', calibrationSVG(project));
+  await addFile('print-front.pdf', await renderPrintPDF(project, 'front', addFile, onProgress));
+  await addFile('print-back.pdf', await renderPrintPDF(project, 'back', addFile, onProgress));
+  if (options.includeTutorial !== false) {
+    const tutorial = await generateTutorial(project, {}, (progress, message) => onProgress(`装配教程 ${Math.round(progress * 100)}% · ${message || ''}`));
+    await addFile('tutorial/assembly.html', tutorial.html); await addFile('tutorial/assembly.pdf', tutorial.pdf);
+  }
+  const axis = duplexAxis(settings);
+  await addFile('README.txt', `${project.name} — 生产文件\n\n板材：${settings.sheetWidth} × ${settings.sheetHeight} mm；${layout.sheetCount} 板；${settings.materialName} ${settings.materialThickness} mm。\n工艺：${settings.process === 'laser' ? `激光；外轮廓外扩、孔向内缩 ${settings.kerf / 2} mm（刀缝 ${settings.kerf} mm）` : '模切；刀缝补偿 0 mm'}。\n\nprint-front.pdf / print-back.pdf：每页一块板材，顺序一一对应。页面为真实板材毫米尺寸，按100%实际大小打印，关闭“适应纸张”。图像分辨率 ${settings.printDpi} dpi，出血 ${settings.bleed} mm，已按出血轮廓裁切；正式印刷没有红色刀线。\n背面设置：${settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸；本板${settings.sheetHeight >= settings.sheetWidth ? '竖向' : '横向'}，背面页面按${axis === 'x' ? '左右' : '上下'}翻面对应实物。文件已处理零件背面观看方向和排版旋转，不要在打印驱动中再次镜像。\n\nsheets/NNN/CUT.svg、CUT.dxf：仅将 CUT 图层用于切割。SVG 的 REGISTRATION 图层是套准标记，不能当刀线。印刷套准位置与SVG一致。DXF为毫米，Y向上；SVG/印刷为左上原点、Y向下。\nprint-*-preview.png：缩略检查图，不能替代正式PDF生产打印。\ncalibration.svg：校准试插条；核对文件内补偿说明后打样。\nproject.kaproj：包含素材的可重开工程。project.json：含同一工程与排版的完整数据。BOM.csv、manufacturing.json、diagnostics.json、manifest.json：零件表、参数、检查记录、文件摘要。\n\n首板按100%打印并实测尺寸、套准和试插配合后再复制批量。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`);
+  const manifest: Record<string, unknown> = {
+    format: 'kaplugin-production', version: 1, createdAt: new Date().toISOString(), projectId: project.id, projectRevision: project.revision,
+    units: 'mm', process: settings.process, settings, layout, sheetCount: layout.sheetCount, partCount: project.parts.length,
+    printing: { widthMm: settings.sheetWidth, heightMm: settings.sheetHeight, dpi: settings.printDpi, colorSpace: 'RGB', origin: 'top-left', yAxis: 'down', duplexFlip: settings.duplexFlip, backFlipAxis: axis, backArtworkOrientation: 'physical-negative-Z-outward-view', clipping: 'outer+bleed, holes-bleed', containsCutLines: false, registrationMarks: settings.registrationMarks, registrationPointsMm: settings.registrationMarks ? markPositions(settings) : [], tilePixels: TILE_PIXELS, tileOverlapPixels: TILE_OVERLAP_PIXELS, previewIsProduction: false },
+    cutting: { units: 'mm', cutLayer: 'CUT', kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0, outerDirection: 'outward', holeDirection: 'inward' },
+    diagnostics, files
+  };
+  zip.file('manifest.json', JSON.stringify(manifest, null, 2)); onProgress('正在封装生产ZIP');
+  let previousPercent = -1;
+  const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 5 } }, metadata => { const percent = Math.floor(metadata.percent / 10) * 10; if (percent !== previousPercent) { previousPercent = percent; onProgress(`封装生产ZIP ${percent}%`); } });
+  return { blob: new Blob([bytes as BlobPart], { type: 'application/zip' }), manifest, diagnostics };
+}

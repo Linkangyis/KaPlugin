@@ -1,0 +1,11 @@
+.\bin\native-proof.exe: go1.26.1
+	path	kaplugineditor/nativeproof/cmd/desktop
+	mod	kaplugineditor/nativeproof	(devel)	
+	dep	github.com/webview/webview_go	v0.0.0-20240831120633-6173450d4dd6	h1:VQpB2SpK88C6B5lPHTuSZKb2Qee1QWwiFlC5CKY4AW0=
+	build	-buildmode=exe
+	build	-compiler=gc
+	build	-trimpath=true
+	build	CGO_ENABLED=1
+	build	GOARCH=amd64
+	build	GOOS=windows
+	build	GOAMD64=v1

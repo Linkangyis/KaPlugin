@@ -1,0 +1,11 @@
+MajorSubsystemVersion	6
+MinorSubsystemVersion	1
+Subsystem		00000002	(Windows GUI)
+	DLL Name: ADVAPI32.dll
+	DLL Name: KERNEL32.dll
+	DLL Name: msvcrt.dll
+	DLL Name: ole32.dll
+	DLL Name: SHELL32.dll
+	DLL Name: SHLWAPI.dll
+	DLL Name: USER32.dll
+	DLL Name: VERSION.dll
