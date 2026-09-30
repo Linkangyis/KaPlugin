@@ -3,7 +3,7 @@ import { jsPDF } from 'jspdf';
 import {inspectProduction} from './preflight';
 import type { Diagnostic, ManufacturingSettings, Part, Project, SheetPlacement, Vec2 } from '../core/types';
 import { EditorError } from '../core/types';
-import { bom, zipProject } from '../io/project';
+import { bom, zipProject, zipBlob } from '../io/project';
 import { exportFlatPart, generateTutorial } from '../io/render-exports';
 import { getManufacturing, getPrintLabels, box, placementPoint, offsetArtworkProfile, sheetSVG, sheetDXF, calibrationSVG } from './model';
 import type { PrintLabel } from './print-labels';
@@ -236,7 +236,7 @@ export async function exportProduction(source: Project, options: ProductionOptio
   };
   zip.file('manifest.json', JSON.stringify(manifest, null, 2)); onProgress('封装生产 ZIP 0%', 0); await yieldTask();
   let previousPercent = -1;
-  const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 5 } }, metadata => { const percent = Math.floor(metadata.percent); if (percent !== previousPercent) { previousPercent = percent; onProgress(`封装生产 ZIP ${percent}%`, metadata.percent / 100); } });
+  const blob = await zipBlob(zip, metadata => { const percent = Math.floor(metadata.percent); if (percent !== previousPercent) { previousPercent = percent; onProgress(`封装生产 ZIP ${percent}%`, metadata.percent / 100); } });
   onProgress('封装生产 ZIP 100%', 1);
-  return { blob: new Blob([bytes as BlobPart], { type: 'application/zip' }), manifest, diagnostics };
+  return { blob, manifest, diagnostics };
 }

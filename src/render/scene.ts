@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Material, Part, Project, ViewState, PlaybackState, CameraPreset,Vec3 } from '../core/types';
 import { bounds2, makePartGeometry, partQuaternion, samplePartPose, flatLayout, poseContext } from './geometry';
 import { textureFor } from './textures';
+import { TextureSourceCache } from './texture-source-cache';
 
 export const DEFAULT_VIEW: ViewState = { mode: '3d', tool: 'select', space: 'world', materialMode: 'printed', explosion: 0, labels: true, grid: true, cameraId: null };
 export const DEFAULT_PLAYBACK: PlaybackState = { playing: false, time: 0, stepId: null };
@@ -21,6 +22,7 @@ export class RenderAssembly {
   readonly parts = new Map<string, RenderPart>();
   private settled: Promise<void> = Promise.resolve();
   private records = new Map<RenderPart, RenderPartState>();
+  private textureSources = new TextureSourceCache();
   get ready(): Promise<void> { return this.settled; }
   get errors(): string[] { return [...this.parts.values()].flatMap(record => (this.records.get(record)?.errors || []).filter((error): error is string => error !== null).map(error => `${record.part.code || record.part.id}: ${error}`)); }
   private disposed = false;
@@ -72,7 +74,7 @@ export class RenderAssembly {
         state.textureKeys[index] = textureKey; state.textureData[index] = dataUrl; state.errors[index] = null;
         const version = ++state.textureVersions[index], current = record;
         const old = current.textures[index]; current.textures[index] = null; this.paint(current); old?.dispose();
-        state.pending[index] = textureFor(part, source, project, back).then(texture => {
+        state.pending[index] = textureFor(part, source, project, back, this.textureSources).then(texture => {
           // A newer edit, deletion or disposed viewport must never receive this stale decode.
           if (this.disposed || this.parts.get(part.id) !== current || state.textureVersions[index] !== version) { texture?.dispose(); return; }
           current.textures[index] = texture; this.paint(current);
@@ -140,6 +142,7 @@ export class RenderAssembly {
   dispose() {
     this.disposed = true;
     for (const record of this.parts.values()) this.disposePart(record);
+    this.textureSources.dispose();
     this.root.clear(); this.parts.clear(); this.records.clear();
   }
 }

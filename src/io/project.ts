@@ -6,6 +6,23 @@ const MAX_ASSET=32*1024*1024,MAX_ARCHIVE=192*1024*1024;
 export const uid=(prefix:string)=>prefix+'_'+crypto.randomUUID().replaceAll('-','').slice(0,12);
 export const safeName=(name:string)=>name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').slice(0,100)||'project';
 export function fileDataUrl(file:Blob):Promise<string>{return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error('读取图片失败'));r.readAsDataURL(file);});}
+/** Retain compressed output in native Blob storage, avoiding JSZip's final
+ * full-archive Uint8Array concatenation alongside all compressed chunks. */
+export function zipBlob(zip:JSZip,onProgress:(metadata:JSZip.JSZipMetadata)=>void=()=>{}):Promise<Blob>{
+  return new Promise((resolve,reject)=>{
+    const parts:Blob[]=[],chunks:Uint8Array[]=[];let chunkBytes=0,settled=false;
+    const flush=()=>{if(!chunks.length)return;parts.push(new Blob(chunks as BlobPart[]));chunks.length=0;chunkBytes=0;};
+    const stream=zip.generateInternalStream({type:'uint8array',streamFiles:true,compression:'DEFLATE',compressionOptions:{level:5}});
+    const fail=(error:unknown)=>{if(settled)return;settled=true;stream.pause();parts.length=chunks.length=0;reject(error);};
+    stream.on('data',(chunk,metadata)=>{
+      if(settled)return;
+      try{chunks.push(chunk);chunkBytes+=chunk.byteLength;if(chunkBytes>=1024*1024)flush();onProgress(metadata);}catch(error){fail(error);}
+    }).on('error',fail).on('end',()=>{
+      if(settled)return;
+      try{flush();const blob=new Blob(parts,{type:'application/zip'});parts.length=0;settled=true;resolve(blob);}catch(error){fail(error);}
+    }).resume();
+  });
+}
 export async function zipProject(project:Project,onProgress:(message:string,ratio?:number)=>void=()=>{}){
   const zip=new JSZip(),manifest=structuredClone(project),totalAssets=manifest.assets.length;
   onProgress(`整理工程图片资源 0/${totalAssets}`,totalAssets?0:1);
@@ -23,12 +40,12 @@ export async function zipProject(project:Project,onProgress:(message:string,rati
   onProgress('压缩工程资源包 0%',0);
   await new Promise<void>(resolve=>setTimeout(resolve,0));
   let previousPercent=-1;
-  const bytes=await zip.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:5}},metadata=>{
+  const blob=await zipBlob(zip,metadata=>{
     const percent=Math.floor(metadata.percent);
     if(percent!==previousPercent){previousPercent=percent;onProgress(`压缩工程资源包 ${percent}%`,metadata.percent/100);}
   });
   onProgress('压缩工程资源包 100%',1);
-  return new Blob([bytes as BlobPart],{type:'application/zip'});
+  return blob;
 }
 export async function decodeProject(file:File|Blob,name='project.json'):Promise<Project>{
   if(file.size>MAX_ARCHIVE)throw new EditorError('FILE_TOO_LARGE','工程文件超过 192 MB');

@@ -118,11 +118,12 @@ function renderTimeline(){const p=project(),steps=p?.steps||[],total=steps.reduc
 
 function readPaths(){try{return new Map<string,string>(JSON.parse(localStorage.getItem('kap-editor-file-paths')||'[]'));}catch{return new Map<string,string>();}}
 const savedPaths=readPaths();
+let productionExportPending=false;
 function flushRecovery(){const workspace={...engine.state,playback:{...engine.state.playback,playing:false}},snapshot={version:1,workspace,filePaths:[...savedPaths],savedProjects:workspace.projects.filter(p=>!engine.isDirty(p.id)).map(p=>({id:p.id,revision:p.revision}))};const task=recoveryQueue.then(async()=>{try{localStorage.setItem('kap-editor-workspace-v1',JSON.stringify(workspace));localStorage.setItem('kap-editor-file-paths',JSON.stringify([...savedPaths]));}catch(e){if(!nativeHost())throw e;}if(nativeHost())await hostRequest('/__kap/recovery',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshot})});});recoveryQueue=task.catch(()=>{});return task;}
 async function saveUI(projectId:string,saveAs=false){const p=engine.getProject(projectId);let outputPath=savedPaths.get(projectId);if(nativeHost()&&window.kapHostChooseSave&&(saveAs||!outputPath)){const chosen=await chooseNativeSave(safeName(p.name)+'.kaproj');if(!chosen)return false;outputPath=chosen;}const result=await execute('kap_project_save',{projectId,format:'kaproj',...(outputPath?{outputPath,overwrite:true}:{})});if(result.path){savedPaths.set(projectId,result.path);localStorage.setItem('kap-editor-file-paths',JSON.stringify([...savedPaths]));}return true;}
 function setClosePending(value:boolean){closePending=value;document.documentElement.classList.toggle('close-pending',value);if(value)menus.closeAll();}
 function propertyDraft(){return document.querySelector<HTMLFormElement>('#properties form[data-form][data-dirty=true]');}
-function operationBusy(){return ioBusy||!!document.querySelector('[data-texture-busy=true]')||document.documentElement.classList.contains('ai-busy');}
+function operationBusy(){return productionExportPending||ioBusy||!!document.querySelector('[data-texture-busy=true]')||document.documentElement.classList.contains('ai-busy');}
 async function closeProject(projectId:string){if(closePending||operationBusy()){toast('请先完成当前操作');return;}const draft=project()?.id===projectId?propertyDraft():null;const target=engine.getProject(projectId);if(!engine.isDirty(projectId)&&!draft){await execute('kap_project_close',{projectId});return;}const confirmed=await confirmSave({title:'关闭工程',message:'“'+target.name+'”的修改尚未保存到工程文件。关闭后会从恢复工作区移除此工程。',saveLabel:'保存并关闭',discardLabel:'不保存并关闭',onPending:setClosePending,save:async progress=>{progress('正在保存 '+target.name+'…');if(draft)await submitProperties(draft);if(!await saveUI(projectId))return false;if(engine.isDirty(projectId))throw new Error('保存期间工程有新的修改');await execute('kap_project_close',{projectId});return true;},discard:async()=>{await execute('kap_project_close',{projectId});}});if(confirmed)pendingAskCancel?.();}
 async function action(name:string,id?:string){const p=project(),part=selected();document.querySelectorAll('details[open]').forEach(d=>d.removeAttribute('open'));
   if(name==='new'){const f=await ask('新建卡纸玩具工程',field('工程名称','name','未命名玩具','text'));if(f)await execute('kap_project_create',{name:f.name});return;}
@@ -167,7 +168,25 @@ async function action(name:string,id?:string){const p=project(),part=selected();
   if(name==='preflight-focus'){if(!lastPreflight||lastPreflight.projectId!==p.id){toast('请先切回检查时的工程');return;}const ids=preflightPartIds(lastPreflight,Number(id),p);if(ids.length){leftTab='parts';($('part-search') as HTMLInputElement).value='';await run('kap_selection_set',{partIds:ids});await run('kap_view_set',{changes:{mode:'3d'}});renderLeft();viewport.fit(ids);}else toast('相关零件不存在，请重新检查');return;}
   if(name==='preflight'||name==='validate'||name==='physics-check'){if(name!=='validate'&&propertyDraft())await submitProperties(propertyDraft()!);const result=await run(name==='validate'?'kap_project_validate':name==='physics-check'?'kap_physics_check':'kap_production_preflight');const issues=(result.diagnostics||result.issues||[]).filter((d:any)=>!result.physics||!d.code.startsWith('PHYSICS_'));if(result.physics)lastPhysicsReport=result.physics;const other=name==='physics-check'?'':`<div class="check-results ${result.physics?'physics-other-checks':''}"><h3>${issues.some((d:any)=>d.severity==='error')?'检查存在需要修复的问题':result.physics?'其他检查结果':'工程检查完成'}</h3>${issues.map((d:any)=>`<div class="diagnostic ${d.severity}"><b>${esc(d.code)}</b><p>${esc(d.message)}</p></div>`).join('')||'<p>未发现其他检查问题。</p>'}</div>`;showOutput(name==='validate'?'工程检查':name==='physics-check'?'物理稳定性检查':'生产前检查',`${result.physics?physicsReportHTML(result.physics):''}${other}`);return;}
   if(name==='physics-focus'){const r=lastPhysicsReport;if(!r||r.projectId!==p.id){toast('请先切回检查时的工程');return;}const ids=id==='all'?r.parts.filter(x=>x.failed).map(x=>x.partId):id?.startsWith('module:')?r.modules.find(x=>(x.moduleId||'')===id.slice(7))?.movedPartIds||[]:id?.startsWith('part:')?[id.slice(5)]:[];const valid=ids.filter(partId=>p.parts.some(part=>part.id===partId));if(valid.length){leftTab='parts';($('part-search') as HTMLInputElement).value='';await run('kap_selection_set',{partIds:valid});renderLeft();document.querySelector(`[data-part="${CSS.escape(valid[0])}"]`)?.scrollIntoView({block:'nearest'});viewport.fit(valid);if(valid.every(partId=>!p.parts.find(part=>part.id===partId)?.visible))toast('已在左侧选中异常零件；这些零件目前处于隐藏状态');}else toast('报告中的零件已被删除，请重新检查');return;}
-  if(name==='production-export'){const draft=propertyDraft();if(draft)await submitProperties(draft);const current=project()!;if(!current.layout)await run('kap_layout_pack');else if(current.layout.sourceRevision!==current.revision)await run('kap_layout_set',{placements:current.layout.placements,sheetCount:current.layout.sheetCount});await run('kap_export_production');toast('整套生产资料已导出');return;}
+  if(name==='production-export'){
+    if(operationBusy()){toast('请先完成当前操作');return;}
+    productionExportPending=true;
+    try{
+      let outputPath:string|undefined;
+      if(nativeHost()){
+        if(!window.kapHostChooseSave)throw Object.assign(new Error('保存路径对话框不可用，请重新打开桌面客户端。'),{code:'SAVE_DIALOG_UNAVAILABLE'});
+        const chosen=await chooseNativeSave(safeName(p.name)+'-production.zip');if(!chosen)return;
+        if(!/\.zip$/i.test(chosen))throw new Error('生产包应保存为 .zip 文件，请重新选择文件名。');
+        outputPath=chosen;
+      }
+      const draft=propertyDraft();if(draft)await submitProperties(draft);
+      const current=engine.getProject(p.id),target={projectId:p.id};
+      if(!current.layout)await run('kap_layout_pack',target);else if(current.layout.sourceRevision!==current.revision)await run('kap_layout_set',{...target,placements:current.layout.placements,sheetCount:current.layout.sheetCount});
+      const saved=await run('kap_export_production',{...target,...(outputPath?{outputPath,overwrite:true}:{})});
+      toast(saved.path?'生产包已保存：'+saved.path:'整套生产资料已导出');
+    }finally{productionExportPending=false;}
+    return;
+  }
   if(name==='layout-edit'){if(!p.layout){toast('请先生成拼板');return;}const current=p.layout.placements.find(pl=>pl.partId===part?.id)||p.layout.placements[0];const f=await ask('调整生产拼板位置','<div class="form-grid">'+select('零件','partId',current.partId,p.parts.map(x=>[x.id,x.code+' '+x.name]))+field('板号（从1开始）','sheet',current.sheet+1)+field('X / mm','x',current.x)+field('Y / mm','y',current.y)+select('旋转','rotation',String(current.rotation),[['0','0°'],['90','90°']])+'</div><p class="inline-note">坐标为零件名义包围盒左上角，软件检查出血与板材边界。</p>');if(f){const placements=p.layout.placements.map(pl=>pl.partId===f.partId?{...pl,sheet:+f.sheet-1,x:+f.x,y:+f.y,rotation:+f.rotation}:pl);await run('kap_layout_set',{placements,sheetCount:Math.max(...placements.map(pl=>pl.sheet))+1});await action('layout-preview');}return;}
   if(name==='calibration'){await run('kap_export_calibration');return;}
   if(name==='tutorial'){await run('kap_export_tutorial',{format:'pdf',preview:true});return;}

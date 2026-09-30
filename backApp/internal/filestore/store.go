@@ -15,6 +15,10 @@ import (
 )
 
 const MaxBytes int64 = 256 << 20
+
+// Reading a project/image still has the smaller import limit. Production packs
+// contain several print PDFs and are streamed to disk without buffering in Go.
+const MaxExportBytes int64 = 2 << 30
 const ProtectedReference = `D:\XListCom\EditorMOX\Ht`
 
 type Error struct{ Code, Message string }
@@ -226,6 +230,10 @@ func (s *Store) ServeTicket(w http.ResponseWriter, r *http.Request, key string) 
 	http.ServeContent(w, r, t.name, t.info.ModTime(), io.NewSectionReader(t.file, 0, t.info.Size()))
 }
 func (s *Store) Export(reader io.Reader, filename, outputPath string, overwrite bool) (Export, error) {
+	return s.exportLimited(reader, filename, outputPath, overwrite, MaxExportBytes)
+}
+
+func (s *Store) exportLimited(reader io.Reader, filename, outputPath string, overwrite bool, limit int64) (Export, error) {
 	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
 	if err := ValidateName(filename); err != nil {
@@ -278,9 +286,9 @@ func (s *Store) Export(reader io.Reader, filename, outputPath string, overwrite 
 		return Export{}, err
 	}
 	defer root.Remove(tempName)
-	count, copyErr := io.Copy(file, io.LimitReader(reader, MaxBytes+1))
-	if copyErr == nil && count > MaxBytes {
-		copyErr = fail("FILE_TOO_LARGE", "导出超过256MB")
+	count, copyErr := io.Copy(file, io.LimitReader(reader, limit+1))
+	if copyErr == nil && count > limit {
+		copyErr = fail("FILE_TOO_LARGE", "导出文件超过2 GiB，请分批导出")
 	}
 	if copyErr == nil {
 		copyErr = file.Sync()

@@ -3,10 +3,84 @@ package filestore
 import (
 	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
 )
+
+// Generates each io.Copy buffer in place: the large-export regression does not
+// allocate an in-memory 280 MiB file merely to exercise streaming.
+type repeatedExportBytes struct{}
+
+func (repeatedExportBytes) Read(p []byte) (int, error) {
+	for i := range p {
+		p[i] = 0x5a
+	}
+	return len(p), nil
+}
+
+func TestLargeExportStreamsAndImportLimitStaysSmall(t *testing.T) {
+	s, err := New(t.TempDir(), "http://127.0.0.1:1", t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	const size int64 = 280 << 20
+	saved, err := s.Export(io.LimitReader(repeatedExportBytes{}, size), "production.zip", "", false)
+	if err != nil || saved.Size != size {
+		t.Fatalf("large streamed export failed: %+v %v", saved, err)
+	}
+	file, err := os.Open(saved.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil || info.Size() != size {
+		t.Fatalf("incomplete file: %+v %v", info, err)
+	}
+	for _, offset := range []int64{0, size - 16} {
+		buffer := make([]byte, 16)
+		if _, err := file.ReadAt(buffer, offset); err != nil || !bytes.Equal(buffer, bytes.Repeat([]byte{0x5a}, 16)) {
+			t.Fatalf("stream data changed at %d: %x %v", offset, buffer, err)
+		}
+	}
+	_, err = s.Import(saved.Path)
+	var failure *Error
+	if !errors.As(err, &failure) || failure.Code != "FILE_TOO_LARGE" || MaxBytes != 256<<20 {
+		t.Fatalf("large production exports must not relax project/image imports: %v", err)
+	}
+}
+
+func TestOversizeExportIsAtomicAndCleansTemporaryFile(t *testing.T) {
+	s, err := New(t.TempDir(), "http://127.0.0.1:1", t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	existing, err := s.Export(bytes.NewBufferString("original"), "production.zip", "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Exercise the same limit+1 path without writing a 2 GiB test fixture.
+	_, err = s.exportLimited(io.LimitReader(repeatedExportBytes{}, 17), "production.zip", existing.Path, true, 16)
+	var failure *Error
+	if !errors.As(err, &failure) || failure.Code != "FILE_TOO_LARGE" {
+		t.Fatalf("expected size rejection: %v", err)
+	}
+	value, err := os.ReadFile(existing.Path)
+	if err != nil || string(value) != "original" {
+		t.Fatalf("oversized replacement destroyed existing output: %q %v", value, err)
+	}
+	entries, err := os.ReadDir(s.ExportsDir())
+	if err != nil || len(entries) != 1 || entries[0].Name() != filepath.Base(existing.Path) {
+		t.Fatalf("temporary output leaked: %+v %v", entries, err)
+	}
+	if MaxExportBytes != 2<<30 {
+		t.Fatal("export limit differs from advertised 2 GiB")
+	}
+}
 
 func TestAtomicExportAndTicketHandle(t *testing.T) {
 	data := t.TempDir()

@@ -1,5 +1,5 @@
 type Failure = {code:string;message:string;details?:unknown};
-export interface HostInfo {baseUrl:string;token:string;instanceId:string;appName:string;appVersion:string;protocolVersion:number;exportDir:string}
+export interface HostInfo {baseUrl:string;token:string;instanceId:string;appName:string;appVersion:string;protocolVersion:number;exportDir:string;maxExportBytes?:number}
 declare global {interface Window {__KAP_HOST__?:HostInfo;kapHostWindowCommand?:(command:string)=>Promise<unknown>;kapHostCloseApproved?:()=>Promise<void>;kapHostCloseHandled?:()=>Promise<void>;kapHostChooseSave?:(filename:string,requestId:string)=>Promise<void>}}
 let host:HostInfo|undefined;
 export const nativeHost=()=>host;
@@ -19,15 +19,23 @@ export async function initializeHost(){
 export async function hostRequest<T=any>(path:string,options:RequestInit={}):Promise<T>{
   if(!host)throw new Error('此功能需要桌面客户端');
   const headers=new Headers(options.headers);headers.set('Authorization',`Bearer ${host.token}`);
-  const response=await fetch(new URL(path,host.baseUrl),{...options,headers});
-  const data=await response.json();if(!response.ok||data.error){const e=data.error||{code:'HOST_ERROR',message:`本机请求失败 ${response.status}`};throw Object.assign(new Error(e.message),{code:e.code});}return data;
+  let response:Response;
+  try{response=await fetch(new URL(path,host.baseUrl),{...options,headers});}
+  catch(error){if(error instanceof DOMException&&error.name==='AbortError')throw error;throw Object.assign(new Error('本地文件服务连接中断，尚未确认操作是否完成。请检查目标文件；重启客户端后再操作。'),{code:'HOST_CONNECTION_LOST'});}
+  let data:any;
+  try{data=await response.json();}catch{throw Object.assign(new Error(`本地服务返回了无法读取的响应（${response.status}）。请检查目标文件并重新打开客户端。`),{code:'HOST_INVALID_RESPONSE'});}
+  if(!response.ok||data.error){const e=data.error||{code:'HOST_ERROR',message:`本机请求失败 ${response.status}`};throw Object.assign(new Error(e.message),{code:e.code,details:e.details});}return data;
 }
 const post=(path:string,body:unknown)=>hostRequest(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 export async function readNativeFile(path:string):Promise<File>{
   const info=await post('/__kap/files/import',{path});const response=await fetch(info.url,{headers:{Authorization:`Bearer ${host!.token}`}});if(!response.ok)throw new Error(`本地文件读取失败 ${response.status}`);return new File([await response.blob()],info.name,{type:info.mime});
 }
 export async function writeOutput(blob:Blob,filename:string,options:{outputPath?:string;overwrite?:boolean}={}){
-  if(host){const q=new URLSearchParams({filename,overwrite:String(options.overwrite===true)});if(options.outputPath)q.set('outputPath',options.outputPath);return hostRequest('/__kap/files/export?'+q,{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});}
+  if(host){
+    const advertised=host.maxExportBytes,limit=typeof advertised==='number'&&Number.isSafeInteger(advertised)&&advertised>0?advertised:256*1024*1024;
+    if(blob.size>limit)throw Object.assign(new Error(`导出文件为 ${(blob.size/1048576).toFixed(1)} MiB，超过当前本地服务 ${(limit/1048576).toFixed(0)} MiB 的写出上限。${advertised===undefined?'请重新打开已更新的客户端后导出。':'请拆分生产工程后分别导出。'}`),{code:'FILE_TOO_LARGE',details:{bytes:blob.size,maxExportBytes:limit}});
+    const q=new URLSearchParams({filename,overwrite:String(options.overwrite===true)});if(options.outputPath)q.set('outputPath',options.outputPath);return hostRequest('/__kap/files/export?'+q,{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});
+  }
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);return {filename,size:blob.size,downloaded:true};
 }
 export class DesktopBridge {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Material, Part, Project, Vec2 } from '../core/types';
 import { bounds2 } from './geometry';
 import { filteredTextureSource, readTextureFilters } from './texture-filters';
+import type { TextureSourceCache } from './texture-source-cache';
 
 function seeded(seed: string) { let n = 2166136261; for (const c of seed) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 4294967296; }; }
 function woodBeam(ctx: CanvasRenderingContext2D, from: Vec2, to: Vec2, width: number, random: () => number, color = '#78614b') {
@@ -55,12 +56,18 @@ export function configureTexture(texture: THREE.Texture, material: Material, bac
   texture.center.set(.5, .5); texture.rotation = THREE.MathUtils.degToRad(placement.rotation || 0); texture.anisotropy = 4;
   texture.needsUpdate = true; return texture;
 }
-export async function textureFor(part: Part, material: Material, project: Project, back = false): Promise<THREE.Texture | null> {
+export async function textureFor(part: Part, material: Material, project: Project, back = false, sources?: TextureSourceCache): Promise<THREE.Texture | null> {
   const assetId = back ? material.backTextureAssetId : material.textureAssetId;
   if (assetId) {
     const asset = project.assets.find(a => a.id === assetId);
     if (!asset) throw new Error(`材质 ${material.name} 缺少贴图资源 ${assetId}`);
-    const source = filteredTextureSource(await loadImage(asset.dataUrl), readTextureFilters(material, back));
+    const filters = readTextureFilters(material, back), dataUrl = asset.dataUrl;
+    if (sources) {
+      const texture = await sources.acquire(dataUrl, JSON.stringify(filters), async () =>
+        new THREE.Source(filteredTextureSource(await loadImage(dataUrl), filters)));
+      return configureTexture(texture, material, back);
+    }
+    const source = filteredTextureSource(await loadImage(dataUrl), filters);
     return configureTexture(new THREE.Texture(source), material, back);
   }
   if (back) return null;

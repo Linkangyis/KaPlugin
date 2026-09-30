@@ -5,13 +5,103 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"kaplugineditor/internal/filestore"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 )
+
+type unreadExportBody struct{ read bool }
+
+func (body *unreadExportBody) Read(p []byte) (int, error) {
+	body.read = true
+	return 0, io.EOF
+}
+func (*unreadExportBody) Close() error { return nil }
+
+func TestExportAdvertisesLimitAndRejectsOversizeBeforeReading(t *testing.T) {
+	h := newTestHost(t)
+	request := httptest.NewRequest("GET", h.info.BaseURL+"/__kap/bootstrap.js", nil)
+	request.RemoteAddr = "127.0.0.1:12345"
+	request.Header.Set("Referer", h.info.BaseURL+"/index.html")
+	response := httptest.NewRecorder()
+	h.ServeHTTP(response, request)
+	if response.Code != 200 || !strings.Contains(response.Body.String(), `"maxExportBytes":2147483648`) {
+		t.Fatalf("bootstrap must advertise actual export limit: status %d", response.Code)
+	}
+	output := filepath.Join(t.TempDir(), "production.zip")
+	if err := os.WriteFile(output, []byte("existing-output"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	body := &unreadExportBody{}
+	request = httptest.NewRequest("POST", h.info.BaseURL+"/__kap/files/export?filename=production.zip&overwrite=true&outputPath="+url.QueryEscape(output), body)
+	request.RemoteAddr = "127.0.0.1:12345"
+	request.Header.Set("Authorization", "Bearer "+h.info.Token)
+	request.ContentLength = filestore.MaxExportBytes + 1
+	response = httptest.NewRecorder()
+	h.ServeHTTP(response, request)
+	if response.Code != http.StatusRequestEntityTooLarge || !strings.Contains(response.Body.String(), `"code":"FILE_TOO_LARGE"`) || body.read {
+		t.Fatalf("oversized known body was not rejected before reading: status %d, read=%t", response.Code, body.read)
+	}
+	value, err := os.ReadFile(output)
+	if err != nil || string(value) != "existing-output" {
+		t.Fatalf("rejected request changed existing file: %q %v", value, err)
+	}
+	entries, err := os.ReadDir(filepath.Dir(output))
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("rejected request left a temporary output: %+v %v", entries, err)
+	}
+}
+
+type generatedExportBytes struct{}
+
+func (generatedExportBytes) Read(p []byte) (int, error) {
+	for i := range p {
+		p[i] = 0x5a
+	}
+	return len(p), nil
+}
+
+func TestHTTPLargeChunkedProductionExport(t *testing.T) {
+	h := newTestHost(t)
+	const size int64 = 280 << 20
+	// Unknown Content-Length exercises the streaming guard as well as the file
+	// store. A generated stream keeps test memory proportional to copy buffers.
+	request, err := http.NewRequest("POST", h.info.BaseURL+"/__kap/files/export?filename=production.zip", io.LimitReader(generatedExportBytes{}, size))
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("Authorization", "Bearer "+h.info.Token)
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var saved filestore.Export
+	if err := json.NewDecoder(response.Body).Decode(&saved); err != nil || response.StatusCode != 200 || saved.Size != size {
+		t.Fatalf("large streamed HTTP export: status=%d result=%+v error=%v", response.StatusCode, saved, err)
+	}
+	info, err := os.Stat(saved.Path)
+	if err != nil || info.Size() != size {
+		t.Fatalf("large HTTP export is incomplete: %+v %v", info, err)
+	}
+	badRequest, _ := http.NewRequest("POST", h.info.BaseURL+"/__kap/files/export?filename=production.zip&outputPath="+url.QueryEscape(`D:\XListCom\EditorMOX\Ht\production.zip`), strings.NewReader("must-not-write"))
+	badRequest.Header.Set("Authorization", "Bearer "+h.info.Token)
+	badResponse, err := http.DefaultClient.Do(badRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer badResponse.Body.Close()
+	var failure CallResult
+	if err := json.NewDecoder(badResponse.Body).Decode(&failure); err != nil || badResponse.StatusCode != 400 || failure.Error == nil || failure.Error.Code != "READ_ONLY_REFERENCE" {
+		t.Fatalf("large export support bypassed protected path validation: %+v %v", failure, err)
+	}
+}
 
 const testCatalog = `[{"name":"kap_test","description":"test","inputSchema":{"type":"object","properties":{"value":{"type":"number"}},"required":["value"],"additionalProperties":false}}]`
 

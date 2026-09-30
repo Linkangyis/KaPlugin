@@ -6,6 +6,7 @@
 
 | 用户要求 | 已实现与验证 | 证据 |
 |---|---|---|
+| 大型生产包保存与路径选择 | 导出前弹出原生路径选择，取消不改工程；独立2 GiB写出上限、前端大小预判、失败不自动重放；重复高清贴图共享GPU Source，ZIP分块转Blob | `test/production-save-ui.test.ts`、`test/texture-memory.test.ts`、`scripts/large-production-check.mjs`、原生filestore/localapi回归 |
 | AI 按层制作及局部编辑 | 103个工具；紧凑查询、阶段别名引用、单层原子提交/撤销、模块整体移动旋转、当前视口聚焦；真实MCP依次创建底座/墙体/屋顶，每层回执前完成绘制 | `scripts/mcp-staged-scenario.mjs`、`test/edit-stage.test.ts`、`test/scene-query.test.ts`、`test/mcp-product-report.json` |
 | 增量视口更新 | 保留未变化纸片的网格/材质/贴图/标签；异步过期图像安全释放，最小化时不因等待帧挂起 | `test/incremental-viewport.test.ts` |
 | 正反贴图滤镜 | 亮度/对比度/饱和度0–300%，源图不变，正反面独立，拖动预览与松开提交、撤销和工程往返 | `test/texture-filters.test.ts`、`test/texture-filters-browser.test.ts` |

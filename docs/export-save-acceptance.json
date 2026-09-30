@@ -1,0 +1,74 @@
+{
+  "checkedAt": "2026-09-30T11:42:45.754Z",
+  "passed": true,
+  "automatedTests": 158,
+  "maxExportBytes": 2147483648,
+  "archive": {
+    "path": "D:\\XListCom\\KaPluginEditor\\tmp\\large-production-check\\2026-09-30T11-41-04-267Z-b883a1\\output\\large-production.zip",
+    "bytes": 299452580,
+    "sha256": "bba3da5d59c60927f6657f050902713e45f754013b6fac566e0fd0a4a837ed76"
+  },
+  "exportMs": 92344,
+  "before": {
+    "partCount": 39,
+    "mappedFaceTextures": 78,
+    "uniqueTextureSources": 7,
+    "sourcePixels": 66060288,
+    "gpuTextures": 8,
+    "gpuGeometries": 80,
+    "usedJSHeapBytes": 570334953,
+    "heapLimitBytes": 4395630592,
+    "renderErrors": []
+  },
+  "after": {
+    "partCount": 39,
+    "mappedFaceTextures": 78,
+    "uniqueTextureSources": 7,
+    "sourcePixels": 66060288,
+    "gpuTextures": 8,
+    "gpuGeometries": 80,
+    "usedJSHeapBytes": 750975443,
+    "heapLimitBytes": 4395630592,
+    "renderErrors": []
+  },
+  "sourceFileUnchanged": true,
+  "checks": [
+    {
+      "name": "Isolated native host advertises 2 GiB export capacity",
+      "passed": true
+    },
+    {
+      "name": "Copied user project opened through the native file service with original stable IDs",
+      "passed": true
+    },
+    {
+      "name": "Rendered high resolution images share sources across piece faces",
+      "passed": true
+    },
+    {
+      "name": "Only stale layout revision provenance is refreshed in the isolated in-memory copy",
+      "passed": true
+    },
+    {
+      "name": "Full physical check, all print pages, tutorial and ZIP save succeed at the exact selected path",
+      "passed": true
+    },
+    {
+      "name": "Viewport remains intact after the complete export",
+      "passed": true
+    },
+    {
+      "name": "Actual production ZIP exceeds the former 256 MiB save limit",
+      "passed": true
+    },
+    {
+      "name": "Every ZIP entry passes CRC and manifest SHA-256; model, print DPI, assembly and sheet placements match input",
+      "passed": true
+    },
+    {
+      "name": "Input source file hash is unchanged",
+      "passed": true
+    }
+  ],
+  "modelQuality": "Original source images, geometry, placement coordinates and 300 dpi retained"
+}

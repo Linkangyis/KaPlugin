@@ -30,6 +30,7 @@ type SessionInfo struct {
 	Mode            string `json:"mode"`
 	CatalogHash     string `json:"catalogHash"`
 	ExportDir       string `json:"exportDir"`
+	MaxExportBytes  int64  `json:"maxExportBytes"`
 }
 type Host struct {
 	info     SessionInfo
@@ -76,7 +77,7 @@ func StartHost(staticDir, dataDir, mode string) (*Host, error) {
 		return nil, err
 	}
 	h := &Host{catalog: catalog, bridge: NewBridge(), files: files, recovery: recovery, root: root, static: http.FileServerFS(root.FS()), listener: listener, stop: make(chan struct{})}
-	h.info = SessionInfo{ProtocolVersion: 1, AppName: AppName, AppVersion: AppVersion, InstanceID: randomID(), BaseURL: baseURL, Token: randomID(), PID: os.Getpid(), Mode: mode, CatalogHash: catalog.Hash, ExportDir: files.ExportsDir()}
+	h.info = SessionInfo{ProtocolVersion: 1, AppName: AppName, AppVersion: AppVersion, InstanceID: randomID(), BaseURL: baseURL, Token: randomID(), PID: os.Getpid(), Mode: mode, CatalogHash: catalog.Hash, ExportDir: files.ExportsDir(), MaxExportBytes: filestore.MaxExportBytes}
 	h.server = &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() { _ = h.server.Serve(listener) }()
 	go func() {
@@ -315,7 +316,13 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 400, Failure("INVALID_ARGUMENT", "overwrite须为true或false"))
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, filestore.MaxBytes+1)
+		// Reject a known oversized upload before touching the destination or reading
+		// its body. The UI also checks the advertised limit before starting fetch.
+		if r.ContentLength > filestore.MaxExportBytes {
+			writeError(w, http.StatusRequestEntityTooLarge, Failure("FILE_TOO_LARGE", "导出文件超过2 GiB，请分批导出"))
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, filestore.MaxExportBytes+1)
 		result, err := h.files.Export(r.Body, query.Get("filename"), query.Get("outputPath"), overwrite == "true")
 		if err != nil {
 			writeError(w, 400, err)
