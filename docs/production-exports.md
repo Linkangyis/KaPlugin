@@ -6,7 +6,7 @@
 exportProduction(
   project: Project,
   options?: { includeTutorial?: boolean },
-  onProgress?: (text: string) => void
+  onProgress?: (text: string, stageRatio?: number) => void
 ): Promise<{
   blob: Blob;
   manifest: Record<string, unknown>;
@@ -15,6 +15,8 @@ exportProduction(
 ```
 
 函数只返回 ZIP 内容与记录，不选择本机路径、不写文件、不更改工程。导出开始时复制工程，以同一份参数、素材与排版完成全部文件。调用方负责文件保存、覆盖策略及桌面作业状态。
+
+进度回调的第二参数是当前命名阶段的实际完成比例（0–1），不是剩余时间或整个导出的比例。印刷按跨板图块数，教程按生成器进度，压缩按 JSZip 回调计数；无法计量的阶段省略比例。共享服务在生成和写入期间持续维护右下角任务卡，待 `writeOutput` 完成才在 `finally` 中清理；生产前检查作为同一张卡的子阶段显示。
 
 ## 使用条件
 

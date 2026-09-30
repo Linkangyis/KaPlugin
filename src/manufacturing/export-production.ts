@@ -110,10 +110,14 @@ function intersectsTile(part: Part, placement: SheetPlacement, settings: Manufac
 }
 function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> { return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new EditorError('IMAGE_ENCODING_FAILED', '印刷图像编码失败')), 'image/png')); }
 
-async function renderPrintPDF(project: Project, labels: PrintLabel[], side: PrintSide, addFile: (path: string, content: Blob | string | Uint8Array) => Promise<void>, onProgress: (text: string) => void): Promise<Blob> {
+async function renderPrintPDF(project: Project, labels: PrintLabel[], side: PrintSide, addFile: (path: string, content: Blob | string | Uint8Array) => Promise<void>, onProgress: (text: string, ratio?: number) => void): Promise<Blob> {
   const settings = getManufacturing(project), layout = project.layout!, orientation = settings.sheetWidth > settings.sheetHeight ? 'landscape' : 'portrait';
   const pdf = new jsPDF({ unit: 'mm', format: [settings.sheetWidth, settings.sheetHeight], orientation, compress: true });
   const pixelsX = Math.ceil(settings.sheetWidth / 25.4 * settings.printDpi), pixelsY = Math.ceil(settings.sheetHeight / 25.4 * settings.printDpi), ppmX = pixelsX / settings.sheetWidth, ppmY = pixelsY / settings.sheetHeight;
+  const sideName = side === 'front' ? '正面' : '背面', totalTiles = Math.ceil(pixelsX / TILE_PIXELS) * Math.ceil(pixelsY / TILE_PIXELS), totalSideTiles = totalTiles * layout.sheetCount;
+  let completedTiles = 0;
+  onProgress(`${sideName}印刷：准备 ${layout.sheetCount} 板`, 0);
+  await yieldTask();
   const cache = new ArtworkCache(project, settings), profiles = new Map(project.parts.map(part => [part.id, offsetArtworkProfile(part, settings.bleed)]));
   const parts = new Map(project.parts.map(part => [part.id, part]));
   const canvas = document.createElement('canvas'), preview = document.createElement('canvas');
@@ -122,7 +126,7 @@ async function renderPrintPDF(project: Project, labels: PrintLabel[], side: Prin
       if (sheet > 0) pdf.addPage([settings.sheetWidth, settings.sheetHeight], orientation);
       const scale = Math.min(1, 1600 / Math.max(pixelsX, pixelsY)); preview.width = Math.max(1, Math.round(pixelsX * scale)); preview.height = Math.max(1, Math.round(pixelsY * scale));
       const previewContext = preview.getContext('2d')!; previewContext.fillStyle = '#ffffff'; previewContext.fillRect(0, 0, preview.width, preview.height);
-      const placements = layout.placements.filter(item => item.sheet === sheet), totalTiles = Math.ceil(pixelsX / TILE_PIXELS) * Math.ceil(pixelsY / TILE_PIXELS); let tileIndex = 0;
+      const placements = layout.placements.filter(item => item.sheet === sheet); let tileIndex = 0;
       const sheetLabels = labels.filter(label => label.sheet === sheet);
       for (let y = 0; y < pixelsY; y += TILE_PIXELS) for (let x = 0; x < pixelsX; x += TILE_PIXELS) {
         const coreWidth = Math.min(TILE_PIXELS, pixelsX - x), coreHeight = Math.min(TILE_PIXELS, pixelsY - y);
@@ -150,12 +154,13 @@ async function renderPrintPDF(project: Project, labels: PrintLabel[], side: Prin
         const previewLeft = Math.round(x / pixelsX * preview.width), previewTop = Math.round(y / pixelsY * preview.height);
         const previewRight = Math.round((x + coreWidth) / pixelsX * preview.width), previewBottom = Math.round((y + coreHeight) / pixelsY * preview.height);
         previewContext.drawImage(canvas, x - left, y - top, coreWidth, coreHeight, previewLeft, previewTop, previewRight - previewLeft, previewBottom - previewTop);
-        onProgress(`${side === 'front' ? '正面' : '背面'}印刷：第 ${sheet + 1}/${layout.sheetCount} 板，图块 ${++tileIndex}/${totalTiles}`); await yieldTask();
+        onProgress(`${sideName}印刷：第 ${sheet + 1}/${layout.sheetCount} 板，图块 ${++tileIndex}/${totalTiles}`, ++completedTiles / totalSideTiles); await yieldTask();
       }
       await addFile(`sheets/${String(sheet + 1).padStart(3, '0')}/print-${side}-preview.png`, await canvasBlob(preview));
       preview.width = preview.height = 1;
     }
-    pdf.setProperties({ title: `${project.name} · ${side === 'front' ? '正面' : '背面'}生产印刷`, subject: `${settings.sheetWidth} × ${settings.sheetHeight} mm / ${settings.printDpi} dpi / ${settings.duplexFlip}`, creator: 'KaPlugin Editor' });
+    onProgress(`编码${sideName}印刷 PDF`); await yieldTask();
+    pdf.setProperties({ title: `${project.name} · ${sideName}生产印刷`, subject: `${settings.sheetWidth} × ${settings.sheetHeight} mm / ${settings.printDpi} dpi / ${settings.duplexFlip}`, creator: 'KaPlugin Editor' });
     return pdf.output('blob');
   } finally { cache.dispose(); canvas.width = canvas.height = preview.width = preview.height = 1; }
 }
@@ -173,8 +178,10 @@ function memoryDiagnostics(project: Project): Diagnostic[] {
   return result;
 }
 
-export async function exportProduction(source: Project, options: ProductionOptions = {}, onProgress: (text: string) => void = () => {}): Promise<{ blob: Blob; manifest: Record<string, unknown>; diagnostics: Diagnostic[] }> {
-  const project=structuredClone(source),preflight=await inspectProduction(project,onProgress,memoryDiagnostics(project)),diagnostics=preflight.diagnostics;
+export async function exportProduction(source: Project, options: ProductionOptions = {}, onProgress: (text: string, ratio?: number) => void = () => {}): Promise<{ blob: Blob; manifest: Record<string, unknown>; diagnostics: Diagnostic[] }> {
+  const project=structuredClone(source);
+  onProgress('准备生产资源包'); await yieldTask();
+  const preflight=await inspectProduction(project,message=>onProgress(message),memoryDiagnostics(project)),diagnostics=preflight.diagnostics;
   if(!preflight.valid)throw new EditorError(preflight.physics&&!preflight.physics.passed?'PHYSICS_FAILED':'PRODUCTION_PREFLIGHT_FAILED','完整生产预检未通过，未生成生产包',{preflight,physics:preflight.physics,diagnostics});
   const physics=preflight.physics!;
   const layout = project.layout!; if (!layout || !Number.isInteger(layout.sheetCount) || layout.sheetCount < 1) throw new EditorError('PRODUCTION_PREFLIGHT_FAILED', '必须先生成有效生产拼板', { diagnostics });
@@ -196,22 +203,27 @@ export async function exportProduction(source: Project, options: ProductionOptio
     zip.file(path, bytes); files.push({ path, bytes: bytes.byteLength, sha256 });
   };
   onProgress('准备可重开工程与制造参数');
-  await addFile('project.json', JSON.stringify(project, null, 2)); await addFile('project.kaproj', await zipProject(project)); await addFile('BOM.csv', bom(project));
+  await addFile('project.json', JSON.stringify(project, null, 2)); await addFile('project.kaproj', await zipProject(project, onProgress));
+  onProgress('准备制造参数与检查记录');
+  await addFile('BOM.csv', bom(project));
   await addFile('manufacturing.json', JSON.stringify({ ...settings, layout }, null, 2)); await addFile('diagnostics.json', JSON.stringify(diagnostics, null, 2));
   await addFile('physics-report.json',JSON.stringify(physics,null,2));
   await addFile('production-checks.json',JSON.stringify(preflight,null,2));
   await addFile('print-labels.json', JSON.stringify(printLabels, null, 2));
+  onProgress(`生成切割文件 0/${layout.sheetCount}`, 0); await yieldTask();
   for (let sheet = 0; sheet < layout.sheetCount; sheet++) {
     const prefix = `sheets/${String(sheet + 1).padStart(3, '0')}`;
     await addFile(`${prefix}/CUT.svg`, sheetSVG(project, layout, sheet)); await addFile(`${prefix}/CUT.dxf`, sheetDXF(project, layout, sheet));
+    onProgress(`生成切割文件 ${sheet + 1}/${layout.sheetCount}`, (sheet + 1) / layout.sheetCount); await yieldTask();
   }
   await addFile('calibration.svg', calibrationSVG(project));
   await addFile('print-front.pdf', await renderPrintPDF(project, labelPlan.labels, 'front', addFile, onProgress));
   await addFile('print-back.pdf', await renderPrintPDF(project, labelPlan.labels, 'back', addFile, onProgress));
   if (options.includeTutorial !== false) {
-    const tutorial = await generateTutorial(project, {}, (progress, message) => onProgress(`装配教程 ${Math.round(progress * 100)}% · ${message || ''}`));
+    const tutorial = await generateTutorial(project, {}, (progress, message) => onProgress(`装配教程 · ${message || '生成中'}`, progress));
     await addFile('tutorial/assembly.html', tutorial.html); await addFile('tutorial/assembly.pdf', tutorial.pdf);
   }
+  onProgress('生成生产资源包清单'); await yieldTask();
   const axis = duplexAxis(settings);
   await addFile('README.txt', `${project.name} — 生产文件\n\n板材：${settings.sheetWidth} × ${settings.sheetHeight} mm；${layout.sheetCount} 板；${settings.materialName} ${settings.materialThickness} mm。\n工艺：${settings.process === 'laser' ? `激光；外轮廓外扩、孔向内缩 ${settings.kerf / 2} mm（刀缝 ${settings.kerf} mm）` : '模切；刀缝补偿 0 mm'}。\n\nprint-front.pdf / print-back.pdf：每页一块板材，顺序一一对应。页面为真实板材毫米尺寸，按100%实际大小打印，关闭“适应纸张”。图像分辨率 ${settings.printDpi} dpi，出血 ${settings.bleed} mm，已按出血轮廓裁切；正式印刷没有红色刀线。\n零件编号：${settings.partLabels !== false ? `正反面均在零件外侧留白印制 ${settings.labelFontSizeMm} mm 旁注编号，与说明书及 BOM 使用同一零件代码；不覆盖图案或出血，拥挤位置使用引线` : '已关闭旁注编号'}。print-labels.json 记录每个编号的正反面毫米坐标，文字保持正向；旁注及引线不属于切割线，也不会写入单件贴图。\n背面设置：${settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸；本板${settings.sheetHeight >= settings.sheetWidth ? '竖向' : '横向'}，背面页面按${axis === 'x' ? '左右' : '上下'}翻面对应实物。文件已处理零件背面观看方向和排版旋转，不要在打印驱动中再次镜像。\n\nsheets/NNN/CUT.svg、CUT.dxf：仅将 CUT 图层用于切割。SVG 的 REGISTRATION 图层是套准标记，不能当刀线。印刷套准位置与SVG一致。DXF为毫米，Y向上；SVG/印刷为左上原点、Y向下。\nprint-*-preview.png：缩略检查图，不能替代正式PDF生产打印。\ncalibration.svg：校准试插条；核对文件内补偿说明后打样。\nproject.kaproj：包含素材的可重开工程。project.json：含同一工程与排版的完整数据。physics-report.json：本次重力模拟的参数、工程版本、全部零件与模块的位移记录。\nBOM.csv、manufacturing.json、diagnostics.json、manifest.json：零件表、参数、检查记录、文件摘要。\n\n首板按100%打印并实测尺寸、套准和试插配合后再复制批量。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`);
   const manifest: Record<string, unknown> = {
@@ -222,8 +234,9 @@ export async function exportProduction(source: Project, options: ProductionOptio
     cutting: { units: 'mm', cutLayer: 'CUT', kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0, outerDirection: 'outward', holeDirection: 'inward' },
     diagnostics, files
   };
-  zip.file('manifest.json', JSON.stringify(manifest, null, 2)); onProgress('正在封装生产ZIP');
+  zip.file('manifest.json', JSON.stringify(manifest, null, 2)); onProgress('封装生产 ZIP 0%', 0); await yieldTask();
   let previousPercent = -1;
-  const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 5 } }, metadata => { const percent = Math.floor(metadata.percent / 10) * 10; if (percent !== previousPercent) { previousPercent = percent; onProgress(`封装生产ZIP ${percent}%`); } });
+  const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 5 } }, metadata => { const percent = Math.floor(metadata.percent); if (percent !== previousPercent) { previousPercent = percent; onProgress(`封装生产 ZIP ${percent}%`, metadata.percent / 100); } });
+  onProgress('封装生产 ZIP 100%', 1);
   return { blob: new Blob([bytes as BlobPart], { type: 'application/zip' }), manifest, diagnostics };
 }

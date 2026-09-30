@@ -1890,7 +1890,7 @@
         "severity": "error"
       }
     ],
-    "elapsedMs": 209.80000001192093,
+    "elapsedMs": 174.19999998807907,
     "passed": false,
     "paths": {
       "blockers": [],
@@ -2524,7 +2524,7 @@
           "severity": "error"
         }
       ],
-      "elapsedMs": 41,
+      "elapsedMs": 28.099999994039536,
       "pairs": [
         {
           "axis": [
@@ -4847,7 +4847,7 @@
       "severity": "error"
     }
   ],
-  "elapsedMs": 394.5,
+  "elapsedMs": 334.5,
   "imageDecoding": [],
   "physics": null,
   "physicsSkippedReason": "先修复结构、制造或装配错误，再进行重力检查；未用胶接掩盖穿模。",

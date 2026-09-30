@@ -6,10 +6,29 @@ const MAX_ASSET=32*1024*1024,MAX_ARCHIVE=192*1024*1024;
 export const uid=(prefix:string)=>prefix+'_'+crypto.randomUUID().replaceAll('-','').slice(0,12);
 export const safeName=(name:string)=>name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').slice(0,100)||'project';
 export function fileDataUrl(file:Blob):Promise<string>{return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error('读取图片失败'));r.readAsDataURL(file);});}
-export async function zipProject(project:Project){
-  const zip=new JSZip(),manifest=structuredClone(project);
-  for(const asset of manifest.assets){const match=/^data:(image\/(?:png|jpeg|webp));base64,([\s\S]+)$/.exec(asset.dataUrl);if(!match)throw new EditorError('INVALID_ASSET','仅支持 PNG、JPEG、WebP 图片资源');const ext=match[1].split('/')[1];const path=`assets/${asset.id}.${ext}`;zip.file(path,match[2],{base64:true});asset.dataUrl='zip:'+path;}
-  zip.file('project.json',JSON.stringify(manifest,null,2));return new Blob([await zip.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:5}}) as BlobPart],{type:'application/zip'});
+export async function zipProject(project:Project,onProgress:(message:string,ratio?:number)=>void=()=>{}){
+  const zip=new JSZip(),manifest=structuredClone(project),totalAssets=manifest.assets.length;
+  onProgress(`整理工程图片资源 0/${totalAssets}`,totalAssets?0:1);
+  await new Promise<void>(resolve=>setTimeout(resolve,0));
+  for(let index=0;index<totalAssets;index++){
+    const asset=manifest.assets[index],match=/^data:(image\/(?:png|jpeg|webp));base64,([\s\S]+)$/.exec(asset.dataUrl);
+    if(!match)throw new EditorError('INVALID_ASSET','仅支持 PNG、JPEG、WebP 图片资源');
+    const ext=match[1].split('/')[1],path=`assets/${asset.id}.${ext}`;
+    zip.file(path,match[2],{base64:true});asset.dataUrl='zip:'+path;
+    onProgress(`整理工程图片资源 ${index+1}/${totalAssets}`,(index+1)/totalAssets);
+    await new Promise<void>(resolve=>setTimeout(resolve,0));
+  }
+  onProgress('准备工程清单');
+  zip.file('project.json',JSON.stringify(manifest,null,2));
+  onProgress('压缩工程资源包 0%',0);
+  await new Promise<void>(resolve=>setTimeout(resolve,0));
+  let previousPercent=-1;
+  const bytes=await zip.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:5}},metadata=>{
+    const percent=Math.floor(metadata.percent);
+    if(percent!==previousPercent){previousPercent=percent;onProgress(`压缩工程资源包 ${percent}%`,metadata.percent/100);}
+  });
+  onProgress('压缩工程资源包 100%',1);
+  return new Blob([bytes as BlobPart],{type:'application/zip'});
 }
 export async function decodeProject(file:File|Blob,name='project.json'):Promise<Project>{
   if(file.size>MAX_ARCHIVE)throw new EditorError('FILE_TOO_LARGE','工程文件超过 192 MB');

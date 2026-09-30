@@ -4,7 +4,7 @@ import type {EditorEngine} from '../core/engine';
 import {getManufacturing,validateManufacturing,packSheets,productionPreflight,calibrationSVG,sheetSVG,sheetDXF} from './model';
 import {createConnectorCommands} from './connectors';
 import {exportProduction} from './export-production';
-import {writeOutput} from '../bridge/desktop';
+import {writeOutput,nativeHost} from '../bridge/desktop';
 import {safeName} from '../io/project';
 import {physicsProperties} from '../physics/schema';
 import {getPhysicsSettings,validatePhysicsSettings} from '../physics/types';
@@ -33,7 +33,7 @@ export const MANUFACTURING_TOOLS:ToolDefinition[]=[
  define('kap_export_calibration','导出名义槽宽试插条SVG，以实测板材和机器校准配合。',file),
  define('kap_export_sheet','按板号导出生产切割SVG或DXF。单位mm，激光模式自动补偿刀缝。',{...file,sheet:{type:'integer',minimum:0},format:{type:'string',enum:['svg','dxf']}},['sheet']),
 ];
-export async function manufacturingExecute(engine:EditorEngine,name:string,args:Record<string,any>,progress:(message:string)=>void){
+export async function manufacturingExecute(engine:EditorEngine,name:string,args:Record<string,any>,progress:(message:string,ratio?:number)=>void){
  const p=engine.getProject(args.projectId);if(args.expectedRevision!==undefined&&args.expectedRevision!==p.revision)throw new EditorError('REVISION_CONFLICT','工程版本已经改变');
  const update=(changes:Record<string,unknown>)=>engine.execute('kap_project_update',{projectId:p.id,expectedRevision:p.revision,changes});
  if(name==='kap_manufacturing_get')return {projectId:p.id,revision:p.revision,manufacturing:getManufacturing(p)};
@@ -49,6 +49,6 @@ export async function manufacturingExecute(engine:EditorEngine,name:string,args:
  if(name==='kap_production_preflight')return inspectProduction(p,progress);
  if(name==='kap_export_calibration')return writeOutput(new Blob([calibrationSVG(p)],{type:'image/svg+xml'}),safeName(p.name)+'-calibration.svg',args);
  if(name==='kap_export_sheet'){if(!p.layout)throw new EditorError('MISSING_LAYOUT','请先生成拼板');if(args.sheet>=p.layout.sheetCount)throw new EditorError('INVALID_ARGUMENT','板号超出范围');const preflight=await inspectProduction(p,progress);if(!preflight.valid)throw new EditorError('PRODUCTION_PREFLIGHT_FAILED','生产板材未通过完整预检',{preflight});const format=args.format||'svg',data=format==='dxf'?sheetDXF(p,p.layout,args.sheet):sheetSVG(p,p.layout,args.sheet);return writeOutput(new Blob([data],{type:format==='dxf'?'application/dxf':'image/svg+xml'}),`${safeName(p.name)}-sheet-${args.sheet+1}.${format}`,args);}
- if(name==='kap_export_production'){const output=await exportProduction(p,{includeTutorial:args.includeTutorial!==false},progress);const saved=await writeOutput(output.blob,safeName(p.name)+'-production.zip',args);return {...saved,projectId:p.id,revision:p.revision,manifest:output.manifest,diagnostics:output.diagnostics};}
+ if(name==='kap_export_production'){const output=await exportProduction(p,{includeTutorial:args.includeTutorial!==false},progress);progress(nativeHost()?'正在写入生产资源包，请稍候…':'正在交给浏览器下载生产资源包…');const saved=await writeOutput(output.blob,safeName(p.name)+'-production.zip',args);return {...saved,projectId:p.id,revision:p.revision,manifest:output.manifest,diagnostics:output.diagnostics};}
  throw new EditorError('UNKNOWN_TOOL',name);
 }
