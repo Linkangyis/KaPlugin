@@ -10,6 +10,8 @@ engine.state;                         // WorkspaceState 深拷贝
 engine.activeProject;                 // Project 深拷贝，或 null
 engine.getProject(projectId?);        // 省略 ID 时读取活动工程；没有活动工程时抛错
 engine.subscribe(state => render(state)); // 返回 unsubscribe，不立即触发首次回调
+engine.subscribe(renderProject, {transient:false}); // 只订阅完整工程/生命周期通知
+engine.subscribeTransient(change => renderInteraction(change)); // 仅选择、视图、播放的小型快照
 await engine.execute(name, args);     // Promise，所有命令在同一队列中串行
 engine.markSaved(projectId, revision);
 engine.isDirty(projectId);
@@ -20,6 +22,8 @@ engine.tools;                        // 领域工具定义深拷贝
 `DOMAIN_TOOLS` 同时从 `engine.ts` 和 `schema.ts` 导出，当前共有 **74 个有实际实现的领域工具**。`schema.ts` 是输入 Schema 的唯一来源，内部 Ajv 与对外工具目录使用相同定义。每个对象 Schema 均拒绝未知字段。发布工具目录应从此数组加上 IO/制造/渲染工具生成，不要另维护一份手写参数表。
 
 `execute` 捕获调用时的参数副本，外部随后修改参数不影响已入队操作。返回值、state、getProject、订阅消息均为独立快照，调用方不能绕过命令修改权威数据。
+
+交互热点使用 `subscribeTransient`，其数据为 `projectId/command/selection/view/playback`，不含工程或图片。播放、视图和选择仍通过同一命令队列，检查参数、版本、活动工程和引用；已验证且未改变的工程无需重新复制、校验或解码贴图。普通 `subscribe` 保留原有完整快照行为，编辑器界面主动使用 `{transient:false}` 避免拖动时的大数据复制。时间拖动按帧合并到最新输入，松手提交准确值；MCP 写操作不合并。
 
 ## 公共参数和返回值
 

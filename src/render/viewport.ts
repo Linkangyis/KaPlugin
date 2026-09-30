@@ -168,7 +168,8 @@ export class EditorViewport {
   resize() {
     if (this.disposed) return;
     const width = Math.max(1, this.host.clientWidth), height = Math.max(1, this.host.clientHeight), aspect = width / height;
-    this.renderer.setSize(width, height, false);
+    const drawingSize=this.renderer.getSize(new THREE.Vector2());
+    if(drawingSize.x!==width||drawingSize.y!==height)this.renderer.setSize(width, height, false);
     if (this.camera instanceof THREE.PerspectiveCamera) this.camera.aspect = aspect;
     else { const half = (this.camera.top - this.camera.bottom) / 2; this.camera.left = -half * aspect; this.camera.right = half * aspect; }
     this.camera.updateProjectionMatrix(); this.updateLabels();

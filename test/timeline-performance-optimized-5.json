@@ -1,0 +1,26 @@
+{
+  "startedAt": "2026-09-30T15:22:01.686Z",
+  "executable": "D:\\XListCom\\KaPluginUserApp\\KaPluginEditor.exe",
+  "staticDir": "D:\\XListCom\\KaPluginEditor\\dist",
+  "source": "D:\\XListCom\\KaPluginEditor\\tmp\\export-save-repro\\source-copy.json",
+  "runDir": "D:\\XListCom\\KaPluginEditor\\tmp\\timeline-performance\\2026-09-30T15-22-01-685Z",
+  "inputs": 5,
+  "passed": true,
+  "errors": [],
+  "sourceBytes": 58902189,
+  "metrics": {
+    "projectId": "project_8e586ff9-e95a-4a81-8e66-98e370e5d847",
+    "count": 5,
+    "commands": 1,
+    "largeClones": 0,
+    "decodes": 0,
+    "timelineRebuilds": 0,
+    "frames": 2,
+    "active": false,
+    "elapsedMs": 50.79999998211861,
+    "actualTime": 2.5,
+    "expectedTime": 2.5,
+    "revision": 122,
+    "historyEntries": 0
+  }
+}

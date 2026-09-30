@@ -6,6 +6,7 @@
 
 | 用户要求 | 已实现与验证 | 证据 |
 |---|---|---|
+| 高清工程时间轴拖动 | 同一58.9MB工程，5次输入从3466ms降至50.8ms；100次输入52.7ms，零大工程复制/图片解码/时间轴重建；键盘、MCP、暂停及切换工程一致 | `test/transient-performance.test.ts`、`test/timeline-interaction.test.ts`、`test/timeline-performance-optimized.json` |
 | 大型生产包保存与路径选择 | 导出前弹出原生路径选择，取消不改工程；独立2 GiB写出上限、前端大小预判、失败不自动重放；重复高清贴图共享GPU Source，ZIP分块转Blob | `test/production-save-ui.test.ts`、`test/texture-memory.test.ts`、`scripts/large-production-check.mjs`、原生filestore/localapi回归 |
 | AI 按层制作及局部编辑 | 103个工具；紧凑查询、阶段别名引用、单层原子提交/撤销、模块整体移动旋转、当前视口聚焦；真实MCP依次创建底座/墙体/屋顶，每层回执前完成绘制 | `scripts/mcp-staged-scenario.mjs`、`test/edit-stage.test.ts`、`test/scene-query.test.ts`、`test/mcp-product-report.json` |
 | 增量视口更新 | 保留未变化纸片的网格/材质/贴图/标签；异步过期图像安全释放，最小化时不因等待帧挂起 | `test/incremental-viewport.test.ts` |

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { EditorError,type WorkspaceState,type Project,type Part,type Material,type Module,type Joint,type AssemblyStep,type CameraPreset,type Asset,type Vec2,type Vec3 } from './types';
+import { EditorError,type WorkspaceState,type ViewState,type PlaybackState,type Project,type Part,type Material,type Module,type Joint,type AssemblyStep,type CameraPreset,type Asset,type Vec2,type Vec3 } from './types';
 import { createProject,createWorkspace,defaultMaterial,newId } from './defaults';
 import { DOMAIN_TOOLS,validateToolArguments } from './schema';
 import { assertValidProject,assertValidWorkspace,validateProject } from './validation';
@@ -7,6 +7,13 @@ import { rectangle,normalizeProfile,booleanProfile,orientedRectangle,partBounds,
 
 export { DOMAIN_TOOLS } from './schema';
 type Args=Record<string,any>;
+export interface TransientChange {
+  projectId:string;
+  command:'kap_playback_set'|'kap_view_set'|'kap_selection_set';
+  selection:string[];
+  view:ViewState;
+  playback:PlaybackState;
+}
 interface HistoryEntry {label:string;before:Project;after:Project;time:string}
 interface History {undo:HistoryEntry[];redo:HistoryEntry[]}
 const clone=<T>(value:T):T=>structuredClone(value);
@@ -44,7 +51,8 @@ function compactCommandResult(result:Args,index:number,name:string,alias?:string
 /** DOM-free authoritative domain state. All public commands share one serial transaction queue. */
 export class EditorEngine {
   private workspace:WorkspaceState;
-  private listeners=new Set<(state:WorkspaceState)=>void>();
+  private listeners=new Map<(state:WorkspaceState)=>void,boolean>();
+  private transientListeners=new Set<(change:TransientChange)=>void>();
   private histories=new Map<string,History>();
   private savedRevisions=new Map<string,number>();
   private queue:Promise<unknown>=Promise.resolve();
@@ -53,7 +61,9 @@ export class EditorEngine {
   get activeProject():Project|null{return clone(this.workspace.projects.find(p=>p.id===this.workspace.activeProjectId)??null);}
   get tools(){return clone(DOMAIN_TOOLS);}
   getProject(id?:string):Project{return clone(this.project(id));}
-  subscribe(fn:(state:WorkspaceState)=>void):()=>void{this.listeners.add(fn);return()=>this.listeners.delete(fn);}
+  subscribe(fn:(state:WorkspaceState)=>void,options:{transient?:boolean}={}):()=>void{this.listeners.set(fn,options.transient!==false);return()=>{this.listeners.delete(fn);};}
+  /** Small, detached interaction snapshots; project snapshots remain on subscribe(). */
+  subscribeTransient(fn:(change:TransientChange)=>void):()=>void{this.transientListeners.add(fn);return()=>{this.transientListeners.delete(fn);};}
   hydrate(state:WorkspaceState){const next=clone(state);assertValidWorkspace(next);this.workspace=next;this.histories.clear();this.savedRevisions.clear();this.emit();}
   markSaved(projectId:string,revision:number){const p=this.project(projectId);if(!Number.isInteger(revision)||revision<0||revision>p.revision)throw new EditorError('INVALID_ARGUMENT','保存版本无效');this.savedRevisions.set(projectId,revision);this.emit();}
   isDirty(projectId:string):boolean{return this.savedRevisions.get(projectId)!==this.project(projectId).revision;}
@@ -63,7 +73,10 @@ export class EditorEngine {
   private project(id?:string){const target=id??this.workspace.activeProjectId;if(!target)throw new EditorError('NOT_FOUND','没有活动工程');return find(this.workspace.projects,target,'工程');}
   private history(id:string):History{let h=this.histories.get(id);if(!h){h={undo:[],redo:[]};this.histories.set(id,h);}return h;}
   private expected(project:Project,args:Args){if(args.expectedRevision!==undefined&&args.expectedRevision!==project.revision)throw new EditorError('REVISION_CONFLICT','工程已发生变化，请重新读取后再修改',{expectedRevision:args.expectedRevision,actualRevision:project.revision});}
-  private emit(){for(const fn of this.listeners){try{fn(this.state);}catch(error){console.error('EditorEngine subscriber failed',error);}}}
+  private emit(change?:TransientChange){
+    for(const [fn,includeTransient] of this.listeners){if(change&&!includeTransient)continue;try{fn(this.state);}catch(error){console.error('EditorEngine subscriber failed',error);}}
+    if(change)for(const fn of this.transientListeners){try{fn(clone(change));}catch(error){console.error('EditorEngine transient subscriber failed',error);}}
+  }
   private resetTransient(){this.workspace.selection=[];this.workspace.view.cameraId=null;this.workspace.playback={playing:false,time:0,stepId:null};}
   private cleanTransient(project:Project){if(this.workspace.activeProjectId!==project.id)return;this.workspace.selection=this.workspace.selection.filter(id=>project.parts.some(p=>p.id===id));if(this.workspace.view.cameraId&&!project.cameras.some(c=>c.id===this.workspace.view.cameraId))this.workspace.view.cameraId=null;if(this.workspace.playback.stepId&&!project.steps.some(s=>s.id===this.workspace.playback.stepId))this.workspace.playback={playing:false,time:0,stepId:null};}
   private install(project:Project){const index=this.workspace.projects.findIndex(p=>p.id===project.id);if(index<0)this.workspace.projects.push(project);else this.workspace.projects[index]=project;this.cleanTransient(project);}
@@ -133,11 +146,13 @@ export class EditorEngine {
   }
   private updateTransient(project:Project,name:string,args:Args){
     if(this.workspace.activeProjectId!==project.id)throw new EditorError('INVALID_ARGUMENT','先激活目标工程再修改选择、视图或播放状态');
-    const next=clone(this.workspace);
+    // run() already checked the command schema and revision. Projects were validated
+    // when installed and stay unchanged here; do not clone or re-decode their images.
+    const next={...this.workspace,selection:[...this.workspace.selection],view:{...this.workspace.view},playback:{...this.workspace.playback}};
     if(name==='kap_selection_set'){args.partIds.forEach((id:string)=>getPart(project,id));next.selection=[...args.partIds];}
     if(name==='kap_view_set'){if(args.changes.cameraId)find(project.cameras,args.changes.cameraId,'相机');Object.assign(next.view,args.changes);}
     if(name==='kap_playback_set'){if(args.changes.stepId)find(project.steps,args.changes.stepId,'装配步骤');Object.assign(next.playback,args.changes);}
-    assertValidWorkspace(next);this.workspace=next;this.emit();return this.result(project,{selection:next.selection,view:next.view,playback:next.playback});
+    this.workspace=next;this.emit({projectId:project.id,command:name as TransientChange['command'],selection:next.selection,view:next.view,playback:next.playback});return this.result(project,{selection:next.selection,view:next.view,playback:next.playback});
   }
   private read(project:Project,name:string,args:Args){
     if(name==='kap_joint_check')return this.result(project,{checks:(args.jointId?[find(project.joints,args.jointId,'接头')]:project.joints).map(j=>jointCheck(project,j))});
