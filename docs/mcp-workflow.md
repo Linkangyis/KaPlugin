@@ -34,12 +34,13 @@
 
 ```json
 {"name":"kap_project_create","arguments":{"name":"自制插接观测台"}}
-{"name":"kap_part_create","arguments":{"projectId":"$project","name":"观测台底座","code":"OBS-B01","shape":"rectangle","width":140,"height":100,"thickness":2,"position":[0,0,0],"rotation":[-90,0,0]}}
-{"name":"kap_part_create","arguments":{"projectId":"$project","name":"观测立牌","code":"OBS-U01","shape":"rectangle","width":80,"height":60,"thickness":2,"position":[0,31,0],"rotation":[0,0,0]}}
-{"name":"kap_connector_create","arguments":{"projectId":"$project","partA":"$upright","partB":"$base","name":"立牌与底座插接","edgeCenter":[0,-30],"width":16,"depth":4,"angle":-90,"clearance":0.2}}
+{"name":"kap_part_create","arguments":{"projectId":"$project","name":"观测台底座","code":"OBS-B01","shape":"rectangle","width":140,"height":100,"thickness":2,"position":[0,1,0],"rotation":[-90,0,0]}}
+{"name":"kap_part_create","arguments":{"projectId":"$project","name":"观测立牌","code":"OBS-U01","shape":"rectangle","width":80,"height":60,"thickness":2,"position":[0,32,0],"rotation":[0,0,0]}}
+{"name":"kap_connector_create","arguments":{"projectId":"$project","partA":"$upright","partB":"$base","name":"立牌与底座插接","edgeCenter":[0,-30],"width":16,"depth":2,"angle":-90,"clearance":0.2}}
+{"name":"kap_joint_create","arguments":{"projectId":"$project","name":"立牌肩部点胶","type":"glue","partA":"$base","partB":"$upright","anchorA":[30,0,1],"anchorB":[30,-30,0],"clearance":0.15}}
 ```
 
-底座在 XZ 平面，厚度 2 mm；立牌在 XY 平面，其下边缘世界高度为 1 mm，恰好落在底座上表面。连接工具将立牌底边向下延伸出插舌，并在底座生成完整槽孔和连接记录。`clearance` 是总间隙，不能当作每侧间隙。工具检查两片是否正交、接触位置、轮廓和槽口有效性；失败会完整回滚。
+底座在XZ平面，厚度2 mm，底面Y=0、上表面Y=2。立牌在XY平面，下边缘高度Y=2。2 mm深的插舌底端与底座下表面齐平，不穿入地面。`clearance` 是总间隙。连接工具检查两片是否正交、接触位置、轮廓和槽口有效性；失败会完整回滚。胶接记录表示实际装配中在肩部点胶并等待固化。
 
 ```json
 {"name":"kap_module_create","arguments":{"projectId":"$project","name":"观测台组件","color":"#367f92"}}
@@ -56,7 +57,7 @@
 
 ```json
 {"name":"kap_profile_hole_add","arguments":{"projectId":"$project","partId":"$upright","outline":[[-8,10],[8,10],[8,20],[-8,20]]}}
-{"name":"kap_part_transform","arguments":{"projectId":"$project","partId":"$upright","position":[0,31,0],"rotation":[0,0,0]}}
+{"name":"kap_part_transform","arguments":{"projectId":"$project","partId":"$upright","position":[0,32,0],"rotation":[0,0,0]}}
 {"name":"kap_part_resize","arguments":{"projectId":"$project","partId":"$upright","width":90,"height":70,"thickness":2}}
 {"name":"kap_import_svg","arguments":{"projectId":"$project","inputPath":"D:\\Designs\\shape.svg","scale":1,"thickness":2}}
 {"name":"kap_import_image","arguments":{"projectId":"$project","inputPath":"D:\\Designs\\print.png","name":"正面印刷"}}

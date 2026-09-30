@@ -8,6 +8,8 @@ import {MANUFACTURING_TOOLS,manufacturingExecute} from '../manufacturing/tools';
 import {readNativeFile,writeOutput} from '../bridge/desktop';
 import {zipProject,decodeProject,safeName,importSVG,fileDataUrl,cutSVG,bom} from './project';
 import {loadExample} from './example';
+import {createValidationDemo} from './validation-demo';
+import {newId} from '../core/defaults';
 import {exportGLB,exportPNG,generateTutorial} from './render-exports';
 import {applyTextureFileToPart,renderClippedTexture} from '../editor/texture-panel';
 export function createToolService(engine:EditorEngine,getViewport:()=>EditorViewport,hooks:{progress:(message:string)=>void;tutorialReady:(html:string)=>void}){
@@ -24,7 +26,7 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    const validate=validators.get(name);if(!validate)throw new EditorError('UNKNOWN_TOOL',`不存在工具 ${name}`);if(!validate(clean))throw new EditorError('INVALID_ARGUMENT',ajv.errorsText(validate.errors,{separator:'; '}));args=clean;
    if(manufacturingNames.has(name))return manufacturingExecute(engine,name,args,hooks.progress);
    if(!ioNames.has(name))return engine.execute(name,args);
-   if(name==='kap_load_example'){const project=await loadExample();return engine.execute('kap_project_import_data',{project});}
+   if(name==='kap_load_example'){const project=args.preset==='validated-house'?{...createValidationDemo(),id:newId('project')}:await loadExample();return engine.execute('kap_project_import_data',{project});}
    if(name==='kap_project_open')return openFile(await readNativeFile(args.inputPath),{replace:args.replace});
    const p=engine.getProject(args.projectId),prefix=safeName(p.name);
    if(name==='kap_import_image')return importImage(await readNativeFile(args.inputPath),p.id,args.name);
@@ -40,5 +42,5 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    if(name==='kap_export_tutorial'){hooks.progress('正在生成装配图解…');const output=await generateTutorial(p,{},(progress,message)=>hooks.progress(message||`图解 ${Math.round(progress*100)}%`));if(preview)hooks.tutorialReady(output.html);return writeOutput(args.format==='html'?new Blob([output.html],{type:'text/html;charset=utf-8'}):output.pdf,prefix+'-assembly.'+(args.format||'pdf'),args);}
    throw new EditorError('UNKNOWN_TOOL',name);
  }
- return {catalog,execute,openFile,isExternal:(name:string)=>ioNames.has(name)||name.startsWith('kap_export_')};
+ return {catalog,execute,openFile,isExternal:(name:string)=>ioNames.has(name)||name.startsWith('kap_export_')||name==='kap_production_preflight'||name==='kap_physics_check'||name==='kap_assembly_check'};
 }

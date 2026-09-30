@@ -1,0 +1,49 @@
+{
+  "passed": true,
+  "automatedTests": 60,
+  "checkedAt": "2026-09-30T02:41:16.342Z",
+  "nativeProduction": {
+    "passed": true,
+    "output": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T02-39-57-526Z\\production-demo",
+    "artifacts": [
+      {
+        "process": "die-cut",
+        "zipPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T02-39-57-526Z\\production-demo\\glued-house-die-cut-production.zip",
+        "projectPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T02-39-57-526Z\\production-demo\\glued-house-die-cut.kaproj",
+        "sheets": 1,
+        "maxDisplacementMm": 0.07860533850153119,
+        "rigidBodies": 1,
+        "glues": 8,
+        "validatedFiles": 16
+      },
+      {
+        "process": "laser",
+        "zipPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T02-39-57-526Z\\production-demo\\glued-house-laser-production.zip",
+        "projectPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T02-39-57-526Z\\production-demo\\glued-house-laser.kaproj",
+        "sheets": 1,
+        "maxDisplacementMm": 0.07860533850153119,
+        "rigidBodies": 1,
+        "glues": 8,
+        "validatedFiles": 16
+      }
+    ],
+    "overviewPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T02-39-57-526Z\\production-demo\\glued-house-overview.png",
+    "negative": {
+      "initialFloating": true,
+      "exportBlocked": true,
+      "raisedGroundPassed": true
+    },
+    "realSceneCopy": {
+      "parts": 147,
+      "glues": 150,
+      "maxDisplacementMm": 0.019273820978308737,
+      "zipPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T02-39-57-526Z\\production-demo\\pr02-glue-corrected-production.zip",
+      "sheets": 5,
+      "validatedFiles": 32,
+      "warnings": []
+    }
+  },
+  "manualPhysicalCutAndAssembly": false,
+  "supersededBy": "production-preflight-acceptance.json",
+  "currentLegacyProductionReady": false
+}

@@ -13,13 +13,13 @@ const definitions: MenuDefinition[] = [
   { id: 'file', label: '文件', items: [command('new', '新建工程…', 'Ctrl+N'), command('open', '打开工程…', 'Ctrl+O'),
     { label: '导入', children: [command('import-svg', 'SVG 轮廓…'), command('import-image', '印刷图片…'), command('open', '工程包 / JSON…')] },
     'separator', command('save', '保存工程包', 'Ctrl+S'), command('save-as', '另存为工程包…'), { label: '导出', children: exportItems },
-    'separator', command('example', '打开废墟示例'), command('close-project', '关闭当前工程')] },
+    'separator', command('validated-example', '打开小屋生产样件'), command('example', '打开旧废墟参考'), command('close-project', '关闭当前工程')] },
   { id: 'edit', label: '编辑', items: [command('undo', '撤销', 'Ctrl+Z'), command('redo', '重做', 'Ctrl+Shift+Z'), 'separator', command('duplicate', '复制零件', 'Ctrl+D'), command('delete', '删除零件', 'Delete'), 'separator', command('select-all', '选择全部', 'Ctrl+A')] },
   { id: 'parts', label: '零件', items: [{ label: '新建零件', children: [command('add-rectangle', '矩形卡纸…'), command('add-circle', '圆形卡纸…'), command('draw-polygon', '绘制多边形')] }, { label: '孔槽与插舌', children: [command('add-hole', '添加孔洞…'), command('add-tab', '添加插舌…'), command('add-slot', '添加插槽…')] }, 'separator', command('connect-pair', '生成成对插接连接…')] },
   { id: 'modules', label: '模块', items: [command('add-module', '新建模块…'), command('module-from-selection', '从选择创建模块…'), 'separator', command('duplicate-module', '复制模块')] },
   { id: 'resources', label: '资源', items: [command('import-svg', '导入 SVG 轮廓…'), command('import-image', '导入印刷图片…'), 'separator', command('add-material', '新建材质…')] },
   { id: 'view', label: '视图', items: [command('view-3d', '三维装配'), command('view-2d', '二维刀模'), command('view-split', '二维 / 三维并排'), 'separator', {label:'坐标模式',children:[command('space-world','世界坐标'),command('space-local','局部坐标')]}, command('show-transform','显示 / 隐藏变换控件'), 'separator', command('fit', '聚焦所选', 'F'), command('camera-save', '保存当前镜头…')] },
-  { id: 'production', label: '生产', items: [command('production-panel', '工艺与板材参数'), command('pack', '自动拼板'), command('preflight', '生产前检查'), 'separator', command('production-export', '导出整套生产包…'), command('calibration', '导出试插校准条…')] },
+    { id: 'production', label: '生产', items: [command('production-panel', '工艺与板材参数'), command('pack', '自动拼板'), command('preflight', '生产前完整检查'), command('assembly-check','结构与装配检查'), command('physics-check', '物理稳定性检查'), 'separator', command('production-export', '导出整套生产包…'), command('calibration', '导出试插校准条…')] },
   { id: 'export', label: '导出', items: exportItems },
   { id: 'help', label: '帮助', items: [command('help', '操作说明'),command('local-tools','本地工具连接与配置…')] }
 ];

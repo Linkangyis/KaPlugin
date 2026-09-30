@@ -48,12 +48,17 @@ export interface ManufacturingSettings {
 }
 export interface SheetPlacement {partId:string;sheet:number;x:number;y:number;rotation:0|90}
 export interface CutLayout {placements:SheetPlacement[];sheetCount:number;sourceRevision:number}
+export interface PhysicsSettings {
+  durationSec:number; displacementThresholdMm:number; dropThresholdMm:number;
+  rotationThresholdDeg:number; groundYmm:number; friction:number; densityKgM3:number;
+}
 export interface Project {
   schemaVersion: 1; id: string; name: string; revision: number;
   createdAt: string; updatedAt: string; settings: ProjectSettings;
   parts: Part[]; modules: Module[]; joints: Joint[];
   materials: Material[]; assets: Asset[]; steps: AssemblyStep[]; cameras: CameraPreset[];
   manufacturing?: ManufacturingSettings; layout?: CutLayout;
+  physics?: PhysicsSettings;
 }
 export interface ViewState {
   mode: '3d' | '2d' | 'split'; tool: 'select' | 'translate' | 'rotate' | 'scale';
@@ -72,7 +77,7 @@ export interface ToolDefinition {
 }
 export interface Diagnostic {
   severity: 'error' | 'warning' | 'info'; code: string; message: string;
-  partId?: string; jointId?: string; field?: string;
+  partId?: string; relatedPartId?: string; jointId?: string; moduleId?: string; stepId?: string; field?: string;
 }
 export class EditorError extends Error {
   constructor(public code: string, message: string, public details?: unknown) { super(message); this.name = 'EditorError'; }

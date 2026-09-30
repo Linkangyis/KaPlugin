@@ -1,4 +1,5 @@
 import Ajv from 'ajv';
+import {physicsSettingsSchema} from '../physics/schema';
 import { EditorError,type ToolDefinition } from './types';
 
 type Schema=Record<string,any>;
@@ -28,7 +29,7 @@ const assetProperties={name,mime:choices('image/png','image/jpeg','image/webp'),
 const partRequired=Object.keys(partProperties).filter(k=>!['flipPrint','printFeatures'].includes(k));
 export const manufacturingSchema:Schema=objectSchema({process:choices('die-cut','laser'),sheetWidth:{...positive,maximum:3000},sheetHeight:{...positive,maximum:3000},margin:nonnegative,spacing:nonnegative,bleed:nonnegative,kerf:nonnegative,fitClearance:nonnegative,minFeature:nonnegative,minBridge:nonnegative,printDpi:{type:'integer',minimum:72,maximum:600},duplexFlip:choices('long-edge','short-edge'),registrationMarks:bool,allowRotation:bool,materialName:name,materialThickness:positive});
 export const layoutSchema:Schema=objectSchema({placements:arr(objectSchema({partId:idSchema,sheet:{type:'integer',minimum:0},x:num,y:num,rotation:{enum:[0,90]}})),sheetCount:{type:'integer',minimum:0},sourceRevision:{type:'integer',minimum:0}});
-export const projectSchema:Schema=objectSchema({schemaVersion:{const:1},id:idSchema,name,revision:{type:'integer',minimum:0},createdAt:str,updatedAt:str,settings:objectSchema(settingsProperties),parts:arr(objectSchema({id:idSchema,...partProperties},['id',...partRequired])),modules:arr(objectSchema({id:idSchema,...moduleProperties})),joints:arr(objectSchema({id:idSchema,...jointProperties},['id',...Object.keys(jointProperties).filter(k=>k!=='tab')])),materials:arr(objectSchema({id:idSchema,...materialProperties},['id',...Object.keys(materialProperties).filter(k=>!optionalMaterialFields.has(k))])),assets:arr(objectSchema({id:idSchema,...assetProperties})),steps:arr(objectSchema({id:idSchema,...stepProperties})),cameras:arr(objectSchema({id:idSchema,...cameraProperties})),manufacturing:manufacturingSchema,layout:layoutSchema},['schemaVersion','id','name','revision','createdAt','updatedAt','settings','parts','modules','joints','materials','assets','steps','cameras']);
+export const projectSchema:Schema=objectSchema({schemaVersion:{const:1},id:idSchema,name,revision:{type:'integer',minimum:0},createdAt:str,updatedAt:str,settings:objectSchema(settingsProperties),parts:arr(objectSchema({id:idSchema,...partProperties},['id',...partRequired])),modules:arr(objectSchema({id:idSchema,...moduleProperties})),joints:arr(objectSchema({id:idSchema,...jointProperties},['id',...Object.keys(jointProperties).filter(k=>k!=='tab')])),materials:arr(objectSchema({id:idSchema,...materialProperties},['id',...Object.keys(materialProperties).filter(k=>!optionalMaterialFields.has(k))])),assets:arr(objectSchema({id:idSchema,...assetProperties})),steps:arr(objectSchema({id:idSchema,...stepProperties})),cameras:arr(objectSchema({id:idSchema,...cameraProperties})),manufacturing:manufacturingSchema,layout:layoutSchema,physics:physicsSettingsSchema},['schemaVersion','id','name','revision','createdAt','updatedAt','settings','parts','modules','joints','materials','assets','steps','cameras']);
 export const viewProperties={mode:choices('3d','2d','split'),tool:choices('select','translate','rotate','scale'),space:choices('world','local'),materialMode:choices('printed','paper','modules'),explosion:{type:'number',minimum:0,maximum:1},labels:bool,grid:bool,cameraId:nullable(idSchema),autoSelect:bool,showTransform:bool};
 export const playbackProperties={playing:bool,time:nonnegative,stepId:nullable(idSchema)};
 export const workspaceSchema=objectSchema({projects:arr(projectSchema),activeProjectId:nullable(idSchema),selection:ids,view:objectSchema(viewProperties,Object.keys(viewProperties).filter(k=>k!=='autoSelect'&&k!=='showTransform')),playback:objectSchema(playbackProperties)});
@@ -43,7 +44,7 @@ tool('get_capabilities','读取由当前命令实现生成的领域工具目录�
 tool('project_create','新建空白毫米工程并激活。',{name},[],false,false);
 tool('project_list','列出已打开工程。',{},[],true,false);
 tool('project_get','读取指定工程的完整数据。',{},[],true);
-tool('project_update','更新工程名称、制造参数或排版数据。',{changes:objectSchema({name,manufacturing:manufacturingSchema,layout:layoutSchema},[])},['changes']);
+tool('project_update','更新工程名称、制造/物理参数或排版数据。',{changes:objectSchema({name,manufacturing:manufacturingSchema,layout:layoutSchema,physics:physicsSettingsSchema},[])},['changes']);
 tool('project_activate','激活指定工程。');
 tool('project_close','关闭指定工程；未保存状态由调用方提示。');
 tool('project_import_data','导入完整工程数据，默认保留工程与实体ID；同ID工程需要明确replace。',{project:projectSchema,projectId:idSchema,replace:bool,expectedRevision:{type:'integer',minimum:0}},['project'],false,false);

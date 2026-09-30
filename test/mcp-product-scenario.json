@@ -2,10 +2,10 @@
   "name": "MCP 自建插接观测台",
   "description": "Create a new two-panel toy from an empty project; never load the bundled demo.",
   "parts": {
-    "base": { "name": "观测台底座", "code": "OBS-B01", "shape": "rectangle", "width": 140, "height": 100, "thickness": 2, "position": [0, 0, 0], "rotation": [-90, 0, 0] },
-    "upright": { "name": "观测立牌", "code": "OBS-U01", "shape": "rectangle", "width": 80, "height": 60, "thickness": 2, "position": [0, 31, 0], "rotation": [0, 0, 0] }
+    "base": { "name": "观测台底座", "code": "OBS-B01", "shape": "rectangle", "width": 140, "height": 100, "thickness": 2, "position": [0, 1, 0], "rotation": [-90, 0, 0] },
+    "upright": { "name": "观测立牌", "code": "OBS-U01", "shape": "rectangle", "width": 80, "height": 60, "thickness": 2, "position": [0, 32, 0], "rotation": [0, 0, 0] }
   },
-  "connector": { "name": "立牌与底座插接", "edgeCenter": [0, -30], "width": 16, "depth": 4, "angle": -90, "clearance": 0.2 },
+  "connector": { "name": "立牌与底座插接", "edgeCenter": [0, -30], "width": 16, "depth": 2, "angle": -90, "clearance": 0.2 },
   "material": { "name": "海蓝印刷卡纸", "type": "paper", "color": "#367f92", "backColor": "#8abbc5", "edgeColor": "#cbb693", "roughness": 0.8 },
   "manufacturing": { "process": "die-cut", "sheetWidth": 300, "sheetHeight": 220, "margin": 8, "spacing": 8, "bleed": 2, "kerf": 0, "fitClearance": 0.2, "minFeature": 1, "minBridge": 2, "printDpi": 150, "duplexFlip": "long-edge", "registrationMarks": true, "allowRotation": true, "materialName": "2mm 印刷裱灰板", "materialThickness": 2 }
 }

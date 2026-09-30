@@ -1,0 +1,262 @@
+import type { Asset, Diagnostic, Material, Part, Project, Vec2 } from '../core/types';
+import { normalizeProfile } from '../core/geometry';
+import { getManufacturing, offsetProfile, placementPoint } from './model';
+
+export interface AssetInspection {
+  assetId: string; name: string; mime: string;
+  status: 'structure-verified' | 'invalid' | 'unverified';
+  /** Container checks cannot certify entropy decoding; production export still decodes every used image. */
+  decodeStatus: 'not-run'; width?: number; height?: number; orientation?: number; reason?: string;
+}
+export interface PrintFaceInspection {
+  partId: string; partCode: string; side: 'front' | 'back'; materialSide: 'front' | 'back';
+  source: 'asset' | 'procedural' | 'solid'; assetId?: string;
+  status: 'measured' | 'not-applicable' | 'unverified' | 'invalid';
+  widthPx?: number; heightPx?: number; effectiveDpi?: number; targetDpi: number;
+}
+export interface ReadinessReport {
+  diagnostics: Diagnostic[];
+  assemblyCoverage: { totalParts: number; coveredParts: number; missingPartIds: string[]; repeatedPartIds: string[]; emptyStepIds: string[] };
+  assetInspections: AssetInspection[]; printFaces: PrintFaceInspection[];
+  scope: string[];
+}
+
+const invalid = (reason: string): never => { throw new Error(reason); };
+const be16 = (b: Uint8Array, i: number) => b[i] * 256 + b[i + 1];
+const be32 = (b: Uint8Array, i: number) => b[i] * 16777216 + b[i + 1] * 65536 + b[i + 2] * 256 + b[i + 3];
+const le24 = (b: Uint8Array, i: number) => b[i] + b[i + 1] * 256 + b[i + 2] * 65536;
+const le32 = (b: Uint8Array, i: number) => le24(b, i) + b[i + 3] * 16777216;
+const ascii = (b: Uint8Array, i: number, length: number) => String.fromCharCode(...b.subarray(i, i + length));
+const crcTable = Uint32Array.from({ length: 256 }, (_, n) => {
+  for (let i = 0; i < 8; i++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+  return n >>> 0;
+});
+function crc32(bytes: Uint8Array, start: number, end: number) {
+  let crc = 0xffffffff;
+  for (let i = start; i < end; i++) crc = crcTable[(crc ^ bytes[i]) & 255] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+interface ImageHeader { width: number; height: number; orientation?: number; unverified?: string }
+function pngHeader(bytes: Uint8Array): ImageHeader {
+  if (![137, 80, 78, 71, 13, 10, 26, 10].every((n, i) => bytes[i] === n)) invalid('PNG 文件签名无效');
+  let at = 8, width = 0, height = 0, dataBytes = 0, palette = false, colorType = -1, ended = false, animated = false, orientation: number | undefined;
+  while (at < bytes.length) {
+    if (at + 12 > bytes.length) invalid('PNG 数据块被截断');
+    const size = be32(bytes, at), kind = ascii(bytes, at + 4, 4), end = at + 12 + size;
+    if (end > bytes.length) invalid(`PNG ${kind} 数据块被截断`);
+    if (crc32(bytes, at + 4, end - 4) !== be32(bytes, end - 4)) invalid(`PNG ${kind} 校验值不匹配`);
+    if (at === 8 && kind !== 'IHDR') invalid('PNG 首块必须是 IHDR');
+    if (kind === 'IHDR') {
+      if (at !== 8 || size !== 13) invalid('PNG IHDR 重复或长度不合法');
+      width = be32(bytes, at + 8); height = be32(bytes, at + 12); colorType = bytes[at + 17];
+      const bitDepth = bytes[at + 16], depths: Record<number, number[]> = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
+      if (!depths[colorType]?.includes(bitDepth) || bytes[at + 18] || bytes[at + 19] || bytes[at + 20] > 1) invalid('PNG 像素格式不合法');
+    }
+    if (kind === 'PLTE') { if (!size || size % 3 || size > 768) invalid('PNG 调色板不合法'); palette = true; }
+    if (kind === 'IDAT') dataBytes += size;
+    if (kind === 'acTL') animated = true;
+    if (kind === 'eXIf') orientation = exifOrientation(bytes, at + 8, end - 4) ?? orientation;
+    if (kind === 'IEND') { if (size) invalid('PNG IEND 长度不合法'); ended = true; break; }
+    at = end;
+  }
+  if (!ended || !dataBytes || (colorType === 3 && !palette)) invalid('PNG 缺少完整像素数据、调色板或结束块');
+  if (orientation && orientation >= 5) [width, height] = [height, width];
+  return { width, height, orientation, ...(animated ? { unverified: '动画 PNG 未验证实际印刷帧，请导入静态图片' } : {}) };
+}
+function exifOrientation(bytes: Uint8Array, begin: number, end: number): number | undefined {
+  const base = begin + (ascii(bytes, begin, 6) === 'Exif\0\0' ? 6 : 0), little = ascii(bytes, base, 2) === 'II';
+  if (!little && ascii(bytes, base, 2) !== 'MM') return;
+  const u16 = (i: number) => little ? bytes[i] + bytes[i + 1] * 256 : be16(bytes, i);
+  const u32 = (i: number) => little ? le32(bytes, i) : be32(bytes, i);
+  if (base + 8 > end || u16(base + 2) !== 42) return;
+  const ifd = base + u32(base + 4); if (ifd + 2 > end) return;
+  for (let n = 0, count = Math.min(u16(ifd), 4096); n < count; n++) {
+    const at = ifd + 2 + n * 12; if (at + 12 > end) return;
+    if (u16(at) === 0x112 && u16(at + 2) === 3 && u32(at + 4) === 1) {
+      const value = u16(at + 8); return value >= 1 && value <= 8 ? value : undefined;
+    }
+  }
+}
+function jpegHeader(bytes: Uint8Array): ImageHeader {
+  if (bytes[0] !== 255 || bytes[1] !== 216) invalid('JPEG 文件签名无效');
+  let at = 2, width = 0, height = 0, scan = false, ended = false, orientation: number | undefined, unsupported = false;
+  while (at < bytes.length) {
+    if (bytes[at++] !== 255) invalid('JPEG 标记损坏');
+    while (bytes[at] === 255) at++;
+    const kind = bytes[at++];
+    if (kind === 217) { ended = true; break; }
+    if (kind === 216 || kind === 0 || kind === undefined) invalid('JPEG 标记不合法');
+    if ((kind >= 208 && kind <= 215) || kind === 1) continue;
+    if (at + 2 > bytes.length) invalid('JPEG 数据段被截断');
+    const length = be16(bytes, at), end = at + length;
+    if (length < 2 || end > bytes.length) invalid('JPEG 数据段长度越界');
+    if ([192, 193, 194, 195, 197, 198, 199, 201, 202, 203, 205, 206, 207].includes(kind)) {
+      if (length < 8 || length !== 8 + 3 * bytes[at + 7]) invalid('JPEG SOF 像素格式被截断');
+      height = be16(bytes, at + 3); width = be16(bytes, at + 5);
+      unsupported ||= ![192, 193, 194].includes(kind);
+    }
+    if (kind === 225) orientation = exifOrientation(bytes, at + 2, end) ?? orientation;
+    at = end;
+    if (kind === 218) {
+      scan = true;
+      // Entropy-coded bytes may contain FF00 escapes and restart markers.
+      while (at < bytes.length) {
+        if (bytes[at] !== 255) { at++; continue; }
+        let next = at + 1; while (bytes[next] === 255) next++;
+        if (bytes[next] === 0 || (bytes[next] >= 208 && bytes[next] <= 215)) { at = next + 1; continue; }
+        break;
+      }
+    }
+  }
+  if (!ended || !scan || !width || !height) invalid('JPEG 缺少图像尺寸、扫描数据或结束标记');
+  if (orientation && orientation >= 5) [width, height] = [height, width];
+  return { width, height, orientation, ...(unsupported ? { unverified: '此 JPEG 编码方式尚未验证，请重新导出为基线 JPEG 或 PNG' } : {}) };
+}
+function webpHeader(bytes: Uint8Array): ImageHeader {
+  if (ascii(bytes, 0, 4) !== 'RIFF' || ascii(bytes, 8, 4) !== 'WEBP' || bytes.length < 20) invalid('WebP 文件签名无效');
+  const fileEnd = le32(bytes, 4) + 8;
+  if (fileEnd > bytes.length || fileEnd < 20) invalid('WebP 容器被截断');
+  let at = 12, width = 0, height = 0, image = false, animated = false, orientation: number | undefined;
+  while (at < fileEnd) {
+    if (at + 8 > fileEnd) invalid('WebP 数据块被截断');
+    const kind = ascii(bytes, at, 4), size = le32(bytes, at + 4), data = at + 8, end = data + size;
+    if (end > fileEnd) invalid('WebP 数据块长度越界');
+    if (kind === 'VP8X') {
+      if (size !== 10) invalid('WebP 扩展头长度不合法');
+      width = le24(bytes, data + 4) + 1; height = le24(bytes, data + 7) + 1; animated ||= !!(bytes[data] & 2);
+    } else if (kind === 'VP8 ') {
+      if (size < 10 || bytes[data] & 1 || bytes[data + 3] !== 157 || bytes[data + 4] !== 1 || bytes[data + 5] !== 42) invalid('WebP VP8 帧头不合法');
+      const frameWidth = (bytes[data + 6] + bytes[data + 7] * 256) & 16383, frameHeight = (bytes[data + 8] + bytes[data + 9] * 256) & 16383;
+      if (width && (width !== frameWidth || height !== frameHeight)) invalid('WebP 画布和像素帧尺寸不一致');
+      width = frameWidth; height = frameHeight; image = true;
+    } else if (kind === 'VP8L') {
+      if (size < 5 || bytes[data] !== 47 || bytes[data + 4] >> 5) invalid('WebP 无损帧头不合法');
+      const bits = le32(bytes, data + 1), frameWidth = (bits & 16383) + 1, frameHeight = ((bits >>> 14) & 16383) + 1;
+      if (width && (width !== frameWidth || height !== frameHeight)) invalid('WebP 画布和像素帧尺寸不一致');
+      width = frameWidth; height = frameHeight; image = true;
+    } else if (kind === 'ANMF') animated = true;
+    else if (kind === 'EXIF') orientation = exifOrientation(bytes, data, end) ?? orientation;
+    at = end + (size & 1);
+  }
+  if (!width || !height || (!image && !animated)) invalid('WebP 缺少可读图像尺寸或帧');
+  if (orientation && orientation >= 5) [width, height] = [height, width];
+  return { width, height, orientation, ...(animated ? { unverified: '动画 WebP 未验证实际印刷帧，请导入静态图片' } : {}) };
+}
+export function inspectImageAsset(asset: Asset): AssetInspection {
+  const result: AssetInspection = { assetId: asset.id, name: asset.name, mime: asset.mime, status: 'unverified', decodeStatus: 'not-run' };
+  try {
+    if (!asset.dataUrl.startsWith(`data:${asset.mime};base64,`)) invalid('图片 MIME 与内嵌数据不一致');
+    const encoded = asset.dataUrl.slice(asset.dataUrl.indexOf(',') + 1);
+    if (encoded.length > 28 * 1024 * 1024) invalid('图片资源超过允许的 20 MB');
+    const binary = atob(encoded), bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+    const header = asset.mime === 'image/png' ? pngHeader(bytes) : asset.mime === 'image/jpeg' ? jpegHeader(bytes) : asset.mime === 'image/webp' ? webpHeader(bytes) : undefined;
+    if (!header) return { ...result, reason: '未支持的图像类型，无法验证像素尺寸' };
+    if (!header.width || !header.height || header.width > 2147483647 || header.height > 2147483647) invalid('图像像素尺寸不合法');
+    return { ...result, status: header.unverified ? 'unverified' : 'structure-verified', width: header.width, height: header.height, orientation: header.orientation, reason: header.unverified };
+  } catch (error) { return { ...result, status: 'invalid', reason: (error as Error).message }; }
+}
+
+/** Minimum singular value of the UV-to-source-pixel derivative, in pixels per inch. */
+export function effectiveTextureDpi(widthPx: number, heightPx: number, widthMm: number, heightMm: number, scale: Vec2, rotationDeg: number): number {
+  const angle = rotationDeg * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+  const a = widthPx * scale[0] * cos / widthMm, b = widthPx * scale[0] * sin / heightMm;
+  const c = -heightPx * scale[1] * sin / widthMm, d = heightPx * scale[1] * cos / heightMm;
+  const trace = a * a + b * b + c * c + d * d, determinant = (a * d - b * c) ** 2;
+  // det/lambdaMax avoids catastrophic cancellation in very anisotropic maps.
+  const maximum = (trace + Math.sqrt(Math.max(0, trace * trace - 4 * determinant))) / 2;
+  return maximum > 0 ? Math.sqrt(determinant / maximum) * 25.4 : 0;
+}
+const bounds = (part: Part) => ({ width: Math.max(...part.outline.map(v => v[0])) - Math.min(...part.outline.map(v => v[0])), height: Math.max(...part.outline.map(v => v[1])) - Math.min(...part.outline.map(v => v[1])) });
+function printFace(part: Part, material: Material, side: 'front' | 'back', assets: Map<string, AssetInspection>, targetDpi: number): PrintFaceInspection {
+  const back = (side === 'back') !== !!part.flipPrint, assetId = back ? material.backTextureAssetId : material.textureAssetId;
+  const face: PrintFaceInspection = { partId: part.id, partCode: part.code, side, materialSide: back ? 'back' : 'front', source: assetId ? 'asset' : back ? 'solid' : 'procedural', status: 'not-applicable', targetDpi };
+  if (!assetId) {
+    if (back) return face;
+    const size = bounds(part), ppm = Math.min(4, 1024 / Math.max(1, size.width, size.height));
+    const widthPx = Math.max(16, Math.ceil(size.width * ppm)), heightPx = Math.max(16, Math.ceil(size.height * ppm));
+    return { ...face, status: 'measured', widthPx, heightPx, effectiveDpi: effectiveTextureDpi(widthPx, heightPx, size.width, size.height, material.textureScale, material.textureRotation) };
+  }
+  face.assetId = assetId;
+  const info = assets.get(assetId); if (!info || info.status === 'invalid') return { ...face, status: 'invalid' };
+  if (!info.width || !info.height) return { ...face, status: 'unverified' };
+  const scale = back ? material.backTextureScale ?? material.textureScale : material.textureScale;
+  const rotation = back ? material.backTextureRotation ?? material.textureRotation : material.textureRotation;
+  const size = bounds(part), dpi = effectiveTextureDpi(info.width, info.height, size.width, size.height, scale, rotation);
+  return { ...face, status: info.status === 'unverified' ? 'unverified' : 'measured', widthPx: info.width, heightPx: info.height, effectiveDpi: dpi };
+}
+
+/** Additional print/tutorial readiness checks; topology/layout/joints are inspected by their dedicated validators. */
+export function inspectReadiness(project: Project): ReadinessReport {
+  const diagnostics: Diagnostic[] = [], manufacturing = getManufacturing(project);
+  const report: ReadinessReport = { diagnostics, assemblyCoverage: { totalParts: project.parts.length, coveredParts: 0, missingPartIds: [], repeatedPartIds: [], emptyStepIds: [] }, assetInspections: [], printFaces: [], scope: [
+    '检查零件编号、装配步骤覆盖、图片容器完整性和实际 UV 的最低有效 DPI。',
+    '图片结构检查不等于像素解码通过；正式导出仍须完成每张图像解码。程序生成纹理记录实际分辨率，但不按导入图片质量规则报警。',
+    '低分辨率为印刷质量警告；不推断材料强度、胶水强度或实物加工公差。'
+  ] };
+  const codeOwners = new Map<string, Part[]>(), stepsByPart = new Map<string, string[]>(), partMap = new Map(project.parts.map(p => [p.id, p]));
+  for (const part of project.parts) {
+    const code = part.code.trim();
+    if (!code) diagnostics.push({ severity: 'error', code: 'EMPTY_PART_CODE', partId: part.id, message: `${part.name} 没有零件编号，无法对应刀线、零件表和装配说明。` });
+    else codeOwners.set(code, [...codeOwners.get(code) ?? [], part]);
+    // All current cutting paths round to 4 decimal places, even in die-cut mode.
+    const round = (ring: Vec2[]) => ring.map(([x, y]): Vec2 => [+x.toFixed(4), +y.toFixed(4)]);
+    try {
+      normalizeProfile(part); // Existing validator owns invalid source profiles.
+      // An outer-only inward offset splitting into islands proves that a material
+      // neck is below the configured bridge width. Holes are intentionally omitted
+      // because productionPreflight already owns hole-to-edge/hole-to-hole gaps.
+      // Leave two cutting-grid units of tolerance; a bridge exactly at the limit
+      // should not be diagnosed because its centreline vanishes under erosion.
+      const neckProbe = (manufacturing.minBridge - .0002) / 2;
+      if (neckProbe > 0) {
+        try { offsetProfile({ ...part, holes: [] }, -neckProbe); }
+        catch (error) {
+          const result = error as { code?: string; details?: { after?: { components?: number } } };
+          if (result.code === 'KERF_TOPOLOGY_CHANGE' && (result.details?.after?.components ?? 0) > 1) diagnostics.push({ severity: 'warning', code: 'OUTLINE_THIN_NECK', partId: part.id, message: `${part.code} 的外轮廓存在小于配置桥宽 ${manufacturing.minBridge} mm 的细颈，内缩检查后分成多块；请加宽连接处或制作样件验证。此项不代表已计算材料强度。` });
+        }
+      }
+      const placement = project.layout?.placements.find(item => item.partId === part.id);
+      if (!placement) continue; // Missing layout is reported by productionPreflight.
+      const paths = offsetProfile(part, manufacturing.process === 'laser' ? manufacturing.kerf / 2 : 0).map(ring => ring.map(point => placementPoint(part, placement, point)));
+      const rounded = { outline: round(paths[0]), holes: paths.slice(1).map(round) };
+      try {
+        for (const ring of [rounded.outline, ...rounded.holes]) if (ring.some((p, i) => p[0] === ring[(i + 1) % ring.length][0] && p[1] === ring[(i + 1) % ring.length][1])) throw new Error('相邻刀线顶点合并');
+        normalizeProfile(rounded);
+      } catch { diagnostics.push({ severity: 'error', code: 'CUT_PRECISION_COLLAPSE', partId: part.id, message: `${part.code} 在 0.0001 mm 刀线输出精度下出现顶点合并、孔洞接触或轮廓无效，请简化或放大细节。` }); }
+    } catch { /* Source geometry diagnostics are emitted by validateProject. */ }
+  }
+  for (const [code, owners] of codeOwners) if (owners.length > 1) for (const part of owners) diagnostics.push({ severity: 'error', code: 'DUPLICATE_PART_CODE', partId: part.id, message: `零件编号 ${code} 重复用于 ${owners.map(p => p.name).join('、')}，无法唯一定位实物，请使用不同编号。` });
+  for (const step of project.steps) {
+    if (!step.partIds.length) { report.assemblyCoverage.emptyStepIds.push(step.id); diagnostics.push({ severity: 'warning', code: 'EMPTY_ASSEMBLY_STEP', field: `steps.${step.id}`, message: `装配步骤「${step.name}」没有零件，将产生空装配图。` }); }
+    const seen = new Set<string>();
+    for (const id of step.partIds) {
+      if (!partMap.has(id)) continue; // Reference validator owns missing IDs.
+      if (seen.has(id)) { diagnostics.push({ severity: 'error', code: 'DUPLICATE_STEP_PART', partId: id, field: `steps.${step.id}`, message: `步骤「${step.name}」重复列出 ${partMap.get(id)!.code}。` }); continue; }
+      seen.add(id); stepsByPart.set(id, [...stepsByPart.get(id) ?? [], step.name]);
+    }
+  }
+  for (const part of project.parts) {
+    const steps = stepsByPart.get(part.id) ?? [];
+    if (!steps.length) {
+      if (project.parts.length === 1 && !project.steps.length) { report.assemblyCoverage.coveredParts++; continue; }
+      report.assemblyCoverage.missingPartIds.push(part.id); diagnostics.push({ severity: 'error', code: 'PART_WITHOUT_STEP', partId: part.id, message: `${part.code} 尚未编入装配步骤，无法交付完整安装说明。` });
+    }
+    else { report.assemblyCoverage.coveredParts++; if (steps.length > 1) { report.assemblyCoverage.repeatedPartIds.push(part.id); diagnostics.push({ severity: 'error', code: 'PART_REPEATED_ASSEMBLY', partId: part.id, message: `${part.code} 在「${steps.join('」、「')}」中重复装入；当前步骤表示首次安装，请只保留一个安装步骤。` }); } }
+  }
+  const materialMap = new Map(project.materials.map(m => [m.id, m])), usedAssetIds = new Set<string>();
+  for (const part of project.parts) { const material = materialMap.get(part.materialId); if (material) for (const id of [material.textureAssetId, material.backTextureAssetId]) if (id) usedAssetIds.add(id); }
+  report.assetInspections = project.assets.filter(a => usedAssetIds.has(a.id)).map(inspectImageAsset);
+  const images = new Map(report.assetInspections.map(a => [a.assetId, a]));
+  for (const image of report.assetInspections) {
+    if (image.status !== 'structure-verified') diagnostics.push({ severity: image.status === 'invalid' ? 'error' : 'warning', code: image.status === 'invalid' ? 'PRINT_ASSET_INVALID' : 'PRINT_ASSET_UNVERIFIED', field: `assets.${image.assetId}`, message: `印刷图片「${image.name}」${image.status === 'invalid' ? '无效' : '未完整验证'}：${image.reason}` });
+    if (image.width && image.height && (image.width > 16384 || image.height > 16384 || image.width * image.height > 64_000_000)) diagnostics.push({ severity: 'warning', code: 'PRINT_ASSET_LARGE', field: `assets.${image.assetId}`, message: `印刷图片「${image.name}」为 ${image.width}×${image.height} px，可能超过图形设备纹理尺寸或内存限制；请检查实际导出或缩小源图片。` });
+  }
+  for (const part of project.parts) {
+    const material = materialMap.get(part.materialId); if (!material) continue;
+    for (const side of ['front', 'back'] as const) {
+      const face = printFace(part, material, side, images, manufacturing.printDpi); report.printFaces.push(face);
+      if (face.source === 'asset' && face.effectiveDpi !== undefined && face.effectiveDpi < manufacturing.printDpi - .5) diagnostics.push({ severity: 'warning', code: 'PRINT_EFFECTIVE_DPI_LOW', partId: part.id, field: `print.${side}`, message: `${part.code} ${side === 'front' ? '正面' : '背面'}图片按当前尺寸、缩放和旋转的最低有效分辨率约 ${face.effectiveDpi.toFixed(1)} dpi，低于目标 ${manufacturing.printDpi} dpi；提高输出 DPI 不会补回源图细节。` });
+    }
+  }
+  return report;
+}

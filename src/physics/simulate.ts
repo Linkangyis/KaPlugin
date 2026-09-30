@@ -1,0 +1,73 @@
+import RAPIER from '@dimforge/rapier3d-compat';
+import * as THREE from 'three';
+import {partQuaternion,localToWorld} from '../core/geometry';
+import type {Diagnostic,Vec3} from '../core/types';
+import {convexPrisms} from './colliders';
+import {glueGroups} from './glue-groups';
+export {convexPrisms} from './colliders';
+import {PHYSICS_STEP_SEC,validatePhysicsSettings,type PhysicsInput,type PhysicsPart,type PhysicsReport,type PartMovement,type PhysicsProgress,type ModuleMovement} from './types';
+
+let initialization:Promise<void>|undefined;
+const init=()=>initialization??=RAPIER.init();
+const M=.001;
+const fail=(code:string,message:string):never=>{throw Object.assign(new Error(message),{code});};
+function rotatePoint(point:Vec3,q:{x:number;y:number;z:number;w:number},t:{x:number;y:number;z:number}):Vec3{
+  const [x,y,z]=point,ix=q.w*x+q.y*z-q.z*y,iy=q.w*y+q.z*x-q.x*z,iz=q.w*z+q.x*y-q.y*x,iw=-q.x*x-q.y*y-q.z*z;
+  return [ix*q.w-iw*q.x-iy*q.z+iz*q.y+t.x,iy*q.w-iw*q.y-iz*q.x+ix*q.z+t.y,iz*q.w-iw*q.z-ix*q.y+iy*q.x+t.z];
+}
+interface BodyRecord {part:PhysicsPart;body:RAPIER.RigidBody;initialQ:THREE.Quaternion;partOffset:Vec3;local:Vec3[];initial:Vec3[];movement:PartMovement}
+export async function simulateGravity(input:PhysicsInput,onProgress:(p:PhysicsProgress)=>void=()=>{}):Promise<PhysicsReport>{
+  const start=performance.now(),s=input.settings;validatePhysicsSettings(s);
+  if(!input.parts.length)fail('PHYSICS_EMPTY','工程没有可以模拟的纸片');
+  if(input.parts.length>1000||input.parts.reduce((n,p)=>n+p.outline.length+p.holes.reduce((sum,h)=>sum+h.length,0),0)>50000)fail('PHYSICS_COMPLEXITY_LIMIT','当前物理检查支持最多1000片、50000个轮廓顶点，请拆分工程检查');
+  onProgress({phase:'initializing',ratio:0,message:'正在初始化本机物理引擎…'});await init();
+  const world=new RAPIER.World({x:0,y:-9.81,z:0}),records:BodyRecord[]=[],diagnostics:Diagnostic[]=[];
+  let colliderCount=0,fixedGlueCount=0,contactConnectionCount=0;
+  try{
+    const ip=world.integrationParameters;ip.dt=PHYSICS_STEP_SEC;ip.numSolverIterations=12;ip.numInternalPgsIterations=2;ip.maxCcdSubsteps=8;ip.lengthUnit=1;ip.normalizedAllowedLinearError=.00001;ip.normalizedPredictionDistance=.0002;
+    const bounds=new THREE.Box3(),partBounds=new Map<string,THREE.Box3>();for(const p of input.parts){const box=new THREE.Box3();for(const [x,y]of p.outline)for(const z of [-p.thickness/2,p.thickness/2])box.expandByPoint(new THREE.Vector3(...localToWorld(p,[x,y,z])));partBounds.set(p.id,box);bounds.union(box);}
+    const size=bounds.getSize(new THREE.Vector3()),origin=bounds.getCenter(new THREE.Vector3());origin.y=s.groundYmm;
+    if(!Number.isFinite(size.length())||size.length()>100000||Math.max(Math.abs(bounds.min.y-s.groundYmm),Math.abs(bounds.max.y-s.groundYmm))>100000)fail('PHYSICS_SCENE_RANGE','场景超出当前100米物理检查范围，请核对毫米单位和地面高度');
+    const support={groundYmm:s.groundYmm,lowestPointYmm:bounds.min.y,initialClearanceMm:bounds.min.y-s.groundYmm};
+    if(support.initialClearanceMm<-.2)fail('PHYSICS_GROUND_INTERSECTION',`模型初始已穿入地面 ${(-support.initialClearanceMm).toFixed(2)} mm。请调整地面Y（模型最低点 ${bounds.min.y.toFixed(2)} mm）后再检查，不能将地面挤出造成的运动当作结构失稳。`);
+    if(support.initialClearanceMm>.2)diagnostics.push({severity:'warning',code:'PHYSICS_INITIAL_FLOATING',message:`整个模型初始离地 ${support.initialClearanceMm.toFixed(2)} mm，将发生整体下落；这与模块松脱不同。请核对地面Y=${s.groundYmm} mm及实际承托方式。`});
+    world.createCollider(RAPIER.ColliderDesc.cuboid(Math.max(1,size.x*M+1),.05,Math.max(1,size.z*M+1)).setTranslation(0,-.05,0).setFriction(s.friction).setRestitution(0));
+    const glued=glueGroups(input);fixedGlueCount=glued.fixedGlueCount;contactConnectionCount=glued.contactConnectionCount;diagnostics.push(...glued.diagnostics);
+    for(const group of glued.groups){
+      const groupBounds=new THREE.Box3();for(const p of group.parts)groupBounds.union(partBounds.get(p.id)!);
+      const center=groupBounds.getCenter(new THREE.Vector3()),t={x:(center.x-origin.x)*M,y:(center.y-origin.y)*M,z:(center.z-origin.z)*M};
+      const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(t.x,t.y,t.z).setCcdEnabled(true).setCanSleep(false).setLinearDamping(.02).setAngularDamping(.02));
+      for(const p of group.parts){
+        const q=partQuaternion(p),partOffset:Vec3=[(p.position[0]-center.x)*M,(p.position[1]-center.y)*M,(p.position[2]-center.z)*M],offset={x:partOffset[0],y:partOffset[1],z:partOffset[2]},shapes=convexPrisms(p);
+        if(colliderCount+shapes.length>20000)fail('PHYSICS_COMPLEXITY_LIMIT','物理碰撞体超过20000个，请简化过密轮廓或拆分检查');
+        for(const vertices of shapes){const desc=RAPIER.ColliderDesc.convexHull(vertices);if(!desc)fail('PHYSICS_COLLIDER_ERROR',`${p.code} 无法生成有厚度碰撞体`);world.createCollider(desc!.setTranslation(...partOffset).setRotation(q).setDensity(s.densityKgM3).setFriction(s.friction).setRestitution(0).setContactSkin(0),body);colliderCount++;}
+        const local=p.outline.flatMap(([x,y])=>[-p.thickness/2,p.thickness/2].map(z=>rotatePoint([x*M,y*M,z*M],q,offset))),initial=local.map(point=>[point[0]+t.x,point[1]+t.y,point[2]+t.z] as Vec3);
+        const movement:PartMovement={partId:p.id,code:p.code,name:p.name,moduleId:p.moduleId,moduleName:input.modules.find(m=>m.id===p.moduleId)?.name||'未分组零件',rigidBodyId:group.id,motionKind:group.parts.length>1?'rigid-assembly':'individual',maxDisplacementMm:0,maxDropMm:0,maxRotationDeg:0,finalDisplacementMm:0,finalPosition:[...p.position],finalRotationQuaternion:[q.x,q.y,q.z,q.w],firstFailureTimeSec:null,failed:false,reasons:[]};
+        records.push({part:p,body,initialQ:q,partOffset,local,initial,movement});
+        onProgress({phase:'building',ratio:.1+.15*records.length/input.parts.length,message:`建立物理碰撞体 ${records.length}/${input.parts.length}`,colliderCount,elapsedMs:performance.now()-start});
+      }
+      body.recomputeMassPropertiesFromColliders();if(!(body.mass()>0)||!Number.isFinite(body.mass()))fail('PHYSICS_MASS_ERROR','刚体质量无效，请核对轮廓和板厚');
+    }
+    const steps=Math.ceil(s.durationSec/PHYSICS_STEP_SEC);
+    for(let step=1;step<=steps;step++){
+      world.step();
+      for(const r of records){
+        const t=r.body.translation(),q=r.body.rotation();if(![t.x,t.y,t.z,q.x,q.y,q.z,q.w].every(Number.isFinite))fail('PHYSICS_NUMERICAL_ERROR',`${r.part.code} 的模拟产生无效数值`);
+        let displacement=0,drop=0;for(let i=0;i<r.local.length;i++){const now=rotatePoint(r.local[i],q,t),old=r.initial[i];displacement=Math.max(displacement,Math.hypot(now[0]-old[0],now[1]-old[1],now[2]-old[2])/M);drop=Math.max(drop,(old[1]-now[1])/M);}
+        const dot=Math.min(1,Math.abs(q.w)/Math.hypot(q.x,q.y,q.z,q.w)),angle=2*Math.acos(dot)*180/Math.PI,m=r.movement;
+        m.maxDisplacementMm=Math.max(m.maxDisplacementMm,displacement);m.maxDropMm=Math.max(m.maxDropMm,drop);m.maxRotationDeg=Math.max(m.maxRotationDeg,angle);m.finalDisplacementMm=displacement;
+        if(m.firstFailureTimeSec===null&&(displacement>s.displacementThresholdMm||drop>s.dropThresholdMm||angle>s.rotationThresholdDeg))m.firstFailureTimeSec=step*PHYSICS_STEP_SEC;
+        if(step===steps){const final=rotatePoint(r.partOffset,q,t),orientation=new THREE.Quaternion(q.x,q.y,q.z,q.w).multiply(r.initialQ).normalize();m.finalPosition=[final[0]/M+origin.x,final[1]/M+origin.y,final[2]/M+origin.z];m.finalRotationQuaternion=orientation.toArray() as [number,number,number,number];}
+      }
+      if(step%12===0||step===steps)onProgress({phase:'simulating',ratio:.25+.75*step/steps,message:`重力模拟 ${(step*PHYSICS_STEP_SEC).toFixed(1)} / ${s.durationSec.toFixed(1)} 秒`,colliderCount,elapsedMs:performance.now()-start});
+    }
+    for(const r of records){const m=r.movement,prefix=m.motionKind==='rigid-assembly'?'随胶接整体':'';if(m.maxDisplacementMm>s.displacementThresholdMm)m.reasons.push(prefix+'大幅位移');if(m.maxDropMm>s.dropThresholdMm)m.reasons.push(prefix+'掉落');if(m.maxRotationDeg>s.rotationThresholdDeg)m.reasons.push(prefix+'转动/倾倒');m.failed=m.reasons.length>0;}
+    const groups=new Map<string,ModuleMovement>();for(const r of records){const m=r.movement,key=m.moduleId||'__unassigned__';let group=groups.get(key);if(!group){group={moduleId:m.moduleId,moduleName:m.moduleName,partCount:0,movedPartIds:[],maxDisplacementMm:0,maxDropMm:0,maxRotationDeg:0,failed:false};groups.set(key,group);}group.partCount++;group.maxDisplacementMm=Math.max(group.maxDisplacementMm,m.maxDisplacementMm);group.maxDropMm=Math.max(group.maxDropMm,m.maxDropMm);group.maxRotationDeg=Math.max(group.maxRotationDeg,m.maxRotationDeg);if(m.failed){group.failed=true;group.movedPartIds.push(m.partId);}}
+    const parts=records.map(r=>r.movement).sort((a,b)=>b.maxDisplacementMm-a.maxDisplacementMm),modules=[...groups.values()].sort((a,b)=>b.maxDisplacementMm-a.maxDisplacementMm),moved=parts.filter(p=>p.failed),passed=moved.length===0;
+    const assemblies=glued.groups.filter(g=>g.parts.length>1).map(g=>{const members=parts.filter(p=>p.rigidBodyId===g.id);return {id:g.id,partIds:members.map(p=>p.partId),partCodes:members.map(p=>p.code),moduleNames:[...new Set(members.map(p=>p.moduleName))],maxDisplacementMm:Math.max(...members.map(p=>p.maxDisplacementMm)),maxDropMm:Math.max(...members.map(p=>p.maxDropMm)),maxRotationDeg:Math.max(...members.map(p=>p.maxRotationDeg)),failed:members.some(p=>p.failed)};});
+    for(const assembly of assemblies.filter(a=>a.failed))diagnostics.push({severity:'error',code:'PHYSICS_ASSEMBLY_MOVED',message:`胶接总装（${assembly.partCodes.join('、')}）整体移动：下落 ${assembly.maxDropMm.toFixed(2)} mm；内部相对姿态保持固定，应检查总装承托，不能将这些片件分别解释为脱胶。`});
+    diagnostics.push({severity:passed?'info':'error',code:passed?'PHYSICS_PASSED':'PHYSICS_FAILED',message:passed?`物理模拟通过：${parts.length} 片在 ${s.durationSec} 秒重力模拟中均未超过阈值。`:`物理模拟不通过：${moved.length} 片、${modules.filter(m=>m.failed).length} 组存在掉落或大幅移动。`});
+    for(const group of modules.filter(m=>m.failed))diagnostics.push({severity:'error',code:'PHYSICS_MODULE_MOVED',moduleId:group.moduleId||undefined,message:`${group.moduleName}：最大位移 ${group.maxDisplacementMm.toFixed(2)} mm，下落 ${group.maxDropMm.toFixed(2)} mm；异常零件 ${parts.filter(p=>group.movedPartIds.includes(p.partId)).map(p=>`${p.code} ${p.name}`).join('、')}。`});
+    return {engine:'Rapier 3D',engineVersion:RAPIER.version(),projectId:input.projectId,revision:input.revision,status:passed?'passed':'failed',passed,settings:s,simulatedSeconds:steps*PHYSICS_STEP_SEC,stepSeconds:PHYSICS_STEP_SEC,steps,bodyCount:parts.length,rigidBodyCount:glued.groups.length,assemblies,support,colliderCount,fixedGlueCount,contactConnectionCount,checkedHiddenParts:input.parts.filter(p=>!p.visible).length,checkedLockedParts:input.parts.filter(p=>p.locked).length,maxDisplacementMm:Math.max(...parts.map(p=>p.maxDisplacementMm)),maxDropMm:Math.max(...parts.map(p=>p.maxDropMm)),maxRotationDeg:Math.max(...parts.map(p=>p.maxRotationDeg)),parts,modules,diagnostics,elapsedMs:performance.now()-start,scope:'所有纸片（含隐藏和编辑锁定项）均参与。贴合的胶接连通组构成同一个动态复合刚体，内部无自碰撞，不固定到世界；总装仍受重力和地面支承。插接仅按真实孔槽接触摩擦。记录全过程最大世界位移，并区分胶接整体运动与单片运动；不计算纸板弯曲或胶水破坏强度。'};
+  }finally{world.free();}
+}

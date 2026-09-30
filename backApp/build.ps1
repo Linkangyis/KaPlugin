@@ -26,6 +26,12 @@ try {
     $env:CXX = Join-Path $CompilerDirectory 'g++.exe'
     & $GoExecutable mod download
     if ($LASTEXITCODE -ne 0) { throw 'Dependency download failed.' }
+    $brandingDirectory = Join-Path $projectDirectory 'assets\branding'
+    $iconSource = Join-Path $brandingDirectory 'kaplugin-icon.ico'
+    $resourceCompiler = Join-Path $CompilerDirectory 'windres.exe'
+    if (-not (Test-Path -LiteralPath $iconSource)) { throw 'Application ICO is missing; regenerate assets/branding/kaplugin-icon.ico with assets/branding/build-icon.mjs first.' }
+    & $resourceCompiler '-I' $brandingDirectory '-i' (Join-Path $PSScriptRoot 'cmd\kaplugin\appicon.rc') '-o' (Join-Path $PSScriptRoot 'cmd\kaplugin\appicon_windows_amd64.syso') '-O' 'coff'
+    if ($LASTEXITCODE -ne 0) { throw 'Application icon resource compilation failed.' }
     if (-not $SkipTests) {
         & $GoExecutable test './...'
         if ($LASTEXITCODE -ne 0) { throw 'Go tests failed.' }
@@ -34,6 +40,7 @@ try {
     $executable = Join-Path $outputDirectory 'KaPluginEditor.exe'
     & $GoExecutable build -trimpath -ldflags '-H windowsgui -s -w' -o $executable './cmd/kaplugin'
     if ($LASTEXITCODE -ne 0) { throw 'Desktop build failed.' }
+    Copy-Item -LiteralPath $iconSource -Destination (Join-Path $outputDirectory 'KaPluginEditor.ico') -Force
 
     $signature = Get-AuthenticodeSignature -LiteralPath $LoaderSource
     $expectedLoaderHash = 'c66e4a92fdc7a216118e43b7a5024ea2200e8c43f9310bf20d96a0084f82c5bc'

@@ -1,0 +1,24 @@
+{
+  "automatedTestsPassed": 57,
+  "baseline": {
+    "parts": 147,
+    "status": "PHYSICS_TIMEOUT",
+    "wallMs": 60025.0931
+  },
+  "changes": [
+    "Exact convex merging retains holes and notches",
+    "Same-structure complete-result cache with strict invalidation",
+    "Warm worker reuse; cancellation terminates worker immediately"
+  ],
+  "checkedAt": "2026-09-30T02:00:23.192Z",
+  "published": {
+    "parts": 147,
+    "colliders": 501,
+    "cancelMs": 36,
+    "freshMs": 7721,
+    "cacheMs": 18,
+    "status": "failed",
+    "steps": 360
+  },
+  "nativeMcpPassed": true
+}

@@ -177,9 +177,21 @@ try{
   await invoke('kap_batch',{commands:[{name:'kap_part_update',args:{partId:upright.id,changes:{name:'rolled-back'}}},{name:'kap_part_delete',args:{partId:'missing-part'}}]},'NOT_FOUND');
   assert.deepEqual((await invoke('kap_project_get')).project,current,'Rejected batch or stale edit modified the project');
   check('Protocol-level undo/redo, locked edits, stale revisions and atomic rollback preserve state');
+  for(const [part,data]of [[base,scenario.parts.base],[upright,scenario.parts.upright]])await invoke('kap_part_transform',{partId:part.id,position:data.position.map((v,i)=>i===1?v+25:v)});
   await invoke('kap_manufacturing_set',{changes:scenario.manufacturing});await invoke('kap_layout_pack');
-  const preflight=await invoke('kap_production_preflight');report.preflight=preflight;
   const out=name=>path.join(outputDir,name);
+  const loose=await invoke('kap_production_preflight');report.loosePhysics=loose.physics;
+  assert.equal(loose.physics.passed,false);assert.ok(loose.physics.parts.some(part=>part.partId===upright.id&&part.failed));
+  const rejected=await invoke('kap_export_production',{outputPath:out('loose-must-not-exist.zip'),includeTutorial:false},'PHYSICS_FAILED');
+  assert.ok(rejected.error.details.physics.modules.some(item=>item.moduleId===module.id&&item.failed));await assert.rejects(fs.access(out('loose-must-not-exist.zip')));
+  check('An actually unsupported tab/slot fixture falls; production gate reports its module and writes no ZIP');
+  for(const [part,data]of [[base,scenario.parts.base],[upright,scenario.parts.upright]])await invoke('kap_part_transform',{partId:part.id,position:data.position});
+  // Deliberately amend only this test-created toy: a real adhesive joint at the shoulder, outside the slot.
+  await invoke('kap_joint_create',{name:'立牌肩部与底座点胶',type:'glue',partA:base.id,partB:upright.id,anchorA:[30,0,1],anchorB:[30,-30,0],clearance:.15,notes:'装配时在立牌肩部与底座上表面的贴合处点胶，待胶固定后检查。'});
+  const assembled=(await invoke('kap_project_get')).project;
+  await invoke('kap_step_update',{stepId:assembled.steps.find(step=>step.partIds.includes(upright.id)).id,changes:{notes:'将插舌对准底座槽口竖直插入，在肩部与底座贴合处点胶并等待固化。'}});
+  await invoke('kap_layout_pack');const preflight=await invoke('kap_production_preflight');report.preflight=preflight;assert.equal(preflight.valid,true,JSON.stringify(preflight.diagnostics));assert.equal(preflight.physics.fixedGlueCount,1);
+  check('Explicit adhesive assembly correction passes a fresh real physics preflight; report is preserved in output');
   const saved=await inspectArtifact(await invoke('kap_project_save',{format:'kaproj',outputPath:out('observatory.kaproj')}),'.kaproj');
   await inspectArtifact(await invoke('kap_export_image',{width:960,height:720,cameraId:camera.id,outputPath:out('observatory.png')}),'.png');
   const preview=await mcp.request('tools/call',{name:'kap_preview_image',arguments:{projectId,width:640,height:480,cameraId:camera.id}});

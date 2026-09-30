@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
+import {inspectProduction} from './preflight';
 import type { Diagnostic, ManufacturingSettings, Part, Project, SheetPlacement, Vec2 } from '../core/types';
 import { EditorError } from '../core/types';
 import { bom, zipProject } from '../io/project';
@@ -146,9 +147,9 @@ function memoryDiagnostics(project: Project): Diagnostic[] {
 }
 
 export async function exportProduction(source: Project, options: ProductionOptions = {}, onProgress: (text: string) => void = () => {}): Promise<{ blob: Blob; manifest: Record<string, unknown>; diagnostics: Diagnostic[] }> {
-  const project = structuredClone(source), diagnostics = [...productionPreflight(project), ...memoryDiagnostics(project)];
-  const errors = diagnostics.filter(item => item.severity === 'error');
-  if (errors.length) throw new EditorError('PRODUCTION_PREFLIGHT_FAILED', `生产预检未通过：${errors.map(item => item.message).join('；')}`, { diagnostics });
+  const project=structuredClone(source),preflight=await inspectProduction(project,onProgress,memoryDiagnostics(project)),diagnostics=preflight.diagnostics;
+  if(!preflight.valid)throw new EditorError(preflight.physics&&!preflight.physics.passed?'PHYSICS_FAILED':'PRODUCTION_PREFLIGHT_FAILED','完整生产预检未通过，未生成生产包',{preflight,physics:preflight.physics,diagnostics});
+  const physics=preflight.physics!;
   const layout = project.layout!; if (!layout || !Number.isInteger(layout.sheetCount) || layout.sheetCount < 1) throw new EditorError('PRODUCTION_PREFLIGHT_FAILED', '必须先生成有效生产拼板', { diagnostics });
   const settings = getManufacturing(project), zip = new JSZip(), files: { path: string; bytes: number; sha256: string }[] = [];
   const addFile = async (path: string, content: Blob | string | Uint8Array) => {
@@ -159,6 +160,8 @@ export async function exportProduction(source: Project, options: ProductionOptio
   onProgress('准备可重开工程与制造参数');
   await addFile('project.json', JSON.stringify(project, null, 2)); await addFile('project.kaproj', await zipProject(project)); await addFile('BOM.csv', bom(project));
   await addFile('manufacturing.json', JSON.stringify({ ...settings, layout }, null, 2)); await addFile('diagnostics.json', JSON.stringify(diagnostics, null, 2));
+  await addFile('physics-report.json',JSON.stringify(physics,null,2));
+  await addFile('production-checks.json',JSON.stringify(preflight,null,2));
   for (let sheet = 0; sheet < layout.sheetCount; sheet++) {
     const prefix = `sheets/${String(sheet + 1).padStart(3, '0')}`;
     await addFile(`${prefix}/CUT.svg`, sheetSVG(project, layout, sheet)); await addFile(`${prefix}/CUT.dxf`, sheetDXF(project, layout, sheet));
@@ -171,10 +174,11 @@ export async function exportProduction(source: Project, options: ProductionOptio
     await addFile('tutorial/assembly.html', tutorial.html); await addFile('tutorial/assembly.pdf', tutorial.pdf);
   }
   const axis = duplexAxis(settings);
-  await addFile('README.txt', `${project.name} — 生产文件\n\n板材：${settings.sheetWidth} × ${settings.sheetHeight} mm；${layout.sheetCount} 板；${settings.materialName} ${settings.materialThickness} mm。\n工艺：${settings.process === 'laser' ? `激光；外轮廓外扩、孔向内缩 ${settings.kerf / 2} mm（刀缝 ${settings.kerf} mm）` : '模切；刀缝补偿 0 mm'}。\n\nprint-front.pdf / print-back.pdf：每页一块板材，顺序一一对应。页面为真实板材毫米尺寸，按100%实际大小打印，关闭“适应纸张”。图像分辨率 ${settings.printDpi} dpi，出血 ${settings.bleed} mm，已按出血轮廓裁切；正式印刷没有红色刀线。\n背面设置：${settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸；本板${settings.sheetHeight >= settings.sheetWidth ? '竖向' : '横向'}，背面页面按${axis === 'x' ? '左右' : '上下'}翻面对应实物。文件已处理零件背面观看方向和排版旋转，不要在打印驱动中再次镜像。\n\nsheets/NNN/CUT.svg、CUT.dxf：仅将 CUT 图层用于切割。SVG 的 REGISTRATION 图层是套准标记，不能当刀线。印刷套准位置与SVG一致。DXF为毫米，Y向上；SVG/印刷为左上原点、Y向下。\nprint-*-preview.png：缩略检查图，不能替代正式PDF生产打印。\ncalibration.svg：校准试插条；核对文件内补偿说明后打样。\nproject.kaproj：包含素材的可重开工程。project.json：含同一工程与排版的完整数据。BOM.csv、manufacturing.json、diagnostics.json、manifest.json：零件表、参数、检查记录、文件摘要。\n\n首板按100%打印并实测尺寸、套准和试插配合后再复制批量。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`);
+  await addFile('README.txt', `${project.name} — 生产文件\n\n板材：${settings.sheetWidth} × ${settings.sheetHeight} mm；${layout.sheetCount} 板；${settings.materialName} ${settings.materialThickness} mm。\n工艺：${settings.process === 'laser' ? `激光；外轮廓外扩、孔向内缩 ${settings.kerf / 2} mm（刀缝 ${settings.kerf} mm）` : '模切；刀缝补偿 0 mm'}。\n\nprint-front.pdf / print-back.pdf：每页一块板材，顺序一一对应。页面为真实板材毫米尺寸，按100%实际大小打印，关闭“适应纸张”。图像分辨率 ${settings.printDpi} dpi，出血 ${settings.bleed} mm，已按出血轮廓裁切；正式印刷没有红色刀线。\n背面设置：${settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸；本板${settings.sheetHeight >= settings.sheetWidth ? '竖向' : '横向'}，背面页面按${axis === 'x' ? '左右' : '上下'}翻面对应实物。文件已处理零件背面观看方向和排版旋转，不要在打印驱动中再次镜像。\n\nsheets/NNN/CUT.svg、CUT.dxf：仅将 CUT 图层用于切割。SVG 的 REGISTRATION 图层是套准标记，不能当刀线。印刷套准位置与SVG一致。DXF为毫米，Y向上；SVG/印刷为左上原点、Y向下。\nprint-*-preview.png：缩略检查图，不能替代正式PDF生产打印。\ncalibration.svg：校准试插条；核对文件内补偿说明后打样。\nproject.kaproj：包含素材的可重开工程。project.json：含同一工程与排版的完整数据。physics-report.json：本次重力模拟的参数、工程版本、全部零件与模块的位移记录。\nBOM.csv、manufacturing.json、diagnostics.json、manifest.json：零件表、参数、检查记录、文件摘要。\n\n首板按100%打印并实测尺寸、套准和试插配合后再复制批量。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`);
   const manifest: Record<string, unknown> = {
     format: 'kaplugin-production', version: 1, createdAt: new Date().toISOString(), projectId: project.id, projectRevision: project.revision,
-    units: 'mm', process: settings.process, settings, layout, sheetCount: layout.sheetCount, partCount: project.parts.length,
+    units: 'mm', process: settings.process, settings, layout, sheetCount: layout.sheetCount, partCount: project.parts.length,productionChecks:preflight.checks,
+    physics:{engine:physics.engine,engineVersion:physics.engineVersion,status:physics.status,settings:physics.settings,rigidBodyCount:physics.rigidBodyCount,gluedAssemblies:physics.assemblies.length,support:physics.support,maxDisplacementMm:physics.maxDisplacementMm,maxDropMm:physics.maxDropMm,maxRotationDeg:physics.maxRotationDeg,report:'physics-report.json'},
     printing: { widthMm: settings.sheetWidth, heightMm: settings.sheetHeight, dpi: settings.printDpi, colorSpace: 'RGB', origin: 'top-left', yAxis: 'down', duplexFlip: settings.duplexFlip, backFlipAxis: axis, backArtworkOrientation: 'physical-negative-Z-outward-view', clipping: 'outer+bleed, holes-bleed', containsCutLines: false, registrationMarks: settings.registrationMarks, registrationPointsMm: settings.registrationMarks ? markPositions(settings) : [], tilePixels: TILE_PIXELS, tileOverlapPixels: TILE_OVERLAP_PIXELS, previewIsProduction: false },
     cutting: { units: 'mm', cutLayer: 'CUT', kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0, outerDirection: 'outward', holeDirection: 'inward' },
     diagnostics, files

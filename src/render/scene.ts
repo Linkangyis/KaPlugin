@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Material, Part, Project, ViewState, PlaybackState, CameraPreset } from '../core/types';
+import type { Material, Part, Project, ViewState, PlaybackState, CameraPreset,Vec3 } from '../core/types';
 import { bounds2, makePartGeometry, partQuaternion, samplePartPose, flatLayout, poseContext } from './geometry';
 import { textureFor } from './textures';
 
@@ -42,18 +42,19 @@ export class RenderAssembly {
   private paint(record: RenderPart) {
     const source = this.project.materials.find(m => m.id === record.part.materialId) || fallback;
     const module = this.project.modules.find(m => m.id === record.part.moduleId);
-    const dim = record.group.userData.dimmed === true, selected = this.selected.has(record.part.id), mode = this.view.materialMode;
+    const dim = record.group.userData.dimmed === true, receiving=record.group.userData.tutorialContext===true, selected = this.selected.has(record.part.id), mode = this.view.materialMode;
     record.materials.forEach((material, i) => {
-      const map = mode === 'printed' && i < 2 && !dim ? record.textures[i] : null;
+      const map = mode === 'printed' && i < 2 && !dim && !receiving ? record.textures[i] : null;
       if (material.map !== map) { material.map = map; material.needsUpdate = true; }
       const base = mode === 'paper' ? ['#e8e4db', '#d7d0c2', '#bcb09b'][i] : mode === 'modules' ? (module?.color || '#a0a6ae') : i === 0 ? source.color : i === 1 ? source.backColor : source.edgeColor;
       material.color.set(map ? '#ffffff' : base); material.roughness = source.roughness;
       if (dim) material.color.set('#c8cbc5');
+      if(receiving)material.color.set('#b3c0c7');
       material.transparent = dim; material.opacity = dim ? .28 : 1; material.depthWrite = !dim;
       material.emissive.set(selected ? '#368cb9' : '#000000'); material.emissiveIntensity = selected ? .22 : 0;
     });
     const lineMaterial = record.lines.material as THREE.LineBasicMaterial;
-    lineMaterial.color.set(selected ? '#56c5ff' : '#604e37'); lineMaterial.opacity = selected ? .95 : dim ? .1 : .22;
+    lineMaterial.color.set(selected ? '#56c5ff' : receiving?'#64818e':'#604e37'); lineMaterial.opacity = selected ? .95 : receiving?.7:dim ? .1 : .22;
   }
   update(view: ViewState, playback: PlaybackState) {
     this.view = { ...view }; this.playback = { ...playback };
@@ -65,8 +66,14 @@ export class RenderAssembly {
       record.group.scale.set(1, 1, 1);
       record.group.visible = flat ? record.part.visible : pose.visible;
       record.group.userData.dimmed = flat ? false : pose.dimmed; record.group.userData.active = pose.active;
+      record.group.userData.tutorialContext=false;record.mesh.castShadow=true;
       this.paint(record);
     }
+    this.root.updateMatrixWorld(true);
+  }
+  illustrate(activeIds:string[],contextIds:string[],offsets:Record<string,Vec3>){
+    const active=new Set(activeIds),receivers=new Set(contextIds);
+    for(const [id,record]of this.parts){const current=active.has(id),receiver=!current&&receivers.has(id),offset=current?offsets[id]||[0,0,0]:[0,0,0];record.group.visible=current||receiver;record.group.position.set(...record.part.position).add(new THREE.Vector3(...offset));record.group.quaternion.copy(partQuaternion(record.part));record.group.userData.active=current;record.group.userData.dimmed=false;record.group.userData.tutorialContext=receiver;record.mesh.castShadow=!receiver;this.paint(record);}
     this.root.updateMatrixWorld(true);
   }
   select(ids: string[]) { this.selected = new Set(ids); for (const record of this.parts.values()) this.paint(record); }

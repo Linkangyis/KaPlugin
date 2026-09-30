@@ -1,8 +1,8 @@
 {
-  "startedAt": "2026-09-29T16:46:16.147Z",
+  "startedAt": "2026-09-30T01:42:13.027Z",
   "executable": "D:\\XListCom\\KaPluginUserApp\\KaPluginEditor.exe",
-  "runDir": "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-29T16-46-16-146Z-230095",
-  "dataDir": "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-29T16-46-16-146Z-230095\\data",
+  "runDir": "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-30T01-42-13-026Z-5cb7c7",
+  "dataDir": "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-30T01-42-13-026Z-5cb7c7\\data",
   "passed": true,
   "checks": [
     {
@@ -41,10 +41,10 @@
       "name": "Restart on a different HTTP port restores the same project ID, part ID, geometry and metadata",
       "passed": true,
       "detail": {
-        "oldBaseUrl": "http://127.0.0.1:56915",
-        "newBaseUrl": "http://127.0.0.1:56148",
-        "projectId": "project_40b629e9-9df5-4eec-94bd-7703adc22e40",
-        "partId": "part_1ee2f746-ab01-428f-860e-86db2979dc72"
+        "oldBaseUrl": "http://127.0.0.1:50694",
+        "newBaseUrl": "http://127.0.0.1:52088",
+        "projectId": "project_29a1acd2-b576-46de-961b-421f7ff88248",
+        "partId": "part_127175a8-fb94-4421-93ff-d28e36dcd717"
       }
     },
     {
@@ -57,16 +57,16 @@
     }
   ],
   "screenshots": [
-    "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-29T16-46-16-146Z-230095\\01b-native-texture-panel.png",
-    "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-29T16-46-16-146Z-230095\\01-native-created-product.png",
-    "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-29T16-46-16-146Z-230095\\02-native-close-confirmation.png",
-    "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-29T16-46-16-146Z-230095\\03-native-restored-after-restart.png"
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-30T01-42-13-026Z-5cb7c7\\01b-native-texture-panel.png",
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-30T01-42-13-026Z-5cb7c7\\01-native-created-product.png",
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-30T01-42-13-026Z-5cb7c7\\02-native-close-confirmation.png",
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-ui\\2026-09-30T01-42-13-026Z-5cb7c7\\03-native-restored-after-restart.png"
   ],
   "sessions": [
     {
-      "pid": 36580,
-      "baseUrl": "http://127.0.0.1:56915",
-      "cdpPort": 56913,
+      "pid": 38052,
+      "baseUrl": "http://127.0.0.1:50694",
+      "cdpPort": 50691,
       "nativeBindings": {
         "close": "function",
         "window": "function",
@@ -75,9 +75,9 @@
       }
     },
     {
-      "pid": 42808,
-      "baseUrl": "http://127.0.0.1:56148",
-      "cdpPort": 56141,
+      "pid": 47536,
+      "baseUrl": "http://127.0.0.1:52088",
+      "cdpPort": 52086,
       "nativeBindings": {
         "close": "function",
         "window": "function",
@@ -90,11 +90,11 @@
   "consoleErrors": [],
   "expectedProject": {
     "schemaVersion": 1,
-    "id": "project_40b629e9-9df5-4eec-94bd-7703adc22e40",
+    "id": "project_29a1acd2-b576-46de-961b-421f7ff88248",
     "name": "原生客户端重启恢复玩具",
     "revision": 3,
-    "createdAt": "2026-09-29T16:46:17.950Z",
-    "updatedAt": "2026-09-29T16:46:18.137Z",
+    "createdAt": "2026-09-30T01:42:14.939Z",
+    "updatedAt": "2026-09-30T01:42:15.182Z",
     "settings": {
       "units": "mm",
       "defaultThickness": 2,
@@ -105,7 +105,7 @@
     },
     "parts": [
       {
-        "id": "part_1ee2f746-ab01-428f-860e-86db2979dc72",
+        "id": "part_127175a8-fb94-4421-93ff-d28e36dcd717",
         "name": "自动恢复卡纸",
         "code": "P01",
         "outline": [
@@ -139,7 +139,7 @@
           15
         ],
         "moduleId": null,
-        "materialId": "material_20c8798e-44bd-45f9-bb49-2c9c4651d98c",
+        "materialId": "material_e7fbcce3-e097-49c9-b35f-f2478f33bfeb",
         "visible": true,
         "locked": false,
         "notes": "本机窗口创建，跨端口恢复验收"
@@ -149,7 +149,7 @@
     "joints": [],
     "materials": [
       {
-        "id": "material_20c8798e-44bd-45f9-bb49-2c9c4651d98c",
+        "id": "material_e7fbcce3-e097-49c9-b35f-f2478f33bfeb",
         "name": "牛皮卡纸",
         "type": "paper",
         "color": "#c7ad82",
@@ -169,16 +169,16 @@
     "steps": [],
     "cameras": []
   },
-  "finishedAt": "2026-09-29T16:46:21.545Z",
+  "finishedAt": "2026-09-30T01:42:18.559Z",
   "stderr": [
     {
       "session": 1,
-      "stderr": "2026/09/30 00:46:16 KaPluginEditor本机地址：http://127.0.0.1:56915/index.html?host=1\n",
+      "stderr": "2026/09/30 09:42:13 KaPluginEditor本机地址：http://127.0.0.1:50694/index.html?host=1\n",
       "exitCode": 0
     },
     {
       "session": 2,
-      "stderr": "2026/09/30 00:46:19 KaPluginEditor本机地址：http://127.0.0.1:56148/index.html?host=1\n",
+      "stderr": "2026/09/30 09:42:16 KaPluginEditor本机地址：http://127.0.0.1:52088/index.html?host=1\n",
       "exitCode": 0
     }
   ]

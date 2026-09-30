@@ -137,6 +137,7 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 		return errors.New("创建编辑器窗口失败，请检查 WebView2 Runtime")
 	}
 	hwnd := uintptr(window.Window())
+	applyApplicationIcons(hwnd)
 	window.SetTitle("KaPluginEditor")
 	window.SetSize(1024, 680, webview.HintMin)
 	window.SetSize(1440, 900, webview.HintNone)

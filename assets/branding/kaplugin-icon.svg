@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>KaPlugin Editor</title>
+  <desc>蓝色 K 标识与三层卡纸，延续编辑器 favicon 和启动动画。</desc>
+  <rect x="6" y="6" width="244" height="244" rx="43" fill="#292929"/>
+  <rect x="7.5" y="7.5" width="241" height="241" rx="41.5" fill="none" stroke="#41474b" stroke-width="3"/>
+  <rect x="39" y="58" width="151" height="171" rx="9" transform="rotate(-12 114.5 143.5)" fill="#35434d" stroke="#657b88" stroke-width="3"/>
+  <rect x="52" y="43" width="154" height="180" rx="9" transform="rotate(-5 129 133)" fill="#394c59" stroke="#7795a5" stroke-width="3"/>
+  <rect x="66" y="29" width="158" height="194" rx="10" transform="rotate(5 145 126)" fill="#253d4b" stroke="#66b2d9" stroke-width="4"/>
+  <path d="M89 66H106V121L181 58L192 72L135 120L202 184L190 197L122 132L106 146V188H89Z" fill="#80caf0" stroke="#80caf0" stroke-width="0" stroke-linejoin="round"/>
+</svg>

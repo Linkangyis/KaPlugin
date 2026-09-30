@@ -1,14 +1,15 @@
 {
-  "checkedAt": "2026-09-29T16:54:51.583Z",
+  "checkedAt": "2026-09-30T04:34:03.531Z",
   "destination": "D:/XListCom/KaPluginUserApp",
   "passed": true,
-  "toolCount": 95,
+  "toolCount": 99,
   "checks": [
     "Published executable, loader and frontend manifest hashes match actual files",
     "Every index HTML runtime dependency is present locally, including startup animation",
-    "Exactly 95 unique current tools are packaged",
+    "Exactly 99 unique current tools are packaged, including full production and independent assembly checks",
     "User documentation relative links resolve in final app folder",
-    "Editable example and complete print/cut/tutorial production ZIP match validated source outputs",
+    "Legacy editable references remain preserved separately from current production approval",
+    "Complete-preflight house packages and explicit failed legacy diagnostics match delivered files",
     "MCP/native reports passed and all 617 reference files remain unchanged"
   ]
 }

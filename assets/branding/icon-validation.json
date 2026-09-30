@@ -1,0 +1,71 @@
+{
+  "format": "ICO",
+  "sizes": [
+    16,
+    24,
+    32,
+    48,
+    64,
+    128,
+    256
+  ],
+  "entries": [
+    {
+      "width": 16,
+      "height": 16,
+      "bits": 32,
+      "bytes": 843,
+      "offset": 118
+    },
+    {
+      "width": 24,
+      "height": 24,
+      "bits": 32,
+      "bytes": 1517,
+      "offset": 961
+    },
+    {
+      "width": 32,
+      "height": 32,
+      "bits": 32,
+      "bytes": 2286,
+      "offset": 2478
+    },
+    {
+      "width": 48,
+      "height": 48,
+      "bits": 32,
+      "bytes": 3894,
+      "offset": 4764
+    },
+    {
+      "width": 64,
+      "height": 64,
+      "bits": 32,
+      "bytes": 5468,
+      "offset": 8658
+    },
+    {
+      "width": 128,
+      "height": 128,
+      "bits": 32,
+      "bytes": 12583,
+      "offset": 14126
+    },
+    {
+      "width": 256,
+      "height": 256,
+      "bits": 32,
+      "bytes": 28036,
+      "offset": 26709
+    }
+  ],
+  "pngPreview": [
+    512,
+    512
+  ],
+  "sha256": "87e7b566d180eee34b68b9cba5feb750ea9847e71a91d92d5dedc14be1df2eb5",
+  "bytes": 54745,
+  "encoder": "Pillow ICO (32-bit PNG frames)",
+  "svgRenderer": "sharp/libvips"
+}

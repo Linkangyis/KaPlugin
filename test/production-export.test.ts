@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ManufacturingSettings, Part, Project } from '../src/core/types';
 import { DEFAULT_MANUFACTURING } from '../src/manufacturing/model';
+import {createProject} from '../src/core/defaults';
 import { artworkBleed, artworkTransform, duplexAxis, duplexPoint, exportProduction, printPoint } from '../src/manufacturing/export-production';
 
 const part: Part = { id: 'p', code: 'A', name: '不对称板', outline: [[-10, -5], [30, -5], [30, 20], [-10, 20]], holes: [], thickness: 2, position: [0, 0, 0], rotation: [0, 0, 0], moduleId: null, materialId: 'm', visible: true, locked: false, notes: '' };
@@ -27,7 +28,7 @@ test('back artwork maps its reversed physical X before nesting and paper flippin
   }
 });
 test('production errors stop before DOM rendering and never auto-create or alter a layout', async () => {
-  const project: Project = { schemaVersion: 1, id: 'p', name: '尚未拼板', revision: 0, createdAt: '', updatedAt: '', settings: { units: 'mm', defaultThickness: 2, clearance: .15, gridSize: 5, snap: true, background: '#222222' }, parts: [part], materials: [], modules: [], steps: [], assets: [], joints: [], cameras: [] };
+  const project=createProject('尚未拼板');project.materials[0].id='m';project.parts=[structuredClone(part)];
   const original = JSON.stringify(project);
   await assert.rejects(() => exportProduction(project, { includeTutorial: false }), (error: any) => error.code === 'PRODUCTION_PREFLIGHT_FAILED' && error.details.diagnostics.some((item: any) => item.code === 'MISSING_LAYOUT'));
   assert.equal(JSON.stringify(project), original);

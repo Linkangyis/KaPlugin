@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "checkedAt": "2026-09-30T04:33:00.939Z",
+  "automatedTests": 123,
+  "legacyScene": {
+    "parts": 147,
+    "productionReady": false,
+    "intersections": 77,
+    "invalidConnections": 27,
+    "exportBlocked": true
+  },
+  "negative": {
+    "initialFloating": true,
+    "exportBlocked": true,
+    "raisedGroundPassed": true,
+    "glueCannotHideInterference": true,
+    "standaloneCutBlocked": true,
+    "wrongOrderBlocked": true
+  },
+  "artifacts": [
+    {
+      "file": "glued-house-die-cut-production.zip",
+      "productionReady": true,
+      "sha256": "aedeb2ec1011a93eeb8687bf1251ef5d9602f86af47db558d5579ba88263059a"
+    },
+    {
+      "file": "glued-house-laser-production.zip",
+      "productionReady": true,
+      "sha256": "cfa2330b0d0374d2496eb54ca9782fced46e94d73bf4723d5ceae8eee83d8378"
+    }
+  ]
+}

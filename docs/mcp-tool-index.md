@@ -1,6 +1,6 @@
 # KaPlugin Editor MCP 工具目录
 
-共 95 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
+共 99 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
 
 ## kap_get_state
 
@@ -83,7 +83,7 @@
 
 ## kap_project_update
 
-更新工程名称、制造参数或排版数据。
+更新工程名称、制造/物理参数或排版数据。
 
 ```json
 {
@@ -257,6 +257,63 @@
             "placements",
             "sheetCount",
             "sourceRevision"
+          ]
+        },
+        "physics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "durationSec": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 10,
+              "description": "重力模拟时长（秒）。"
+            },
+            "displacementThresholdMm": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 100,
+              "description": "全程任一纸片外轮廓点相对设计位置的最大位移阈值，mm。"
+            },
+            "dropThresholdMm": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 100,
+              "description": "全程最大向下掉落距离阈值，mm。"
+            },
+            "rotationThresholdDeg": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 180,
+              "description": "全程相对设计姿态的转动阈值，度。"
+            },
+            "groundYmm": {
+              "type": "number",
+              "minimum": -100000,
+              "maximum": 100000,
+              "description": "支承地面Y高度，mm；不会自动把悬空物体视为有支撑。"
+            },
+            "friction": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2,
+              "description": "纸片与地面的接触摩擦系数。"
+            },
+            "densityKgM3": {
+              "type": "number",
+              "minimum": 50,
+              "maximum": 3000,
+              "description": "用于按真实体积计算刚体质量的统一密度，kg/m³。"
+            }
+          },
+          "required": [
+            "durationSec",
+            "displacementThresholdMm",
+            "dropThresholdMm",
+            "rotationThresholdDeg",
+            "groundYmm",
+            "friction",
+            "densityKgM3"
           ]
         }
       },
@@ -1134,6 +1191,63 @@
             "placements",
             "sheetCount",
             "sourceRevision"
+          ]
+        },
+        "physics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "durationSec": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 10,
+              "description": "重力模拟时长（秒）。"
+            },
+            "displacementThresholdMm": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 100,
+              "description": "全程任一纸片外轮廓点相对设计位置的最大位移阈值，mm。"
+            },
+            "dropThresholdMm": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 100,
+              "description": "全程最大向下掉落距离阈值，mm。"
+            },
+            "rotationThresholdDeg": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 180,
+              "description": "全程相对设计姿态的转动阈值，度。"
+            },
+            "groundYmm": {
+              "type": "number",
+              "minimum": -100000,
+              "maximum": 100000,
+              "description": "支承地面Y高度，mm；不会自动把悬空物体视为有支撑。"
+            },
+            "friction": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2,
+              "description": "纸片与地面的接触摩擦系数。"
+            },
+            "densityKgM3": {
+              "type": "number",
+              "minimum": 50,
+              "maximum": 3000,
+              "description": "用于按真实体积计算刚体质量的统一密度，kg/m³。"
+            }
+          },
+          "required": [
+            "durationSec",
+            "displacementThresholdMm",
+            "dropThresholdMm",
+            "rotationThresholdDeg",
+            "groundYmm",
+            "friction",
+            "densityKgM3"
           ]
         }
       },
@@ -4465,7 +4579,7 @@
 
 ## kap_export_cut_svg
 
-导出 1:1 毫米刀线 SVG，带零件编号和100 mm比例尺。
+导出1:1原始轮廓草稿SVG，带编号和100mm尺；不是生产放行。正式制造请用经过完整预检的kap_export_sheet或kap_export_production。
 
 ```json
 {
@@ -4650,12 +4764,20 @@
 
 ## kap_load_example
 
-载入内置31件废墟示例到新的独立工程，现有工程保持可用。
+载入独立示例工程：ruins为未通过当前完整预检的旧结构参考；validated-house为完整预检通过的六片胶接生产样件。默认ruins，现有工程保持可用。
 
 ```json
 {
   "type": "object",
-  "properties": {},
+  "properties": {
+    "preset": {
+      "type": "string",
+      "enum": [
+        "ruins",
+        "validated-house"
+      ]
+    }
+  },
   "required": [],
   "additionalProperties": false
 }
@@ -4957,7 +5079,7 @@
 
 ## kap_production_preflight
 
-检查几何、制造参数、板厚、细桥、刀缝补偿、拼板和步骤，返回定位诊断。
+完整生产门禁：实体穿模（含胶接组）、真实孔槽和全件连接、逐片装入路径、编号/步骤/印刷/刀线/拼板及重力稳定性；结构失败时不会用物理通过代替。
 
 ```json
 {
@@ -4969,6 +5091,197 @@
     "expectedRevision": {
       "type": "integer",
       "minimum": 0
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_assembly_check
+
+独立检查所有片件真实穿模、连接与孔槽、连通性和连续直线装配路径，无需先拼板；返回零件对、步骤及修复定位信息。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_physics_settings_get
+
+读取重力模拟时长、位移/掉落/转动阈值、地面和摩擦参数。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_physics_settings_set
+
+设置工程物理检查参数，单位mm、秒与度；生产前检查始终包含物理模拟。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "changes": {
+      "type": "object",
+      "properties": {
+        "durationSec": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10,
+          "description": "重力模拟时长（秒）。"
+        },
+        "displacementThresholdMm": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 100,
+          "description": "全程任一纸片外轮廓点相对设计位置的最大位移阈值，mm。"
+        },
+        "dropThresholdMm": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 100,
+          "description": "全程最大向下掉落距离阈值，mm。"
+        },
+        "rotationThresholdDeg": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 180,
+          "description": "全程相对设计姿态的转动阈值，度。"
+        },
+        "groundYmm": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000,
+          "description": "支承地面Y高度，mm；不会自动把悬空物体视为有支撑。"
+        },
+        "friction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "纸片与地面的接触摩擦系数。"
+        },
+        "densityKgM3": {
+          "type": "number",
+          "minimum": 50,
+          "maximum": 3000,
+          "description": "用于按真实体积计算刚体质量的统一密度，kg/m³。"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "projectId",
+    "changes"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_physics_check
+
+在隔离的真实刚体世界检查所有纸片（含隐藏/锁定项）掉落和全程最大位移；不改变工程姿态。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "durationSec": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10,
+          "description": "重力模拟时长（秒）。"
+        },
+        "displacementThresholdMm": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 100,
+          "description": "全程任一纸片外轮廓点相对设计位置的最大位移阈值，mm。"
+        },
+        "dropThresholdMm": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 100,
+          "description": "全程最大向下掉落距离阈值，mm。"
+        },
+        "rotationThresholdDeg": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 180,
+          "description": "全程相对设计姿态的转动阈值，度。"
+        },
+        "groundYmm": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000,
+          "description": "支承地面Y高度，mm；不会自动把悬空物体视为有支撑。"
+        },
+        "friction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "纸片与地面的接触摩擦系数。"
+        },
+        "densityKgM3": {
+          "type": "number",
+          "minimum": 50,
+          "maximum": 3000,
+          "description": "用于按真实体积计算刚体质量的统一密度，kg/m³。"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
     }
   },
   "required": [

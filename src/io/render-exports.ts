@@ -4,8 +4,9 @@ import { jsPDF } from 'jspdf';
 import type { AssemblyStep, Material, Module, Part, Project } from '../core/types';
 import { RenderAssembly } from '../render/scene';
 import { SnapshotRenderer, nextRenderTask, type SnapshotOptions, validateSnapshotSize } from '../render/snapshot';
-import { bounds2, stepStart } from '../render/geometry';
+import { bounds2 } from '../render/geometry';
 import { textureFor } from '../render/textures';
+import {containedImageRect,renderTutorialSnapshot} from '../render/tutorial-snapshot';
 
 function toBlob(canvas: HTMLCanvasElement, mime = 'image/png'): Promise<Blob> { return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('图像编码失败')), mime)); }
 function aborted(signal?: AbortSignal) { if (signal?.aborted) throw new DOMException('导出已取消', 'AbortError'); }
@@ -61,7 +62,7 @@ export async function createPrintCanvas(project: Project, part: Part, side: 'fro
 
 export interface TutorialOptions { title?: string; dpi?: number; signal?: AbortSignal; includeModules?: boolean }
 interface TutorialPage { canvas: HTMLCanvasElement; title: string }
-interface ModuleRow { module: Module; partIds: string[]; index: number; total: number }
+interface ModuleRow { module: Module; partIds: string[]; index: number; total: number;imageKey:string }
 const escape = (text: string) => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 function split<T>(items: T[], length: number): T[][] { return Array.from({ length: Math.ceil(items.length / length) }, (_, i) => items.slice(i * length, (i + 1) * length)); }
 function page(title: string, project: Project, number: number, dpi: number): TutorialPage {
@@ -87,7 +88,7 @@ function wrapped(ctx: CanvasRenderingContext2D, text: string, x: number, y: numb
   if (line) ctx.fillText(line, x, y + count++ * font * 1.45); return count * font * 1.45;
 }
 async function drawImage(ctx: CanvasRenderingContext2D, url: string, x: number, y: number, width: number, height: number) {
-  const image = new Image(); await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error('教程图像无法读取')); image.src = url; }); ctx.drawImage(image, x, y, width, height);
+  const image = new Image(); await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error('教程图像无法读取')); image.src = url; });const rect=containedImageRect(image.naturalWidth,image.naturalHeight,x,y,width,height);ctx.drawImage(image,rect.x,rect.y,rect.width,rect.height);
 }
 function flatMini(ctx: CanvasRenderingContext2D, part: Part, x: number, y: number, width: number, height: number) {
   const b = bounds2(part), scale = Math.min((width - 12) / Math.max(1, b.width), (height - 42) / Math.max(1, b.height));
@@ -98,6 +99,8 @@ function flatMini(ctx: CanvasRenderingContext2D, part: Part, x: number, y: numbe
 }
 
 export async function generateTutorial(project: Project, options: TutorialOptions = {}, onProgress: (progress: number, message?: string) => void = () => {}): Promise<{ html: string; pdf: Blob; images: Record<string, string> }> {
+  // Production includes hidden editing layers too. A private copy keeps the guide and BOM in agreement.
+  project={...project,parts:project.parts.map(part=>({...part,visible:true}))};
   const dpi = options.dpi ?? 150; if (!Number.isFinite(dpi) || dpi < 72 || dpi > 240) throw new Error('教程分辨率须为72–240dpi');
   aborted(options.signal);
   const groups: Module[] = project.modules.map(m => ({ ...m, partIds: project.parts.filter(p => p.moduleId === m.id).map(p => p.id) })).filter(m => m.partIds.length);
@@ -105,18 +108,20 @@ export async function generateTutorial(project: Project, options: TutorialOption
   if (unassigned.length) groups.push({ id: '__unassigned', name: '独立零件', color: '#c2ad87', notes: '此组包含尚未归入模块的零件。', partIds: unassigned.map(p => p.id) });
   const steps: AssemblyStep[] = project.steps.length ? project.steps : groups.map((module, i) => ({ id: `tutorial-${module.id}`, name: module.name, partIds: module.partIds, direction: [0, 1, 0], distance: 40, duration: 2, notes: module.notes || '按零件编号和连接关系试装。', cameraId: null }));
   const renderProject = { ...project, steps }, renderer = new SnapshotRenderer(renderProject), images: Record<string, string> = {}, pages: TutorialPage[] = [];
-  const total = 2 + groups.length + steps.length; let completed = 0;
+  const rows:ModuleRow[]=[];for(const module of groups){const chunks=split(module.partIds,9);chunks.forEach((partIds,i)=>rows.push({module,partIds,index:i+1,total:chunks.length,imageKey:`module:${module.id}${i?':'+(i+1):''}`}));}
+  const total = 2 + rows.length + steps.length; let completed = 0;
   const snapshot = async (key: string, settings: SnapshotOptions, description: string) => {
     aborted(options.signal); const canvas = await renderer.render(settings); images[key] = canvas.toDataURL('image/png'); canvas.width = canvas.height = 1; onProgress(++completed / Math.max(1, total) * .7, description); await nextRenderTask();
   };
+  const assemblySnapshot=async(key:string,ids:string[],settings:{width:number;height:number;stepId?:string;camera?:import('../core/types').CameraPreset},description:string)=>{aborted(options.signal);const canvas=await renderTutorialSnapshot(project,renderer,ids,settings);images[key]=canvas.toDataURL('image/png');canvas.width=canvas.height=1;onProgress(++completed/Math.max(1,total)*.7,description);await nextRenderTask();};
   try {
     onProgress(0, '准备教程场景');
     await snapshot('overview:front', { width: 1300, height: 900, labels: false }, '完成图');
     await snapshot('overview:back', { width: 1300, height: 900, labels: false, camera: { id: 'back', name: '背面', position: [-500, 320, -650], target: [0, 0, 0], projection: 'orthographic', zoom: 1 } }, '背面图');
-    for (const module of groups) await snapshot(`module:${module.id}`, { width: 1100, height: 740, partIds: module.partIds, view: { explosion: .8 }, labels: true, arrows: true }, `模块：${module.name}`);
+    for (const item of rows) await assemblySnapshot(item.imageKey,item.partIds,{width:1100,height:570},`模块：${item.module.name} ${item.index}/${item.total}`);
     for (let i = 0; i < steps.length; i++) {
       const step = steps[i], camera = project.cameras.find(c => c.id === step.cameraId);
-      await snapshot(`step:${step.id}`, { width: 1000, height: 760, playback: { playing: false, time: stepStart(renderProject, i), stepId: step.id }, view: { explosion: .85 }, camera, labels: true, arrows: true }, `步骤：${step.name}`);
+      await assemblySnapshot(`step:${step.id}`,step.partIds,{width:1155,height:885,stepId:step.id,camera},`步骤：${step.name}`);
     }
     const cover = page(options.title || '从平面，到完整产品', project, pages.length + 1, dpi); pages.push(cover); const c = context(cover);
     await drawImage(c, images['overview:front'], 96, 290, 1590, 1080);
@@ -126,8 +131,6 @@ export async function generateTutorial(project: Project, options: TutorialOption
     wrapped(c, `零件总数：${project.parts.length}\n模块：${project.modules.length}\n步骤：${steps.length}\n默认卡纸厚度：${project.settings.defaultThickness} mm\n默认配合间隙：${project.settings.clearance} mm\n\n红色虚线与箭头表示安装方向。\n深色编号与零件表对应。\n灰色结构表示前面步骤已装好的部分。`, 1010, 1550, 620, 26, 20);
     wrapped(c, project.steps.length ? '先核对零件和正反面，再按步骤试装。印刷和加工请使用独立生产文件中的尺寸、工艺与补偿设置。' : '此工程尚未编写装配步骤；本教程按模块顺序生成默认安装示意。请在编辑器中调整安装方向、距离和说明后发布。', 96, 2190, 1590, 28, 4);
     if (options.includeModules !== false) {
-      const rows: ModuleRow[] = [];
-      for (const module of groups) { const chunks = split(module.partIds, 9); chunks.forEach((partIds, i) => rows.push({ module, partIds, index: i + 1, total: chunks.length })); }
       for (const entries of split(rows, 3)) {
         aborted(options.signal); const sheet = page('零件与模块图解', project, pages.length + 1, dpi); pages.push(sheet); const ctx = context(sheet);
         for (let row = 0; row < entries.length; row++) {
@@ -135,7 +138,7 @@ export async function generateTutorial(project: Project, options: TutorialOption
           ctx.fillStyle = '#e8eadf'; ctx.fillRect(96, y, 1590, 48); wrapped(ctx, `${item.module.name}${item.total > 1 ? `  ${item.index}/${item.total}` : ''}`, 116, y + 33, 1450, 26, 1, '#34442f');
           wrapped(ctx, item.module.notes || '核对正反面，按连接位置组装。', 106, y + 86, 420, 22, 3);
           item.partIds.forEach((id, i) => { const part = project.parts.find(p => p.id === id)!; flatMini(ctx, part, 106 + i % 3 * 144, y + 190 + Math.floor(i / 3) * 139, 134, 134); });
-          await drawImage(ctx, images[`module:${item.module.id}`], 580, y + 66, 1100, 570);
+          await drawImage(ctx, images[item.imageKey], 580, y + 66, 1100, 570);
           ctx.strokeStyle = '#d5d8cd'; ctx.beginPath(); ctx.moveTo(96, y + 664); ctx.lineTo(1686, y + 664); ctx.stroke();
         }
       }

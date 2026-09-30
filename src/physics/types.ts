@@ -1,0 +1,44 @@
+import type {Diagnostic,Joint,Module,Part,PhysicsSettings,Project,Vec3} from '../core/types';
+export const DEFAULT_PHYSICS:PhysicsSettings={durationSec:3,displacementThresholdMm:5,dropThresholdMm:5,rotationThresholdDeg:15,groundYmm:0,friction:.6,densityKgM3:700};
+export const PHYSICS_STEP_SEC=1/120;
+export type PhysicsPart=Pick<Part,'id'|'code'|'name'|'moduleId'|'outline'|'holes'|'thickness'|'position'|'rotation'|'visible'|'locked'>;
+export interface PhysicsInput {projectId:string;revision:number;parts:PhysicsPart[];modules:Module[];joints:Joint[];settings:PhysicsSettings}
+export interface PartMovement {
+  partId:string;code:string;name:string;moduleId:string|null;moduleName:string;
+  rigidBodyId:string;motionKind:'individual'|'rigid-assembly';
+  maxDisplacementMm:number;maxDropMm:number;maxRotationDeg:number;
+  finalDisplacementMm:number;finalPosition:Vec3;finalRotationQuaternion:[number,number,number,number];
+  firstFailureTimeSec:number|null;failed:boolean;reasons:string[];
+}
+export interface ModuleMovement {
+  moduleId:string|null;moduleName:string;partCount:number;movedPartIds:string[];
+  maxDisplacementMm:number;maxDropMm:number;maxRotationDeg:number;failed:boolean;
+}
+export interface PhysicsReport {
+  engine:'Rapier 3D';engineVersion:string;projectId:string;revision:number;
+  status:'passed'|'failed'|'error';passed:boolean;settings:PhysicsSettings;
+  simulatedSeconds:number;stepSeconds:number;steps:number;bodyCount:number;colliderCount:number;
+  fixedGlueCount:number;contactConnectionCount:number;checkedHiddenParts:number;checkedLockedParts:number;
+  rigidBodyCount:number;assemblies:AssemblyMovement[];
+  support?:{groundYmm:number;lowestPointYmm:number;initialClearanceMm:number};
+  maxDisplacementMm:number;maxDropMm:number;maxRotationDeg:number;
+  parts:PartMovement[];modules:ModuleMovement[];diagnostics:Diagnostic[];
+  elapsedMs:number;scope:string;error?:{code:string;message:string};
+  cache?:{hit:boolean;sourceRevision:number};
+}
+export interface AssemblyMovement {id:string;partIds:string[];partCodes:string[];moduleNames:string[];maxDisplacementMm:number;maxDropMm:number;maxRotationDeg:number;failed:boolean}
+export interface PhysicsProgress {phase:'initializing'|'building'|'simulating';ratio:number;message:string;colliderCount?:number;elapsedMs?:number}
+export function getPhysicsSettings(project:Pick<Project,'physics'>):PhysicsSettings{return {...DEFAULT_PHYSICS,...project.physics};}
+export function makePhysicsInput(project:Project,overrides:Partial<PhysicsSettings>={}):PhysicsInput {
+  return {projectId:project.id,revision:project.revision,settings:{...getPhysicsSettings(project),...overrides},
+    parts:project.parts.map(({id,code,name,moduleId,outline,holes,thickness,position,rotation,visible,locked})=>({id,code,name,moduleId,outline,holes,thickness,position,rotation,visible,locked})),
+    modules:project.modules,joints:project.joints};
+}
+export function validatePhysicsSettings(s:PhysicsSettings){
+  const ranges:Record<keyof PhysicsSettings,[number,number]>={durationSec:[.5,10],displacementThresholdMm:[.1,100],dropThresholdMm:[.1,100],rotationThresholdDeg:[1,180],groundYmm:[-100000,100000],friction:[0,2],densityKgM3:[50,3000]};
+  for(const key of Object.keys(ranges) as (keyof PhysicsSettings)[]){const [min,max]=ranges[key];if(!Number.isFinite(s[key])||s[key]<min||s[key]>max)throw Object.assign(new Error(`物理参数 ${key} 须在 ${min}–${max} 范围内`),{code:'INVALID_PHYSICS_SETTINGS'});}
+}
+export function physicsError(input:PhysicsInput,error:unknown):PhysicsReport {
+  const e=error as {code?:string;message?:string};const code=e.code||'PHYSICS_ENGINE_ERROR',message=e.message||String(error);
+  return {engine:'Rapier 3D',engineVersion:'0.21.0',projectId:input.projectId,revision:input.revision,status:'error',passed:false,settings:input.settings,simulatedSeconds:0,stepSeconds:PHYSICS_STEP_SEC,steps:0,bodyCount:input.parts.length,colliderCount:0,rigidBodyCount:0,assemblies:[],fixedGlueCount:0,contactConnectionCount:0,checkedHiddenParts:input.parts.filter(p=>!p.visible).length,checkedLockedParts:input.parts.filter(p=>p.locked).length,maxDisplacementMm:0,maxDropMm:0,maxRotationDeg:0,parts:[],modules:[],diagnostics:[{severity:'error',code,message:`物理模拟未完成：${message}`}],elapsedMs:0,scope:'未完成模拟不能视为通过。',error:{code,message}};
+}

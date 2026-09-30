@@ -64,7 +64,7 @@ export function jointCheck(project:Project,joint:Joint){
   const worldA=localToWorld(a,joint.anchorA),worldB=localToWorld(b,joint.anchorB),distance=new THREE.Vector3(...worldA).distanceTo(new THREE.Vector3(...worldB));
   const na=new THREE.Vector3(0,0,1).applyQuaternion(partQuaternion(a)),nb=new THREE.Vector3(0,0,1).applyQuaternion(partQuaternion(b));
   const normalAngle=THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(Math.abs(na.dot(nb)),0,1)));
-  const anchorAligned=distance<=Math.max(0.001,joint.clearance/2),orientationValid=joint.type==='glue'?true:Math.abs(normalAngle-90)<=1;
+  const anchorAligned=distance<=(joint.type==='glue'?.2:Math.max(0.001,Math.min(.2,joint.clearance/2)))+GEOMETRY_EPS,orientationValid=joint.type==='glue'?true:Math.abs(normalAngle-90)<=1;
   let fitsSlot:boolean|null=null,insertionDirectionValid:boolean|null=null,passesThroughHost:boolean|null=null;
   if(joint.type==='tab-slot'&&joint.tab){
     const direction=new THREE.Vector2(...joint.tab.direction).normalize(),across=new THREE.Vector2(-direction.y,direction.x),hostPoint=worldToLocal(b,worldA);
