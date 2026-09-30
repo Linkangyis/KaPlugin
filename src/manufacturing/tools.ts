@@ -14,13 +14,13 @@ import {inspectProduction} from './preflight';
 const str={type:'string'},num={type:'number'},pos={type:'number',exclusiveMinimum:0},nonneg={type:'number',minimum:0},bool={type:'boolean'},projectId={type:'string'},expectedRevision={type:'integer',minimum:0};
 const v2={type:'array',items:num,minItems:2,maxItems:2};
 const file={outputPath:str,overwrite:bool};
-const manufacturingProps={process:{type:'string',enum:['die-cut','laser']},sheetWidth:pos,sheetHeight:pos,margin:nonneg,spacing:nonneg,bleed:nonneg,kerf:nonneg,fitClearance:nonneg,minFeature:nonneg,minBridge:nonneg,printDpi:{type:'integer',minimum:72,maximum:600},duplexFlip:{type:'string',enum:['long-edge','short-edge']},registrationMarks:bool,allowRotation:bool,materialName:str,materialThickness:pos};
+const manufacturingProps={process:{type:'string',enum:['die-cut','laser']},sheetWidth:pos,sheetHeight:pos,margin:nonneg,spacing:nonneg,bleed:nonneg,kerf:nonneg,fitClearance:nonneg,minFeature:nonneg,minBridge:nonneg,printDpi:{type:'integer',minimum:72,maximum:600},duplexFlip:{type:'string',enum:['long-edge','short-edge']},registrationMarks:bool,allowRotation:bool,materialName:str,materialThickness:pos,partLabels:bool,labelFontSizeMm:{type:'number',minimum:1.5,maximum:8}};
 const obj=(properties:Record<string,unknown>,required:string[]=[])=>({type:'object',properties,required,additionalProperties:false});
 const define=(name:string,description:string,properties:Record<string,unknown>={},required:string[]=[],readOnly=false):ToolDefinition=>({name,description,inputSchema:obj({projectId,expectedRevision,...properties},['projectId',...required]),annotations:{readOnlyHint:readOnly,destructiveHint:false,openWorldHint:false}});
 export const MANUFACTURING_TOOLS:ToolDefinition[]=[
- define('kap_manufacturing_get','读取模切/激光工艺、板材、刀缝、出血、印刷和双面配准设置。',{},[],true),
- define('kap_manufacturing_set','设置可生产玩具的制造参数。模切刀缝必须为0；激光补偿由工具自动计算。',{changes:obj(manufacturingProps)},['changes']),
- define('kap_layout_pack','按板材尺寸自动拼板，考虑印刷出血、边距和切割补偿。每件只出现一次。'),
+ define('kap_manufacturing_get','读取模切/激光工艺、板材、刀缝、出血、双面配准及留白旁注编号设置。',{},[],true),
+ define('kap_manufacturing_set','设置可生产玩具的制造参数。partLabels 控制正反印刷留白处的零件编号，labelFontSizeMm 为字号毫米数（1.5–8）；编号不覆盖零件图案。模切刀缝必须为0；激光补偿由工具自动计算。',{changes:obj(manufacturingProps)},['changes']),
+ define('kap_layout_pack','按板材尺寸自动拼板，考虑印刷出血、边距、切割补偿并为旁注编号预留空间。每件只出现一次。'),
  define('kap_layout_get','读取当前生产拼板坐标。',{},[],true),
  define('kap_layout_set','编辑实际生产拼板；保存前检查边界、重复和零件引用。',{placements:{type:'array',items:obj({partId:str,sheet:{type:'integer',minimum:0},x:num,y:num,rotation:{type:'integer',enum:[0,90]}},['partId','sheet','x','y','rotation'])},sheetCount:{type:'integer',minimum:1}},['placements','sheetCount']),
  define('kap_connector_create','在已正确定位的两片正交卡纸上原子生成插舌、承接槽和连接。A边缘需位于B朝向插舌的一侧板面。',{partA:str,partB:str,name:str,edgeCenter:v2,width:pos,depth:pos,angle:num,clearance:nonneg},['partA','partB','edgeCenter','width','depth','angle']),

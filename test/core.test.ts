@@ -185,6 +185,13 @@ test('manufacturing settings and cut layouts survive import and are validated as
   const layout={placements:[{partId:part.id,sheet:0,x:12,y:12,rotation:0}],sheetCount:1,sourceRevision:engine.getProject().revision+1};
   await call(engine,'kap_project_update',{projectId,changes:{manufacturing,layout}});
   const original=engine.getProject();const reopened=new EditorEngine();await call(reopened,'kap_project_import_data',{project:JSON.parse(JSON.stringify(original))});assert.deepEqual(reopened.getProject().manufacturing,manufacturing);assert.deepEqual(reopened.getProject().layout,layout);
+  // Legacy files omit label settings; explicit new values must roundtrip and be validated atomically.
+  const labelManufacturing={...manufacturing,partLabels:false,labelFontSizeMm:3};
+  await call(reopened,'kap_project_update',{projectId,changes:{manufacturing:labelManufacturing}});
+  const labeled=new EditorEngine();await call(labeled,'kap_project_import_data',{project:JSON.parse(JSON.stringify(reopened.getProject()))});assert.deepEqual(labeled.getProject().manufacturing,labelManufacturing);
+  for(const invalid of [{labelFontSizeMm:1},{labelFontSizeMm:9},{partLabels:'true'}]){
+    const snapshot=labeled.state;await rejectsCode(call(labeled,'kap_project_update',{projectId,changes:{manufacturing:{...labelManufacturing,...invalid}}}),'INVALID_ARGUMENT');assert.deepEqual(labeled.state,snapshot);
+  }
   const valid=await call(engine,'kap_project_validate',{projectId});assert.ok(!valid.diagnostics.some((d:any)=>d.code==='LAYOUT_STALE'));
   const before=engine.state;await rejectsCode(call(engine,'kap_project_update',{projectId,changes:{layout:{...layout,placements:[{...layout.placements[0],partId:'missing'}]}}}),'INVALID_REFERENCE');assert.deepEqual(engine.state,before);
   await rejectsCode(call(engine,'kap_project_update',{projectId,changes:{manufacturing:{...manufacturing,kerf:0.1}}}),'INVALID_ARGUMENT');

@@ -44,6 +44,8 @@ export interface ManufacturingSettings {
   fitClearance: number; minFeature: number; minBridge: number;
   printDpi: number; duplexFlip: 'long-edge' | 'short-edge';
   registrationMarks: boolean; allowRotation: boolean;
+  /** Sheet-side identification in waste area only; omitted in older projects. */
+  partLabels?: boolean; labelFontSizeMm?: number;
   materialName: string; materialThickness: number;
 }
 export interface SheetPlacement {partId:string;sheet:number;x:number;y:number;rotation:0|90}

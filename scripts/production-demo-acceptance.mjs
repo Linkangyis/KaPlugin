@@ -17,13 +17,15 @@ export async function verifyProductionDemo({tool,rpc,page,runDir,report,root}){
   for(const file of manifest.files){const bytes=await zip.file(file.path).async('nodebuffer');assert.equal(bytes.length,file.bytes);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),file.sha256);}
   const partIds=new Set();for(let sheet=1;sheet<=manifest.sheetCount;sheet++){const cut=await zip.file(`sheets/${String(sheet).padStart(3,'0')}/CUT.svg`).async('string');for(const match of cut.matchAll(/data-part-id="([^"]+)"/g))partIds.add(match[1]);assert.match(await zip.file(`sheets/${String(sheet).padStart(3,'0')}/CUT.dxf`).async('string'),/\$INSUNITS/);}
   assert.deepEqual([...partIds].sort(),p.parts.map(p=>p.id).sort());
+  const labels=JSON.parse(await zip.file('print-labels.json').async('string'));assert.equal(labels.enabled,true);assert.equal(labels.labels.length,p.parts.length);
+  for(const label of labels.labels){const part=p.parts.find(item=>item.id===label.partId);assert.equal(label.code,part.code);assert.equal(label.sheet,manifest.layout.placements.find(item=>item.partId===part.id).sheet);assert.ok(label.front.boundsMm.w>0&&label.back.boundsMm.h>0);}
   const front=await zip.file('print-front.pdf').async('nodebuffer'),back=await zip.file('print-back.pdf').async('nodebuffer'),guide=await zip.file('tutorial/assembly.pdf').async('nodebuffer');
   for(const bytes of [front,back,guide]){assert.equal(bytes.subarray(0,5).toString(),'%PDF-');assert.ok(bytes.includes(Buffer.from('%%EOF')));}
   const pdf=front.toString('latin1'),media=/\/MediaBox\s*\[([^\]]+)\]/.exec(pdf)[1].trim().split(/\s+/).map(Number);assert.ok(Math.abs(media[2]*25.4/72-420)<.01&&Math.abs(media[3]*25.4/72-297)<.01);assert.equal((pdf.match(/\/Type \/Page\b/g)||[]).length,manifest.sheetCount);
   for(const [name,bytes]of [['print-front.pdf',front],['print-back.pdf',back],['assembly.pdf',guide]])await fs.writeFile(path.join(output,process+'-'+name),bytes);
   await fs.writeFile(path.join(output,process+'-print-preview.png'),await zip.file('sheets/001/print-front-preview.png').async('nodebuffer'));
   const projectPath=path.join(output,`glued-house-${process}.kaproj`);await tool('kap_project_save',{projectId,outputPath:projectPath});
-  artifacts.push({process,zipPath,projectPath,sheets:manifest.sheetCount,maxDisplacementMm:physics.maxDisplacementMm,rigidBodies:physics.rigidBodyCount,glues:physics.fixedGlueCount,validatedFiles:manifest.files.length});
+  artifacts.push({process,zipPath,projectPath,sheets:manifest.sheetCount,maxDisplacementMm:physics.maxDisplacementMm,rigidBodies:physics.rigidBodyCount,glues:physics.fixedGlueCount,externalPrintLabels:labels.labels.length,validatedFiles:manifest.files.length});
  }
  const overviewPath=path.join(output,'glued-house-overview.png');await tool('kap_export_image',{projectId,width:1400,height:1000,cameraId:'overview',outputPath:overviewPath});
  const loadedSample=await tool('kap_load_example',{preset:'validated-house'}),sampleCheck=await tool('kap_production_preflight',{projectId:loadedSample.projectId});assert.equal(sampleCheck.valid,true);assert.equal(sampleCheck.assembly.solids.pairs.length,0);await tool('kap_project_close',{projectId:loadedSample.projectId});

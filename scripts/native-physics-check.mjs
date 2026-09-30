@@ -47,12 +47,15 @@ try{
  assert.equal(await page.evaluate(id=>JSON.stringify(window.kapEditor.engine.getProject(id)),projectId),before);check('Real MCP runs packaged WASM offline; hidden and locked roof falls with module attribution');
  await page.locator('[data-right="production"]').click();
  await page.locator('form[data-form="production"] input[name="spacing"]').fill('9');
+ await page.locator('form[data-form="production"] input[name="labelFontSizeMm"]').fill('3');
+ await page.locator('form[data-form="production"] input[name="partLabels"]').uncheck();
  await page.locator('form[data-form="physics"] input[name="durationSec"]').fill('1.5');
  await page.locator('[data-action="physics-check"]:visible').last().click();
  await page.locator('.physics-result-title.failed').waitFor();assert.match(await page.locator('.physics-report').innerText(),/悬空屋顶模块/);assert.match(await page.locator('.physics-report').innerText(),/ROOF-01/);
- const applied=await tool('kap_project_get',{projectId});assert.equal(applied.project.physics.durationSec,1.5);assert.equal(applied.project.manufacturing.spacing,9);check('UI commits both edited production/physics forms before checking and displays abnormal modules');
+ const applied=await tool('kap_project_get',{projectId});assert.equal(applied.project.physics.durationSec,1.5);assert.equal(applied.project.manufacturing.spacing,9);assert.equal(applied.project.manufacturing.partLabels,false);assert.equal(applied.project.manufacturing.labelFontSizeMm,3);check('UI commits production/physics forms including external print-label controls before checking and displays abnormal modules');
  await shot('01-failed-modules');await page.locator('.physics-section-title [data-action="physics-focus"]').click();
  assert.deepEqual(await page.evaluate(()=>window.kapEditor.state.selection),[partId]);assert.ok(await page.locator(`#left-content [data-part="${partId}"].selected`).count());check('Locate selects the actual hidden part in the layer list without changing visibility');
+ await tool('kap_manufacturing_set',{projectId,changes:{partLabels:true,labelFontSizeMm:2.5}});const labelSettings=await tool('kap_manufacturing_get',{projectId});assert.equal(labelSettings.manufacturing.partLabels,true);assert.equal(labelSettings.manufacturing.labelFontSizeMm,2.5);assert.equal(await page.locator('input[name="partLabels"]').isChecked(),true);check('Real MCP exposes and changes print labels; the native production form synchronizes immediately');
  await tool('kap_part_update',{projectId,partId,changes:{locked:false}});await page.locator('.physics-stale:not([hidden])').waitFor();
  await tool('kap_layout_pack',{projectId});
  const blockedPath=path.join(runDir,'must-not-exist.zip');const blocked=await rpc('tools/call',{name:'kap_export_production',arguments:{projectId,outputPath:blockedPath,includeTutorial:false}});

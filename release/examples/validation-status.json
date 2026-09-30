@@ -1,17 +1,17 @@
 {
-  "checkedAt": "2026-09-30T04:33:00.939Z",
+  "checkedAt": "2026-09-30T05:15:22.041Z",
   "validation": "complete-preflight-v1",
   "physicalPrototypeTested": false,
   "current": [
     {
       "file": "glued-house-die-cut-production.zip",
       "productionReady": true,
-      "sha256": "aedeb2ec1011a93eeb8687bf1251ef5d9602f86af47db558d5579ba88263059a"
+      "sha256": "0079ab00d1ff8580d217ceeac113fad16ee3288a2d222a1ea47208312c121ff9"
     },
     {
       "file": "glued-house-laser-production.zip",
       "productionReady": true,
-      "sha256": "cfa2330b0d0374d2496eb54ca9782fced46e94d73bf4723d5ceae8eee83d8378"
+      "sha256": "d6b43845d354f7ba40f2a1fa388abc8c04ed74ee8dc9f854a88c01be70b24a71"
     }
   ],
   "legacy": [],

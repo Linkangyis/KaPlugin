@@ -181,6 +181,14 @@
             "materialThickness": {
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "partLabels": {
+              "type": "boolean"
+            },
+            "labelFontSizeMm": {
+              "type": "number",
+              "minimum": 1.5,
+              "maximum": 8
             }
           },
           "required": [
@@ -1115,6 +1123,14 @@
             "materialThickness": {
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "partLabels": {
+              "type": "boolean"
+            },
+            "labelFontSizeMm": {
+              "type": "number",
+              "minimum": 1.5,
+              "maximum": 8
             }
           },
           "required": [
@@ -4785,7 +4801,7 @@
 
 ## kap_manufacturing_get
 
-读取模切/激光工艺、板材、刀缝、出血、印刷和双面配准设置。
+读取模切/激光工艺、板材、刀缝、出血、双面配准及留白旁注编号设置。
 
 ```json
 {
@@ -4808,7 +4824,7 @@
 
 ## kap_manufacturing_set
 
-设置可生产玩具的制造参数。模切刀缝必须为0；激光补偿由工具自动计算。
+设置可生产玩具的制造参数。partLabels 控制正反印刷留白处的零件编号，labelFontSizeMm 为字号毫米数（1.5–8）；编号不覆盖零件图案。模切刀缝必须为0；激光补偿由工具自动计算。
 
 ```json
 {
@@ -4891,6 +4907,14 @@
         "materialThickness": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "partLabels": {
+          "type": "boolean"
+        },
+        "labelFontSizeMm": {
+          "type": "number",
+          "minimum": 1.5,
+          "maximum": 8
         }
       },
       "required": [],
@@ -4907,7 +4931,7 @@
 
 ## kap_layout_pack
 
-按板材尺寸自动拼板，考虑印刷出血、边距和切割补偿。每件只出现一次。
+按板材尺寸自动拼板，考虑印刷出血、边距、切割补偿并为旁注编号预留空间。每件只出现一次。
 
 ```json
 {

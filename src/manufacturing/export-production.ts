@@ -5,7 +5,8 @@ import type { Diagnostic, ManufacturingSettings, Part, Project, SheetPlacement, 
 import { EditorError } from '../core/types';
 import { bom, zipProject } from '../io/project';
 import { exportFlatPart, generateTutorial } from '../io/render-exports';
-import { getManufacturing, box, placementPoint, offsetArtworkProfile, sheetSVG, sheetDXF, calibrationSVG, productionPreflight } from './model';
+import { getManufacturing, getPrintLabels, box, placementPoint, offsetArtworkProfile, sheetSVG, sheetDXF, calibrationSVG } from './model';
+import type { PrintLabel } from './print-labels';
 
 export interface ProductionOptions { includeTutorial?: boolean }
 export type PrintSide = 'front' | 'back';
@@ -77,6 +78,30 @@ function drawRegistration(ctx: CanvasRenderingContext2D, settings: Manufacturing
   for (const point of markPositions(settings)) { const [x, y] = duplexPoint(point, settings, side); ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x + 2, y); ctx.moveTo(x, y - 2); ctx.lineTo(x, y + 2); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 1.25, 0, Math.PI * 2); ctx.stroke(); }
   ctx.restore();
 }
+function drawPrintLabels(ctx: CanvasRenderingContext2D, labels: PrintLabel[], settings: ManufacturingSettings, side: PrintSide) {
+  ctx.save();
+  try {
+    ctx.fillStyle = '#202720'; ctx.strokeStyle = '#576057'; ctx.lineWidth = .15;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const label of labels) {
+      ctx.font = `${label.fontSizeMm}px Consolas, "Microsoft YaHei", monospace`;
+      const metrics = ctx.measureText(label.code);
+      // The layout has reserved a physical rectangle. Never squeeze, truncate,
+      // or paint past it when a machine's font fallback differs from the plan.
+      const inkWidth = Math.max(metrics.width, 2 * Math.max(Math.abs(metrics.actualBoundingBoxLeft), Math.abs(metrics.actualBoundingBoxRight)));
+      const inkHeight = 2 * Math.max(Math.abs(metrics.actualBoundingBoxAscent), Math.abs(metrics.actualBoundingBoxDescent));
+      if (inkWidth > label.w + .001 || inkHeight > label.h + .001) throw new EditorError('PRINT_LABEL_FONT_OVERFLOW', `${label.code} 的编号字体超出预留区域，请减小编号字号或重新拼板。`, { partId: label.partId, sheet: label.sheet, reservedMm: [label.w, label.h], measuredMm: [inkWidth, inkHeight] });
+      if (label.leader) {
+        const from = duplexPoint(label.leader.from, settings, side), to = duplexPoint(label.leader.to, settings, side);
+        ctx.beginPath(); ctx.moveTo(...from); ctx.lineTo(...to); ctx.stroke();
+      }
+      // Back-side paper positions reflect, but these independent text glyphs do
+      // not inherit the mirrored artwork transform or a part's flipPrint flag.
+      const center = duplexPoint([label.x + label.w / 2, label.y + label.h / 2], settings, side);
+      ctx.fillText(label.code, ...center);
+    }
+  } finally { ctx.restore(); }
+}
 function intersectsTile(part: Part, placement: SheetPlacement, settings: ManufacturingSettings, side: PrintSide, tile: { x: number; y: number; w: number; h: number }) {
   const b = box(part), bleed = artworkBleed(part, settings);
   const points = [[b.x - bleed, b.y - bleed], [b.x + b.w + bleed, b.y - bleed], [b.x - bleed, b.y + b.h + bleed], [b.x + b.w + bleed, b.y + b.h + bleed]].map(p => printPoint(part, placement, p as Vec2, settings, side));
@@ -85,7 +110,7 @@ function intersectsTile(part: Part, placement: SheetPlacement, settings: Manufac
 }
 function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> { return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new EditorError('IMAGE_ENCODING_FAILED', '印刷图像编码失败')), 'image/png')); }
 
-async function renderPrintPDF(project: Project, side: PrintSide, addFile: (path: string, content: Blob | string | Uint8Array) => Promise<void>, onProgress: (text: string) => void): Promise<Blob> {
+async function renderPrintPDF(project: Project, labels: PrintLabel[], side: PrintSide, addFile: (path: string, content: Blob | string | Uint8Array) => Promise<void>, onProgress: (text: string) => void): Promise<Blob> {
   const settings = getManufacturing(project), layout = project.layout!, orientation = settings.sheetWidth > settings.sheetHeight ? 'landscape' : 'portrait';
   const pdf = new jsPDF({ unit: 'mm', format: [settings.sheetWidth, settings.sheetHeight], orientation, compress: true });
   const pixelsX = Math.ceil(settings.sheetWidth / 25.4 * settings.printDpi), pixelsY = Math.ceil(settings.sheetHeight / 25.4 * settings.printDpi), ppmX = pixelsX / settings.sheetWidth, ppmY = pixelsY / settings.sheetHeight;
@@ -98,6 +123,7 @@ async function renderPrintPDF(project: Project, side: PrintSide, addFile: (path:
       const scale = Math.min(1, 1600 / Math.max(pixelsX, pixelsY)); preview.width = Math.max(1, Math.round(pixelsX * scale)); preview.height = Math.max(1, Math.round(pixelsY * scale));
       const previewContext = preview.getContext('2d')!; previewContext.fillStyle = '#ffffff'; previewContext.fillRect(0, 0, preview.width, preview.height);
       const placements = layout.placements.filter(item => item.sheet === sheet), totalTiles = Math.ceil(pixelsX / TILE_PIXELS) * Math.ceil(pixelsY / TILE_PIXELS); let tileIndex = 0;
+      const sheetLabels = labels.filter(label => label.sheet === sheet);
       for (let y = 0; y < pixelsY; y += TILE_PIXELS) for (let x = 0; x < pixelsX; x += TILE_PIXELS) {
         const coreWidth = Math.min(TILE_PIXELS, pixelsX - x), coreHeight = Math.min(TILE_PIXELS, pixelsY - y);
         // Render a common pixel grid, with a guard on every interior boundary.
@@ -115,6 +141,7 @@ async function renderPrintPDF(project: Project, side: PrintSide, addFile: (path:
           clipProfile(ctx, part, placement, profiles.get(part.id)!, settings, side);
           ctx.transform(...artworkTransform(part, placement, settings, side, artwork)); ctx.drawImage(artwork.bitmap, 0, 0, artwork.widthMm, artwork.heightMm); ctx.restore();
         }
+        drawPrintLabels(ctx, sheetLabels, settings, side);
         drawRegistration(ctx, settings, side);
         pdf.addImage(canvas, 'PNG', tile.x, tile.y, tile.w, tile.h, `${side}-${sheet}-${x}-${y}`, 'FAST');
         // All adjacent rectangles share the *same integer boundary*. Fractional
@@ -152,6 +179,17 @@ export async function exportProduction(source: Project, options: ProductionOptio
   const physics=preflight.physics!;
   const layout = project.layout!; if (!layout || !Number.isInteger(layout.sheetCount) || layout.sheetCount < 1) throw new EditorError('PRODUCTION_PREFLIGHT_FAILED', '必须先生成有效生产拼板', { diagnostics });
   const settings = getManufacturing(project), zip = new JSZip(), files: { path: string; bytes: number; sha256: string }[] = [];
+  const labelPlan = getPrintLabels(project, layout);
+  if (labelPlan.diagnostics.some(item => item.severity === 'error')) throw new EditorError('PRODUCTION_PREFLIGHT_FAILED', '零件旁注编号无法安全放置，未生成生产包', { diagnostics: labelPlan.diagnostics });
+  const printLabels = {
+    enabled: settings.partLabels !== false, units: 'mm', origin: 'top-left', yAxis: 'down', fontSizeMm: settings.labelFontSizeMm,
+    placement: 'outside-artwork-and-bleed', textOrientation: 'upright-sheet-horizontal', sides: ['front', 'back'],
+    labels: labelPlan.labels.map(label => {
+      const center: Vec2 = [label.x + label.w / 2, label.y + label.h / 2];
+      const backCenter = duplexPoint(center, settings, 'back');
+      return { ...label, front: { centerMm: center, boundsMm: { x: label.x, y: label.y, w: label.w, h: label.h }, leader: label.leader }, back: { centerMm: backCenter, boundsMm: { x: backCenter[0] - label.w / 2, y: backCenter[1] - label.h / 2, w: label.w, h: label.h }, leader: label.leader ? { from: duplexPoint(label.leader.from, settings, 'back'), to: duplexPoint(label.leader.to, settings, 'back') } : undefined } };
+    })
+  };
   const addFile = async (path: string, content: Blob | string | Uint8Array) => {
     const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content instanceof Blob ? new Uint8Array(await content.arrayBuffer()) : content;
     const hash = await crypto.subtle.digest('SHA-256', bytes as BufferSource); const sha256 = [...new Uint8Array(hash)].map(n => n.toString(16).padStart(2, '0')).join('');
@@ -162,24 +200,25 @@ export async function exportProduction(source: Project, options: ProductionOptio
   await addFile('manufacturing.json', JSON.stringify({ ...settings, layout }, null, 2)); await addFile('diagnostics.json', JSON.stringify(diagnostics, null, 2));
   await addFile('physics-report.json',JSON.stringify(physics,null,2));
   await addFile('production-checks.json',JSON.stringify(preflight,null,2));
+  await addFile('print-labels.json', JSON.stringify(printLabels, null, 2));
   for (let sheet = 0; sheet < layout.sheetCount; sheet++) {
     const prefix = `sheets/${String(sheet + 1).padStart(3, '0')}`;
     await addFile(`${prefix}/CUT.svg`, sheetSVG(project, layout, sheet)); await addFile(`${prefix}/CUT.dxf`, sheetDXF(project, layout, sheet));
   }
   await addFile('calibration.svg', calibrationSVG(project));
-  await addFile('print-front.pdf', await renderPrintPDF(project, 'front', addFile, onProgress));
-  await addFile('print-back.pdf', await renderPrintPDF(project, 'back', addFile, onProgress));
+  await addFile('print-front.pdf', await renderPrintPDF(project, labelPlan.labels, 'front', addFile, onProgress));
+  await addFile('print-back.pdf', await renderPrintPDF(project, labelPlan.labels, 'back', addFile, onProgress));
   if (options.includeTutorial !== false) {
     const tutorial = await generateTutorial(project, {}, (progress, message) => onProgress(`装配教程 ${Math.round(progress * 100)}% · ${message || ''}`));
     await addFile('tutorial/assembly.html', tutorial.html); await addFile('tutorial/assembly.pdf', tutorial.pdf);
   }
   const axis = duplexAxis(settings);
-  await addFile('README.txt', `${project.name} — 生产文件\n\n板材：${settings.sheetWidth} × ${settings.sheetHeight} mm；${layout.sheetCount} 板；${settings.materialName} ${settings.materialThickness} mm。\n工艺：${settings.process === 'laser' ? `激光；外轮廓外扩、孔向内缩 ${settings.kerf / 2} mm（刀缝 ${settings.kerf} mm）` : '模切；刀缝补偿 0 mm'}。\n\nprint-front.pdf / print-back.pdf：每页一块板材，顺序一一对应。页面为真实板材毫米尺寸，按100%实际大小打印，关闭“适应纸张”。图像分辨率 ${settings.printDpi} dpi，出血 ${settings.bleed} mm，已按出血轮廓裁切；正式印刷没有红色刀线。\n背面设置：${settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸；本板${settings.sheetHeight >= settings.sheetWidth ? '竖向' : '横向'}，背面页面按${axis === 'x' ? '左右' : '上下'}翻面对应实物。文件已处理零件背面观看方向和排版旋转，不要在打印驱动中再次镜像。\n\nsheets/NNN/CUT.svg、CUT.dxf：仅将 CUT 图层用于切割。SVG 的 REGISTRATION 图层是套准标记，不能当刀线。印刷套准位置与SVG一致。DXF为毫米，Y向上；SVG/印刷为左上原点、Y向下。\nprint-*-preview.png：缩略检查图，不能替代正式PDF生产打印。\ncalibration.svg：校准试插条；核对文件内补偿说明后打样。\nproject.kaproj：包含素材的可重开工程。project.json：含同一工程与排版的完整数据。physics-report.json：本次重力模拟的参数、工程版本、全部零件与模块的位移记录。\nBOM.csv、manufacturing.json、diagnostics.json、manifest.json：零件表、参数、检查记录、文件摘要。\n\n首板按100%打印并实测尺寸、套准和试插配合后再复制批量。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`);
+  await addFile('README.txt', `${project.name} — 生产文件\n\n板材：${settings.sheetWidth} × ${settings.sheetHeight} mm；${layout.sheetCount} 板；${settings.materialName} ${settings.materialThickness} mm。\n工艺：${settings.process === 'laser' ? `激光；外轮廓外扩、孔向内缩 ${settings.kerf / 2} mm（刀缝 ${settings.kerf} mm）` : '模切；刀缝补偿 0 mm'}。\n\nprint-front.pdf / print-back.pdf：每页一块板材，顺序一一对应。页面为真实板材毫米尺寸，按100%实际大小打印，关闭“适应纸张”。图像分辨率 ${settings.printDpi} dpi，出血 ${settings.bleed} mm，已按出血轮廓裁切；正式印刷没有红色刀线。\n零件编号：${settings.partLabels !== false ? `正反面均在零件外侧留白印制 ${settings.labelFontSizeMm} mm 旁注编号，与说明书及 BOM 使用同一零件代码；不覆盖图案或出血，拥挤位置使用引线` : '已关闭旁注编号'}。print-labels.json 记录每个编号的正反面毫米坐标，文字保持正向；旁注及引线不属于切割线，也不会写入单件贴图。\n背面设置：${settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸；本板${settings.sheetHeight >= settings.sheetWidth ? '竖向' : '横向'}，背面页面按${axis === 'x' ? '左右' : '上下'}翻面对应实物。文件已处理零件背面观看方向和排版旋转，不要在打印驱动中再次镜像。\n\nsheets/NNN/CUT.svg、CUT.dxf：仅将 CUT 图层用于切割。SVG 的 REGISTRATION 图层是套准标记，不能当刀线。印刷套准位置与SVG一致。DXF为毫米，Y向上；SVG/印刷为左上原点、Y向下。\nprint-*-preview.png：缩略检查图，不能替代正式PDF生产打印。\ncalibration.svg：校准试插条；核对文件内补偿说明后打样。\nproject.kaproj：包含素材的可重开工程。project.json：含同一工程与排版的完整数据。physics-report.json：本次重力模拟的参数、工程版本、全部零件与模块的位移记录。\nBOM.csv、manufacturing.json、diagnostics.json、manifest.json：零件表、参数、检查记录、文件摘要。\n\n首板按100%打印并实测尺寸、套准和试插配合后再复制批量。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`);
   const manifest: Record<string, unknown> = {
     format: 'kaplugin-production', version: 1, createdAt: new Date().toISOString(), projectId: project.id, projectRevision: project.revision,
     units: 'mm', process: settings.process, settings, layout, sheetCount: layout.sheetCount, partCount: project.parts.length,productionChecks:preflight.checks,
     physics:{engine:physics.engine,engineVersion:physics.engineVersion,status:physics.status,settings:physics.settings,rigidBodyCount:physics.rigidBodyCount,gluedAssemblies:physics.assemblies.length,support:physics.support,maxDisplacementMm:physics.maxDisplacementMm,maxDropMm:physics.maxDropMm,maxRotationDeg:physics.maxRotationDeg,report:'physics-report.json'},
-    printing: { widthMm: settings.sheetWidth, heightMm: settings.sheetHeight, dpi: settings.printDpi, colorSpace: 'RGB', origin: 'top-left', yAxis: 'down', duplexFlip: settings.duplexFlip, backFlipAxis: axis, backArtworkOrientation: 'physical-negative-Z-outward-view', clipping: 'outer+bleed, holes-bleed', containsCutLines: false, registrationMarks: settings.registrationMarks, registrationPointsMm: settings.registrationMarks ? markPositions(settings) : [], tilePixels: TILE_PIXELS, tileOverlapPixels: TILE_OVERLAP_PIXELS, previewIsProduction: false },
+    printing: { widthMm: settings.sheetWidth, heightMm: settings.sheetHeight, dpi: settings.printDpi, colorSpace: 'RGB', origin: 'top-left', yAxis: 'down', duplexFlip: settings.duplexFlip, backFlipAxis: axis, backArtworkOrientation: 'physical-negative-Z-outward-view', clipping: 'outer+bleed, holes-bleed', containsCutLines: false, partLabels: { enabled: printLabels.enabled, fontSizeMm: printLabels.fontSizeMm, placement: printLabels.placement, textOrientation: printLabels.textOrientation, count: printLabels.labels.length, report: 'print-labels.json' }, registrationMarks: settings.registrationMarks, registrationPointsMm: settings.registrationMarks ? markPositions(settings) : [], tilePixels: TILE_PIXELS, tileOverlapPixels: TILE_OVERLAP_PIXELS, previewIsProduction: false },
     cutting: { units: 'mm', cutLayer: 'CUT', kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0, outerDirection: 'outward', holeDirection: 'inward' },
     diagnostics, files
   };

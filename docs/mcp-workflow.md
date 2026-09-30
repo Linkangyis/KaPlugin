@@ -108,6 +108,8 @@
 
 检查有 error 时先修复。激光模式才使用实测 kerf 补偿；模切模式 kerf 为 0。`kap_layout_set` 可显式编辑板号、位置和 0/90 度旋转，但仍会检查边界与重叠。参数和检查不替代实际板材、机器及配合试样。
 
+旁注编号通过同一制造接口配置：`kap_manufacturing_set` 的 `changes:{"partLabels":true,"labelFontSizeMm":2.5}`。编号沿用 `part.code`，印在零件图案、出血和刀线之外的留白处；正反页保持可读，与说明书对应。设置后调用 `kap_layout_pack` 预留空间。`PRINT_LABEL_NO_SPACE` 表示现有排版无法安全放号，应调整排版或字号后重检。生产 ZIP 的 `print-labels.json` 给出每个零件编号的正反页毫米坐标。
+
 ```json
 {"name":"kap_project_save","arguments":{"projectId":"$project","format":"kaproj","outputPath":"D:\\Designs\\observatory.kaproj"}}
 {"name":"kap_export_image","arguments":{"projectId":"$project","width":1600,"height":1200,"cameraId":"$camera","outputPath":"D:\\Designs\\observatory.png"}}
