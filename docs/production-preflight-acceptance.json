@@ -1,7 +1,7 @@
 {
   "passed": true,
-  "checkedAt": "2026-09-30T05:45:49.346Z",
-  "automatedTests": 135,
+  "checkedAt": "2026-09-30T08:59:50.157Z",
+  "automatedTests": 153,
   "legacyScene": {
     "parts": 147,
     "productionReady": false,
@@ -21,12 +21,12 @@
     {
       "file": "glued-house-die-cut-production.zip",
       "productionReady": true,
-      "sha256": "473ae141414fb1b4f501569c2e173b9f813e0956388d7f0933ca0ca84d8b62a1"
+      "sha256": "da727ca5a81886b077091b9f89780368a78d538fa23e49ddd98ead665ec81edb"
     },
     {
       "file": "glued-house-laser-production.zip",
       "productionReady": true,
-      "sha256": "b72e08740944bf7e24a9888ee149d108cce439bf7b18593886788693f659e0d3"
+      "sha256": "3ad38d57e0262ce169a329135d677cca5b868bb2c0e9b687739916abdc4833fd"
     }
   ]
 }

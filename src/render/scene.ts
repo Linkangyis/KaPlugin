@@ -6,38 +6,90 @@ import { textureFor } from './textures';
 export const DEFAULT_VIEW: ViewState = { mode: '3d', tool: 'select', space: 'world', materialMode: 'printed', explosion: 0, labels: true, grid: true, cameraId: null };
 export const DEFAULT_PLAYBACK: PlaybackState = { playing: false, time: 0, stepId: null };
 export interface RenderPart { part: Part; group: THREE.Group; mesh: THREE.Mesh; materials: THREE.MeshStandardMaterial[]; lines: THREE.LineSegments; textures: (THREE.Texture | null)[] }
+interface RenderPartState {
+  geometry: string;
+  textureKeys: string[];
+  textureData: (string | undefined)[];
+  textureVersions: number[];
+  pending: Promise<void>[];
+  errors: (string | null)[];
+}
 const fallback: Material = { id: 'fallback', name: '原纸', type: 'paper', color: '#cfb995', backColor: '#c2aa84', edgeColor: '#a78b60', roughness: .95, textureAssetId: null, backTextureAssetId: null, textureScale: [1, 1], textureRotation: 0 };
 
 export class RenderAssembly {
   readonly root = new THREE.Group();
   readonly parts = new Map<string, RenderPart>();
-  readonly ready: Promise<void>;
-  readonly errors: string[] = [];
+  private settled: Promise<void> = Promise.resolve();
+  private records = new Map<RenderPart, RenderPartState>();
+  get ready(): Promise<void> { return this.settled; }
+  get errors(): string[] { return [...this.parts.values()].flatMap(record => (this.records.get(record)?.errors || []).filter((error): error is string => error !== null).map(error => `${record.part.code || record.part.id}: ${error}`)); }
   private disposed = false;
   private view: ViewState = { ...DEFAULT_VIEW };
   private playback: PlaybackState = { ...DEFAULT_PLAYBACK };
   private selected = new Set<string>();
-  constructor(readonly project: Project, readonly edges = true) {
+  constructor(public project: Project, readonly edges = true) { this.updateProject(project); }
+  /** Reconcile the derived scene by stable ID; movement and metadata never rebuild a mesh. */
+  updateProject(project: Project) {
+    if (this.disposed) throw new Error('三维场景已关闭');
+    this.project = project;
     this.root.name = project.name; this.root.userData = { projectId: project.id, units: 'mm' };
-    const pending: Promise<void>[] = [];
+    const wanted = new Set(project.parts.map(part => part.id)), sources = new Map(project.materials.map(material => [material.id, material]));
+    const assets = new Map(project.assets.map(asset => [asset.id, asset]));
+    const materialKeys = new Map(project.materials.map(material => [material.id, JSON.stringify(material)]));
+    for (const [id, record] of this.parts) if (!wanted.has(id)) { this.disposePart(record); this.parts.delete(id); }
     for (const part of project.parts) {
-      const source = project.materials.find(m => m.id === part.materialId) || fallback;
-      const materials = [source.color, source.backColor, source.edgeColor].map(color => new THREE.MeshStandardMaterial({ color, roughness: source.roughness, metalness: 0, side: THREE.FrontSide }));
-      const geometry = makePartGeometry(part), mesh = new THREE.Mesh(geometry, materials);
-      mesh.name = part.code || part.name; mesh.userData = { partId: part.id }; mesh.castShadow = true; mesh.receiveShadow = true;
-      const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 35), new THREE.LineBasicMaterial({ color: '#604e37', transparent: true, opacity: .22 }));
-      lines.visible = edges; lines.userData = { partId: part.id }; lines.name = '切边';
-      const group = new THREE.Group(); group.name = part.name; group.userData = { partId: part.id, code: part.code, moduleId: part.moduleId }; group.add(mesh, lines);
-      this.root.add(group);
-      const record = { part, group, mesh, materials, lines, textures: [null, null] } as RenderPart;
-      this.parts.set(part.id, record);
-      for (const [index, back] of [[0, false], [1, true]] as const) pending.push(textureFor(part, source, project, back).then(texture => {
-        if (this.disposed) { texture?.dispose(); return; }
-        record.textures[index] = texture; this.paint(record);
-      }).catch(error => { this.errors.push(`${part.code || part.id}: ${error.message}`); }));
+      const source = sources.get(part.materialId) || fallback;
+      const geometryKey = JSON.stringify([part.outline, part.holes, part.thickness, !!part.flipPrint]);
+      let record = this.parts.get(part.id);
+      if (!record) {
+        const materials = [source.color, source.backColor, source.edgeColor].map(color => new THREE.MeshStandardMaterial({ color, roughness: source.roughness, metalness: 0, side: THREE.FrontSide }));
+        const geometry = makePartGeometry(part), mesh = new THREE.Mesh(geometry, materials);
+        mesh.name = part.code || part.name; mesh.userData = { partId: part.id }; mesh.castShadow = true; mesh.receiveShadow = true;
+        const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 35), new THREE.LineBasicMaterial({ color: '#604e37', transparent: true, opacity: .22 }));
+        lines.visible = this.edges; lines.userData = { partId: part.id }; lines.name = '切边';
+        const group = new THREE.Group(); group.name = part.name; group.userData = { partId: part.id, code: part.code, moduleId: part.moduleId }; group.add(mesh, lines);
+        this.root.add(group);
+        record = { part, group, mesh, materials, lines, textures: [null, null] } as RenderPart;
+        this.parts.set(part.id, record);
+        this.records.set(record, { geometry: geometryKey, textureKeys: [], textureData: [], textureVersions: [0, 0], pending: [], errors: [null, null] });
+      }
+      const state = this.records.get(record)!;
+      if (state.geometry !== geometryKey) {
+        const geometry = makePartGeometry(part), edges = new THREE.EdgesGeometry(geometry, 35);
+        record.mesh.geometry.dispose(); record.lines.geometry.dispose();
+        record.mesh.geometry = geometry; record.lines.geometry = edges; state.geometry = geometryKey;
+      }
+      record.part = part; record.mesh.name = part.code || part.name; record.group.name = part.name;
+      Object.assign(record.group.userData, { partId: part.id, code: part.code, moduleId: part.moduleId });
+      for (const [index, back] of [[0, false], [1, true]] as const) {
+        const assetId = back ? source.backTextureAssetId : source.textureAssetId;
+        // Include material data (also image filters) while keeping pose/notes out of the key.
+        // Compare embedded image strings directly rather than re-serializing megabytes per part.
+        const sourceKey = materialKeys.get(source.id) || JSON.stringify(source), dataUrl = assetId ? assets.get(assetId)?.dataUrl : undefined;
+        const textureKey = assetId ? JSON.stringify(['image', assetId, sourceKey])
+          : back ? 'none' : JSON.stringify(['procedural', part.id, bounds2(part), part.printFeatures, sourceKey]);
+        if (state.textureKeys[index] === textureKey && state.textureData[index] === dataUrl) continue;
+        state.textureKeys[index] = textureKey; state.textureData[index] = dataUrl; state.errors[index] = null;
+        const version = ++state.textureVersions[index], current = record;
+        const old = current.textures[index]; current.textures[index] = null; this.paint(current); old?.dispose();
+        state.pending[index] = textureFor(part, source, project, back).then(texture => {
+          // A newer edit, deletion or disposed viewport must never receive this stale decode.
+          if (this.disposed || this.parts.get(part.id) !== current || state.textureVersions[index] !== version) { texture?.dispose(); return; }
+          current.textures[index] = texture; this.paint(current);
+        }).catch(error => {
+          if (!this.disposed && this.parts.get(part.id) === current && state.textureVersions[index] === version) state.errors[index] = String(error.message || error);
+        });
+      }
     }
     this.update(this.view, this.playback);
-    this.ready = Promise.all(pending).then(() => {});
+    this.settled = Promise.all([...this.records.values()].flatMap(state => state.pending)).then(() => {});
+  }
+  private disposePart(record: RenderPart) {
+    this.records.delete(record); this.root.remove(record.group);
+    // Hidden display modes still own their textures. Clear maps to dispose each resource once.
+    for (const texture of new Set(record.textures)) texture?.dispose();
+    record.textures = [null, null]; for (const material of record.materials) material.map = null;
+    disposeObject(record.group); record.group.clear();
   }
   private paint(record: RenderPart) {
     const source = this.project.materials.find(m => m.id === record.part.materialId) || fallback;
@@ -87,9 +139,8 @@ export class RenderAssembly {
   centerOf(id: string) { const record = this.parts.get(id); if (!record) return null; const b = bounds2(record.part); return new THREE.Vector3(b.x + b.width / 2, b.y + b.height / 2, 0).applyMatrix4(record.group.matrixWorld); }
   dispose() {
     this.disposed = true;
-    // A texture remains owned by the assembly while paper/module display hides it.
-    for (const record of this.parts.values()) for (const texture of record.textures) texture?.dispose();
-    disposeObject(this.root); this.root.clear(); this.parts.clear();
+    for (const record of this.parts.values()) this.disposePart(record);
+    this.root.clear(); this.parts.clear(); this.records.clear();
   }
 }
 

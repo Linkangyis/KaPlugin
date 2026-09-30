@@ -36,6 +36,7 @@ export class EditorViewport {
   private lastCameraId = 'viewport';
   private beforeFlat: CameraPreset | null = null;
   private labelNodes = new Map<string, HTMLButtonElement>();
+  private boundsKey = '';
   constructor(private readonly host: HTMLElement, private readonly callbacks: ViewportCallbacks) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -69,23 +70,33 @@ export class EditorViewport {
   setProject(project: Project | null) {
     if (project === this.project && project?.revision === this.revision) return;
     const changedProject = this.project?.id !== project?.id;
+    const firstGeometry = !this.project?.parts.length && !!project?.parts.length;
     delete this.host.dataset.renderError;
     this.transform.detach();
-    if (this.assembly) { this.stage.scene.remove(this.assembly.root); this.assembly.dispose(); }
-    this.project = project; this.revision = project?.revision ?? -1; this.assembly = null; this.labels.replaceChildren(); this.labelNodes.clear();
+    if (this.assembly && (changedProject || !project)) { this.stage.scene.remove(this.assembly.root); this.assembly.dispose(); this.assembly = null; }
+    this.project = project; this.revision = project?.revision ?? -1;
+    const wanted = new Set(project?.parts.map(part => part.id) || []);
+    for (const [id, button] of this.labelNodes) if (changedProject || !wanted.has(id)) { button.remove(); this.labelNodes.delete(id); }
     if (!project) return;
-    this.assembly = new RenderAssembly(project); this.stage.scene.add(this.assembly.root); this.stage.scene.background = new THREE.Color(project.settings.background || '#202020');
-    this.stage.updateBounds(this.assembly.bounds(), project.settings.gridSize);
+    if (this.assembly) this.assembly.updateProject(project);
+    else { this.assembly = new RenderAssembly(project); this.stage.scene.add(this.assembly.root); }
+    this.stage.scene.background = new THREE.Color(project.settings.background || '#202020');
+    const bounds = this.assembly.bounds(), boundsKey = JSON.stringify([bounds.min.toArray(), bounds.max.toArray(), project.settings.gridSize]);
+    if (boundsKey !== this.boundsKey) { this.stage.updateBounds(bounds, project.settings.gridSize); this.boundsKey = boundsKey; }
     for (const part of project.parts) {
-      const button = document.createElement('button'); button.type = 'button'; button.textContent = part.code || part.name; button.title = `${part.code} · ${part.name}`;
-      button.style.cssText = 'position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;border:1px solid #707070;border-radius:3px;background:#292929df;color:#ddd;font:10px Arial,sans-serif;padding:3px 5px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-      button.addEventListener('click', e => { e.stopPropagation(); this.callbacks.onSelect(e.shiftKey ? [...new Set([...this.selection, part.id])] : [part.id]); });
-      this.labelNodes.set(part.id, button); this.labels.appendChild(button);
+      let button = this.labelNodes.get(part.id);
+      if (!button) {
+        button = document.createElement('button'); button.type = 'button';
+        button.style.cssText = 'position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;border:1px solid #707070;border-radius:3px;background:#292929df;color:#ddd;font:10px Arial,sans-serif;padding:3px 5px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        button.addEventListener('click', e => { e.stopPropagation(); this.callbacks.onSelect(e.shiftKey ? [...new Set([...this.selection, part.id])] : [part.id]); });
+        this.labelNodes.set(part.id, button); this.labels.appendChild(button);
+      }
+      button.textContent = part.code || part.name; button.title = `${part.code} · ${part.name}`;
     }
-    const activeAssembly = this.assembly;
-    void activeAssembly.ready.then(() => { if (this.assembly === activeAssembly && activeAssembly.errors.length) this.host.dataset.renderError = activeAssembly.errors.join('；'); });
+    const activeAssembly = this.assembly, activeRevision = this.revision;
+    void activeAssembly.ready.then(() => { if (this.assembly === activeAssembly && this.revision === activeRevision && activeAssembly.errors.length) this.host.dataset.renderError = activeAssembly.errors.join('；'); });
     this.update();
-    if (changedProject) this.fit();
+    if (changedProject || firstGeometry) this.fit();
     const activeCamera = this.view.cameraId && project.cameras.find(camera => camera.id === this.view.cameraId);
     if (activeCamera && this.view.mode !== '2d') this.setCamera(activeCamera);
   }
@@ -124,6 +135,31 @@ export class EditorViewport {
   async whenReady(): Promise<void> {
     await this.assembly?.ready;
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  }
+  /** Acknowledge actual current geometry/texture presentation before the next AI stage. */
+  async presentChanges(partIds?: string[], fit = false): Promise<void> {
+    // Edits may replace the assembly while an image is decoding; wait for the current one.
+    while (!this.disposed) {
+      const assembly = this.assembly, ready = assembly?.ready;
+      await ready;
+      if (this.disposed) return;
+      if (assembly !== this.assembly || ready !== this.assembly?.ready) continue;
+      if (assembly?.errors.length) throw new Error(assembly.errors.join('；'));
+      if (fit) this.fit(partIds);
+      this.update(); this.controls.update(); this.updateLabels();
+      this.renderer.render(this.stage.scene, this.camera);
+      this.host.dataset.renderedProjectId = this.project?.id || '';
+      this.host.dataset.renderedRevision = String(this.revision);
+      this.host.dataset.renderedPartCount = String(this.assembly?.parts.size || 0);
+      // Two frames let the browser present the render; minimized WebView2 may pause rAF.
+      await new Promise<void>(resolve => {
+        let frame = 0, finished = false;
+        const done = () => { if (finished) return; finished = true; clearTimeout(timer); cancelAnimationFrame(frame); resolve(); };
+        const timer = setTimeout(done, document.hidden ? 0 : 100);
+        if (!document.hidden) frame = requestAnimationFrame(() => { frame = requestAnimationFrame(done); });
+      });
+      return;
+    }
   }
   fit(ids?: string[]) {
     if (!this.assembly) return;

@@ -22,6 +22,7 @@ import {createToolService} from './io/service';
 import {getManufacturing,getPrintLabels,validateManufacturing,box,packSheets,sheetSVG,productionPreflight} from './manufacturing/model';
 import {IO_TOOLS} from './io/tool-catalog';
 import {MANUFACTURING_TOOLS} from './manufacturing/tools';
+import {SCENE_QUERY_TOOLS} from './mcp/scene-query';
 
 const $=(id:string)=>document.getElementById(id)!;
 const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
@@ -51,7 +52,26 @@ const project=()=>state.projects.find(p=>p.id===state.activeProjectId)||null;con
 const viewport=new EditorViewport($('viewport'),{onSelect:ids=>{void run('kap_selection_set',{partIds:ids});},onTransform:(id,position,rotation,scale)=>{const p=project(),part=p?.parts.find(x=>x.id===id);if(!p||!part)return;const commands:any[]=[{name:'kap_part_transform',args:{partId:id,position,rotation}}];if(scale&&scale.some(v=>Math.abs(v-1)>.0001)){const b=box(part);commands.push({name:'kap_part_resize',args:{partId:id,width:b.w*Math.abs(scale[0]),height:b.h*Math.abs(scale[1]),thickness:part.thickness*Math.abs(scale[2])}});}void run('kap_batch',{commands});}});
 const flat=new FlatEditor($('flat-viewport'),(name,args)=>run(name,args));
 const service=createToolService(engine,()=>viewport,{progress:message=>{$('action-status').textContent=message;},tutorialReady:html=>showOutput('装配教程',`<iframe class="tutorial-frame" sandbox="allow-same-origin" srcdoc="${esc(html)}"></iframe>`)});
-function execute(name:string,args:Record<string,any>={},source='ui'):Promise<any>{const captured=structuredClone(args);const task=serial.then(async()=>{if(source==='mcp'&&closePending)throw Object.assign(new Error('正在确认关闭，请先完成窗口中的操作'),{code:'EDITOR_BUSY'});try{ioBusy=service.isExternal(name);if(ioBusy)$('action-status').textContent='正在处理…';const result=await service.execute(name,captured);$('action-status').textContent=source==='mcp'?'AI 操作已完成':'就绪';return source==='mcp'?summarizeMcpResult(result):result;}catch(error:any){$('action-status').textContent=error.code?'操作未完成 · '+error.code:'操作未完成';throw error;}finally{ioBusy=false;}});serial=task.catch(()=>{});return task;}
+function execute(name:string,args:Record<string,any>={},source='ui'):Promise<any>{const captured=structuredClone(args);const task=serial.then(async()=>{
+  if(source==='mcp'&&closePending)throw Object.assign(new Error('正在确认关闭，请先完成窗口中的操作'),{code:'EDITOR_BUSY'});
+  try{
+    ioBusy=service.isExternal(name);if(ioBusy)$('action-status').textContent='正在处理…';
+    const beforeRevision=state.projects.find(p=>p.id===captured.projectId)?.revision;
+    if(name==='kap_edit_stage')$('action-status').textContent='正在制作 · '+captured.label;
+    const result=await service.execute(name,captured),current=project();
+    const changed=typeof result?.revision==='number'&&result.revision!==beforeRevision;
+    if(source==='mcp'&&!service.catalog.find(tool=>tool.name===name)?.annotations?.readOnlyHint&&current&&current.id===result?.projectId&&(changed||name==='kap_project_activate')){
+      try{
+        const stageIds:string[]|undefined=name==='kap_edit_stage'?(result.changedPartIds||result.createdPartIds):name==='kap_module_transform'?result.changedPartIds:name==='kap_part_create'?[result.id]:undefined;
+        if(stageIds?.length)await engine.execute('kap_selection_set',{projectId:current.id,partIds:stageIds.filter(id=>current.parts.some(part=>part.id===id))});
+        await viewport.presentChanges(undefined,name==='kap_edit_stage'||name==='kap_part_create');
+        result.presentation={status:'presented',projectId:current.id,revision:current.revision,partCount:current.parts.length,documentVisible:document.visibilityState==='visible'};
+      }catch(error){result.presentation={status:'failed',committed:true,message:error instanceof Error?error.message:String(error)};}
+    }
+    $('action-status').textContent=name==='kap_edit_stage'?'已完成阶段 · '+captured.label:source==='mcp'?'AI 操作已完成':'就绪';
+    return source==='mcp'?summarizeMcpResult(result):result;
+  }catch(error:any){$('action-status').textContent=error.code?'操作未完成 · '+error.code:'操作未完成';throw error;}finally{ioBusy=false;}
+});serial=task.catch(()=>{});return task;}
 async function run(name:string,args:Record<string,any>={}){try{return await execute(name,{...(project()?{projectId:project()!.id}:{}),...args});}catch(e:any){toast(e.message||String(e));$('action-status').textContent=e.code||'操作失败';if(e.details?.preflight){lastPreflight=e.details.preflight;lastPhysicsReport=e.details.preflight.physics;showOutput('生产预检未通过',preflightPanelHTML(e.details.preflight),1050);}else if(e.details?.physics){lastPhysicsReport=e.details.physics;showOutput('物理模拟不通过',physicsReportHTML(e.details.physics),1050);}throw e;}}
 function field(label:string,name:string,value:unknown,type='number',extra=''){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${type==='number'?'step="any"':''} ${extra}></label>`;}
 function select(label:string,name:string,value:unknown,items:Array<[string,string]>){return `<label class="field"><span>${label}</span><select name="${name}">${items.map(([v,t])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;}
@@ -109,7 +129,7 @@ async function action(name:string,id?:string){const p=project(),part=selected();
   if(['open','import-svg','import-image'].includes(name)){const input=$('file-input') as HTMLInputElement;input.accept=name==='open'?'.kaproj,.zip,.json':name==='import-svg'?'.svg':'image/png,image/jpeg,image/webp';input.dataset.kind=name;input.value='';input.click();return;}
   if(name==='example'||name==='validated-example'){await execute('kap_load_example',name==='validated-example'?{preset:'validated-house'}:{});viewport.fit();if(name==='example')toast('旧结构参考未通过当前完整预检，请先检查后修改');return;}
   if(name==='local-tools'){localToolsPanel?.dispose();localToolsPanel=createLocalToolsPanel({state:localToolsState(),onReconnect:async()=>{if(!desktopBridge)throw new Error('请打开桌面客户端');await desktopBridge.reconnect();}});showOutput('本地工具连接与配置',localToolsPanel.element,LOCAL_TOOLS_DIALOG_WIDTH);return;}
-  if(name==='help'){const host=nativeHost();showOutput('操作说明与 MCP',`<div class="help-copy"><h2>KaPlugin Editor · 卡纸玩具生产编辑器</h2><p>从卡纸轮廓开始，建立模块与插接关系，再做印刷拼板和装配步骤。</p><ol><li>创建矩形、圆形或多边形；二维刀模视图可直接拖动顶点。</li><li>设计板厚与插接公差，成对生成插舌和承接槽。</li><li>分配印刷材质，配置模切或激光工艺，自动拼板。</li><li>通过生产前检查后，导出正反印刷、SVG/DXF、BOM 和教程。</li></ol><h3>快捷键</h3><p>Q 选择，W 移动，E 旋转，R 缩放，F 聚焦，Ctrl+D 复制，Delete 删除；Ctrl+Z/Shift+Z 撤销/重做，Ctrl+S 保存。</p><h3>MCP 本地连接</h3><p>${host?'已连接本机容器，MCP 可控制当前工程。':'在桌面客户端中启用本机文件与 MCP。浏览器版支持下载工程和导出。'}</p><pre>[mcp_servers.kaplugin_editor]\ncommand = 'D:\\XListCom\\KaPluginUserApp\\KaPluginEditor.exe'\nargs = ['--mcp']</pre><p>先打开编辑器。AI 使用稳定 ID 操作，共用同一命令和撤销记录。支持 ${DOMAIN_TOOLS.length+IO_TOOLS.length+MANUFACTURING_TOOLS.length} 个工具。</p></div>`);return;}
+  if(name==='help'){const host=nativeHost();showOutput('操作说明与 MCP',`<div class="help-copy"><h2>KaPlugin Editor · 卡纸玩具生产编辑器</h2><p>从卡纸轮廓开始，建立模块与插接关系，再做印刷拼板和装配步骤。</p><ol><li>创建矩形、圆形或多边形；二维刀模视图可直接拖动顶点。</li><li>设计板厚与插接公差，成对生成插舌和承接槽。</li><li>分配印刷材质，配置模切或激光工艺，自动拼板。</li><li>通过生产前检查后，导出正反印刷、SVG/DXF、BOM 和教程。</li></ol><h3>快捷键</h3><p>Q 选择，W 移动，E 旋转，R 缩放，F 聚焦，Ctrl+D 复制，Delete 删除；Ctrl+Z/Shift+Z 撤销/重做，Ctrl+S 保存。</p><h3>MCP 本地连接</h3><p>${host?'已连接本机容器，MCP 可控制当前工程。':'在桌面客户端中启用本机文件与 MCP。浏览器版支持下载工程和导出。'}</p><pre>[mcp_servers.kaplugin_editor]\ncommand = 'D:\\XListCom\\KaPluginUserApp\\KaPluginEditor.exe'\nargs = ['--mcp']</pre><p>先打开编辑器。AI 使用稳定 ID 操作，共用同一命令和撤销记录。支持 ${SCENE_QUERY_TOOLS.length+DOMAIN_TOOLS.length+IO_TOOLS.length+MANUFACTURING_TOOLS.length} 个工具。</p></div>`);return;}
   if(!p){toast('请先新建工程');return;}
   if(name==='space-world'||name==='space-local'){await run('kap_view_set',{changes:{space:name.slice(6)}});return;}if(name==='show-transform'){await run('kap_view_set',{changes:{showTransform:state.view.showTransform===false}});return;}if(name.startsWith('view-')){await run('kap_view_set',{changes:{mode:name.slice(5)}});return;}
   if(name==='open-texture'){setTab('texture');return;}

@@ -3,6 +3,7 @@ const s={type:'string'},b={type:'boolean'},n={type:'number'};
 const project={projectId:s},file={outputPath:s,overwrite:b};
 function tool(name:string,description:string,properties:Record<string,unknown>,required:string[]=[],readOnly=false):ToolDefinition{return {name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},annotations:{readOnlyHint:readOnly,destructiveHint:false,openWorldHint:false}};}
 export const IO_TOOLS:ToolDefinition[]=[
+ tool('kap_view_focus','将用户正在看的编辑器镜头聚焦到指定零件、模块或整个当前工程，并等待实际绘制；不是另建预览图。目标工程须已激活。每层创建后用此工具检查取景。',{...project,partIds:{type:'array',items:s,minItems:1,uniqueItems:true},moduleId:s},['projectId']),
  tool('kap_project_open','从明确本地 JSON/ZIP/KAPROJ 路径打开工程，保留稳定 ID。',{inputPath:s,replace:b},['inputPath']),
  tool('kap_project_save','保存当前工程为包含全部图像资源的 KAPROJ/ZIP 或 JSON；返回实际本机路径。',{...project,...file,format:{type:'string',enum:['kaproj','zip','json']}},['projectId']),
  tool('kap_import_svg','从本地 SVG 导入闭合卡纸轮廓；SVG 坐标数值按 mm 解释，可指定缩放。',{...project,inputPath:s,scale:{type:'number',exclusiveMinimum:0},thickness:{type:'number',exclusiveMinimum:0}},['projectId','inputPath']),

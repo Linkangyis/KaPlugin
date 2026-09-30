@@ -6,6 +6,9 @@
 
 | 用户要求 | 已实现与验证 | 证据 |
 |---|---|---|
+| AI 按层制作及局部编辑 | 103个工具；紧凑查询、阶段别名引用、单层原子提交/撤销、模块整体移动旋转、当前视口聚焦；真实MCP依次创建底座/墙体/屋顶，每层回执前完成绘制 | `scripts/mcp-staged-scenario.mjs`、`test/edit-stage.test.ts`、`test/scene-query.test.ts`、`test/mcp-product-report.json` |
+| 增量视口更新 | 保留未变化纸片的网格/材质/贴图/标签；异步过期图像安全释放，最小化时不因等待帧挂起 | `test/incremental-viewport.test.ts` |
+| 正反贴图滤镜 | 亮度/对比度/饱和度0–300%，源图不变，正反面独立，拖动预览与松开提交、撤销和工程往返 | `test/texture-filters.test.ts`、`test/texture-filters-browser.test.ts` |
 | 先完成技术验证再开发 | 几何/ZIP/事务56项；官方MCP真实STDIO；隐藏WebView2真实WebGL2读回 | `technical-validation.md`、`proof/geometry/evidence/results.json`、`proof/native/evidence/render-probe.json` |
 | 参考架构与只读约束 | Three功能模块、Go/WebView2、localapi队列、MCP代理、文件通道；617文件SHA完全一致 | `reference-architecture.md`、`reference-integrity.json` |
 | 通用编辑器，可制作新的玩具 | 从空工程建凹形/圆形/矩形、修改孔与板厚，真实成对插舌/承接槽，模块、材质、步骤、镜头和变换 | `test/core.test.ts`、`test/manufacturing-connectors.test.ts`、`scripts/ui-product-check.mjs` |
@@ -14,7 +17,7 @@
 | 正反印刷与生产输出 | 同版正反PDF、每板SVG/DXF、BOM、工艺/检查记录、完整工程、校准条、教程ZIP；实测两种翻纸方向和90°旋转 | `test/production-export-browser.test.ts`、`test/production-export.test.ts` |
 | 输出图像可印刷且无拼块接缝 | 600×450mm、300dpi、3页正面/3页背面PDF；纯色边界558,712点扫描 | `test/production-export-seams.test.ts`、`examples/ruined-townhouse-production.zip` |
 | 说明书 | 按任意模块/步骤数量自动分页；31片样例输出6页A3教程和18张图 | `test/render-browser.test.ts`、`render-api.md` |
-| 完整MCP控制 | 95个注册工具；72领域工具逐一实际调用；真实STDIO穿过HTTP/页面/文件链路，12项通过 | `mcp-tool-index.md`、`test/core.test.ts`、`test/mcp-product-report.json` |
+| 完整MCP控制 | 103个注册工具；74领域工具逐一实际调用；真实STDIO穿过HTTP/页面/文件链路，覆盖分层建模及完整生产导出 | `mcp-tool-index.md`、`test/core.test.ts`、`test/mcp-product-report.json` |
 | 纸片图片贴图与预览 | 当前纸片正背导入/拖放、共享材质隔离、独立缩放/偏移/旋转、裁切透明孔和放大；AI明确预览图像 | `scripts/texture-ui-check.mjs`（6项）、`kap_part_texture_import` / `kap_preview_texture` |
 | 项目标签 | 参考式文件图标、工程名/未保存状态、独立关闭和＋新建 | `scripts/tab-check.mjs` |
 | 启动Loading | 首帧显示、准备后淡出、失败重试、减少动态效果设置 | `scripts/loading-check.mjs` |

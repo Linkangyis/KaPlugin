@@ -36,7 +36,7 @@ try{
  createInterface({input:mcp.stdout}).on('line',line=>{const message=JSON.parse(line),request=pending.get(message.id);if(request){clearTimeout(request.timer);pending.delete(message.id);message.error?request.reject(new Error(message.error.message)):request.resolve(message.result);}});
  await rpc('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'native-physics-test',version:'1'}});mcp.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})+'\n');
  const names=[];let cursor;do{const r=await rpc('tools/list',cursor?{cursor}:{});names.push(...r.tools.map(t=>t.name));cursor=r.nextCursor;}while(cursor);
- for(const name of ['kap_physics_check','kap_physics_settings_get','kap_physics_settings_set','kap_assembly_check'])assert.ok(names.includes(name));assert.equal(names.length,99);check('Final native client and MCP expose all 99 tools');
+ for(const name of ['kap_physics_check','kap_physics_settings_get','kap_physics_settings_set','kap_assembly_check'])assert.ok(names.includes(name));assert.equal(names.length,103);check('Final native client and MCP expose all 103 tools');
  const projectId=(await tool('kap_project_create',{name:'生产前物理检查验收'})).projectId;
  const moduleId=(await tool('kap_module_create',{projectId,name:'悬空屋顶模块'})).id;
  const partId=(await tool('kap_part_create',{projectId,name:'缺少支撑的屋面',code:'ROOF-01',shape:'rectangle',width:70,height:55,position:[0,100,0],rotation:[-90,0,0],moduleId,visible:false,locked:true})).id;

@@ -30,6 +30,33 @@
 
 ## 从空工程建立两片插接玩具
 
+AI 建模优先使用 **查询→完成一层→观察→继续下一层**，让每一步都成为真正可编辑、可撤销的工程状态。`kap_project_import_data` 用于载入已有完整工程；`kap_batch` 是一次提交的原子事务，把整套模型塞进一批会一次性出现。
+
+先调用 `kap_scene_query {}` 取得活动工程、当前 `revision`、模块和零件摘要。按编号精确查询用 `codes:["P01"]`，按名称搜索用 `query:"墙"`；结果默认每页 30 件，不包含图像和轮廓。需要修改某几件轮廓时传它们的 `partIds` 和 `includeGeometry:true`。编号重复会列出候选 ID，不能任取一件。
+
+每层用一次 `kap_edit_stage`，最多 50 条领域写操作，必须提供刚读取的 `expectedRevision`。下面的 `$project` 与 `$revision` 需要替换为查询实际返回值：
+
+```json
+{
+  "name": "kap_edit_stage",
+  "arguments": {
+    "projectId": "$project",
+    "expectedRevision": "$revision",
+    "label": "底座层",
+    "commands": [
+      {"name":"kap_module_create","as":"base","args":{"name":"底座"}},
+      {"name":"kap_part_create","as":"floor","args":{"name":"底板","width":140,"height":100,"rotation":[-90,0,0],"position":[0,1,0],"moduleId":{"$ref":"base"}}}
+    ]
+  }
+}
+```
+
+`as` 为新建对象的 ID 起一个本次阶段内的别名，后面的参数可以用 `{"$ref":"floor"}` 或 `{"$ref":"floor.id"}` 引用；只允许引用前面已经创建的对象。回执 `idMap` 返回真实 ID，下一层使用这个 ID 和新的 `revision`。每层提交后界面选择本次变化的零件，并等待实际绘制；`presentation.status` 单独表示显示结果。若 `presentation` 失败但已经返回新版本，创建仍已提交，应检查视图而不是重复创建。
+
+失败只回滚当前层，之前的层保留；撤销一次也只撤销一层。阶段之间的连接仍使用 `kap_connector_create`，它会原子生成双方真实孔槽。生产结构未完成时不必每层调用完整生产门禁，可按需用 `kap_project_validate`、`kap_joint_check` 或 `kap_assembly_check` 检查局部问题。
+
+`kap_module_transform` 接受模块 ID、世界平移增量 `translation`、世界旋转增量 `rotation` 和可选旋转中心 `pivot`，用于整体调整一层；默认绕该模块实际几何包围盒中心旋转，再平移。锁定成员会使整个操作失败，与模块外的连接会提示重新检查。`kap_view_focus {projectId,moduleId}` 或 `{projectId,partIds}` 聚焦用户当前镜头；省略两者聚焦全工程。需要 AI 查看图像时再明确调用 `kap_preview_image`。
+
 依次调用以下工具，不依赖内置示例或界面选中状态：
 
 ```json
@@ -68,6 +95,8 @@
 这些是独立能力示例，不应在上面的已对准装配中随意缩放后继续假设连接有效。几何或厚度修改后重新调用 `kap_joint_check` 与 `kap_project_validate`。各类对象均有 list/get/create/update/delete；复制使用 `kap_part_duplicate`、`kap_module_duplicate`。删除操作会检查或清理相关引用。
 
 `kap_part_texture_import` 直接将本机图像贴到指定纸片的front/back；如果纸片共享材质，会为目标纸片隔离材质，避免改变其他零件。需要给多片共同换图时，才使用资源导入和显式共享材质更新。
+
+贴图滤镜通过 `kap_material_update` 的 `changes.textureFilters` / `changes.backTextureFilters` 设置，例如 `{"textureFilters":{"brightness":0.8,"contrast":1.1,"saturation":0.6}}`。数值是 0–3 的倍率（1 表示界面 100%），字段逐项合并，正反面独立。直接更新共用材质会影响全部引用者，若只调整一片，应先复制材质并赋给目标片件；原始图像资源不改写。
 
 ## 相机、播放与 AI 预览
 

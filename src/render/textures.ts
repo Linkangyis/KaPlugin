@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Material, Part, Project, Vec2 } from '../core/types';
 import { bounds2 } from './geometry';
+import { filteredTextureSource, readTextureFilters } from './texture-filters';
 
 function seeded(seed: string) { let n = 2166136261; for (const c of seed) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 4294967296; }; }
 function woodBeam(ctx: CanvasRenderingContext2D, from: Vec2, to: Vec2, width: number, random: () => number, color = '#78614b') {
@@ -59,8 +60,9 @@ export async function textureFor(part: Part, material: Material, project: Projec
   if (assetId) {
     const asset = project.assets.find(a => a.id === assetId);
     if (!asset) throw new Error(`材质 ${material.name} 缺少贴图资源 ${assetId}`);
-    return configureTexture(new THREE.Texture(await loadImage(asset.dataUrl)), material, back);
+    const source = filteredTextureSource(await loadImage(asset.dataUrl), readTextureFilters(material, back));
+    return configureTexture(new THREE.Texture(source), material, back);
   }
   if (back) return null;
-  return configureTexture(new THREE.CanvasTexture(proceduralCanvas(part, material)), material);
+  return configureTexture(new THREE.CanvasTexture(filteredTextureSource(proceduralCanvas(part, material), readTextureFilters(material)) as HTMLCanvasElement), material);
 }

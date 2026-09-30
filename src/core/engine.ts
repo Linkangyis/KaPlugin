@@ -13,11 +13,33 @@ const clone=<T>(value:T):T=>structuredClone(value);
 const collectionNames={part:'parts',module:'modules',joint:'joints',material:'materials',asset:'assets',step:'steps',camera:'cameras'} as const;
 const readonly=new Set(DOMAIN_TOOLS.filter(t=>t.annotations?.readOnlyHint).map(t=>t.name));
 const transient=new Set(['kap_selection_set','kap_view_set','kap_playback_set']);
-const disallowedBatch=new Set(['kap_batch','kap_project_create','kap_project_import_data','kap_project_activate','kap_project_close','kap_history_undo','kap_history_redo',...transient]);
+const disallowedBatch=new Set(['kap_batch','kap_edit_stage','kap_project_create','kap_project_import_data','kap_project_activate','kap_project_close','kap_history_undo','kap_history_redo',...transient]);
 const find=<T extends{id:string}>(items:T[],id:string,label='对象'):T=>{const item=items.find(x=>x.id===id);if(!item)throw new EditorError('NOT_FOUND',`${label}不存在：${id}`);return item;};
 const editable=(part:Part)=>{if(part.locked)throw new EditorError('LOCKED',`零件已锁定：${part.name}`,{partId:part.id});return part;};
 const getPart=(project:Project,id:string,write=false)=>{const part=find(project.parts,id,'零件');return write?editable(part):part;};
 const angleDegrees=(quaternion:THREE.Quaternion):Vec3=>{const euler=new THREE.Euler().setFromQuaternion(quaternion,'XYZ');return[euler.x,euler.y,euler.z].map(THREE.MathUtils.radToDeg) as Vec3;};
+/** References resolve to an earlier newly-created ID only, never an arbitrary property path. */
+function resolveCommandReferences(value:any,aliases:Map<string,string>,path='args'):any{
+  if(Array.isArray(value))return value.map((item,index)=>resolveCommandReferences(item,aliases,`${path}[${index}]`));
+  if(value&&typeof value==='object'){
+    if(Object.hasOwn(value,'$ref')){
+      if(Object.keys(value).length!==1||typeof value.$ref!=='string'||!/^([A-Za-z][A-Za-z0-9_-]{0,63})(?:\.id)?$/.test(value.$ref))throw new EditorError('INVALID_ARGUMENT','引用只能是仅含 $ref 的对象，值为别名或别名.id',{path});
+      const alias=value.$ref.replace(/\.id$/,'');
+      if(!aliases.has(alias))throw new EditorError('INVALID_ARGUMENT','引用别名不存在或尚未创建',{path,alias});
+      return aliases.get(alias)!;
+    }
+    return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,resolveCommandReferences(item,aliases,`${path}.${key}`)]));
+  }
+  return value;
+}
+function compactCommandResult(result:Args,index:number,name:string,alias?:string):Args{
+  const compact:Args={index,name,...(alias?{as:alias}:{})};
+  if(typeof result.id==='string')compact.id=result.id;
+  for(const key of ['partIds','changedPartIds','externalJointIds'])if(Array.isArray(result[key]))compact[key]=result[key];
+  if(result.idMap)compact.idMap=result.idMap;
+  if(result.deleted===true)compact.deleted=true;
+  return compact;
+}
 
 /** DOM-free authoritative domain state. All public commands share one serial transaction queue. */
 export class EditorEngine {
@@ -69,18 +91,26 @@ export class EditorEngine {
     if(transient.has(name))return this.updateTransient(current,name,args);
     if(readonly.has(name))return this.read(current,name,args);
     const draft=clone(current);let result:Args;
-    if(name==='kap_batch'){
-      const results=[];
+    if(name==='kap_batch'||name==='kap_edit_stage'){
+      const results:Args[]=[],aliases=new Map<string,string>();
       for(let index=0;index<args.commands.length;index++){
         const command=args.commands[index];if(disallowedBatch.has(command.name)||readonly.has(command.name))throw new EditorError('INVALID_ARGUMENT','批处理仅支持工程数据写入，不支持生命周期、历史、视图或文件操作',{index,name:command.name});
-        const subArgs={...command.args,projectId:command.args.projectId??current.id};
-        if(subArgs.projectId!==current.id)throw new EditorError('INVALID_ARGUMENT','批处理不能跨工程写入',{index});
-        validateToolArguments(command.name,subArgs);this.expected(current,subArgs);
-        try{results.push(this.mutate(draft,command.name,subArgs));}catch(error){if(error instanceof EditorError)throw new EditorError(error.code,error.message,{index,name:command.name,cause:error.details});throw error;}
+        try{
+          if(command.as&&aliases.has(command.as))throw new EditorError('INVALID_ARGUMENT','事务中的别名不可重复',{alias:command.as});
+          if(command.as&&!/^kap_(part|module|joint|material|asset|step|camera)_(create|duplicate)$/.test(command.name))throw new EditorError('INVALID_ARGUMENT','as 只能用于创建或复制对象的命令',{alias:command.as});
+          const resolved=resolveCommandReferences(command.args,aliases),subArgs={...resolved,projectId:resolved.projectId??current.id};
+          if(subArgs.projectId!==current.id)throw new EditorError('INVALID_ARGUMENT','批处理不能跨工程写入');
+          validateToolArguments(command.name,subArgs);this.expected(current,subArgs);
+          const entry=this.mutate(draft,command.name,subArgs);results.push(entry);
+          if(command.as){if(typeof entry.id!=='string')throw new EditorError('INVALID_ARGUMENT','命令没有返回可引用的新对象 ID');aliases.set(command.as,entry.id);}
+        }catch(error){if(error instanceof EditorError)throw new EditorError(error.code,error.message,{index,name:command.name,cause:error.details});throw error;}
       }
-      result={results};
+      if(name==='kap_edit_stage'){
+        const previousParts=new Map(current.parts.map(part=>[part.id,part])),remainingIds=new Set(draft.parts.map(part=>part.id));
+        result={label:args.label,idMap:Object.fromEntries(aliases),createdPartIds:draft.parts.filter(part=>!previousParts.has(part.id)).map(part=>part.id),changedPartIds:draft.parts.filter(part=>JSON.stringify(previousParts.get(part.id))!==JSON.stringify(part)).map(part=>part.id),deletedPartIds:current.parts.filter(part=>!remainingIds.has(part.id)).map(part=>part.id),results:results.map((entry,index)=>compactCommandResult(entry,index,args.commands[index].name,args.commands[index].as))};
+      }else result={results,...(aliases.size?{idMap:Object.fromEntries(aliases)}:{})};
     }else result=this.mutate(draft,name,args);
-    this.commit(current,draft,name==='kap_batch'?`批量编辑 · ${args.commands.length} 项`:name);
+    this.commit(current,draft,name==='kap_edit_stage'?`建模阶段 · ${args.label}`:name==='kap_batch'?`批量编辑 · ${args.commands.length} 项`:name);
     if(Array.isArray(result.results))result.results=result.results.map((entry:Args)=>({...entry,projectId:draft.id,revision:draft.revision}));
     return this.result(draft,result);
   }
@@ -171,6 +201,16 @@ export class EditorEngine {
     }
     if(name.startsWith('kap_profile_'))return this.profile(project,name,args);
     if(name==='kap_module_assign'){this.assignModule(project,args.moduleId,args.partIds);return{module:args.moduleId?find(project.modules,args.moduleId):null,partIds:args.partIds};}
+    if(name==='kap_module_transform'){
+      const module=find(project.modules,args.moduleId,'模块'),parts=module.partIds.map(id=>getPart(project,id,true));
+      if(!parts.length)throw new EditorError('INVALID_ARGUMENT','空模块没有可变换的零件');
+      const translation=new THREE.Vector3(...(args.translation??[0,0,0]) as Vec3),rotation=partQuaternion({rotation:args.rotation??[0,0,0]});
+      if(translation.lengthSq()===0&&rotation.x**2+rotation.y**2+rotation.z**2<1e-28)throw new EditorError('INVALID_ARGUMENT','请提供非零平移或旋转增量');
+      const bounds=measureParts(parts).bounds!,pivot=new THREE.Vector3(...(args.pivot??bounds.min.map((value,index)=>(value+bounds.max[index])/2)) as Vec3);
+      for(const part of parts){part.position=new THREE.Vector3(...part.position).sub(pivot).applyQuaternion(rotation).add(pivot).add(translation).toArray() as Vec3;part.rotation=angleDegrees(rotation.clone().multiply(partQuaternion(part)));}
+      const ids=new Set(module.partIds),externalJointIds=project.joints.filter(joint=>ids.has(joint.partA)!==ids.has(joint.partB)).map(joint=>joint.id);
+      return{id:module.id,module:{id:module.id,name:module.name,partIds:[...module.partIds]},changedPartIds:[...module.partIds],pivot:pivot.toArray(),externalJointIds,...(externalJointIds.length?{warning:'模块已整体变换，与模块外零件的连接需要重新检查。'}:{})};
+    }
     if(name==='kap_module_duplicate'){
       const source=find(project.modules,args.moduleId,'模块'),module:Module={...clone(source),id:newId('module'),name:args.name??`${source.name} 副本`,partIds:[]};project.modules.push(module);
       const mapping=new Map<string,string>();for(const id of source.partIds){const part=this.copyPart(project,getPart(project,id),undefined,args.offset??[20,0,0],module.id);mapping.set(id,part.id);}
@@ -191,7 +231,9 @@ export class EditorEngine {
       if(name===`kap_${entity}_update`){
         const item=find(items,args[idKey],entity) as any;
         if(entity==='material')for(const p of project.parts.filter(p=>p.materialId===item.id))editable(p);
-        Object.assign(item,clone(args.changes));return{id:item.id,[entity]:item};
+        const changes=clone(args.changes);
+        if(entity==='material')for(const key of ['textureFilters','backTextureFilters'])if(changes[key])changes[key]={...item[key],...changes[key]};
+        Object.assign(item,changes);return{id:item.id,[entity]:item};
       }
       if(name===`kap_${entity}_delete`){
         const item=find(items,args[idKey],entity) as any;

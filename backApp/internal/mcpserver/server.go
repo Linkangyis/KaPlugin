@@ -78,8 +78,17 @@ func toolResultForTool(name string, result localapi.CallResult) *mcp.CallToolRes
 	}
 	return &mcp.CallToolResult{Content: content, StructuredContent: output, IsError: result.Error != nil}
 }
+
+const workflowInstructions = `操作本机卡纸产品编辑器，所有尺寸 mm、旋转 XYZ 度。客户端须先由用户打开，工具不会自动弹窗。
+先调用 kap_scene_query 获取活动工程、revision、精简模块/零件/材质信息；可按编号 codes、名称 query、模块筛选并分页，只有确需轮廓时设置 includeGeometry:true。不要反复读取整个工程。
+创建产品默认按有意义的层/模块增量制作，例如底座→墙体→屋顶→附件。每层调用一次 kap_edit_stage，携带 projectId、当前 expectedRevision、label 与 commands；每次最多50条，通常一层只需要几条。等待本层结果后检查，再继续下一层。禁止为模仿逐步创建而先整包导入再播放显隐动画；kap_project_import_data/kap_project_open 主要用于载入现有文件或明确的完整工程替换，不应作为默认建模方法。kap_batch 本来是原子事务，只刷新一次，不会逐条显示。
+同一阶段中新建模块/零件/材质可写 as:"wall"，后续参数引用 {"$ref":"wall"} 或 {"$ref":"wall.id"}；只能引用前序新建对象，返回 idMap 供下一层使用。每层一次提交、一次撤销；错误会回滚整层，之前完成的层保留。读当前revision再修复重试；超时或断线先查询结果，不自动重放写操作。
+小修改直接用 part/profile 工具；整体移动或旋转一个模块用 kap_module_transform，避免逐片重复计算。kap_view_focus 聚焦用户当前视口，kap_preview_image 明确请求截图。创建/修改后的 presentation 反馈表示界面呈现情况；若呈现失败但已返回新revision，不要重复创建。
+设计期间使用 kap_project_validate / kap_joint_check / kap_assembly_check 按需检查；半成品尚未连接完整是正常阶段，不要每建一片就运行整套生产门禁。实际连接用 kap_connector_create 生成真实插舌和槽；CONNECTOR_CONTACT.details.requiredWorldTranslation 给出A需要移动的世界向量，先核对并修正位置再重试，不放宽几何校验。
+整套完成后才拼板、完整生产预检和导出；检查通过不等于实物打样。UI和MCP共用领域命令与撤销记录。二进制通过本机资源通道传输，导出返回实际文件路径。`
+
 func New(catalog *localapi.Catalog, call func(context.Context, string, map[string]any) localapi.CallResult) *mcp.Server {
-	server := mcp.NewServer(&mcp.Implementation{Name: "kaplugin-editor-local", Version: localapi.AppVersion}, &mcp.ServerOptions{Instructions: "操作本机通用卡纸产品编辑器。请先手动打开KaPluginEditor客户端；工具不会自动弹窗。先查询项目与稳定对象ID；写入携带projectId及expectedRevision。所有写入串行；超时或断线后不自动重放。二进制通过本机资源通道传输，导出返回实际文件路径。"})
+	server := mcp.NewServer(&mcp.Implementation{Name: "kaplugin-editor-local", Version: localapi.AppVersion}, &mcp.ServerOptions{Instructions: workflowInstructions})
 	for _, tool := range catalog.Tools {
 		server.AddTool(tool, func(ctx context.Context, request *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			args := map[string]any{}

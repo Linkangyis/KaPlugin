@@ -17,6 +17,7 @@ export interface Joint {
   tab?: { width: number; depth: number; direction: Vec2 };
 }
 export type MaterialType = 'paper' | 'wood' | 'brick' | 'plaster' | 'stone' | 'roof' | 'tile' | 'image';
+export interface TextureFilters { brightness: number; contrast: number; saturation: number }
 export interface Material {
   id: string; name: string; type: MaterialType; color: string;
   backColor: string; edgeColor: string; roughness: number;
@@ -24,6 +25,8 @@ export interface Material {
   textureScale: Vec2; textureRotation: number;
   textureOffset?: Vec2; backTextureScale?: Vec2;
   backTextureOffset?: Vec2; backTextureRotation?: number;
+  /** Multipliers, 0–3; omitted channels are neutral (1). Each print side is independent. */
+  textureFilters?: Partial<TextureFilters>; backTextureFilters?: Partial<TextureFilters>;
 }
 export interface Asset { id: string; name: string; mime: string; dataUrl: string }
 export interface AssemblyStep {

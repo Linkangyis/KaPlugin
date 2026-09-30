@@ -1,6 +1,62 @@
 # KaPlugin Editor MCP 工具目录
 
-共 99 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
+共 103 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
+
+## kap_scene_query
+
+AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米坐标、真实包围盒、模块及连接/步骤引用，不返回贴图或完整工程。省略 projectId 使用活动工程。query 按名称/编号不区分大小写搜索；partIds、codes、moduleId 等过滤条件取交集。按编号精确查询遇到重号会返回候选 ID，请用 ID 消歧。只有 includeGeometry:true 才返回二维轮廓和孔洞。读取 revision 后以 expectedRevision 小步编辑，每层完成后观察。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "query": {
+      "type": "string",
+      "maxLength": 1024
+    },
+    "partIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "uniqueItems": true
+    },
+    "codes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "moduleId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  }
+}
+```
 
 ## kap_get_state
 
@@ -387,7 +443,7 @@
 
 ## kap_project_import_data
 
-导入完整工程数据，默认保留工程与实体ID；同ID工程需要明确replace。
+载入现有完整工程数据，保留工程与实体ID；同ID工程需要明确replace。整包一次出现，不用于默认逐层建模；创建产品优先按层调用kap_edit_stage。
 
 ```json
 {
@@ -869,6 +925,50 @@
               },
               "backTextureRotation": {
                 "type": "number"
+              },
+              "textureFilters": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "brightness": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "contrast": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "saturation": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 3
+                  }
+                },
+                "required": []
+              },
+              "backTextureFilters": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "brightness": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "contrast": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "saturation": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 3
+                  }
+                },
+                "required": []
               }
             },
             "required": [
@@ -3305,6 +3405,50 @@
     },
     "backTextureRotation": {
       "type": "number"
+    },
+    "textureFilters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "brightness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "contrast": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "saturation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        }
+      },
+      "required": []
+    },
+    "backTextureFilters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "brightness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "contrast": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "saturation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        }
+      },
+      "required": []
     }
   },
   "required": [
@@ -3435,6 +3579,50 @@
         },
         "backTextureRotation": {
           "type": "number"
+        },
+        "textureFilters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "brightness": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "contrast": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "saturation": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            }
+          },
+          "required": []
+        },
+        "backTextureFilters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "brightness": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "contrast": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "saturation": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            }
+          },
+          "required": []
         }
       },
       "required": []
@@ -3808,6 +3996,61 @@
       "maxLength": 256
     },
     "offset": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  },
+  "required": [
+    "projectId",
+    "moduleId"
+  ]
+}
+```
+
+## kap_module_transform
+
+整体移动或旋转模块所有零件。rotation 是世界 XYZ 增量角度；先绕 pivot 旋转再加 translation，pivot 默认实际世界几何包围盒中心。保留零件本地轮廓和接头锚点；有锁定成员时整体失败，外部连接需重新检查。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "moduleId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "translation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "rotation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "pivot": {
       "type": "array",
       "items": {
         "type": "number"
@@ -4310,7 +4553,7 @@
 
 ## kap_batch
 
-以单事务执行多条领域命令；任意失败完整回滚。
+以单事务执行多条领域命令；任意失败完整回滚、成功后一次刷新。as 为本条新建对象设置别名，后续参数可使用 {"$ref":"别名"} 或 {"$ref":"别名.id"}。制作产品请按模块分次调用 kap_edit_stage，避免整个产品放入一次大批处理。
 
 ```json
 {
@@ -4340,7 +4583,13 @@
             "maxLength": 256
           },
           "args": {
-            "type": "object"
+            "type": "object",
+            "description": "领域命令参数。引用前序新建对象时使用仅含 $ref 的对象，例如 moduleId:{\"$ref\":\"wallModule\"} 或 partId:{\"$ref\":\"wall.id\"}；只允许别名或别名.id，不支持任意路径、前向引用或代码执行。"
+          },
+          "as": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
+            "description": "为本条命令新建的对象 ID 命名，仅供后续命令引用；同一事务内不可重复。"
           }
         },
         "required": [
@@ -4352,6 +4601,69 @@
   },
   "required": [
     "projectId",
+    "commands"
+  ]
+}
+```
+
+## kap_edit_stage
+
+提交一个可见的建模阶段（如底座、墙体、屋顶），最多 50 条领域写操作。阶段内原子执行并形成一条撤销记录；成功返回后再创建下一层。必须传当前 expectedRevision；as / $ref 支持引用本阶段前序新建对象。返回精简 ID 映射与变化零件；不支持嵌套阶段、导入、生命周期、视图和文件操作。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "\\S"
+    },
+    "commands": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "args": {
+            "type": "object",
+            "description": "领域命令参数。引用前序新建对象时使用仅含 $ref 的对象，例如 moduleId:{\"$ref\":\"wallModule\"} 或 partId:{\"$ref\":\"wall.id\"}；只允许别名或别名.id，不支持任意路径、前向引用或代码执行。"
+          },
+          "as": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
+            "description": "为本条命令新建的对象 ID 命名，仅供后续命令引用；同一事务内不可重复。"
+          }
+        },
+        "required": [
+          "name",
+          "args"
+        ]
+      }
+    }
+  },
+  "required": [
+    "projectId",
+    "expectedRevision",
+    "label",
     "commands"
   ]
 }
@@ -4409,6 +4721,36 @@
     "projectId",
     "changes"
   ]
+}
+```
+
+## kap_view_focus
+
+将用户正在看的编辑器镜头聚焦到指定零件、模块或整个当前工程，并等待实际绘制；不是另建预览图。目标工程须已激活。每层创建后用此工具检查取景。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "partIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "moduleId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
 }
 ```
 

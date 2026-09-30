@@ -13,6 +13,7 @@ import crypto from 'node:crypto';
 import JSZip from 'jszip';
 import Ajv from 'ajv';
 import {chromium} from 'playwright';
+import {verifyStagedEditing} from './mcp-staged-scenario.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const arg=name=>{const i=process.argv.indexOf(name);return i<0?undefined:process.argv[i+1];};
@@ -115,6 +116,7 @@ try{
   mcpProcess=launchHost('--mcp');mcp=new StdioClient(mcpProcess);
   const initialized=await mcp.request('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'kap-product-e2e',version:'1.0.0'}});
   assert.equal(initialized.serverInfo.name,'kaplugin-editor-local');mcp.notify('notifications/initialized');
+  assert.match(initialized.instructions,/kap_scene_query/);assert.match(initialized.instructions,/kap_edit_stage/);
   const tools=[];let cursor;do{const listed=await mcp.request('tools/list',cursor?{cursor}:{});tools.push(...listed.tools);cursor=listed.nextCursor;}while(cursor);
   const names=new Set(tools.map(tool=>tool.name));assert.equal(names.size,tools.length);assert.ok(tools.every(tool=>tool.name.startsWith('kap_')));
   const diskCatalog=JSON.parse(await fs.readFile(path.join(staticDir,'tool-catalog.json'),'utf8'));const expectedCatalog=Array.isArray(diskCatalog)?diskCatalog:diskCatalog.tools;
@@ -130,6 +132,7 @@ try{
     if(expectedError){assert.equal(result.isError,true,`${name} should fail`);assert.equal(value.error?.code,expectedError,`${name}: ${JSON.stringify(value)}`);return value;}
     assert.notEqual(result.isError,true,`${name}: ${JSON.stringify(value)}`);assert.equal(value.error,undefined,`${name} returned an error`);return value;
   }
+  await verifyStagedEditing({call,page,check,runDir});
   const created=await call('kap_project_create',{name:scenario.name});const projectId=created.projectId;assert.ok(projectId);
   const invoke=(name,args={},expectedError)=>call(name,{projectId,...args},expectedError);
   const base=await invoke('kap_part_create',scenario.parts.base),upright=await invoke('kap_part_create',scenario.parts.upright);

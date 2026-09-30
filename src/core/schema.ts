@@ -18,8 +18,10 @@ export const ringSchema:Schema={...arr(vec2,3),maxItems:10000};
 const rings:Schema={...arr(ringSchema),maxItems:1000};
 const printFeature=objectSchema({type:choices('beam','line'),from:vec2,to:vec2,width:positive,color},['type','from','to','width']);
 export const partProperties={name,code:str,outline:ringSchema,holes:rings,thickness:positive,position:vec3,rotation:vec3,moduleId:nullable(idSchema),materialId:idSchema,visible:bool,locked:bool,notes:str,flipPrint:bool,printFeatures:arr(printFeature)};
-export const materialProperties={name,type:choices('paper','wood','brick','plaster','stone','roof','tile','image'),color,backColor:color,edgeColor:color,roughness:{type:'number',minimum:0,maximum:1},textureAssetId:nullable(idSchema),backTextureAssetId:nullable(idSchema),textureScale:vec2,textureRotation:num,textureOffset:vec2,backTextureScale:vec2,backTextureOffset:vec2,backTextureRotation:num};
-const optionalMaterialFields=new Set(['textureOffset','backTextureScale','backTextureOffset','backTextureRotation']);
+const filterMultiplier:Schema={type:'number',minimum:0,maximum:3};
+export const textureFiltersSchema=objectSchema({brightness:filterMultiplier,contrast:filterMultiplier,saturation:filterMultiplier},[]);
+export const materialProperties={name,type:choices('paper','wood','brick','plaster','stone','roof','tile','image'),color,backColor:color,edgeColor:color,roughness:{type:'number',minimum:0,maximum:1},textureAssetId:nullable(idSchema),backTextureAssetId:nullable(idSchema),textureScale:vec2,textureRotation:num,textureOffset:vec2,backTextureScale:vec2,backTextureOffset:vec2,backTextureRotation:num,textureFilters:textureFiltersSchema,backTextureFilters:textureFiltersSchema};
+const optionalMaterialFields=new Set(['textureOffset','backTextureScale','backTextureOffset','backTextureRotation','textureFilters','backTextureFilters']);
 const moduleProperties={name,color,partIds:ids,notes:str};
 const jointProperties={name,type:choices('tab-slot','cross-lap','glue'),partA:idSchema,partB:idSchema,anchorA:vec3,anchorB:vec3,clearance:nonnegative,notes:str,tab:objectSchema({width:positive,depth:positive,direction:vec2})};
 const stepProperties={name,partIds:ids,direction:vec3,distance:nonnegative,duration:positive,notes:str,cameraId:nullable(idSchema)};
@@ -48,7 +50,7 @@ tool('project_get','读取指定工程的完整数据。',{},[],true);
 tool('project_update','更新工程名称、制造/物理参数或排版数据。',{changes:objectSchema({name,manufacturing:manufacturingSchema,layout:layoutSchema,physics:physicsSettingsSchema},[])},['changes']);
 tool('project_activate','激活指定工程。');
 tool('project_close','关闭指定工程；未保存状态由调用方提示。');
-tool('project_import_data','导入完整工程数据，默认保留工程与实体ID；同ID工程需要明确replace。',{project:projectSchema,projectId:idSchema,replace:bool,expectedRevision:{type:'integer',minimum:0}},['project'],false,false);
+tool('project_import_data','载入现有完整工程数据，保留工程与实体ID；同ID工程需要明确replace。整包一次出现，不用于默认逐层建模；创建产品优先按层调用kap_edit_stage。',{project:projectSchema,projectId:idSchema,replace:bool,expectedRevision:{type:'integer',minimum:0}},['project'],false,false);
 tool('project_validate','检查工程结构、轮廓、引用和连接。',{},[],true);
 tool('part_create','创建矩形、圆形或任意多边形薄板；角度为XYZ欧拉度。',{...partProperties,shape:choices('rectangle','circle','polygon'),width:positive,height:positive,radius:positive,segments:{type:'integer',minimum:8,maximum:256}},[]);
 for(const entity of ['part','module','joint','material','asset','step','camera']){
@@ -79,6 +81,7 @@ for(const [entity,props] of Object.entries({module:moduleProperties,joint:jointP
 }
 tool('module_assign','将零件分配到模块，null表示移出模块。',{moduleId:nullable(idSchema),partIds:ids},['moduleId','partIds']);
 tool('module_duplicate','复制模块、其零件与内部接头。',{moduleId:idSchema,name,offset:vec3},['moduleId']);
+tool('module_transform','整体移动或旋转模块所有零件。rotation 是世界 XYZ 增量角度；先绕 pivot 旋转再加 translation，pivot 默认实际世界几何包围盒中心。保留零件本地轮廓和接头锚点；有锁定成员时整体失败，外部连接需重新检查。',{moduleId:idSchema,translation:vec3,rotation:vec3,pivot:vec3},['moduleId']);
 tool('joint_align','移动一端使连接锚点重合，可选择对齐装配方向。',{jointId:idSchema,movingPart:choices('A','B'),alignRotation:bool},['jointId']);
 tool('joint_check','检查连接锚点、方向以及可用的插舌截面。',{jointId:idSchema},[],true);
 tool('material_assign','给指定零件应用材质。',{materialId:idSchema,partIds:ids},['materialId','partIds']);
@@ -91,7 +94,10 @@ tool('measure','测量零件尺寸、净面积、体积或两世界坐标点距�
 tool('history_get','读取可撤销和重做记录。',{},[],true);
 tool('history_undo','撤销最近完整事务，revision继续递增。');
 tool('history_redo','重做最近撤销事务，revision继续递增。');
-tool('batch','以单事务执行多条领域命令；任意失败完整回滚。',{commands:{type:'array',minItems:1,maxItems:1000,items:objectSchema({name:idSchema,args:{type:'object'}},['name','args'])}},['commands']);
+const commandAlias:Schema={type:'string',pattern:'^[A-Za-z][A-Za-z0-9_-]{0,63}$',description:'为本条命令新建的对象 ID 命名，仅供后续命令引用；同一事务内不可重复。'};
+const commandSchema=objectSchema({name:idSchema,args:{type:'object',description:'领域命令参数。引用前序新建对象时使用仅含 $ref 的对象，例如 moduleId:{"$ref":"wallModule"} 或 partId:{"$ref":"wall.id"}；只允许别名或别名.id，不支持任意路径、前向引用或代码执行。'},as:commandAlias},['name','args']);
+tool('batch','以单事务执行多条领域命令；任意失败完整回滚、成功后一次刷新。as 为本条新建对象设置别名，后续参数可使用 {"$ref":"别名"} 或 {"$ref":"别名.id"}。制作产品请按模块分次调用 kap_edit_stage，避免整个产品放入一次大批处理。',{commands:{type:'array',minItems:1,maxItems:1000,items:commandSchema}},['commands']);
+tool('edit_stage','提交一个可见的建模阶段（如底座、墙体、屋顶），最多 50 条领域写操作。阶段内原子执行并形成一条撤销记录；成功返回后再创建下一层。必须传当前 expectedRevision；as / $ref 支持引用本阶段前序新建对象。返回精简 ID 映射与变化零件；不支持嵌套阶段、导入、生命周期、视图和文件操作。',{label:{...name,pattern:'\\S'},commands:{type:'array',minItems:1,maxItems:50,items:commandSchema}},['expectedRevision','label','commands']);
 tool('settings_update','更新毫米工程设置。',{changes:objectSchema(settingsProperties,[])},['changes']);
 
 const ajv=new Ajv({allErrors:true,strict:true});

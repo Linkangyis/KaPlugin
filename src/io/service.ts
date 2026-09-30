@@ -7,6 +7,7 @@ import {IO_TOOLS} from './tool-catalog';
 import {MANUFACTURING_TOOLS,manufacturingExecute} from '../manufacturing/tools';
 import {readNativeFile,writeOutput,nativeHost} from '../bridge/desktop';
 import {beginExportProgress} from './export-progress';
+import {SCENE_QUERY_TOOLS,sceneQuery} from '../mcp/scene-query';
 import {zipProject,decodeProject,safeName,importSVG,fileDataUrl,cutSVG,bom} from './project';
 import {loadExample} from './example';
 import {createValidationDemo} from './validation-demo';
@@ -14,7 +15,7 @@ import {newId} from '../core/defaults';
 import {exportGLB,exportPNG,generateTutorial} from './render-exports';
 import {applyTextureFileToPart,renderClippedTexture} from '../editor/texture-panel';
 export function createToolService(engine:EditorEngine,getViewport:()=>EditorViewport,hooks:{progress:(message:string)=>void;tutorialReady:(html:string)=>void}){
- const catalog=[...DOMAIN_TOOLS,...IO_TOOLS,...MANUFACTURING_TOOLS],ajv=new Ajv({allErrors:true,strict:false}),validators=new Map(catalog.map(t=>[t.name,ajv.compile(t.inputSchema)]));
+ const catalog=[...SCENE_QUERY_TOOLS,...DOMAIN_TOOLS,...IO_TOOLS,...MANUFACTURING_TOOLS],ajv=new Ajv({allErrors:true,strict:false}),validators=new Map(catalog.map(t=>[t.name,ajv.compile(t.inputSchema)]));
  const ioNames=new Set(IO_TOOLS.map(t=>t.name)),manufacturingNames=new Set(MANUFACTURING_TOOLS.map(t=>t.name));
  const active=()=>{const p=engine.activeProject;if(!p)throw new EditorError('NOT_FOUND','没有活动工程');return p;};
  async function importImage(file:File,projectId:string,name?:string){if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new EditorError('INVALID_ASSET','只支持 PNG/JPEG/WebP 印刷图像');if(file.size>32*1024*1024)throw new EditorError('FILE_TOO_LARGE','图像超过32 MB');const dataUrl=await fileDataUrl(file);await new Promise<void>((resolve,reject)=>{const image=new Image();image.onload=()=>resolve();image.onerror=()=>reject(new EditorError('INVALID_ASSET','图像文件无法解码'));image.src=dataUrl;});return engine.execute('kap_asset_create',{projectId,name:name||file.name,mime:file.type,dataUrl});}
@@ -24,8 +25,19 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    const saveOutput=(blob:Blob,filename:string,options:{outputPath?:string;overwrite?:boolean}={})=>{progress(nativeHost()?'正在写入文件，请稍候…':'正在交给浏览器下载…');return writeOutput(blob,filename,options);};
    // UI-only preview flag is removed before validating the public protocol schema.
    const preview=Boolean(args.preview);const clean={...args};delete clean.preview;
-   if(name==='kap_get_capabilities')return {schemaVersion:1,units:'mm',rotation:'XYZ degrees',tools:catalog,productionProcesses:['die-cut','laser']};
+   if(name==='kap_get_capabilities')return {schemaVersion:1,units:'mm',rotation:'XYZ degrees',tools:catalog,productionProcesses:['die-cut','laser'],workflow:{start:'kap_scene_query',build:'kap_edit_stage：每次提交一个有意义的层或模块，等回执后继续；同阶段新对象可通过 as 与 {$ref:别名} 引用。',edit:'kap_module_transform 可整体移动旋转一个模块；小修改用原有 part/profile 工具。',inspect:'kap_view_focus 调整用户当前镜头；kap_preview_image 明确请求图片；结构未完成时无需运行整套生产门禁。',import:'kap_project_import_data 用于载入完整工程，不是默认建模方式。'}};
    const validate=validators.get(name);if(!validate)throw new EditorError('UNKNOWN_TOOL',`不存在工具 ${name}`);if(!validate(clean))throw new EditorError('INVALID_ARGUMENT',ajv.errorsText(validate.errors,{separator:'; '}));args=clean;
+   if(name==='kap_scene_query')return sceneQuery(engine,args);
+   if(name==='kap_view_focus'){
+     const project=engine.getProject(args.projectId);if(engine.state.activeProjectId!==project.id)throw new EditorError('PROJECT_NOT_ACTIVE','先用 kap_project_activate 激活目标工程，再聚焦其当前视口');
+     if(args.moduleId&&args.partIds)throw new EditorError('INVALID_ARGUMENT','聚焦时选择 moduleId 或 partIds 其中一种');
+     const module=args.moduleId?project.modules.find(item=>item.id===args.moduleId):undefined;if(args.moduleId&&!module)throw new EditorError('NOT_FOUND','模块不存在');
+     const ids:string[]|undefined=module?module.partIds:args.partIds;
+     if(ids?.some(id=>!project.parts.some(part=>part.id===id)))throw new EditorError('NOT_FOUND','聚焦列表包含不存在的零件');
+     if(ids&&!ids.length)throw new EditorError('INVALID_ARGUMENT','该模块没有可聚焦零件');
+     if(ids?.every(id=>!project.parts.find(part=>part.id===id)?.visible))throw new EditorError('INVALID_ARGUMENT','目标零件全部隐藏，请先显示后再聚焦');
+     await getViewport().presentChanges(ids,true);return {projectId:project.id,revision:project.revision,partIds:ids||project.parts.filter(part=>part.visible).map(part=>part.id),presentation:{status:'presented',documentVisible:document.visibilityState==='visible'}};
+   }
    if(manufacturingNames.has(name))return manufacturingExecute(engine,name,args,progress);
    if(!ioNames.has(name))return engine.execute(name,args);
    if(name==='kap_load_example'){const project=args.preset==='validated-house'?{...createValidationDemo(),id:newId('project')}:await loadExample();return engine.execute('kap_project_import_data',{project});}

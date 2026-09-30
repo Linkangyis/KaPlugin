@@ -200,6 +200,14 @@ test('manufacturing settings and cut layouts survive import and are validated as
   await call(engine,'kap_part_delete',{projectId,partId:part.id});assert.deepEqual(engine.getProject().layout!.placements,[]);
 });
 
+test('staged creation and whole-module movement execute through the advertised core entry',async()=>{
+  const {engine,projectId}=await setup();
+  const stage=await call(engine,'kap_edit_stage',{projectId,expectedRevision:engine.getProject().revision,label:'底座层',commands:[{name:'kap_module_create',as:'base',args:{name:'底座层'}},{name:'kap_part_create',as:'floor',args:{width:40,height:30,moduleId:{$ref:'base'},rotation:[-90,0,0],position:[0,1,0]}}]});
+  assert.equal(stage.createdPartIds.length,1);
+  await call(engine,'kap_module_transform',{projectId,moduleId:stage.idMap.base,translation:[10,0,0]});
+  assert.equal(engine.getProject().parts[0].position[0],10);
+});
+
 test('every advertised core tool has been executed by the integration suite',()=>{
   const missing=DOMAIN_TOOLS.filter(tool=>!used.has(tool.name)).map(t=>t.name);assert.deepEqual(missing,[]);
 });

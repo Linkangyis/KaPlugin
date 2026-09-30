@@ -1,11 +1,11 @@
 {
-  "startedAt": "2026-09-30T05:45:18.780Z",
+  "startedAt": "2026-09-30T08:59:19.282Z",
   "executable": "D:/XListCom/KaPluginUserApp/KaPluginEditor.exe",
-  "runDir": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T05-45-18-779Z",
+  "runDir": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z",
   "passed": true,
   "checks": [
     {
-      "name": "Final native client and MCP expose all 99 tools"
+      "name": "Final native client and MCP expose all 103 tools"
     },
     {
       "name": "Real MCP runs packaged WASM offline; hidden and locked roof falls with module attribution"
@@ -52,9 +52,9 @@
     }
   ],
   "screenshots": [
-    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T05-45-18-779Z\\01-failed-modules.png",
-    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T05-45-18-779Z\\02-passed.png",
-    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T05-45-18-779Z\\03-export-progress.png"
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\01-failed-modules.png",
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\02-passed.png",
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\03-export-progress.png"
   ],
   "errors": [],
   "externalRequests": [],
@@ -83,11 +83,11 @@
       {
         "code": "PHYSICS_MODULE_MOVED",
         "message": "悬空屋顶模块：最大位移 99.12 mm，下落 99.12 mm；异常零件 ROOF-01 缺少支撑的屋面。",
-        "moduleId": "module_934c0274-463d-48bc-b464-93edaf544096",
+        "moduleId": "module_d47c8d42-f7a9-4875-9d6c-e2f0a3c1b913",
         "severity": "error"
       }
     ],
-    "elapsedMs": 91.2999999821186,
+    "elapsedMs": 90.5,
     "engine": "Rapier 3D",
     "engineVersion": "0.21.0",
     "fixedGlueCount": 0,
@@ -100,10 +100,10 @@
         "maxDisplacementMm": 99.12068397465292,
         "maxDropMm": 99.12068391605908,
         "maxRotationDeg": 0.008491998190271105,
-        "moduleId": "module_934c0274-463d-48bc-b464-93edaf544096",
+        "moduleId": "module_d47c8d42-f7a9-4875-9d6c-e2f0a3c1b913",
         "moduleName": "悬空屋顶模块",
         "movedPartIds": [
-          "part_5e95c7c1-de5f-44aa-a18a-f76efeb286a5"
+          "part_a7deade8-edfa-423d-9ccb-c964f3075b22"
         ],
         "partCount": 1
       }
@@ -128,20 +128,20 @@
         "maxDisplacementMm": 99.12068397465292,
         "maxDropMm": 99.12068391605908,
         "maxRotationDeg": 0.008491998190271105,
-        "moduleId": "module_934c0274-463d-48bc-b464-93edaf544096",
+        "moduleId": "module_d47c8d42-f7a9-4875-9d6c-e2f0a3c1b913",
         "moduleName": "悬空屋顶模块",
         "motionKind": "individual",
         "name": "缺少支撑的屋面",
-        "partId": "part_5e95c7c1-de5f-44aa-a18a-f76efeb286a5",
+        "partId": "part_a7deade8-edfa-423d-9ccb-c964f3075b22",
         "reasons": [
           "大幅位移",
           "掉落"
         ],
-        "rigidBodyId": "part_5e95c7c1-de5f-44aa-a18a-f76efeb286a5"
+        "rigidBodyId": "part_a7deade8-edfa-423d-9ccb-c964f3075b22"
       }
     ],
     "passed": false,
-    "projectId": "project_c8d7a6fa-10f9-41f1-97e9-68d5c844e9a6",
+    "projectId": "project_6efbdaf4-9328-440d-89d7-8b542933d9eb",
     "revision": 3,
     "rigidBodyCount": 1,
     "scope": "所有纸片（含隐藏和编辑锁定项）均参与。贴合的胶接连通组构成同一个动态复合刚体，内部无自碰撞，不固定到世界；总装仍受重力和地面支承。插接仅按真实孔槽接触摩擦。记录全过程最大世界位移，并区分胶接整体运动与单片运动；不计算纸板弯曲或胶水破坏强度。",
@@ -182,7 +182,7 @@
         "severity": "info"
       }
     ],
-    "elapsedMs": 6.199999988079071,
+    "elapsedMs": 6.299999982118607,
     "engine": "Rapier 3D",
     "engineVersion": "0.21.0",
     "fixedGlueCount": 0,
@@ -195,7 +195,7 @@
         "maxDisplacementMm": 0.12069040218547189,
         "maxDropMm": 0.12068069111562475,
         "maxRotationDeg": 0.0006349780422899672,
-        "moduleId": "module_934c0274-463d-48bc-b464-93edaf544096",
+        "moduleId": "module_d47c8d42-f7a9-4875-9d6c-e2f0a3c1b913",
         "moduleName": "悬空屋顶模块",
         "movedPartIds": [],
         "partCount": 1
@@ -221,17 +221,17 @@
         "maxDisplacementMm": 0.12069040218547189,
         "maxDropMm": 0.12068069111562475,
         "maxRotationDeg": 0.0006349780422899672,
-        "moduleId": "module_934c0274-463d-48bc-b464-93edaf544096",
+        "moduleId": "module_d47c8d42-f7a9-4875-9d6c-e2f0a3c1b913",
         "moduleName": "悬空屋顶模块",
         "motionKind": "individual",
         "name": "缺少支撑的屋面",
-        "partId": "part_5e95c7c1-de5f-44aa-a18a-f76efeb286a5",
+        "partId": "part_a7deade8-edfa-423d-9ccb-c964f3075b22",
         "reasons": [],
-        "rigidBodyId": "part_5e95c7c1-de5f-44aa-a18a-f76efeb286a5"
+        "rigidBodyId": "part_a7deade8-edfa-423d-9ccb-c964f3075b22"
       }
     ],
     "passed": true,
-    "projectId": "project_c8d7a6fa-10f9-41f1-97e9-68d5c844e9a6",
+    "projectId": "project_6efbdaf4-9328-440d-89d7-8b542933d9eb",
     "revision": 10,
     "rigidBodyCount": 1,
     "scope": "所有纸片（含隐藏和编辑锁定项）均参与。贴合的胶接连通组构成同一个动态复合刚体，内部无自碰撞，不固定到世界；总装仍受重力和地面支承。插接仅按真实孔槽接触摩擦。记录全过程最大世界位移，并区分胶接整体运动与单片运动；不计算纸板弯曲或胶水破坏强度。",
@@ -389,7 +389,7 @@
         "severity": "error"
       }
     ],
-    "elapsedMs": 5645.5,
+    "elapsedMs": 5547.100000023842,
     "engine": "Rapier 3D",
     "engineVersion": "0.21.0",
     "fixedGlueCount": 0,
@@ -1458,7 +1458,7 @@
       }
     ],
     "passed": false,
-    "projectId": "project_a45b5bf96564",
+    "projectId": "project_297b40497f6b",
     "revision": 0,
     "rigidBodyCount": 31,
     "scope": "所有纸片（含隐藏和编辑锁定项）均参与。贴合的胶接连通组构成同一个动态复合刚体，内部无自碰撞，不固定到世界；总装仍受重力和地面支承。插接仅按真实孔槽接触摩擦。记录全过程最大世界位移，并区分胶接整体运动与单片运动；不计算纸板弯曲或胶水破坏强度。",
@@ -1483,12 +1483,12 @@
   },
   "productionDemo": {
     "passed": true,
-    "output": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T05-45-18-779Z\\production-demo",
+    "output": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\production-demo",
     "artifacts": [
       {
         "process": "die-cut",
-        "zipPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T05-45-18-779Z\\production-demo\\glued-house-die-cut-production.zip",
-        "projectPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T05-45-18-779Z\\production-demo\\glued-house-die-cut.kaproj",
+        "zipPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\production-demo\\glued-house-die-cut-production.zip",
+        "projectPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\production-demo\\glued-house-die-cut.kaproj",
         "sheets": 1,
         "maxDisplacementMm": 0.07860533850153119,
         "rigidBodies": 1,
@@ -1498,8 +1498,8 @@
       },
       {
         "process": "laser",
-        "zipPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T05-45-18-779Z\\production-demo\\glued-house-laser-production.zip",
-        "projectPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T05-45-18-779Z\\production-demo\\glued-house-laser.kaproj",
+        "zipPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\production-demo\\glued-house-laser-production.zip",
+        "projectPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\production-demo\\glued-house-laser.kaproj",
         "sheets": 1,
         "maxDisplacementMm": 0.07860533850153119,
         "rigidBodies": 1,
@@ -1508,7 +1508,7 @@
         "validatedFiles": 18
       }
     ],
-    "overviewPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T05-45-18-779Z\\production-demo\\glued-house-overview.png",
+    "overviewPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\production-demo\\glued-house-overview.png",
     "negative": {
       "initialFloating": true,
       "exportBlocked": true,
@@ -1525,5 +1525,5 @@
       "exportBlocked": true
     }
   },
-  "finishedAt": "2026-09-30T05:45:49.346Z"
+  "finishedAt": "2026-09-30T08:59:50.157Z"
 }
