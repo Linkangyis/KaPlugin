@@ -1,33 +1,55 @@
 import Ajv from 'ajv';
 import type {EditorEngine} from '../core/engine';
 import {DOMAIN_TOOLS} from '../core/schema';
-import {EditorError, type Project} from '../core/types';
+import {EditorError, type Project, type CameraPreset} from '../core/types';
 import type {EditorViewport} from '../render/viewport';
 import {IO_TOOLS} from './tool-catalog';
 import {MANUFACTURING_TOOLS,manufacturingExecute} from '../manufacturing/tools';
 import {readNativeFile,writeOutput,nativeHost} from '../bridge/desktop';
-import {beginExportProgress} from './export-progress';
+import {beginExportProgress,cancelExports} from './export-progress';
 import {SCENE_QUERY_TOOLS,sceneQuery} from '../mcp/scene-query';
 import {zipProject,decodeProject,safeName,importSVG,fileDataUrl,cutSVG,bom} from './project';
 import {loadExample} from './example';
 import {createValidationDemo} from './validation-demo';
 import {newId} from '../core/defaults';
 import {exportGLB,exportPNG,generateTutorial} from './render-exports';
+import {exportAssemblyVideo} from './video-export';
+import {planAssemblyVideo} from './video-plan';
 import {applyTextureFileToPart,renderClippedTexture} from '../editor/texture-panel';
 import {applyTextureFilesAsLayers} from '../editor/texture-layer-import';
 export function createToolService(engine:EditorEngine,getViewport:()=>EditorViewport,hooks:{progress:(message:string)=>void;tutorialReady:(html:string)=>void}){
  const catalog=[...SCENE_QUERY_TOOLS,...DOMAIN_TOOLS,...IO_TOOLS,...MANUFACTURING_TOOLS],ajv=new Ajv({allErrors:true,strict:false}),validators=new Map(catalog.map(t=>[t.name,ajv.compile(t.inputSchema)]));
  const ioNames=new Set(IO_TOOLS.map(t=>t.name)),manufacturingNames=new Set(MANUFACTURING_TOOLS.map(t=>t.name));
  const active=()=>{const p=engine.activeProject;if(!p)throw new EditorError('NOT_FOUND','没有活动工程');return p;};
+ type VideoJob={jobId:string;projectId:string;revision:number;status:'running'|'writing'|'completed'|'failed'|'cancelled';message:string;progress?:number;startedAt:number;endedAt?:number;result?:unknown;error?:{code:string;message:string}};
+ const videoJobs=new Map<string,VideoJob>();
+ const videoJobState=(job:VideoJob)=>({...job,elapsedMs:Math.max(0,(job.endedAt??performance.now())-job.startedAt)});
+ const trimVideoJobs=()=>{const finished=[...videoJobs.values()].filter(job=>job.endedAt!==undefined);for(const job of finished.slice(0,Math.max(0,finished.length-20)))videoJobs.delete(job.jobId);};
+ function videoCamera(project:Project,args:Record<string,any>){
+   if(args.expectedRevision!==undefined&&args.expectedRevision!==project.revision)throw new EditorError('REVISION_CONFLICT','工程已发生变化，请重新读取后再导出',{expectedRevision:args.expectedRevision,actualRevision:project.revision});
+   if(args.cameraId==='current'&&engine.activeProjectId!==project.id)throw new EditorError('PROJECT_NOT_ACTIVE','使用当前镜头前，请激活目标工程');
+   const camera=args.cameraId==='current'?getViewport().getCamera():args.cameraId?project.cameras.find(item=>item.id===args.cameraId):undefined;
+   if(args.cameraId&&args.cameraId!=='current'&&!camera)throw new EditorError('NOT_FOUND','导出镜头不存在');
+   return camera;
+ }
  async function importImage(file:File,projectId:string,name?:string){if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new EditorError('INVALID_ASSET','只支持 PNG/JPEG/WebP 印刷图像');if(file.size>32*1024*1024)throw new EditorError('FILE_TOO_LARGE','图像超过32 MB');const dataUrl=await fileDataUrl(file);await new Promise<void>((resolve,reject)=>{const image=new Image();image.onload=()=>resolve();image.onerror=()=>reject(new EditorError('INVALID_ASSET','图像文件无法解码'));image.src=dataUrl;});return engine.execute('kap_asset_create',{projectId,name:name||file.name,mime:file.type,dataUrl});}
  async function importSvgFile(file:File,projectId:string,scale=1,thickness?:number){const p=engine.getProject(projectId),profiles=importSVG(await file.text());const commands=profiles.map(profile=>({name:'kap_part_create',args:{shape:'polygon',name:profile.name,outline:profile.outline.map(v=>v.map(x=>x*scale)),holes:profile.holes.map(h=>h.map(v=>v.map(x=>x*scale))),thickness:thickness||p.settings.defaultThickness}}));return engine.execute('kap_batch',{projectId,commands});}
  async function openFile(file:File,options:{replace?:boolean;projectId?:string}={}){if(file.name.toLowerCase().endsWith('.svg'))return importSvgFile(file,options.projectId||active().id);if(file.type.startsWith('image/'))return importImage(file,options.projectId||active().id);const project=await decodeProject(file,file.name);const result=await engine.execute('kap_project_import_data',{project,replace:options.replace===true});engine.markSaved(result.projectId,result.revision);return result;}
- async function executeCommand(name:string,args:Record<string,any>={},progress:(message:string,ratio?:number)=>void=hooks.progress){
-   const saveOutput=(blob:Blob,filename:string,options:{outputPath?:string;overwrite?:boolean}={})=>{progress(nativeHost()?'正在写入文件，请稍候…':'正在交给浏览器下载…');return writeOutput(blob,filename,options);};
+ async function executeCommand(name:string,args:Record<string,any>={},progress:(message:string,ratio?:number)=>void=hooks.progress,signal?:AbortSignal,disableCancel?:()=>void,videoContext?:{project:Project;camera?:CameraPreset}){
+   const saveOutput=(blob:Blob,filename:string,options:{outputPath?:string;overwrite?:boolean}={})=>{signal?.throwIfAborted();progress(nativeHost()?'正在写入文件，请稍候…':'正在交给浏览器下载…');return writeOutput(blob,filename,options);};
    // UI-only preview flag is removed before validating the public protocol schema.
    const preview=Boolean(args.preview);const clean={...args};delete clean.preview;
    if(name==='kap_get_capabilities')return {schemaVersion:1,units:'mm',rotation:'XYZ degrees',tools:catalog,productionProcesses:['die-cut','laser'],workflow:{start:'kap_scene_query',build:'kap_edit_stage：每次提交一个有意义的层或模块，等回执后继续；同阶段新对象可通过 as 与 {$ref:别名} 引用。',edit:'kap_module_transform 可整体移动旋转一个模块；小修改用原有 part/profile 工具。',inspect:'kap_view_focus 调整用户当前镜头；kap_preview_image 明确请求图片；结构未完成时无需运行整套生产门禁。',import:'kap_project_import_data 用于载入完整工程，不是默认建模方式。'}};
    const validate=validators.get(name);if(!validate)throw new EditorError('UNKNOWN_TOOL',`不存在工具 ${name}`);if(!validate(clean))throw new EditorError('INVALID_ARGUMENT',ajv.errorsText(validate.errors,{separator:'; '}));args=clean;
+   if(name==='kap_export_video_cancel'){
+     if(!engine.hasProject(args.projectId)&&![...videoJobs.values()].some(job=>job.projectId===args.projectId))throw new EditorError('NOT_FOUND','工程不存在');
+     return {projectId:args.projectId,cancelled:cancelExports(args.projectId)};
+   }
+   if(name==='kap_export_video_status'){
+     const job=args.jobId?videoJobs.get(args.jobId):[...videoJobs.values()].reverse().find(item=>item.projectId===args.projectId);
+     if(!job||job.projectId!==args.projectId)throw new EditorError('NOT_FOUND','该工程没有对应的视频导出任务');
+     return videoJobState(job);
+   }
    if(name==='kap_scene_query')return sceneQuery(engine,args);
    if(name==='kap_view_focus'){
      const project=engine.getProject(args.projectId);if(engine.state.activeProjectId!==project.id)throw new EditorError('PROJECT_NOT_ACTIVE','先用 kap_project_activate 激活目标工程，再聚焦其当前视口');
@@ -47,7 +69,13 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
      const files:File[]=[];for(const inputPath of args.inputPaths)files.push(await readNativeFile(inputPath));
      return applyTextureFilesAsLayers(args.projectId,args.partId,files,args.side||'front',(tool,arguments_)=>engine.execute(tool,arguments_),{expectedRevision:args.expectedRevision});
    }
-   const p=engine.getProject(args.projectId),prefix=safeName(p.name);
+   const p=videoContext?.project??engine.getProject(args.projectId),prefix=safeName(p.name);
+   if(name==='kap_export_video'){
+     const camera=videoContext?videoContext.camera:videoCamera(p,args);
+     const blob=await exportAssemblyVideo(p,{width:args.width,height:args.height,fps:args.fps,bitrateMbps:args.bitrateMbps,startTime:args.startTime,endTime:args.endTime,camera,signal,progress});
+     signal?.throwIfAborted();disableCancel?.();
+     return {...await saveOutput(blob,prefix+'-assembly.mp4',args),projectId:p.id,revision:p.revision};
+   }
    if(name==='kap_import_image')return importImage(await readNativeFile(args.inputPath),p.id,args.name);
    if(name==='kap_part_texture_import')return applyTextureFileToPart(p.id,args.partId,await readNativeFile(args.inputPath),args.side||'front',(tool,arguments_)=>engine.execute(tool,arguments_));
    if(name==='kap_preview_texture'){const part=p.parts.find(part=>part.id===args.partId);if(!part)throw new EditorError('NOT_FOUND','纸片不存在');const canvas=await renderClippedTexture(p,part,args.side||'front',args.maxPixels||640);const data=canvas.toDataURL('image/png').split(',')[1],width=canvas.width,height=canvas.height;canvas.width=canvas.height=1;return {projectId:p.id,revision:p.revision,partId:part.id,side:args.side||'front',width,height,_mcpImage:{mimeType:'image/png',data}};}
@@ -62,15 +90,38 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    throw new EditorError('UNKNOWN_TOOL',name);
  }
  async function execute(name:string,args:Record<string,any>={}){
-   const titles:Record<string,string>={kap_project_save:args.format==='json'?'导出工程 JSON':'导出工程资源包',kap_export_production:'导出生产资源包',kap_export_tutorial:'导出装配说明书',kap_export_image:'导出效果图',kap_export_glb:'导出三维模型',kap_export_cut_svg:'导出刀线',kap_export_bom:'导出物料清单',kap_export_sheet:'导出生产刀线',kap_export_calibration:'导出试插校准条'};
+   const titles:Record<string,string>={kap_project_save:args.format==='json'?'导出工程 JSON':'导出工程资源包',kap_export_production:'导出生产资源包',kap_export_tutorial:'导出装配说明书',kap_export_image:'导出效果图',kap_export_video:'导出装配视频',kap_export_glb:'导出三维模型',kap_export_cut_svg:'导出刀线',kap_export_bom:'导出物料清单',kap_export_sheet:'导出生产刀线',kap_export_calibration:'导出试插校准条'};
    if(!titles[name])return executeCommand(name,args);
    // Validate before creating a progress task, preserving the public protocol's error contract.
    const clean={...args};delete clean.preview;const validate=validators.get(name);
    if(!validate?.(clean))throw new EditorError('INVALID_ARGUMENT',ajv.errorsText(validate?.errors,{separator:'; '}));
-   const task=beginExportProgress(engine.getProject(args.projectId),titles[name]);
+   args={...args};
+   if(name==='kap_export_video'){
+     if([...videoJobs.values()].some(job=>job.endedAt===undefined))throw new EditorError('VIDEO_EXPORT_BUSY','已有视频正在导出，请等待完成或先取消');
+     // Capture before the background response: later edits must not change any
+     // frame or the revision recorded beside the saved output.
+     const project=engine.getProject(args.projectId),camera=videoCamera(project,args);
+     planAssemblyVideo(project,args);
+     const task=beginExportProgress(project,titles[name],{cancellable:true});
+     const job:VideoJob={jobId:crypto.randomUUID(),projectId:project.id,revision:project.revision,status:'running',message:'准备导出…',startedAt:performance.now()};
+     videoJobs.set(job.jobId,job);
+     const work=(async()=>{
+       try{
+         await new Promise<void>(resolve=>setTimeout(resolve,0));task.signal.throwIfAborted();
+         const result=await executeCommand(name,args,(message,ratio)=>{job.message=message;job.progress=ratio;task.update(message,ratio);hooks.progress(message);},task.signal,()=>{job.status='writing';task.disableCancel();},{project,camera});
+         job.status='completed';job.message='视频已保存';job.progress=1;job.result=result;return result;
+       }catch(error:any){
+         const failure=task.signal.aborted?new EditorError('VIDEO_CANCELLED','视频导出已取消'):error;
+         job.status=task.signal.aborted?'cancelled':'failed';job.error={code:failure.code||'EXPORT_FAILED',message:failure.message||String(failure)};job.message=job.error.message;throw failure;
+       }finally{job.endedAt=performance.now();task.finish();trimVideoJobs();}
+     })();
+     if(args.background){void work.catch(()=>{});return videoJobState(job);}
+     return work;
+   }
+   const task=beginExportProgress(engine.getProject(args.projectId),titles[name],{cancellable:name==='kap_export_video'});
    try{
      await new Promise<void>(resolve=>setTimeout(resolve,0));
-     return await executeCommand(name,args,(message,ratio)=>{task.update(message,ratio);hooks.progress(message);});
+     return await executeCommand(name,args,(message,ratio)=>{task.update(message,ratio);hooks.progress(message);},task.signal,task.disableCancel);
    }finally{task.finish();}
  }
  return {catalog,execute,openFile,isExternal:(name:string)=>ioNames.has(name)||name.startsWith('kap_export_')||name==='kap_production_preflight'||name==='kap_physics_check'||name==='kap_assembly_check'};

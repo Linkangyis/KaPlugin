@@ -31,7 +31,7 @@ var mimeTypes = map[string]string{
 	".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
 	".webp": "image/webp", ".glb": "model/gltf-binary", ".csv": "text/csv; charset=utf-8",
 	".html": "text/html; charset=utf-8", ".pdf": "application/pdf",
-	".dxf": "image/vnd.dxf",
+	".dxf": "image/vnd.dxf", ".mp4": "video/mp4",
 }
 
 func id() string {

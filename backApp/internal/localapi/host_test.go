@@ -124,6 +124,9 @@ func TestHTTPAuthenticationAndStaticBoundary(t *testing.T) {
 		want                                     int
 	}{
 		{path: "/__kap/status", want: 401},
+		{path: "/__kap/control-poll", want: 401},
+		{path: "/__kap/control-poll?sessionId=unknown-session", token: h.info.Token, want: 409},
+		{path: "/__kap/control-poll", token: h.info.Token, origin: "https://evil.example", want: 403},
 		{path: "/__kap/status", token: h.info.Token, want: 200},
 		{path: "/__kap/status", token: h.info.Token, origin: "https://evil.example", want: 403},
 		{path: "/__kap/status", token: h.info.Token, site: "cross-site", want: 403},

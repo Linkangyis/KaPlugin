@@ -86,7 +86,7 @@ const workflowInstructions = `操作本机卡纸产品编辑器，所有尺寸 m
 小修改直接用 part/profile 工具；整体移动或旋转一个模块用 kap_module_transform，避免逐片重复计算。kap_view_focus 聚焦用户当前视口，kap_preview_image 明确请求截图。创建/修改后的 presentation 反馈表示界面呈现情况；若呈现失败但已返回新revision，不要重复创建。
 设计期间使用 kap_project_validate / kap_joint_check / kap_assembly_check 按需检查；半成品尚未连接完整是正常阶段，不要每建一片就运行整套生产门禁。实际连接用 kap_connector_create 生成真实插舌和槽；CONNECTOR_CONTACT.details.requiredWorldTranslation 给出A需要移动的世界向量，先核对并修正位置再重试，不放宽几何校验。
 外观制作先用 kap_material_preset_list 选择内置木材/砖石等材质球，用 kap_material_preset_apply 应用基底。多张招牌、纹样或污渍图片用 kap_texture_layer_import 导入成独立图层，也可 asset_create 后 texture_layer_add。图层位置和尺寸是毫米，原点在纸片该面包围盒中心，X向右/Y向上，角度顺时针；side指实物正背面，工具会处理flipPrint。通过texture_layer_list/update/duplicate/delete/reorder逐层编辑，数组从底到顶；不要把多图拼成一张整图替代可编辑图层。图层改变仍可在kap_edit_stage内原子提交，新增图层支持as/$ref。原图不改写，3D与生产印刷共用数据。
-整套完成后才拼板、完整生产预检和导出；检查通过不等于实物打样。UI和MCP共用领域命令与撤销记录。二进制通过本机资源通道传输，导出返回实际文件路径。`
+整套完成后才拼板、完整生产预检和导出；检查通过不等于实物打样。装配视频用 kap_export_video 按固定帧率逐帧输出 MP4，默认 1280×720、30 fps，宽高须为偶数；cameraId 省略为自动全景，current 为当前视口，其他值为保存镜头 ID，startTime/endTime 控制导出区间。视频不依赖实时播放帧率。AI 建议 background:true 立即取得 jobId，再通过 kap_export_video_status({projectId,jobId}) 查看精简进度，避免客户端同步调用超时；状态 completed/result 才是保存成功，失败原因在 error。导出采用请求时不可变快照并记录 revision，全应用同时只能有一个活动视频作业。长任务可通过 kap_export_video_cancel 立即取消指定工程的导出，返回取消任务数，不修改工程；写入已提交后不可取消。UI和MCP共用领域命令与撤销记录。二进制通过本机资源通道传输，导出返回实际文件路径。`
 
 func New(catalog *localapi.Catalog, call func(context.Context, string, map[string]any) localapi.CallResult) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "kaplugin-editor-local", Version: localapi.AppVersion}, &mcp.ServerOptions{Instructions: workflowInstructions})
@@ -101,7 +101,7 @@ func New(catalog *localapi.Catalog, call func(context.Context, string, map[strin
 			if err := catalog.Validate(request.Params.Name, args); err != nil {
 				return toolResult(localapi.CallResult{Error: localapi.AsError(err)}), nil
 			}
-			bounded, cancel := context.WithTimeout(ctx, localapi.CallTimeout)
+			bounded, cancel := localapi.CallContext(ctx, request.Params.Name)
 			defer cancel()
 			return toolResultForTool(request.Params.Name, call(bounded, request.Params.Name, args)), nil
 		})

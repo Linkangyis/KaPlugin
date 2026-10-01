@@ -1,5 +1,5 @@
 /** Isolated real WebView2 timeline benchmark. Never writes the source project. */
-import { spawn } from 'node:child_process';
+import { spawn,execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import net from 'node:net';
@@ -11,6 +11,10 @@ const executable = path.resolve(option('--executable', 'D:/XListCom/KaPluginUser
 const staticDir = option('--static-dir', undefined), source = path.resolve(option('--source', 'tmp/export-save-repro/source-copy.json'));
 const reportPath = path.resolve(option('--report', 'test/timeline-performance-report.json'));
 const inputs = Number(option('--inputs', '5'));
+const playbackSeconds = Number(option('--playback-seconds', '0'));
+const videoSeconds=Number(option('--video-seconds','0'));
+if(!Number.isFinite(videoSeconds)||videoSeconds<0||videoSeconds>30)throw new Error('--video-seconds must be 0–30');
+if (!Number.isFinite(playbackSeconds)||playbackSeconds<0||playbackSeconds>30) throw new Error('--playback-seconds must be 0–30');
 if (!Number.isInteger(inputs) || inputs < 1 || inputs > 1000) throw new Error('--inputs must be 1–1000');
 const runDir = path.resolve('tmp/timeline-performance', new Date().toISOString().replace(/[:.]/g, '-')), dataDir = path.join(runDir, 'data');
 const report = { startedAt: new Date().toISOString(), executable, staticDir: staticDir ? path.resolve(staticDir) : null, source, runDir, inputs, passed: false, errors: [] };
@@ -59,8 +63,32 @@ try {
     window.timelineMetric.active = false;
     return { ...window.timelineMetric, elapsedMs, actualTime: time, expectedTime: finalTime, revision: history.revision, historyEntries: history.undo.length };
   }, inputs);
-  report.passed = report.metrics.actualTime === report.metrics.expectedTime && report.metrics.revision === loaded.revision && report.errors.length === 0;
-  console.log(JSON.stringify({ passed: report.passed, sourceBytes: report.sourceBytes, ...report.metrics }, null, 2));
+  if(playbackSeconds){
+    report.playback=await page.evaluate(async seconds=>{
+      const editor=window.kapEditor,metric=window.timelineMetric;
+      await editor.execute('kap_playback_set',{projectId:metric.projectId,changes:{playing:false,time:0,stepId:null}});
+      const initial={clones:metric.largeClones,decodes:metric.decodes,rebuilds:metric.timelineRebuilds},times=[];
+      let frames=0,active=true;
+      const frame=()=>{if(active){frames++;requestAnimationFrame(frame);}};
+      const unsubscribe=editor.engine.subscribeTransient(snapshot=>{if(snapshot.command==='kap_playback_set'&&snapshot.playback.playing)times.push(performance.now());});
+      const start=performance.now();requestAnimationFrame(frame);
+      await editor.execute('kap_playback_set',{projectId:metric.projectId,changes:{playing:true,time:0,stepId:null}});
+      await new Promise(resolve=>setTimeout(resolve,seconds*1000));active=false;const elapsed=(performance.now()-start)/1000;
+      await editor.execute('kap_playback_set',{projectId:metric.projectId,changes:{playing:false}});unsubscribe();
+      return {elapsedSeconds:elapsed,displayFrames:frames,poseUpdates:times.length,poseFps:times.length/elapsed,displayFps:frames/elapsed,cadenceRatio:times.length/frames,largeClones:metric.largeClones-initial.clones,decodes:metric.decodes-initial.decodes,timelineRebuilds:metric.timelineRebuilds-initial.rebuilds};
+    },playbackSeconds);
+  }
+  if(videoSeconds){
+    const outputPath=path.join(runDir,'native-assembly.mp4'),started=Date.now();
+    const saved=await page.evaluate(async({projectId,seconds,outputPath})=>window.kapEditor.execute('kap_export_video',{projectId,width:1280,height:720,fps:60,bitrateMbps:12,endTime:seconds,outputPath}),{projectId:loaded.projectId,seconds:videoSeconds,outputPath});
+    const metadata=JSON.parse(execFileSync('D:/ffmpeg/bin/ffprobe.exe',['-v','error','-count_frames','-show_entries','stream=codec_name,width,height,r_frame_rate,nb_read_frames,duration','-show_entries','format=duration,size','-of','json',outputPath],{windowsHide:true,encoding:'utf8'}));
+    execFileSync('D:/ffmpeg/bin/ffmpeg.exe',['-v','error','-i',outputPath,'-f','null','-'],{windowsHide:true,stdio:'pipe'});
+    const stream=metadata.streams[0];
+    if(stream.codec_name!=='h264'||stream.width!==1280||stream.height!==720||stream.r_frame_rate!=='60/1'||+stream.nb_read_frames!==Math.ceil(videoSeconds*60)||Math.abs(+metadata.format.duration-videoSeconds)>.02)throw new Error('Native video metadata mismatch: '+JSON.stringify(metadata));
+    report.video={saved,metadata,elapsedMs:Date.now()-started,allFramesDecoded:true};
+  }
+  report.passed = report.metrics.actualTime === report.metrics.expectedTime && report.metrics.revision === loaded.revision && report.errors.length === 0 && (!report.playback||report.playback.cadenceRatio>=.7&&report.playback.largeClones===0&&report.playback.decodes===0&&report.playback.timelineRebuilds===0);
+  console.log(JSON.stringify({ passed: report.passed, sourceBytes: report.sourceBytes, ...report.metrics,playback:report.playback,video:report.video }, null, 2));
   if (!report.passed) throw new Error('Native timeline final state mismatch');
 } catch (error) { report.errors.push(String(error.stack || error)); process.exitCode = 1; }
 finally {

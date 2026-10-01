@@ -7,7 +7,7 @@ export interface MenuController { closeAll(): void; dispose(): void }
 const command = (action: string, label: string, shortcut = ''): MenuCommand => ({ action, label, shortcut });
 const exportItems: MenuItem[] = [
   command('save-json', '工程 JSON…'), 'separator', command('export-svg', '刀线 SVG…'), command('export-bom', '物料清单 CSV…'),
-  command('export-glb', '三维模型 GLB…'), command('export-png', '效果图 PNG…'), 'separator', command('tutorial', '装配教程…'), command('production-export', '整套生产包…')
+  command('export-glb', '三维模型 GLB…'), command('export-png', '效果图 PNG…'), command('export-video', '装配视频 MP4…'), 'separator', command('tutorial', '装配教程…'), command('production-export', '整套生产包…')
 ];
 const definitions: MenuDefinition[] = [
   { id: 'file', label: '文件', items: [command('new', '新建工程…', 'Ctrl+N'), command('open', '打开工程…', 'Ctrl+O'),

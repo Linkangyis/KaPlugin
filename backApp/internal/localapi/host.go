@@ -17,6 +17,16 @@ import (
 )
 
 const CallTimeout = 5 * time.Minute
+
+// Video rendering is frame-count driven and may legitimately take longer than
+// five minutes. Keep the caller's cancellation/deadline and the control lane.
+func CallContext(parent context.Context, name string) (context.Context, context.CancelFunc) {
+	if name == "kap_export_video" {
+		return context.WithCancel(parent)
+	}
+	return context.WithTimeout(parent, CallTimeout)
+}
+
 const jsonLimit int64 = 16 << 20
 
 type SessionInfo struct {
@@ -225,8 +235,14 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			status := h.bridge.Status()
 			writeJSON(w, 200, map[string]any{"instanceId": h.info.InstanceID, "appName": AppName, "appVersion": AppVersion, "protocolVersion": 1, "frontendConnected": status.FrontendConnected, "busy": status.Busy, "blocked": status.Blocked, "queued": status.Queued, "activeTool": status.ActiveTool, "catalogHash": h.info.CatalogHash})
 			return
-		case "/__kap/poll":
-			command, err := h.bridge.Poll(r.Context(), r.URL.Query().Get("sessionId"))
+		case "/__kap/poll", "/__kap/control-poll":
+			var command *Command
+			var err error
+			if r.URL.Path == "/__kap/control-poll" {
+				command, err = h.bridge.PollControl(r.Context(), r.URL.Query().Get("sessionId"))
+			} else {
+				command, err = h.bridge.Poll(r.Context(), r.URL.Query().Get("sessionId"))
+			}
 			if err != nil {
 				writeError(w, 409, err)
 			} else {
@@ -292,7 +308,7 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 200, CallResult{Error: AsError(err)})
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), CallTimeout)
+		ctx, cancel := CallContext(r.Context(), request.Name)
 		defer cancel()
 		writeJSON(w, 200, h.bridge.Call(ctx, request.Name, request.Arguments))
 	case "/__kap/files/import":

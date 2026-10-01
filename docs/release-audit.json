@@ -1,12 +1,13 @@
 {
-  "checkedAt": "2026-10-01T12:36:08.968Z",
+  "checkedAt": "2026-10-01T12:59:41.857Z",
   "destination": "D:/XListCom/KaPluginUserApp",
   "passed": true,
-  "toolCount": 112,
+  "toolCount": 115,
   "checks": [
     "Published executable, loader and frontend manifest hashes match actual files",
     "Every index HTML runtime dependency is present locally, including startup animation",
-    "Exactly 112 unique current tools are packaged, including full production and independent assembly checks",
+    "Exactly 115 unique current tools are packaged, including full production and independent assembly checks",
+    "Video export/status/cancel tools, real WebView2 playback and 60 fps MP4 decoding evidence, and bundled muxer source are present",
     "User documentation relative links resolve in final app folder",
     "Legacy editable references remain preserved separately from current production approval",
     "Complete-preflight house packages and explicit failed legacy diagnostics match delivered files",

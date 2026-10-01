@@ -40,8 +40,9 @@ export async function writeOutput(blob:Blob,filename:string,options:{outputPath?
 }
 export class DesktopBridge {
   private sessionId=crypto.randomUUID().replaceAll('-','');private running=false;private heartbeat?:ReturnType<typeof setInterval>;private backoff=800;
+  private controlAbort?:AbortController;
   constructor(private execute:(name:string,args:Record<string,any>,source?:string)=>Promise<any>,private status:(text:string,busy?:boolean)=>void){}
-  async start(){if(!host)return;this.running=true;await this.connect();this.heartbeat=setInterval(()=>{post('/__kap/heartbeat',{sessionId:this.sessionId}).catch(()=>this.status('本地工具 · 已断开'));},10000);void this.loop();}
+  async start(){if(!host)return;this.running=true;await this.connect();this.heartbeat=setInterval(()=>{post('/__kap/heartbeat',{sessionId:this.sessionId}).catch(()=>this.status('本地工具 · 已断开'));},10000);this.controlAbort=new AbortController();void this.controlLoop(this.controlAbort.signal);void this.loop();}
   private async connect(){await post('/__kap/connect',{sessionId:this.sessionId});this.status('本地工具 · 已连接');}
   async reconnect(){if(!host)throw new Error('请在桌面客户端中连接');this.sessionId=crypto.randomUUID().replaceAll('-','');await this.connect();}
   private async loop(){while(this.running){try{
@@ -51,5 +52,15 @@ export class DesktopBridge {
     // A lost acknowledgement is never interpreted as permission to replay a mutation.
     try{await post('/__kap/result',{sessionId:this.sessionId,id:command.id,...(error?{error}:{result})});}catch(e){this.sessionId=crypto.randomUUID().replaceAll('-','');throw e;}this.status('本地工具 · 已连接',false);
   }catch(e:any){this.status('本地工具 · 已断开，正在重连',false);await new Promise(r=>setTimeout(r,this.backoff));this.backoff=Math.min(this.backoff*2,10000);try{await this.connect();}catch{}}}}
-  stop(){this.running=false;clearInterval(this.heartbeat);}
+  // A separate authenticated lane carries video cancellation/status only. Ordinary writes
+  // continue to await their acknowledgement in loop(), preserving serial edits.
+  private async controlLoop(signal:AbortSignal){while(this.running&&!signal.aborted){try{
+    const sessionId=this.sessionId,data=await hostRequest('/__kap/control-poll?sessionId='+sessionId,{signal});
+    if(!data.command||sessionId!==this.sessionId||signal.aborted)continue;
+    const command=data.command;let result:unknown,error:Failure|undefined;
+    try{if(command.name!=='kap_export_video_cancel'&&command.name!=='kap_export_video_status')throw Object.assign(new Error('控制通道仅允许取消或查询视频导出'),{code:'INVALID_CONTROL_COMMAND'});result=await this.execute(command.name,command.arguments||{},'mcp');}
+    catch(e:any){error={code:e.code||'EXECUTION_ERROR',message:e.message||String(e),details:e.details};}
+    await post('/__kap/result',{sessionId,id:command.id,...(error?{error}:{result})});
+  }catch{if(!signal.aborted)await new Promise(resolve=>setTimeout(resolve,800));}}}
+  stop(){this.running=false;this.controlAbort?.abort();clearInterval(this.heartbeat);}
 }

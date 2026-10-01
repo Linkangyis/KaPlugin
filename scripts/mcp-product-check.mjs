@@ -15,6 +15,7 @@ import Ajv from 'ajv';
 import {chromium} from 'playwright';
 import {verifyStagedEditing} from './mcp-staged-scenario.mjs';
 import {verifyMaterialLayers} from './materials-mcp-scenario.mjs';
+import {verifyAssemblyVideo} from './video-mcp-scenario.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const arg=name=>{const i=process.argv.indexOf(name);return i<0?undefined:process.argv[i+1];};
@@ -199,6 +200,7 @@ try{
   check('Explicit adhesive assembly correction passes a fresh real physics preflight; report is preserved in output');
   const saved=await inspectArtifact(await invoke('kap_project_save',{format:'kaproj',outputPath:out('observatory.kaproj')}),'.kaproj');
   await inspectArtifact(await invoke('kap_export_image',{width:960,height:720,cameraId:camera.id,outputPath:out('observatory.png')}),'.png');
+  await verifyAssemblyVideo({call,page,check,outputDir,projectId});
   const preview=await mcp.request('tools/call',{name:'kap_preview_image',arguments:{projectId,width:640,height:480,cameraId:camera.id}});
   assert.notEqual(preview.isError,true);const previewImage=preview.content?.find(item=>item.type==='image');assert.ok(previewImage,'Explicit preview did not return MCP ImageContent');assert.equal(previewImage.mimeType,'image/png');const previewBytes=Buffer.from(previewImage.data,'base64');assert.equal(previewBytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(preview.structuredContent._mcpImage,undefined);assert.ok(!preview.content.filter(item=>item.type==='text').some(item=>item.text.includes('_mcpImage')));
   check('Explicit preview returns PNG MCP ImageContent without embedding base64 in text or structured JSON',{bytes:previewBytes.length,sha256:hash(previewBytes)});

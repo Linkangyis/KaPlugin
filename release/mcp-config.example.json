@@ -1,10 +1,10 @@
 {
-  "mcpServers": {
-    "kaplugin_editor": {
-      "command": "D:\\XListCom\\KaPluginEditor\\release\\KaPluginEditor.exe",
-      "args": [
-        "--mcp"
-      ]
-    }
-  }
+    "mcpServers":  {
+                       "kaplugin_editor":  {
+                                               "command":  "D:\\XListCom\\KaPluginEditor\\release\\KaPluginEditor.exe",
+                                               "args":  [
+                                                            "--mcp"
+                                                        ]
+                                           }
+                   }
 }

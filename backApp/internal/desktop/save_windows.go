@@ -49,7 +49,7 @@ func validateSaveName(name string) error {
 		}
 	}
 	switch strings.ToLower(filepath.Ext(name)) {
-	case ".zip", ".json", ".png", ".jpg", ".jpeg", ".webp", ".kaproj", ".svg", ".glb", ".csv", ".html", ".pdf", ".dxf":
+	case ".zip", ".json", ".png", ".jpg", ".jpeg", ".webp", ".kaproj", ".svg", ".glb", ".csv", ".html", ".pdf", ".dxf", ".mp4":
 		return nil
 	}
 	return errors.New("不支持的导出类型")

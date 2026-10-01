@@ -1,0 +1,64 @@
+{
+  "startedAt": "2026-10-01T12:57:22.111Z",
+  "executable": "D:\\XListCom\\KaPluginEditor\\release\\KaPluginEditor.exe",
+  "staticDir": "D:\\XListCom\\KaPluginEditor\\dist",
+  "source": "D:\\XListCom\\KaPluginEditor\\tmp\\export-save-repro\\source-copy.json",
+  "runDir": "D:\\XListCom\\KaPluginEditor\\tmp\\timeline-performance\\2026-10-01T12-57-22-111Z",
+  "inputs": 120,
+  "passed": true,
+  "errors": [],
+  "sourceBytes": 58902189,
+  "metrics": {
+    "projectId": "project_8e586ff9-e95a-4a81-8e66-98e370e5d847",
+    "count": 120,
+    "commands": 1,
+    "largeClones": 0,
+    "decodes": 0,
+    "timelineRebuilds": 0,
+    "frames": 2,
+    "active": false,
+    "elapsedMs": 51,
+    "actualTime": 2.5,
+    "expectedTime": 2.5,
+    "revision": 122,
+    "historyEntries": 0
+  },
+  "playback": {
+    "elapsedSeconds": 5.00160000000149,
+    "displayFrames": 718,
+    "poseUpdates": 718,
+    "poseFps": 143.55406269989325,
+    "displayFps": 143.55406269989325,
+    "cadenceRatio": 1,
+    "largeClones": 0,
+    "decodes": 0,
+    "timelineRebuilds": 0
+  },
+  "video": {
+    "saved": {
+      "path": "D:\\XListCom\\KaPluginEditor\\tmp\\timeline-performance\\2026-10-01T12-57-22-111Z\\native-assembly.mp4",
+      "size": 2168738,
+      "projectId": "project_8e586ff9-e95a-4a81-8e66-98e370e5d847",
+      "revision": 122
+    },
+    "metadata": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "r_frame_rate": "60/1",
+          "duration": "3.000000",
+          "nb_read_frames": "180"
+        }
+      ],
+      "format": {
+        "duration": "3.000000",
+        "size": "2168738"
+      }
+    },
+    "elapsedMs": 2358,
+    "allFramesDecoded": true
+  }
+}

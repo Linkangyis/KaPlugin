@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('timeline scrubbing coalesces pointer input without copying embedded assets or rebuilding editor surfaces', { timeout: 120000 }, async () => {
+test('timeline scrubbing coalesces pointer input without copying embedded assets or rebuilding editor surfaces', { timeout: 120000 }, async t => {
   const server = await startBrowserTestServer('timeline-interaction', '/__timeline_interaction', '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>');
   let browser: Browser | undefined;
   try {
@@ -102,8 +102,31 @@ test('timeline scrubbing coalesces pointer input without copying embedded assets
     assert.deepEqual(result.history, result.originalHistory); assert.equal(result.history.revision, fixture.revision);
     assert.ok(duration < 2500, `100-input flush took ${duration.toFixed(0)} ms`);
 
+    // Automatic playback must update at the available display cadence instead
+    // of imposing the old 70 ms / 14 fps command timer on an otherwise fast GPU.
+    const playback = await page.evaluate(async () => {
+      const editor = (window as any).kapEditor, fixture = (window as any).timelineFixture;
+      let updates = 0, frames = 0, lastTime = 0;
+      const unsubscribe = editor.engine.subscribeTransient((change: any) => {
+        if (change.command === 'kap_playback_set' && change.playback.playing) { updates++; lastTime = change.playback.time; }
+      });
+      await editor.execute('kap_playback_set', { projectId: fixture.projectId, changes: { time: 0, playing: true, stepId: null } });
+      const start = performance.now();
+      do { await new Promise<number>(resolve => requestAnimationFrame(resolve)); frames++; } while (performance.now() - start < 750);
+      const elapsed = (performance.now() - start) / 1000;
+      await editor.execute('kap_playback_set', { projectId: fixture.projectId, changes: { playing: false } });
+      unsubscribe();
+      return { updates, frames, lastTime, elapsed, counts: { ...fixture.counts } };
+    });
+    assert.ok(playback.updates >= Math.floor(playback.frames * .7), `${playback.updates} playback updates across ${playback.frames} display frames`);
+    assert.ok(Math.abs(playback.lastTime - playback.elapsed) < .18, 'automatic playback must follow elapsed time without accumulating command delays');
+    assert.equal(playback.counts.bigClones, 0); assert.equal(playback.counts.decodes, 0);
+    assert.equal(playback.counts.widthWrites + playback.counts.heightWrites, 0);
+    t.diagnostic(`Automatic playback: ${playback.updates} updates / ${playback.frames} display frames in ${playback.elapsed.toFixed(3)} s; no asset clones, image decodes, or drawing-buffer resets.`);
+
     // Real range keyboard input, explicit MCP playback command, and UI playback
     // all converge on the same authoritative time without committing history.
+    await page.evaluate(async () => (window as any).kapEditor.execute('kap_playback_set', { projectId: (window as any).timelineFixture.projectId, changes: { time: 5, playing: false, stepId: null } }));
     await page.locator('#scrubber').focus(); await page.keyboard.press('ArrowLeft');
     await page.waitForFunction(() => document.querySelector('#time-readout')?.textContent?.startsWith('4.99s'));
     const mcp = await page.evaluate(async () => (window as any).kapEditor.execute('kap_playback_set', { projectId: (window as any).timelineFixture.projectId, changes: { time: 4.5, playing: false, stepId: null } }, 'mcp'));

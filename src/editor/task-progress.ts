@@ -1,6 +1,6 @@
 import {cancelPhysicsChecks,subscribePhysicsActivity,type PhysicsActivity} from '../physics/check';
 import {cancelAssemblyChecks,subscribeAssemblyActivity,type AssemblyActivity} from '../manufacturing/assembly-check';
-import {subscribeExportActivity,type ExportActivity} from '../io/export-progress';
+import {cancelExportProgress,subscribeExportActivity,type ExportActivity} from '../io/export-progress';
 import './physics-panel.css';
 
 let mounted:{users:number;dispose:()=>void}|undefined;
@@ -16,7 +16,7 @@ export function mountTaskProgress(){
     const tick=()=>{if(current)detail.textContent=`${current.ratio===undefined?'处理中':`当前阶段 ${Math.round(current.ratio*100)}%`} · 已用时 ${((performance.now()-current.startedAt)/1000).toFixed(1)} 秒${current.detail?` · ${current.detail}`:''}`;};
     const render=()=>{
       const job=exports[0],phys=job?physics.find(p=>p.projectId===job.projectId):physics[0],structure=job?assembly.find(p=>p.projectId===job.projectId):assembly[0];
-      const visible=!!(job||phys||structure);panel.hidden=!visible;button.hidden=true;button.onclick=null;delete button.dataset.cancelPhysics;delete button.dataset.cancelAssembly;
+      const visible=!!(job||phys||structure);panel.hidden=!visible;button.hidden=true;button.disabled=false;button.textContent='取消计算';button.onclick=null;delete button.dataset.cancelPhysics;delete button.dataset.cancelAssembly;delete button.dataset.cancelExport;
       if(!visible){current=undefined;clearInterval(timer);timer=undefined;delete panel.dataset.progressKind;return;}
       const text=phys?.progress.message||structure?.message||job!.message;
       const ratio=phys?phys.progress.ratio:structure?structure.ratio:job?.ratio;
@@ -27,6 +27,7 @@ export function mountTaskProgress(){
       bar.setAttribute('aria-label','当前阶段进度');bar.setAttribute('aria-valuetext',ratio===undefined?text:`${Math.round(ratio*100)}% · ${text}`);
       if(phys){button.hidden=false;button.dataset.cancelPhysics='';button.onclick=()=>cancelPhysicsChecks(phys.projectId);}
       else if(structure){button.hidden=false;button.dataset.cancelAssembly='';button.onclick=()=>cancelAssemblyChecks();}
+      else if(job?.cancellable){button.hidden=false;button.dataset.cancelExport='';button.textContent=job.cancelling?'正在取消…':'取消导出';button.disabled=!!job.cancelling;button.onclick=()=>cancelExportProgress(job.id);}
       current={startedAt:job?.startedAt??phys?.startedAt??structure!.startedAt,ratio,detail:phys?`${phys.progress.colliderCount===undefined?'':phys.progress.colliderCount+' 个碰撞体 · '}原设计保持不变`:structure?'含隐藏和锁定纸片':''};
       tick();if(!timer)timer=setInterval(tick,100);
     };

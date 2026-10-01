@@ -202,3 +202,6 @@ node scripts/mcp-product-check.mjs --executable D:\XListCom\KaPluginUserApp\KaPl
 新增验证通过本机路径导入底板背面纹理，确认共享材质被隔离而另一零件未改变。`kap_preview_texture` 实际返回640×457 PNG，其中291,648个不透明像素、666个透明像素，真实插槽中心alpha为0；文本内容块和普通JSON不包含预览base64。
 
 成功运行目录：`tmp/test-host/2026-09-29T16-43-13-334Z-c1cd7d`，界面截图为其中 `mcp-created-product.png`。故意触发参考目录禁止写入的 HTTP 400 会由浏览器记录错误行；测试按精确的被拒绝请求路径把这一行列入 `expectedConsoleErrors`，其他控制台错误及运行异常均为零。
+
+
+装配视频现支持逐帧 MP4 导出、原生保存路径、进度取消及 MCP 后台任务，详见[装配视频说明](video-export.md)。

@@ -13,6 +13,35 @@ import (
 // allocate an in-memory 280 MiB file merely to exercise streaming.
 type repeatedExportBytes struct{}
 
+func TestVideoMP4ExportIsAtomicAndKeepsOverwriteProtection(t *testing.T) {
+	s, err := New(t.TempDir(), "http://127.0.0.1:1", t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	data := []byte{0, 0, 0, 24, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm', 0, 0, 0, 0, 'i', 's', 'o', 'm', 'a', 'v', 'c', '1'}
+	result, err := s.Export(bytes.NewReader(data), "装配视频.mp4", "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	actual, err := os.ReadFile(result.Path)
+	if err != nil || !bytes.Equal(actual, data) || filepath.Ext(result.Path) != ".mp4" {
+		t.Fatalf("MP4 write corrupted: %+v %v", result, err)
+	}
+	if mime, err := Mime("MOVIE.MP4"); err != nil || mime != "video/mp4" {
+		t.Fatalf("wrong MIME: %q %v", mime, err)
+	}
+	_, err = s.Export(bytes.NewReader([]byte("replacement")), "装配视频.mp4", result.Path, false)
+	var failure *Error
+	if !errors.As(err, &failure) || failure.Code != "OUTPUT_EXISTS" {
+		t.Fatalf("overwrite guard lost: %v", err)
+	}
+	actual, _ = os.ReadFile(result.Path)
+	if !bytes.Equal(actual, data) {
+		t.Fatal("MP4 overwritten without permission")
+	}
+}
+
 func (repeatedExportBytes) Read(p []byte) (int, error) {
 	for i := range p {
 		p[i] = 0x5a

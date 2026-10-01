@@ -26,16 +26,20 @@ type Status struct {
 	ActiveTool        string `json:"activeTool,omitempty"`
 }
 type Bridge struct {
-	mu               sync.Mutex
-	session          string
-	lastSeen         time.Time
-	queue            []*call
-	active           *call
-	changed          chan struct{}
-	closed           bool
-	polling          bool
-	pollSerial       uint64
-	ttl, pollTimeout time.Duration
+	mu                sync.Mutex
+	session           string
+	lastSeen          time.Time
+	queue             []*call
+	active            *call
+	controlQueue      []*call
+	controlActive     *call
+	changed           chan struct{}
+	closed            bool
+	polling           bool
+	pollSerial        uint64
+	controlPolling    bool
+	controlPollSerial uint64
+	ttl, pollTimeout  time.Duration
 }
 
 func NewBridge() *Bridge {
@@ -53,14 +57,24 @@ func (b *Bridge) disconnect(message string) {
 	if b.active != nil {
 		finish(b.active, r)
 	}
+	if b.controlActive != nil {
+		finish(b.controlActive, r)
+	}
 	for _, c := range b.queue {
+		finish(c, r)
+	}
+	for _, c := range b.controlQueue {
 		finish(c, r)
 	}
 	b.active = nil
 	b.queue = nil
+	b.controlActive = nil
+	b.controlQueue = nil
 	b.session = ""
 	b.polling = false
 	b.pollSerial++
+	b.controlPolling = false
+	b.controlPollSerial++
 	b.notify()
 }
 func (b *Bridge) expire() {
@@ -117,25 +131,38 @@ func (b *Bridge) Close() {
 	b.disconnect("主机已关闭")
 }
 func (b *Bridge) Poll(ctx context.Context, id string) (*Command, error) {
+	return b.poll(ctx, id, false)
+}
+
+// Only video cancellation and status queries can enter this lane; project
+// mutations retain the original serial queue throughout a long export.
+func (b *Bridge) PollControl(ctx context.Context, id string) (*Command, error) {
+	return b.poll(ctx, id, true)
+}
+func (b *Bridge) poll(ctx context.Context, id string, control bool) (*Command, error) {
 	b.mu.Lock()
 	b.expire()
 	if id == "" || id != b.session {
 		b.mu.Unlock()
 		return nil, Failure("EDITOR_OFFLINE", "会话已失效，请重新连接")
 	}
-	if b.polling {
+	polling, pollSerial := &b.polling, &b.pollSerial
+	if control {
+		polling, pollSerial = &b.controlPolling, &b.controlPollSerial
+	}
+	if *polling {
 		b.mu.Unlock()
 		return nil, Failure("POLL_CONFLICT", "已有进行中的轮询")
 	}
-	b.polling = true
-	b.pollSerial++
-	serial := b.pollSerial
+	*polling = true
+	*pollSerial++
+	serial := *pollSerial
 	b.lastSeen = time.Now()
 	b.mu.Unlock()
 	defer func() {
 		b.mu.Lock()
-		if b.pollSerial == serial {
-			b.polling = false
+		if *pollSerial == serial {
+			*polling = false
 		}
 		b.mu.Unlock()
 	}()
@@ -148,10 +175,14 @@ func (b *Bridge) Poll(ctx context.Context, id string) (*Command, error) {
 			b.mu.Unlock()
 			return nil, Failure("EDITOR_OFFLINE", "编辑器会话已断开")
 		}
-		if b.active == nil && len(b.queue) > 0 {
-			c := b.queue[0]
-			b.queue = b.queue[1:]
-			b.active = c
+		active, queue := &b.active, &b.queue
+		if control {
+			active, queue = &b.controlActive, &b.controlQueue
+		}
+		if *active == nil && len(*queue) > 0 {
+			c := (*queue)[0]
+			*queue = (*queue)[1:]
+			*active = c
 			b.lastSeen = time.Now()
 			b.notify()
 			value := c.Command
@@ -180,19 +211,24 @@ func (b *Bridge) Call(ctx context.Context, name string, args map[string]any) Cal
 	c := &call{Command: Command{ID: randomID(), Name: name, Arguments: copyArgs}, done: make(chan CallResult, 1)}
 	b.mu.Lock()
 	b.expire()
+	control := name == "kap_export_video_cancel" || name == "kap_export_video_status"
 	if b.closed || b.session == "" {
 		b.mu.Unlock()
 		return CallResult{Error: Failure("EDITOR_OFFLINE", "编辑器页面尚未连接")}
 	}
-	if b.active != nil && b.active.abandoned {
+	if !control && b.active != nil && b.active.abandoned {
 		b.mu.Unlock()
 		return CallResult{Error: Failure("EDITOR_BUSY", "前一命令超时后仍可能执行，请等待其完成或重新连接")}
 	}
-	if len(b.queue) >= 128 {
+	queue := &b.queue
+	if control {
+		queue = &b.controlQueue
+	}
+	if len(*queue) >= 128 {
 		b.mu.Unlock()
 		return CallResult{Error: Failure("QUEUE_FULL", "命令队列已满")}
 	}
-	b.queue = append(b.queue, c)
+	*queue = append(*queue, c)
 	b.notify()
 	b.mu.Unlock()
 	select {
@@ -204,13 +240,13 @@ func (b *Bridge) Call(ctx context.Context, name string, args map[string]any) Cal
 		if c.finished {
 			return <-c.done
 		}
-		sent := b.active == c
+		sent := b.active == c || b.controlActive == c
 		if sent {
 			c.abandoned = true
 		} else {
-			for i, q := range b.queue {
+			for i, q := range *queue {
 				if q == c {
-					b.queue = append(b.queue[:i], b.queue[i+1:]...)
+					*queue = append((*queue)[:i], (*queue)[i+1:]...)
 					break
 				}
 			}
@@ -229,11 +265,15 @@ func (b *Bridge) Complete(session, id string, result CallResult) error {
 	if session == "" || session != b.session {
 		return Failure("EDITOR_OFFLINE", "编辑器会话已失效")
 	}
-	if b.active == nil || b.active.ID != id {
+	active := &b.active
+	if b.controlActive != nil && b.controlActive.ID == id {
+		active = &b.controlActive
+	}
+	if *active == nil || (*active).ID != id {
 		return Failure("STALE_RESULT", "命令已结束或不属于当前会话")
 	}
-	finish(b.active, result)
-	b.active = nil
+	finish(*active, result)
+	*active = nil
 	b.lastSeen = time.Now()
 	b.notify()
 	return nil

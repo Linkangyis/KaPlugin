@@ -1,6 +1,6 @@
 # KaPlugin Editor MCP 工具目录
 
-共 112 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
+共 115 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
 
 ## kap_scene_query
 
@@ -6180,6 +6180,112 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     },
     "transparent": {
       "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_export_video
+
+按固定时间逐帧渲染装配动画为 MP4，帧率不受实时预览卡顿影响。默认 1280×720、30 fps、12 Mbps、完整时间轴；宽高须为偶数，范围 0≤startTime<endTime≤总时长。AI 建议 background:true 立即返回 jobId，之后用 kap_export_video_status 查询，避免客户端长调用超时；同步默认 false。cameraId 省略自动全景，current为当前视口，其他为保存镜头ID。导出使用调用时工程快照，全应用同时仅一个视频任务；只有 completed/result 才表示保存成功。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "outputPath": {
+      "type": "string"
+    },
+    "overwrite": {
+      "type": "boolean"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 3840,
+      "multipleOf": 2
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 2160,
+      "multipleOf": 2
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+    },
+    "bitrateMbps": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "startTime": {
+      "type": "number",
+      "minimum": 0
+    },
+    "endTime": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "cameraId": {
+      "type": "string"
+    },
+    "background": {
+      "type": "boolean"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_export_video_cancel
+
+取消指定工程正在进行的视频导出，立即返回被取消任务数；未运行时返回 0。仅终止导出，不修改工程或其他文件。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_export_video_status
+
+查询视频导出作业的阶段、进度和耗时；完成后提供真实保存路径，失败提供原因。jobId省略时返回该工程最新任务；只保留最近20个已完成记录。可在导出期间立即查询，不等待普通写命令。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "jobId": {
+      "type": "string"
     }
   },
   "required": [

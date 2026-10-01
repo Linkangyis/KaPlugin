@@ -1,18 +1,32 @@
 export interface ExportActivity {
   id:number; projectId:string; projectName:string; title:string; startedAt:number;
   message:string; ratio?:number;
+  cancellable?:boolean; cancelling?:boolean;
 }
 const active=new Map<number,ExportActivity>(),listeners=new Set<(jobs:ExportActivity[])=>void>();
+const controllers=new Map<number,AbortController>();
 let nextId=0;
 const snapshot=()=>[...active.values()].map(job=>({...job}));
 const notify=()=>{for(const listener of listeners)try{listener(snapshot());}catch{/* Observers cannot interrupt file generation or saving. */}};
 export function subscribeExportActivity(listener:(jobs:ExportActivity[])=>void){listeners.add(listener);try{listener(snapshot());}catch{}return ()=>{listeners.delete(listener);};}
 /** A ratio describes the current named stage. Undefined means work without a measurable count. */
-export function beginExportProgress(project:{id:string;name:string},title:string){
+export function cancelExportProgress(id:number){
+  const job=active.get(id),controller=controllers.get(id);
+  if(!job?.cancellable||!controller||controller.signal.aborted)return false;
+  controller.abort();job.cancelling=true;job.message='正在取消视频导出…';notify();return true;
+}
+export function cancelExports(projectId?:string){
+  let count=0;for(const job of active.values())if((!projectId||job.projectId===projectId)&&cancelExportProgress(job.id))count++;
+  return count;
+}
+export function beginExportProgress(project:{id:string;name:string},title:string,options:{cancellable?:boolean}={}){
   const id=++nextId;
-  active.set(id,{id,projectId:project.id,projectName:project.name,title,startedAt:performance.now(),message:'准备导出…'});notify();
+  const controller=new AbortController();controllers.set(id,controller);
+  active.set(id,{id,projectId:project.id,projectName:project.name,title,startedAt:performance.now(),message:'准备导出…',...(options.cancellable?{cancellable:true}:{})});notify();
   return {
+    signal:controller.signal,
+    disableCancel(){const job=active.get(id);if(job){job.cancellable=false;notify();}},
     update(message:string,ratio?:number){const job=active.get(id);if(!job)return;job.message=message;job.ratio=typeof ratio==='number'&&Number.isFinite(ratio)?Math.max(0,Math.min(1,ratio)):undefined;notify();},
-    finish(){if(active.delete(id))notify();}
+    finish(){controllers.delete(id);if(active.delete(id))notify();}
   };
 }

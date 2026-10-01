@@ -7,7 +7,7 @@ if(!allowed.includes(destination.toLowerCase()))throw new Error('Publish destina
 await fs.access(path.join(root,'dist','index.html'));await fs.access(path.join(root,'public','tool-catalog.json'));
 await fs.mkdir(destination,{recursive:true});await fs.cp(path.join(root,'dist'),path.join(destination,'static'),{recursive:true,force:true});
 await fs.mkdir(path.join(destination,'docs'),{recursive:true});
-for(const name of ['user-guide.md','production-workflow.md','mcp-workflow.md','mcp-tool-index.md','desktop.md','production-exports.md','export-save-acceptance.json','production-preflight.md','production-preflight-acceptance.json','physics-check.md','physics-production-audit.md','physics-production-audit.json','core-api.md','render-api.md','reference-integrity.json','acceptance-report.md']){try{await fs.copyFile(path.join(root,'docs',name),path.join(destination,'docs',name));}catch(e){if(e.code!=='ENOENT')throw e;}}
+for(const name of ['video-export.md','video-native-acceptance.json','user-guide.md','production-workflow.md','mcp-workflow.md','mcp-tool-index.md','desktop.md','production-exports.md','export-save-acceptance.json','production-preflight.md','production-preflight-acceptance.json','physics-check.md','physics-production-audit.md','physics-production-audit.json','core-api.md','render-api.md','reference-integrity.json','acceptance-report.md']){try{await fs.copyFile(path.join(root,'docs',name),path.join(destination,'docs',name));}catch(e){if(e.code!=='ENOENT')throw e;}}
 try{await fs.copyFile(path.join(root,'README.md'),path.join(destination,'README.md'));}catch(e){if(e.code!=='ENOENT')throw e;}
 const examples=path.join(root,'release','examples');if(path.resolve(examples)!==path.join(destination,'examples')){try{await fs.cp(examples,path.join(destination,'examples'),{recursive:true,force:true});}catch(e){if(e.code!=='ENOENT')throw e;}}
 const lock=JSON.parse(await fs.readFile(path.join(root,'package-lock.json'),'utf8')),notices=[];
@@ -15,7 +15,10 @@ for(const [relative,info]of Object.entries(lock.packages||{})){
   if(!relative.startsWith('node_modules/')||info.dev)continue;const folder=path.join(root,relative),name=relative.split('node_modules/').at(-1),licenseDir=path.join(destination,'licenses','frontend',name.replaceAll('/','_'));
   let entries;try{entries=await fs.readdir(folder,{withFileTypes:true});}catch{continue;}
   const licenseFiles=entries.filter(e=>e.isFile()&&/^(LICEN[CS]E|COPYING|NOTICE)(\.|$)/i.test(e.name));if(licenseFiles.length){await fs.mkdir(licenseDir,{recursive:true});for(const file of licenseFiles)await fs.copyFile(path.join(folder,file.name),path.join(licenseDir,file.name));}
-  notices.push({name,version:info.version,license:info.license||'see package license',files:licenseFiles.map(f=>'licenses/frontend/'+name.replaceAll('/','_')+'/'+f.name)});
+  const files=licenseFiles.map(f=>'licenses/frontend/'+name.replaceAll('/','_')+'/'+f.name);
+  // Distribute the exact unmodified MPL component source alongside its bundled worker.
+  if(name==='mediabunny'){await fs.cp(path.join(folder,'src'),path.join(licenseDir,'src'),{recursive:true,force:true});await fs.copyFile(path.join(folder,'package.json'),path.join(licenseDir,'package.json'));files.push('licenses/frontend/mediabunny/src');}
+  notices.push({name,version:info.version,license:info.license||'see package license',files});
 }
 await fs.writeFile(path.join(destination,'THIRD_PARTY_NOTICES.md'),'# Third-party front-end dependencies\n\n'+notices.map(n=>`- ${n.name} ${n.version} — ${n.license}${n.files.length?'; '+n.files.join(', '):''}`).join('\n')+'\n\nNative dependency notices are in licenses/.\n');
 const catalog=JSON.parse(await fs.readFile(path.join(destination,'static','tool-catalog.json'),'utf8'));
