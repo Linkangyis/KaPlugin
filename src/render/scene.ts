@@ -3,6 +3,7 @@ import type { Material, Part, Project, ViewState, PlaybackState, CameraPreset,Ve
 import { bounds2, makePartGeometry, partQuaternion, samplePartPose, flatLayout, poseContext } from './geometry';
 import { textureFor } from './textures';
 import { TextureSourceCache } from './texture-source-cache';
+import { compositionSourceKey, needsMaterialComposition } from './material-compositor';
 
 export const DEFAULT_VIEW: ViewState = { mode: '3d', tool: 'select', space: 'world', materialMode: 'printed', explosion: 0, labels: true, grid: true, cameraId: null };
 export const DEFAULT_PLAYBACK: PlaybackState = { playing: false, time: 0, stepId: null };
@@ -68,7 +69,7 @@ export class RenderAssembly {
         // Include material data (also image filters) while keeping pose/notes out of the key.
         // Compare embedded image strings directly rather than re-serializing megabytes per part.
         const sourceKey = materialKeys.get(source.id) || JSON.stringify(source), dataUrl = assetId ? assets.get(assetId)?.dataUrl : undefined;
-        const textureKey = assetId ? JSON.stringify(['image', assetId, sourceKey])
+        const textureKey = needsMaterialComposition(source,back) ? compositionSourceKey(part,source,project,back) : assetId ? JSON.stringify(['image', assetId, sourceKey])
           : back ? 'none' : JSON.stringify(['procedural', part.id, bounds2(part), part.printFeatures, sourceKey]);
         if (state.textureKeys[index] === textureKey && state.textureData[index] === dataUrl) continue;
         state.textureKeys[index] = textureKey; state.textureData[index] = dataUrl; state.errors[index] = null;
@@ -101,7 +102,8 @@ export class RenderAssembly {
       const map = mode === 'printed' && i < 2 && !dim && !receiving ? record.textures[i] : null;
       if (material.map !== map) { material.map = map; material.needsUpdate = true; }
       const base = mode === 'paper' ? ['#e8e4db', '#d7d0c2', '#bcb09b'][i] : mode === 'modules' ? (module?.color || '#a0a6ae') : i === 0 ? source.color : i === 1 ? source.backColor : source.edgeColor;
-      material.color.set(map ? '#ffffff' : base); material.roughness = source.roughness;
+      material.color.set(map ? '#ffffff' : base); material.roughness = i===1?source.backRoughness??source.roughness:source.roughness;
+      material.metalness=i===2?0:i===1?source.backMetalness??source.metalness??0:source.metalness??0;
       if (dim) material.color.set('#c8cbc5');
       if(receiving)material.color.set('#b3c0c7');
       material.transparent = dim; material.opacity = dim ? .28 : 1; material.depthWrite = !dim;

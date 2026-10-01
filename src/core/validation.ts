@@ -1,6 +1,7 @@
 import { EditorError,type Diagnostic,type Project,type WorkspaceState } from './types';
 import { normalizeProfile,partArea,jointCheck } from './geometry';
 import { validateProjectSchema,validateWorkspaceSchema } from './schema';
+import {getMaterialPreset} from '../materials/presets';
 
 export function validateProject(project:Project):Diagnostic[]{
   const diagnostics:Diagnostic[]=[];
@@ -29,6 +30,15 @@ export function validateProject(project:Project):Diagnostic[]{
   }
   for(const material of project.materials){
     for(const id of [material.textureAssetId,material.backTextureAssetId])if(id!==null&&!assets.has(id))add('INVALID_REFERENCE',`材质引用的图片不存在：${id}`);
+    for(const id of [material.presetId,material.backPresetId])if(id!=null&&!getMaterialPreset(id))add('INVALID_REFERENCE',`材质引用的内置材质不存在：${id}`);
+    for(const key of ['textureLayers','backTextureLayers'] as const){
+      const layerIds=new Set<string>();
+      for(const layer of material[key]??[]){
+        if(layerIds.has(layer.id))add('INVALID_REFERENCE',`同一面的图片图层 ID 重复：${layer.id}`,{field:`materials.${material.id}.${key}`});
+        layerIds.add(layer.id);
+        if(!assets.has(layer.assetId))add('INVALID_REFERENCE',`图片图层引用的图片不存在：${layer.assetId}`,{field:`materials.${material.id}.${key}.${layer.id}`});
+      }
+    }
     if(material.textureScale.some(s=>s<=0))add('INVALID_ARGUMENT','贴图缩放必须大于零');
     if(material.backTextureScale?.some(s=>s<=0))add('INVALID_ARGUMENT','背面贴图缩放必须大于零');
   }

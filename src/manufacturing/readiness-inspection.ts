@@ -1,5 +1,6 @@
-import type { Asset, Diagnostic, Material, Part, Project, Vec2 } from '../core/types';
+import type { Asset, Diagnostic, Material, Part, Project, TextureLayer, Vec2 } from '../core/types';
 import { normalizeProfile } from '../core/geometry';
+import { getMaterialPreset } from '../materials/presets';
 import { getManufacturing, offsetProfile, placementPoint } from './model';
 
 export interface AssetInspection {
@@ -10,7 +11,9 @@ export interface AssetInspection {
 }
 export interface PrintFaceInspection {
   partId: string; partCode: string; side: 'front' | 'back'; materialSide: 'front' | 'back';
-  source: 'asset' | 'procedural' | 'solid'; assetId?: string;
+  source: 'asset' | 'procedural' | 'solid' | 'preset'; assetId?: string;
+  /** Absent for the base. Layer IDs are scoped to material face. */
+  layerId?: string; layerName?: string;
   status: 'measured' | 'not-applicable' | 'unverified' | 'invalid';
   widthPx?: number; heightPx?: number; effectiveDpi?: number; targetDpi: number;
 }
@@ -169,9 +172,12 @@ export function effectiveTextureDpi(widthPx: number, heightPx: number, widthMm: 
 const bounds = (part: Part) => ({ width: Math.max(...part.outline.map(v => v[0])) - Math.min(...part.outline.map(v => v[0])), height: Math.max(...part.outline.map(v => v[1])) - Math.min(...part.outline.map(v => v[1])) });
 function printFace(part: Part, material: Material, side: 'front' | 'back', assets: Map<string, AssetInspection>, targetDpi: number): PrintFaceInspection {
   const back = (side === 'back') !== !!part.flipPrint, assetId = back ? material.backTextureAssetId : material.textureAssetId;
-  const face: PrintFaceInspection = { partId: part.id, partCode: part.code, side, materialSide: back ? 'back' : 'front', source: assetId ? 'asset' : back ? 'solid' : 'procedural', status: 'not-applicable', targetDpi };
+  const preset = getMaterialPreset(back ? material.backPresetId : material.presetId);
+  const face: PrintFaceInspection = { partId: part.id, partCode: part.code, side, materialSide: back ? 'back' : 'front', source: assetId ? 'asset' : preset ? 'preset' : back ? 'solid' : 'procedural', status: 'not-applicable', targetDpi };
   if (!assetId) {
-    if (back) return face;
+    // The preset compositor generates at the requested print resolution. It
+    // has no imported pixel source and must not inherit the legacy 1024 px cap.
+    if (preset || back) return face;
     const size = bounds(part), ppm = Math.min(4, 1024 / Math.max(1, size.width, size.height));
     const widthPx = Math.max(16, Math.ceil(size.width * ppm)), heightPx = Math.max(16, Math.ceil(size.height * ppm));
     return { ...face, status: 'measured', widthPx, heightPx, effectiveDpi: effectiveTextureDpi(widthPx, heightPx, size.width, size.height, material.textureScale, material.textureRotation) };
@@ -184,6 +190,20 @@ function printFace(part: Part, material: Material, side: 'front' | 'back', asset
   const size = bounds(part), dpi = effectiveTextureDpi(info.width, info.height, size.width, size.height, scale, rotation);
   return { ...face, status: info.status === 'unverified' ? 'unverified' : 'measured', widthPx: info.width, heightPx: info.height, effectiveDpi: dpi };
 }
+
+/** Pixel density after fitting a picture into its own physical millimetre box.
+ * Image rotation/mirroring preserve singular values; base UV never applies here. */
+export function effectiveLayerDpi(widthPx:number,heightPx:number,size:Vec2,fit:TextureLayer['fit']):number{
+  const x=size[0]/widthPx,y=size[1]/heightPx;
+  return fit==='contain'?25.4/Math.min(x,y):25.4/Math.max(x,y);
+}
+function printLayer(part:Part,side:'front'|'back',layer:TextureLayer,assets:Map<string,AssetInspection>,targetDpi:number):PrintFaceInspection{
+  const face:PrintFaceInspection={partId:part.id,partCode:part.code,side,materialSide:(side==='back')!==!!part.flipPrint?'back':'front',source:'asset',assetId:layer.assetId,layerId:layer.id,layerName:layer.name,status:'invalid',targetDpi};
+  const info=assets.get(layer.assetId);if(!info||info.status==='invalid')return face;
+  if(!info.width||!info.height)return{...face,status:'unverified'};
+  return{...face,status:info.status==='unverified'?'unverified':'measured',widthPx:info.width,heightPx:info.height,effectiveDpi:effectiveLayerDpi(info.width,info.height,layer.size,layer.fit)};
+}
+const visibleLayers=(layers:TextureLayer[]|undefined)=>(layers??[]).filter(layer=>layer.visible&&layer.opacity>0);
 
 /** Additional print/tutorial readiness checks; topology/layout/joints are inspected by their dedicated validators. */
 export function inspectReadiness(project: Project): ReadinessReport {
@@ -244,7 +264,11 @@ export function inspectReadiness(project: Project): ReadinessReport {
     else { report.assemblyCoverage.coveredParts++; if (steps.length > 1) { report.assemblyCoverage.repeatedPartIds.push(part.id); diagnostics.push({ severity: 'error', code: 'PART_REPEATED_ASSEMBLY', partId: part.id, message: `${part.code} 在「${steps.join('」、「')}」中重复装入；当前步骤表示首次安装，请只保留一个安装步骤。` }); } }
   }
   const materialMap = new Map(project.materials.map(m => [m.id, m])), usedAssetIds = new Set<string>();
-  for (const part of project.parts) { const material = materialMap.get(part.materialId); if (material) for (const id of [material.textureAssetId, material.backTextureAssetId]) if (id) usedAssetIds.add(id); }
+  for (const part of project.parts) {
+    const material = materialMap.get(part.materialId); if (!material) continue;
+    for (const id of [material.textureAssetId, material.backTextureAssetId]) if (id) usedAssetIds.add(id);
+    for (const layer of [...visibleLayers(material.textureLayers),...visibleLayers(material.backTextureLayers)]) usedAssetIds.add(layer.assetId);
+  }
   report.assetInspections = project.assets.filter(a => usedAssetIds.has(a.id)).map(inspectImageAsset);
   const images = new Map(report.assetInspections.map(a => [a.assetId, a]));
   for (const image of report.assetInspections) {
@@ -256,6 +280,14 @@ export function inspectReadiness(project: Project): ReadinessReport {
     for (const side of ['front', 'back'] as const) {
       const face = printFace(part, material, side, images, manufacturing.printDpi); report.printFaces.push(face);
       if (face.source === 'asset' && face.effectiveDpi !== undefined && face.effectiveDpi < manufacturing.printDpi - .5) diagnostics.push({ severity: 'warning', code: 'PRINT_EFFECTIVE_DPI_LOW', partId: part.id, field: `print.${side}`, message: `${part.code} ${side === 'front' ? '正面' : '背面'}图片按当前尺寸、缩放和旋转的最低有效分辨率约 ${face.effectiveDpi.toFixed(1)} dpi，低于目标 ${manufacturing.printDpi} dpi；提高输出 DPI 不会补回源图细节。` });
+      const layers=(side==='back')!==!!part.flipPrint?material.backTextureLayers:material.textureLayers;
+      for(const layer of visibleLayers(layers)){
+        const picture=printLayer(part,side,layer,images,manufacturing.printDpi),field=`print.${side}.layers.${layer.id}`,label=`${part.code} ${side==='front'?'正面':'背面'}图层「${layer.name}」`;
+        report.printFaces.push(picture);
+        if(picture.status==='invalid')diagnostics.push({severity:'error',code:images.has(layer.assetId)?'PRINT_LAYER_ASSET_INVALID':'PRINT_LAYER_ASSET_MISSING',partId:part.id,field,message:`${label}引用的图片${images.has(layer.assetId)?`无效：${images.get(layer.assetId)!.reason}`:'不存在，请重新导入或选择图片'}。`});
+        else if(picture.status==='unverified')diagnostics.push({severity:'warning',code:'PRINT_LAYER_ASSET_UNVERIFIED',partId:part.id,field,message:`${label}的图片尚未完整验证，正式导出必须通过像素解码。`});
+        if(picture.effectiveDpi!==undefined&&picture.effectiveDpi<manufacturing.printDpi-.5)diagnostics.push({severity:'warning',code:'PRINT_EFFECTIVE_DPI_LOW',partId:part.id,field,message:`${label}按 ${layer.size[0]}×${layer.size[1]} mm 与 ${layer.fit} 适配后的最低有效分辨率约 ${picture.effectiveDpi.toFixed(1)} dpi，低于目标 ${manufacturing.printDpi} dpi；提高输出 DPI 不会补回源图细节。`});
+      }
     }
   }
   return report;

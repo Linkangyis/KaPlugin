@@ -3,6 +3,7 @@ import type { Material, Part, Project, Vec2 } from '../core/types';
 import { bounds2 } from './geometry';
 import { filteredTextureSource, readTextureFilters } from './texture-filters';
 import type { TextureSourceCache } from './texture-source-cache';
+import { composeMaterialFace, compositionSourceKey, createPresetTile, facePreset, hasVisibleLayers, type ComposeMaterialOptions } from './material-compositor';
 
 function seeded(seed: string) { let n = 2166136261; for (const c of seed) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 4294967296; }; }
 function woodBeam(ctx: CanvasRenderingContext2D, from: Vec2, to: Vec2, width: number, random: () => number, color = '#78614b') {
@@ -56,8 +57,28 @@ export function configureTexture(texture: THREE.Texture, material: Material, bac
   texture.center.set(.5, .5); texture.rotation = THREE.MathUtils.degToRad(placement.rotation || 0); texture.anisotropy = 4;
   texture.needsUpdate = true; return texture;
 }
+export async function composeTextureFace(part:Part,material:Material,project:Project,back:boolean,options:Omit<ComposeMaterialOptions,'legacyBase'>):Promise<HTMLCanvasElement>{
+  const assetId=back?material.backTextureAssetId:material.textureAssetId;
+  return composeMaterialFace(part,material,project,back,{...options,legacyBase:!back&&!assetId&&!facePreset(material,back)?proceduralCanvas(part,material):undefined});
+}
 export async function textureFor(part: Part, material: Material, project: Project, back = false, sources?: TextureSourceCache): Promise<THREE.Texture | null> {
   const assetId = back ? material.backTextureAssetId : material.textureAssetId;
+  const preset=facePreset(material,back),placement=readTexturePlacement(material,back),filters=readTextureFilters(material,back);
+  if(hasVisibleLayers(material,back)||(preset&&(placement.rotation%360!==0||(!back&&part.printFeatures?.length)))){
+    const b=bounds2(part),ppm=Math.min(4,1024/Math.max(1,b.width,b.height)),widthPx=Math.max(16,Math.ceil(b.width*ppm)),heightPx=Math.max(16,Math.ceil(b.height*ppm));
+    const create=async()=>new THREE.Source(await composeTextureFace(part,material,project,back,{widthPx,heightPx,widthMm:b.width,heightMm:b.height}));
+    const texture=sources?await sources.acquire('composited-face',compositionSourceKey(part,material,project,back),create):new THREE.Texture((await create()).data);
+    texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.ClampToEdgeWrapping;texture.anisotropy=4;texture.needsUpdate=true;return texture;
+  }
+  if(preset){
+    const create=async()=>new THREE.Source(filteredTextureSource(createPresetTile(preset),filters));
+    const texture=sources?await sources.acquire(`preset:${preset.id}`,JSON.stringify(filters),create):new THREE.Texture((await create()).data);
+    configureTexture(texture,material,back);const b=bounds2(part),period=(back?material.backTexturePeriodMm:material.texturePeriodMm)||preset.tileSizeMm;
+    texture.repeat.set(b.width/period[0]*placement.scale[0],b.height/period[1]*placement.scale[1]);
+    // glTF represents offset/rotation/repeat, but does not store THREE.Texture.center.
+    // Fold the centred phase into offset so the exported material keeps the same grain alignment.
+    texture.center.set(0,0);texture.rotation=0;texture.offset.set(placement.offset[0]+.5-texture.repeat.x*.5,placement.offset[1]+.5-texture.repeat.y*.5);return texture;
+  }
   if (assetId) {
     const asset = project.assets.find(a => a.id === assetId);
     if (!asset) throw new Error(`材质 ${material.name} 缺少贴图资源 ${assetId}`);

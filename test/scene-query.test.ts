@@ -67,6 +67,11 @@ test('scene query is compact, measures rotated geometry, and returns mutable sna
   detailed.parts[0].outline![0][0]=999;detailed.parts[0].holes![0][0][0]=999;
   part.position[0]=999;result.selection.push('alien');result.materials[0].name='changed';result.modules[0].name='changed';
   assert.deepEqual(engine.state,before);
+  await engine.execute('kap_material_preset_apply',{projectId,presetId:'oak',partIds:[parts[0]],side:'front'});
+  await engine.execute('kap_texture_layer_add',{projectId,partId:parts[0],assetId});
+  const layered=sceneQuery(engine,{partIds:[parts[0]]}),appearance=layered.materials.find(material=>material.id===layered.parts[0].materialId)!;
+  assert.equal(appearance.presetId,'oak');assert.equal(appearance.frontLayerCount,1);assert.equal(appearance.backLayerCount,0);
+  assert.ok(!JSON.stringify(layered).includes('data:image'));
 });
 
 test('scene query excludes another project selection and rejects malformed direct calls',async()=>{

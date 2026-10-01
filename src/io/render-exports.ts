@@ -5,7 +5,8 @@ import type { AssemblyStep, Material, Module, Part, Project } from '../core/type
 import { RenderAssembly } from '../render/scene';
 import { SnapshotRenderer, nextRenderTask, type SnapshotOptions, validateSnapshotSize } from '../render/snapshot';
 import { bounds2 } from '../render/geometry';
-import { textureFor } from '../render/textures';
+import { composeTextureFace, textureFor } from '../render/textures';
+import { needsMaterialComposition } from '../render/material-compositor';
 import {containedImageRect,renderTutorialSnapshot} from '../render/tutorial-snapshot';
 
 function toBlob(canvas: HTMLCanvasElement, mime = 'image/png'): Promise<Blob> { return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('图像编码失败')), mime)); }
@@ -45,6 +46,7 @@ export async function createPrintCanvas(project: Project, part: Part, side: 'fro
   // Both artwork files are viewed from their physical outward face. The back face's
   // X direction is opposite to local +X, matching the mirrored back UV in geometry.ts.
   const backMaterial = (side === 'back') !== !!part.flipPrint;
+  if(needsMaterialComposition(source,backMaterial))return composeTextureFace(part,source,project,backMaterial,{widthPx:width,heightPx:height,widthMm,heightMm});
   const texture = await textureFor(part, source, project, backMaterial);
   const material = new THREE.MeshBasicMaterial({ color: texture ? '#ffffff' : backMaterial ? source.backColor : source.color, map: texture, toneMapped: false });
   const geometry = new THREE.PlaneGeometry(widthMm, heightMm), uv = geometry.getAttribute('uv');

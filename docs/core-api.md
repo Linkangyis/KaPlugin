@@ -19,7 +19,7 @@ engine.hydrate(workspace);            // 校验后替换工作区并清空内存
 engine.tools;                        // 领域工具定义深拷贝
 ```
 
-`DOMAIN_TOOLS` 同时从 `engine.ts` 和 `schema.ts` 导出，当前共有 **74 个有实际实现的领域工具**。`schema.ts` 是输入 Schema 的唯一来源，内部 Ajv 与对外工具目录使用相同定义。每个对象 Schema 均拒绝未知字段。发布工具目录应从此数组加上 IO/制造/渲染工具生成，不要另维护一份手写参数表。
+`DOMAIN_TOOLS` 同时从 `engine.ts` 和 `schema.ts` 导出，当前共有 **82 个有实际实现的领域工具**。`schema.ts` 是输入 Schema 的唯一来源，内部 Ajv 与对外工具目录使用相同定义。每个对象 Schema 均拒绝未知字段。发布工具目录应从此数组加上 IO/制造/渲染工具生成，不要另维护一份手写参数表。
 
 `execute` 捕获调用时的参数副本，外部随后修改参数不影响已入队操作。返回值、state、getProject、订阅消息均为独立快照，调用方不能绕过命令修改权威数据。
 
@@ -78,6 +78,8 @@ engine.tools;                        // 领域工具定义深拷贝
 外轮廓归一为逆时针，孔归一为顺时针，重复末尾闭合点移除。拒绝自交、自接触、边回折、无面积、孔越界/贴边/重叠/嵌套。边缘槽必须做差集。零件只允许一个连通区域；布尔操作若产生分片或删除整个零件会失败，不静默丢弃区域。
 
 ## 模块、连接、材质、资源、步骤、相机
+
+材质新增可选 `presetId/backPresetId`、`texturePeriodMm/backTexturePeriodMm`、`metalness/backRoughness/backMetalness` 和 `textureLayers/backTextureLayers`。旧工程省略时保持原行为。`TextureLayer` 包含稳定 ID、名称、assetId、visible、opacity、毫米 position/size、顺时针 rotation、flipX/flipY 和 fit（contain/cover/stretch）。每面最多32层，数组底到顶，同一面ID唯一；资源引用包含隐藏图层。图片图层工具以 partId 和物理 side 为目标，必要时自动复制共享材质；通用 material_update 则仍编辑该共享材质本身。
 
 `kap_edit_stage {projectId,expectedRevision,label,commands}` 是 AI 逐层建模入口，每次最多 50 条领域写操作，成功后真实提交一个版本和一条撤销记录。它与 `kap_batch` 都支持命令 `as` 别名以及后续参数中的 `{"$ref":"alias"}` / `{"$ref":"alias.id"}`，不允许前向引用、重复别名、嵌套批次或任意属性访问。阶段返回精简 `idMap`、新增/修改/删除零件 ID 和命令结果；普通 `kap_batch` 保留原完整结果格式。
 

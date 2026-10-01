@@ -18,6 +18,12 @@ export interface Joint {
 }
 export type MaterialType = 'paper' | 'wood' | 'brick' | 'plaster' | 'stone' | 'roof' | 'tile' | 'image';
 export interface TextureFilters { brightness: number; contrast: number; saturation: number }
+/** One non-repeating picture, seen from the physical outward face. Millimetres relative to face centre. */
+export interface TextureLayer {
+  id:string; name:string; assetId:string; visible:boolean; opacity:number;
+  position:Vec2; size:Vec2; rotation:number; flipX:boolean; flipY:boolean;
+  fit:'contain'|'cover'|'stretch';
+}
 export interface Material {
   id: string; name: string; type: MaterialType; color: string;
   backColor: string; edgeColor: string; roughness: number;
@@ -27,6 +33,11 @@ export interface Material {
   backTextureOffset?: Vec2; backTextureRotation?: number;
   /** Multipliers, 0–3; omitted channels are neutral (1). Each print side is independent. */
   textureFilters?: Partial<TextureFilters>; backTextureFilters?: Partial<TextureFilters>;
+  /** Preset tile period in mm; omitted preserves legacy base appearance. */
+  presetId?:string|null; backPresetId?:string|null; texturePeriodMm?:Vec2; backTexturePeriodMm?:Vec2;
+  metalness?:number; backRoughness?:number; backMetalness?:number;
+  /** Ordered bottom to top, maximum 32 per face; IDs are scoped to material and face. */
+  textureLayers?:TextureLayer[]; backTextureLayers?:TextureLayer[];
 }
 export interface Asset { id: string; name: string; mime: string; dataUrl: string }
 export interface AssemblyStep {

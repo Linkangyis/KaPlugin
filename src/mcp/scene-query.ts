@@ -61,7 +61,7 @@ export function sceneQuery(engine:EditorEngine,args:QueryArguments={}){
     counts:{parts:project.parts.length,modules:project.modules.length,joints:project.joints.length,steps:project.steps.length,materials:project.materials.length,assets:project.assets.length},
     settings:{defaultThickness:project.settings.defaultThickness,clearance:project.settings.clearance,gridSize:project.settings.gridSize,snap:project.settings.snap},
     ...(project.manufacturing?{manufacturing:project.manufacturing}:{}),
-    materials:project.materials.map(({id,name,type})=>({id,name,type})),
+    materials:project.materials.map(material=>({id:material.id,name:material.name,type:material.type,...(material.presetId||material.backPresetId||material.textureLayers?.length||material.backTextureLayers?.length?{presetId:material.presetId??null,backPresetId:material.backPresetId??null,frontLayerCount:material.textureLayers?.length??0,backLayerCount:material.backTextureLayers?.length??0}:{})})),
     modules:project.modules.map(({id,name,partIds})=>({id,name,partCount:partIds.length})),
     parts:page.map(part=>{
       const bounds=partBounds(part);

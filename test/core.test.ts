@@ -208,6 +208,19 @@ test('staged creation and whole-module movement execute through the advertised c
   assert.equal(engine.getProject().parts[0].position[0],10);
 });
 
+test('material library and picture layers execute through the same core entry',async()=>{
+  const {engine,projectId}=await setup(),part=await call(engine,'kap_part_create',partArgs(projectId));
+  const presets=await call(engine,'kap_material_preset_list',{});assert.ok(presets.presets.length>=20);
+  await call(engine,'kap_material_preset_apply',{projectId,presetId:'oak',partIds:[part.id]});
+  const asset=await call(engine,'kap_asset_create',{projectId,name:'layer.png',mime:'image/png',dataUrl:png});
+  const layer=await call(engine,'kap_texture_layer_add',{projectId,partId:part.id,assetId:asset.id,name:'招牌'});
+  await call(engine,'kap_texture_layer_update',{projectId,partId:part.id,layerId:layer.id,changes:{position:[10,5],opacity:.5}});
+  const duplicate=await call(engine,'kap_texture_layer_duplicate',{projectId,partId:part.id,layerId:layer.id});
+  await call(engine,'kap_texture_layer_reorder',{projectId,partId:part.id,layerIds:[duplicate.id,layer.id]});
+  const listed=await call(engine,'kap_texture_layer_list',{projectId,partId:part.id});assert.deepEqual(listed.layers.map((item:any)=>item.id),[duplicate.id,layer.id]);
+  await call(engine,'kap_texture_layer_delete',{projectId,partId:part.id,layerId:duplicate.id});
+});
+
 test('every advertised core tool has been executed by the integration suite',()=>{
   const missing=DOMAIN_TOOLS.filter(tool=>!used.has(tool.name)).map(t=>t.name);assert.deepEqual(missing,[]);
 });

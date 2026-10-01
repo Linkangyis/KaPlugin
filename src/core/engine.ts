@@ -4,6 +4,8 @@ import { createProject,createWorkspace,defaultMaterial,newId } from './defaults'
 import { DOMAIN_TOOLS,validateToolArguments } from './schema';
 import { assertValidProject,assertValidWorkspace,validateProject } from './validation';
 import { rectangle,normalizeProfile,booleanProfile,orientedRectangle,partBounds,partQuaternion,localToWorld,measureParts,jointCheck } from './geometry';
+import {MATERIAL_PRESETS,getMaterialPreset} from '../materials/presets';
+import {materialLayersKey,partMaterial,ownPartMaterial,createTextureLayer,cloneTextureLayer,applyMaterialPreset} from './material-layers';
 
 export { DOMAIN_TOOLS } from './schema';
 type Args=Record<string,any>;
@@ -86,6 +88,7 @@ export class EditorEngine {
     validateToolArguments(name,args);
     if(name==='kap_get_state')return this.state;
     if(name==='kap_get_capabilities')return{schemaVersion:1,tools:this.tools,units:'mm',rotation:'XYZ degrees',durationUnit:'seconds'};
+    if(name==='kap_material_preset_list'){const presets=MATERIAL_PRESETS.filter(preset=>!args.category||preset.category===args.category);return{presets:clone(presets),categories:[...new Set(MATERIAL_PRESETS.map(preset=>preset.category))]};}
     if(name==='kap_project_list')return{projects:this.workspace.projects.map(p=>({id:p.id,name:p.name,revision:p.revision,partCount:p.parts.length,dirty:this.isDirty(p.id)})),activeProjectId:this.workspace.activeProjectId};
     if(name==='kap_project_create'){
       const project=createProject(args.name);this.workspace.projects.push(project);this.workspace.activeProjectId=project.id;this.resetTransient();this.emit();return this.result(project,{id:project.id,project});
@@ -110,7 +113,7 @@ export class EditorEngine {
         const command=args.commands[index];if(disallowedBatch.has(command.name)||readonly.has(command.name))throw new EditorError('INVALID_ARGUMENT','批处理仅支持工程数据写入，不支持生命周期、历史、视图或文件操作',{index,name:command.name});
         try{
           if(command.as&&aliases.has(command.as))throw new EditorError('INVALID_ARGUMENT','事务中的别名不可重复',{alias:command.as});
-          if(command.as&&!/^kap_(part|module|joint|material|asset|step|camera)_(create|duplicate)$/.test(command.name))throw new EditorError('INVALID_ARGUMENT','as 只能用于创建或复制对象的命令',{alias:command.as});
+          if(command.as&&!/^kap_(?:(part|module|joint|material|asset|step|camera)_(create|duplicate)|texture_layer_(add|duplicate))$/.test(command.name))throw new EditorError('INVALID_ARGUMENT','as 只能用于创建或复制对象的命令',{alias:command.as});
           const resolved=resolveCommandReferences(command.args,aliases),subArgs={...resolved,projectId:resolved.projectId??current.id};
           if(subArgs.projectId!==current.id)throw new EditorError('INVALID_ARGUMENT','批处理不能跨工程写入');
           validateToolArguments(command.name,subArgs);this.expected(current,subArgs);
@@ -120,7 +123,8 @@ export class EditorEngine {
       }
       if(name==='kap_edit_stage'){
         const previousParts=new Map(current.parts.map(part=>[part.id,part])),remainingIds=new Set(draft.parts.map(part=>part.id));
-        result={label:args.label,idMap:Object.fromEntries(aliases),createdPartIds:draft.parts.filter(part=>!previousParts.has(part.id)).map(part=>part.id),changedPartIds:draft.parts.filter(part=>JSON.stringify(previousParts.get(part.id))!==JSON.stringify(part)).map(part=>part.id),deletedPartIds:current.parts.filter(part=>!remainingIds.has(part.id)).map(part=>part.id),results:results.map((entry,index)=>compactCommandResult(entry,index,args.commands[index].name,args.commands[index].as))};
+        const previousMaterials=new Map(current.materials.map(material=>[material.id,JSON.stringify(material)])),changedMaterials=new Set(draft.materials.filter(material=>previousMaterials.get(material.id)!==JSON.stringify(material)).map(material=>material.id));
+        result={label:args.label,idMap:Object.fromEntries(aliases),createdPartIds:draft.parts.filter(part=>!previousParts.has(part.id)).map(part=>part.id),changedPartIds:draft.parts.filter(part=>changedMaterials.has(part.materialId)||JSON.stringify(previousParts.get(part.id))!==JSON.stringify(part)).map(part=>part.id),deletedPartIds:current.parts.filter(part=>!remainingIds.has(part.id)).map(part=>part.id),results:results.map((entry,index)=>compactCommandResult(entry,index,args.commands[index].name,args.commands[index].as))};
       }else result={results,...(aliases.size?{idMap:Object.fromEntries(aliases)}:{})};
     }else result=this.mutate(draft,name,args);
     this.commit(current,draft,name==='kap_edit_stage'?`建模阶段 · ${args.label}`:name==='kap_batch'?`批量编辑 · ${args.commands.length} 项`:name);
@@ -155,6 +159,10 @@ export class EditorEngine {
     this.workspace=next;this.emit({projectId:project.id,command:name as TransientChange['command'],selection:next.selection,view:next.view,playback:next.playback});return this.result(project,{selection:next.selection,view:next.view,playback:next.playback});
   }
   private read(project:Project,name:string,args:Args){
+    if(name==='kap_texture_layer_list'){
+      const part=getPart(project,args.partId),material=partMaterial(project,part),side=args.side??'front',layers=material[materialLayersKey(part,side)]??[];
+      return this.result(project,{partId:part.id,materialId:material.id,side,layers});
+    }
     if(name==='kap_joint_check')return this.result(project,{checks:(args.jointId?[find(project.joints,args.jointId,'接头')]:project.joints).map(j=>jointCheck(project,j))});
     if(name==='kap_measure'){
       if((args.pointA===undefined)!==(args.pointB===undefined))throw new EditorError('INVALID_ARGUMENT','距离测量需同时提供pointA与pointB');
@@ -233,6 +241,30 @@ export class EditorEngine {
       return{id:module.id,module,partIds:module.partIds,idMap:Object.fromEntries(mapping)};
     }
     if(name==='kap_material_assign'){find(project.materials,args.materialId,'材质');for(const id of args.partIds)getPart(project,id,true).materialId=args.materialId;return{material:find(project.materials,args.materialId),partIds:args.partIds};}
+    if(name==='kap_material_preset_apply'){
+      if(!getMaterialPreset(args.presetId))throw new EditorError('NOT_FOUND',`内置材质不存在：${args.presetId}`);
+      const parts=args.partIds.map((id:string)=>getPart(project,id,true)),side=args.side??'both';
+      const assignments=parts.map((part:Part)=>{const material=ownPartMaterial(project,part);applyMaterialPreset(material,part,args.presetId,side);return{partId:part.id,materialId:material.id};});
+      return{presetId:args.presetId,side,partIds:args.partIds,assignments};
+    }
+    if(name.startsWith('kap_texture_layer_')){
+      const part=getPart(project,args.partId,true),side=args.side??'front',material=ownPartMaterial(project,part),key=materialLayersKey(part,side),layers=material[key]??=[];
+      const result={partId:part.id,materialId:material.id,side};
+      if(name==='kap_texture_layer_add'){
+        const {projectId,expectedRevision,partId,side:ignoredSide,...properties}=args;
+        find(project.assets,args.assetId,'图片资源');
+        const layer=createTextureLayer(properties as Parameters<typeof createTextureLayer>[0]);layers.push(layer);return{...result,id:layer.id,layer};
+      }
+      if(name==='kap_texture_layer_reorder'){
+        if(args.layerIds.length!==layers.length||args.layerIds.some((id:string)=>!layers.some(layer=>layer.id===id)))throw new EditorError('INVALID_ARGUMENT','必须包含所选面全部图层 ID 且各一次');
+        material[key]=args.layerIds.map((id:string)=>find(layers,id,'图片图层'));return{...result,layers:material[key]};
+      }
+      const layer=find(layers,args.layerId,'图片图层');
+      if(name==='kap_texture_layer_update'){Object.assign(layer,clone(args.changes));return{...result,id:layer.id,layer};}
+      if(name==='kap_texture_layer_duplicate'){const copy=cloneTextureLayer(layer,args.name,args.offset);layers.splice(layers.indexOf(layer)+1,0,copy);return{...result,id:copy.id,layer:copy};}
+      if(name==='kap_texture_layer_delete'){material[key]=layers.filter(item=>item.id!==layer.id);return{...result,id:layer.id,deleted:true};}
+      throw new EditorError('NOT_FOUND',`未知图片图层命令：${name}`);
+    }
     if(name==='kap_joint_align'){
       const joint=find(project.joints,args.jointId,'接头'),movingA=args.movingPart==='A',moving=getPart(project,movingA?joint.partA:joint.partB,true),fixed=getPart(project,movingA?joint.partB:joint.partA),movingAnchor=movingA?joint.anchorA:joint.anchorB,fixedAnchor=movingA?joint.anchorB:joint.anchorA;
       if(args.alignRotation){const q=partQuaternion(fixed);if(joint.type!=='glue')q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2));moving.rotation=angleDegrees(q);}
@@ -256,7 +288,7 @@ export class EditorEngine {
         else{
           if(entity==='module')this.assignModule(project,null,[...item.partIds]);
           if(entity==='material'&&(project.materials.length===1||project.parts.some(p=>p.materialId===item.id)))throw new EditorError('INVALID_REFERENCE','先将引用零件换用其他材质，工程需至少保留一种材质');
-          if(entity==='asset'&&project.materials.some(m=>m.textureAssetId===item.id||m.backTextureAssetId===item.id))throw new EditorError('INVALID_REFERENCE','图片仍被材质引用，请先解除贴图引用');
+          if(entity==='asset'&&project.materials.some(m=>m.textureAssetId===item.id||m.backTextureAssetId===item.id||[...(m.textureLayers??[]),...(m.backTextureLayers??[])].some(layer=>layer.assetId===item.id)))throw new EditorError('INVALID_REFERENCE','图片仍被材质或图片图层引用，请先解除引用（隐藏图层也会保留引用）');
           if(entity==='camera')for(const step of project.steps)if(step.cameraId===item.id)step.cameraId=null;
           (project[collection] as any[])=items.filter(x=>x.id!==item.id);
         }

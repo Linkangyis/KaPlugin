@@ -14,6 +14,7 @@ import JSZip from 'jszip';
 import Ajv from 'ajv';
 import {chromium} from 'playwright';
 import {verifyStagedEditing} from './mcp-staged-scenario.mjs';
+import {verifyMaterialLayers} from './materials-mcp-scenario.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const arg=name=>{const i=process.argv.indexOf(name);return i<0?undefined:process.argv[i+1];};
@@ -133,6 +134,7 @@ try{
     assert.notEqual(result.isError,true,`${name}: ${JSON.stringify(value)}`);assert.equal(value.error,undefined,`${name} returned an error`);return value;
   }
   await verifyStagedEditing({call,page,check,runDir});
+  await verifyMaterialLayers({call,page,check,runDir});
   const created=await call('kap_project_create',{name:scenario.name});const projectId=created.projectId;assert.ok(projectId);
   const invoke=(name,args={},expectedError)=>call(name,{projectId,...args},expectedError);
   const base=await invoke('kap_part_create',scenario.parts.base),upright=await invoke('kap_part_create',scenario.parts.upright);

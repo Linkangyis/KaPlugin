@@ -1,6 +1,6 @@
 # KaPlugin Editor MCP 工具目录
 
-共 103 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
+共 112 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
 
 ## kap_scene_query
 
@@ -969,6 +969,223 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
                   }
                 },
                 "required": []
+              },
+              "presetId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "backPresetId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "texturePeriodMm": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "backTexturePeriodMm": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "metalness": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "backRoughness": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "backMetalness": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "textureLayers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "assetId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "visible": {
+                      "type": "boolean"
+                    },
+                    "opacity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "position": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "size": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "rotation": {
+                      "type": "number"
+                    },
+                    "flipX": {
+                      "type": "boolean"
+                    },
+                    "flipY": {
+                      "type": "boolean"
+                    },
+                    "fit": {
+                      "enum": [
+                        "contain",
+                        "cover",
+                        "stretch"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "assetId",
+                    "visible",
+                    "opacity",
+                    "position",
+                    "size",
+                    "rotation",
+                    "flipX",
+                    "flipY",
+                    "fit"
+                  ]
+                },
+                "minItems": 0,
+                "maxItems": 32
+              },
+              "backTextureLayers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "assetId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "visible": {
+                      "type": "boolean"
+                    },
+                    "opacity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "position": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "size": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "rotation": {
+                      "type": "number"
+                    },
+                    "flipX": {
+                      "type": "boolean"
+                    },
+                    "flipY": {
+                      "type": "boolean"
+                    },
+                    "fit": {
+                      "enum": [
+                        "contain",
+                        "cover",
+                        "stretch"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "assetId",
+                    "visible",
+                    "opacity",
+                    "position",
+                    "size",
+                    "rotation",
+                    "flipX",
+                    "flipY",
+                    "fit"
+                  ]
+                },
+                "minItems": 0,
+                "maxItems": 32
               }
             },
             "required": [
@@ -3449,6 +3666,223 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
         }
       },
       "required": []
+    },
+    "presetId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "backPresetId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "texturePeriodMm": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "backTexturePeriodMm": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "metalness": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "backRoughness": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "backMetalness": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "textureLayers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "assetId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "position": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "size": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "rotation": {
+            "type": "number"
+          },
+          "flipX": {
+            "type": "boolean"
+          },
+          "flipY": {
+            "type": "boolean"
+          },
+          "fit": {
+            "enum": [
+              "contain",
+              "cover",
+              "stretch"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "assetId",
+          "visible",
+          "opacity",
+          "position",
+          "size",
+          "rotation",
+          "flipX",
+          "flipY",
+          "fit"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 32
+    },
+    "backTextureLayers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "assetId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "position": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "size": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "rotation": {
+            "type": "number"
+          },
+          "flipX": {
+            "type": "boolean"
+          },
+          "flipY": {
+            "type": "boolean"
+          },
+          "fit": {
+            "enum": [
+              "contain",
+              "cover",
+              "stretch"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "assetId",
+          "visible",
+          "opacity",
+          "position",
+          "size",
+          "rotation",
+          "flipX",
+          "flipY",
+          "fit"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 32
     }
   },
   "required": [
@@ -3623,6 +4057,223 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
             }
           },
           "required": []
+        },
+        "presetId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "backPresetId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "texturePeriodMm": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "backTexturePeriodMm": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "metalness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "backRoughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "backMetalness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "textureLayers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "assetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "position": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "rotation": {
+                "type": "number"
+              },
+              "flipX": {
+                "type": "boolean"
+              },
+              "flipY": {
+                "type": "boolean"
+              },
+              "fit": {
+                "enum": [
+                  "contain",
+                  "cover",
+                  "stretch"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "assetId",
+              "visible",
+              "opacity",
+              "position",
+              "size",
+              "rotation",
+              "flipX",
+              "flipY",
+              "fit"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "backTextureLayers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "assetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "position": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "rotation": {
+                "type": "number"
+              },
+              "flipX": {
+                "type": "boolean"
+              },
+              "flipY": {
+                "type": "boolean"
+              },
+              "fit": {
+                "enum": [
+                  "contain",
+                  "cover",
+                  "stretch"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "assetId",
+              "visible",
+              "opacity",
+              "position",
+              "size",
+              "rotation",
+              "flipX",
+              "flipY",
+              "fit"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 32
         }
       },
       "required": []
@@ -4174,6 +4825,445 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 }
 ```
 
+## kap_material_preset_list
+
+列出离线内置材质球。返回稳定 presetId、分类、颜色和毫米纹理周期，无图片数据；不需要工程。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  },
+  "required": []
+}
+```
+
+## kap_material_preset_apply
+
+将内置材质基底应用于指定零件的物理正面、背面或双面（默认 both）；自动独立共享材质，保留图片图层和原始资源，重置所选面的基础贴图与 UV/滤镜。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "presetId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "side": {
+      "enum": [
+        "front",
+        "back",
+        "both"
+      ]
+    }
+  },
+  "required": [
+    "projectId",
+    "presetId",
+    "partIds"
+  ]
+}
+```
+
+## kap_texture_layer_list
+
+列出零件物理正面或背面的图片图层（默认 front），数组从底到顶；返回元数据，不返回图片字节。位置/尺寸为相对于该面中心的毫米，X 向右、Y 向上，旋转顺时针。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "side": {
+      "enum": [
+        "front",
+        "back"
+      ]
+    }
+  },
+  "required": [
+    "projectId",
+    "partId"
+  ]
+}
+```
+
+## kap_texture_layer_add
+
+在零件指定物理面顶部添加不重复的图片图层；自动独立共享材质。默认位置 [0,0] mm、尺寸 [40,40] mm、contain、可见、不透明；每面最多 32 层，返回新图层 id，可用于阶段别名。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "partId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "side": {
+      "enum": [
+        "front",
+        "back"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "assetId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "visible": {
+      "type": "boolean"
+    },
+    "opacity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "position": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "size": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "rotation": {
+      "type": "number"
+    },
+    "flipX": {
+      "type": "boolean"
+    },
+    "flipY": {
+      "type": "boolean"
+    },
+    "fit": {
+      "enum": [
+        "contain",
+        "cover",
+        "stretch"
+      ]
+    }
+  },
+  "required": [
+    "projectId",
+    "partId",
+    "assetId"
+  ]
+}
+```
+
+## kap_texture_layer_update
+
+更新一个图片图层的内容、毫米位置/尺寸、顺时针角度、镜像、可见性或不透明度；保留其他图层，自动独立共享材质。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "partId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "side": {
+      "enum": [
+        "front",
+        "back"
+      ]
+    },
+    "layerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "assetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "flipX": {
+          "type": "boolean"
+        },
+        "flipY": {
+          "type": "boolean"
+        },
+        "fit": {
+          "enum": [
+            "contain",
+            "cover",
+            "stretch"
+          ]
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "projectId",
+    "partId",
+    "layerId",
+    "changes"
+  ]
+}
+```
+
+## kap_texture_layer_duplicate
+
+复制指定图片图层到其上方，生成新 ID；默认偏移 [3,-3] mm，offset 可覆盖。自动独立共享材质，返回新 id，可用于阶段别名。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "partId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "side": {
+      "enum": [
+        "front",
+        "back"
+      ]
+    },
+    "layerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "offset": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    }
+  },
+  "required": [
+    "projectId",
+    "partId",
+    "layerId"
+  ]
+}
+```
+
+## kap_texture_layer_delete
+
+删除指定图片图层，保留原始图片资源；自动独立共享材质。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "partId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "side": {
+      "enum": [
+        "front",
+        "back"
+      ]
+    },
+    "layerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  },
+  "required": [
+    "projectId",
+    "partId",
+    "layerId"
+  ]
+}
+```
+
+## kap_texture_layer_reorder
+
+按从底到顶的顺序重排图片图层；layerIds 必须包含此物理面全部图层 ID 且各一次。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "partId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "side": {
+      "enum": [
+        "front",
+        "back"
+      ]
+    },
+    "layerIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "projectId",
+    "partId",
+    "layerIds"
+  ]
+}
+```
+
 ## kap_asset_create
 
 创建本地内嵌PNG/JPEG/WebP图像资源。
@@ -4721,6 +5811,49 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     "projectId",
     "changes"
   ]
+}
+```
+
+## kap_texture_layer_import
+
+从明确本机 PNG/JPEG/WebP 路径一次添加多张独立图片图层，保留原材质基底与其他图层。side 为物理正反面；多图默认网格分布、保持比例。导入作为一个原子事务；单图20 MiB/6400万像素，本批128 MiB，每面最多32层。后续用 texture_layer_* 精确编辑。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "partId": {
+      "type": "string"
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "front",
+        "back"
+      ]
+    },
+    "inputPaths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 32
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "projectId",
+    "partId",
+    "inputPaths"
+  ],
+  "additionalProperties": false
 }
 ```
 

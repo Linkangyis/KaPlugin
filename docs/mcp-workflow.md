@@ -98,6 +98,25 @@ AI 建模优先使用 **查询→完成一层→观察→继续下一层**，让
 
 贴图滤镜通过 `kap_material_update` 的 `changes.textureFilters` / `changes.backTextureFilters` 设置，例如 `{"textureFilters":{"brightness":0.8,"contrast":1.1,"saturation":0.6}}`。数值是 0–3 的倍率（1 表示界面 100%），字段逐项合并，正反面独立。直接更新共用材质会影响全部引用者，若只调整一片，应先复制材质并赋给目标片件；原始图像资源不改写。
 
+## 内置材质与可编辑图片图层
+
+先用 `kap_material_preset_list` 查询内置材质 ID 和分类，再用 `kap_material_preset_apply` 替换所选零件的基础外观，叠加图片保持不变。普通图片资源与图层均存入工程包，UI 与 MCP 使用相同事务。下面的 ID 和路径需替换为实际值：
+
+```json
+{"name":"kap_material_preset_list","arguments":{}}
+{"name":"kap_material_preset_apply","arguments":{"projectId":"$project","partIds":["$part"],"presetId":"oak","side":"both"}}
+{"name":"kap_texture_layer_import","arguments":{"projectId":"$project","partId":"$part","side":"front","inputPaths":["D:\\Designs\\sign.png","D:\\Designs\\weathering.png"]}}
+{"name":"kap_texture_layer_list","arguments":{"projectId":"$project","partId":"$part","side":"front"}}
+{"name":"kap_texture_layer_update","arguments":{"projectId":"$project","partId":"$part","side":"front","layerId":"$layer","changes":{"position":[15,10],"size":[30,20],"rotation":10,"opacity":0.8,"fit":"contain"}}}
+{"name":"kap_texture_layer_duplicate","arguments":{"projectId":"$project","partId":"$part","layerId":"$layer","offset":[5,-5]}}
+{"name":"kap_texture_layer_reorder","arguments":{"projectId":"$project","partId":"$part","layerIds":["$bottomLayer","$topLayer"]}}
+{"name":"kap_texture_layer_delete","arguments":{"projectId":"$project","partId":"$part","layerId":"$layer"}}
+```
+
+`side` 是物理正反面，不需要 AI 自行翻转 `flipPrint`。位置和尺寸为毫米，当前面包围盒中心为原点、X 右/Y 上、旋转顺时针；每张图单次贴附，不重复平铺。图层数组从底到顶；重排必须列出该面全部 ID 各一次。已有资产可直接用 `kap_texture_layer_add {assetId,...}`，无需重复导入；默认大小40×40 mm且保持比例。图层写操作会自动为目标纸片独立共享材质，保护其他纸片，遵守锁定和 `expectedRevision`。
+
+多图导入先完成所有图片检查，再一次性创建资产和图层；失败整体回滚。图层添加/复制支持 `kap_edit_stage` 的 `as` / `$ref`。`kap_preview_texture` 返回叠加后的裁切预览，`kap_scene_query` 在使用新外观时附带 presetId 和图层数量。修改基础毫米周期可用 `kap_material_update` 的 `texturePeriodMm/backTexturePeriodMm`；正背粗糙度和金属度分别为 `roughness/metalness` 与 `backRoughness/backMetalness`。
+
 ## 相机、播放与 AI 预览
 
 ```json

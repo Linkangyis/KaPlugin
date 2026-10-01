@@ -14,6 +14,7 @@ import {createValidationDemo} from './validation-demo';
 import {newId} from '../core/defaults';
 import {exportGLB,exportPNG,generateTutorial} from './render-exports';
 import {applyTextureFileToPart,renderClippedTexture} from '../editor/texture-panel';
+import {applyTextureFilesAsLayers} from '../editor/texture-layer-import';
 export function createToolService(engine:EditorEngine,getViewport:()=>EditorViewport,hooks:{progress:(message:string)=>void;tutorialReady:(html:string)=>void}){
  const catalog=[...SCENE_QUERY_TOOLS,...DOMAIN_TOOLS,...IO_TOOLS,...MANUFACTURING_TOOLS],ajv=new Ajv({allErrors:true,strict:false}),validators=new Map(catalog.map(t=>[t.name,ajv.compile(t.inputSchema)]));
  const ioNames=new Set(IO_TOOLS.map(t=>t.name)),manufacturingNames=new Set(MANUFACTURING_TOOLS.map(t=>t.name));
@@ -42,6 +43,10 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    if(!ioNames.has(name))return engine.execute(name,args);
    if(name==='kap_load_example'){const project=args.preset==='validated-house'?{...createValidationDemo(),id:newId('project')}:await loadExample();return engine.execute('kap_project_import_data',{project});}
    if(name==='kap_project_open')return openFile(await readNativeFile(args.inputPath),{replace:args.replace});
+   if(name==='kap_texture_layer_import'){
+     const files:File[]=[];for(const inputPath of args.inputPaths)files.push(await readNativeFile(inputPath));
+     return applyTextureFilesAsLayers(args.projectId,args.partId,files,args.side||'front',(tool,arguments_)=>engine.execute(tool,arguments_),{expectedRevision:args.expectedRevision});
+   }
    const p=engine.getProject(args.projectId),prefix=safeName(p.name);
    if(name==='kap_import_image')return importImage(await readNativeFile(args.inputPath),p.id,args.name);
    if(name==='kap_part_texture_import')return applyTextureFileToPart(p.id,args.partId,await readNativeFile(args.inputPath),args.side||'front',(tool,arguments_)=>engine.execute(tool,arguments_));

@@ -3,6 +3,7 @@ const s={type:'string'},b={type:'boolean'},n={type:'number'};
 const project={projectId:s},file={outputPath:s,overwrite:b};
 function tool(name:string,description:string,properties:Record<string,unknown>,required:string[]=[],readOnly=false):ToolDefinition{return {name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},annotations:{readOnlyHint:readOnly,destructiveHint:false,openWorldHint:false}};}
 export const IO_TOOLS:ToolDefinition[]=[
+ tool('kap_texture_layer_import','从明确本机 PNG/JPEG/WebP 路径一次添加多张独立图片图层，保留原材质基底与其他图层。side 为物理正反面；多图默认网格分布、保持比例。导入作为一个原子事务；单图20 MiB/6400万像素，本批128 MiB，每面最多32层。后续用 texture_layer_* 精确编辑。',{...project,partId:s,side:{type:'string',enum:['front','back']},inputPaths:{type:'array',items:s,minItems:1,maxItems:32},expectedRevision:{type:'integer',minimum:0}},['projectId','partId','inputPaths']),
  tool('kap_view_focus','将用户正在看的编辑器镜头聚焦到指定零件、模块或整个当前工程，并等待实际绘制；不是另建预览图。目标工程须已激活。每层创建后用此工具检查取景。',{...project,partIds:{type:'array',items:s,minItems:1,uniqueItems:true},moduleId:s},['projectId']),
  tool('kap_project_open','从明确本地 JSON/ZIP/KAPROJ 路径打开工程，保留稳定 ID。',{inputPath:s,replace:b},['inputPath']),
  tool('kap_project_save','保存当前工程为包含全部图像资源的 KAPROJ/ZIP 或 JSON；返回实际本机路径。',{...project,...file,format:{type:'string',enum:['kaproj','zip','json']}},['projectId']),
