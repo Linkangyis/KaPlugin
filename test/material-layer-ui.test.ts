@@ -3,6 +3,114 @@ import assert from 'node:assert/strict';
 import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
+test('material browser preserves search focus, combines filters, and lazily previews without a selection', { timeout: 120000 }, async () => {
+  const server = await startBrowserTestServer('material-discovery', '/__material-discovery', '<!doctype html><html><meta charset="utf-8"><body style="background:#303030"><main id="panel" style="width:360px"></main></body></html>');
+  let browser: Browser | undefined;
+  try {
+    browser = await chromium.launch({ channel: 'msedge', headless: true });
+    const page = await browser.newPage({ viewport: { width: 600, height: 650 } }), errors: string[] = [];
+    page.on('pageerror', error => { if (error.message === 'WebSocket closed without opened.' && error.stack?.includes('/@vite/client')) return; errors.push(error.message); });
+    await page.goto(server.url);
+    const total = await page.evaluate(async () => {
+      const enginePath = '/src/core/engine.ts', panelPath = '/src/editor/material-library.ts', presetsPath = '/src/materials/presets.ts';
+      const { EditorEngine } = await import(enginePath), { mountMaterialLibrary } = await import(panelPath), { MATERIAL_PRESETS } = await import(presetsPath);
+      const engine = new EditorEngine(), { id } = await engine.execute('kap_project_create', { name: '材质球发现测试' });
+      (window as any).materialBrowserCleanup = mountMaterialLibrary(document.querySelector<HTMLElement>('#panel')!, { project: engine.getProject(id), partIds: [], side: 'both', async execute() { throw new Error('没有选择零件时不应应用材质'); } });
+      (window as any).searchNode = document.querySelector('[data-material-search]');
+      return MATERIAL_PRESETS.length;
+    });
+    await page.waitForSelector('.ml-sphere img');
+    assert.equal(await page.locator('[data-material-preset]').count(), total);
+    assert.ok(await page.locator('[data-swatch-queued]').count() < total, 'offscreen balls must not queue on open');
+    assert.equal(await page.locator('[data-material-preset]:not(:disabled)').count(), 0);
+    assert.equal(await page.locator('[data-material-preset]').last().locator('img').count(), 0);
+    await page.locator('[data-material-preset]').last().scrollIntoViewIfNeeded();
+    await page.locator('[data-material-preset]').last().locator('img').waitFor();
+    const search = page.locator('[data-material-search]');
+    await search.fill('木');
+    assert.equal(await page.evaluate(() => document.activeElement === (window as any).searchNode && (window as any).searchNode.isConnected), true);
+    await page.locator('[data-material-category]').selectOption('木材');
+    assert.equal(await page.locator('[data-material-preset]').count(), 7);
+    await page.locator('[data-material-category]').selectOption('战场地面');
+    await search.fill('沙');
+    const count = await page.locator('[data-material-preset]').count();
+    assert.ok(count > 0);
+    assert.equal(await page.locator('[data-material-count]').innerText(), `${count} / ${total} 款`);
+    assert.ok((await page.locator('[data-material-preset]').first().getAttribute('title'))!.includes('\n'));
+    await search.fill('没有这种材质xyz');
+    assert.equal(await page.locator('[data-material-preset]').count(), 0);
+    assert.equal(await page.locator('.ml-empty').innerText(), '没有匹配的材质，请更换关键词或分类。');
+    assert.equal(await page.evaluate(() => document.activeElement === (window as any).searchNode), true);
+    await search.fill('');
+    await page.locator('[data-material-category]').selectOption('all');
+    assert.equal(await page.locator('[data-material-preset]').count(), total);
+    if (process.env.KAP_MATERIAL_UI_SCREENSHOT) {
+      await page.locator('[data-material-category]').selectOption('战场地面');
+      await page.waitForFunction(() => document.querySelectorAll('.ml-sphere img').length >= 3);
+      await page.screenshot({ path: process.env.KAP_MATERIAL_UI_SCREENSHOT + '-battlefield.png', fullPage: true });
+    }
+    await page.evaluate(() => (window as any).materialBrowserCleanup());
+    assert.equal(await page.locator('[data-material-preset]').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await browser?.close(); await server.close(); }
+});
+
+test('material application remount preserves per-project search, category and scroll', { timeout: 120000 }, async () => {
+  const server = await startBrowserTestServer('material-remount', '/__material-remount', '<!doctype html><html><meta charset="utf-8"><body style="background:#303030"><main id="panel" style="width:360px"></main></body></html>');
+  let browser: Browser | undefined;
+  try {
+    browser = await chromium.launch({ channel: 'msedge', headless: true });
+    const page = await browser.newPage({ viewport: { width: 600, height: 650 } });
+    await page.goto(server.url);
+    await page.evaluate(async () => {
+      const enginePath = '/src/core/engine.ts', panelPath = '/src/editor/material-library.ts';
+      const { EditorEngine } = await import(enginePath), { mountMaterialLibrary } = await import(panelPath);
+      const engine = new EditorEngine(), { id: projectId } = await engine.execute('kap_project_create', { name: '连续试用材质' });
+      const { id: partId } = await engine.execute('kap_part_create', { projectId, width: 50, height: 50 });
+      const { id: otherProjectId } = await engine.execute('kap_project_create', { name: '另一项目' });
+      let cleanup: (() => void) | undefined;
+      const harness = {
+        engine, projectId, partId, activeId: projectId, otherProjectId, mounts: 0,
+        render() {
+          cleanup?.(); this.mounts++;
+          cleanup = mountMaterialLibrary(document.querySelector<HTMLElement>('#panel')!, { project: engine.getProject(this.activeId), partIds: this.activeId === projectId ? [partId] : [], side: 'both', async execute(name: string, args: any) { return engine.execute(name, args); } });
+        },
+        preset() { const project = engine.getProject(projectId), part = project.parts.find((item: any) => item.id === partId); return project.materials.find((item: any) => item.id === part.materialId).presetId; },
+        switchProject(other: boolean) { this.activeId = other ? otherProjectId : projectId; this.render(); },
+      };
+      (window as any).materialRemount = harness;
+      engine.subscribe(() => harness.render(), { transient: false }); harness.render();
+    });
+    await page.locator('[data-material-search]').fill('二战');
+    await page.locator('[data-material-category]').selectOption('战场地面');
+    const count = await page.locator('[data-material-preset]').count();
+    const selected = page.locator('[data-material-preset]').last(), presetId = await selected.getAttribute('data-material-preset');
+    await selected.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => ({ top: document.querySelector<HTMLElement>('.ml-presets')!.scrollTop, mounts: (window as any).materialRemount.mounts }));
+    assert.ok(before.top > 0, 'fixture must actually exercise scrolled content');
+    await selected.click();
+    await page.waitForFunction((id: string | null) => (window as any).materialRemount.preset() === id, presetId);
+    assert.ok(await page.evaluate(() => (window as any).materialRemount.mounts) > before.mounts);
+    assert.equal(await page.locator('[data-material-search]').inputValue(), '二战');
+    assert.equal(await page.locator('[data-material-category]').inputValue(), '战场地面');
+    assert.equal(await page.locator('[data-material-preset]').count(), count);
+    assert.ok(Math.abs(await page.locator('.ml-presets').evaluate(element => element.scrollTop) - before.top) < 1);
+    await page.evaluate(() => (window as any).materialRemount.switchProject(true));
+    assert.equal(await page.locator('[data-material-search]').inputValue(), '');
+    assert.equal(await page.locator('[data-material-category]').inputValue(), 'all');
+    await page.evaluate(() => (window as any).materialRemount.switchProject(false));
+    assert.equal(await page.locator('[data-material-search]').inputValue(), '二战');
+    assert.equal(await page.locator('[data-material-category]').inputValue(), '战场地面');
+    assert.ok(Math.abs(await page.locator('.ml-presets').evaluate(element => element.scrollTop) - before.top) < 1);
+    await page.locator('[data-material-search]').fill('沙');
+    assert.equal(await page.locator('.ml-presets').evaluate(element => element.scrollTop), 0);
+    await page.locator('[data-material-search]').fill('二战');
+    await page.locator('[data-material-preset]').last().scrollIntoViewIfNeeded();
+    await page.locator('[data-material-category]').selectOption('all');
+    assert.equal(await page.locator('.ml-presets').evaluate(element => element.scrollTop), 0);
+  } finally { await browser?.close(); await server.close(); }
+});
+
 test('material library and two-image editor share commands, isolate parts and commit one change per drag', { timeout: 120000 }, async () => {
   const server = await startBrowserTestServer('material-layers-ui', '/__material-layers-ui', '<!doctype html><html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src \'self\'"><body style="background:#303030"><main id="panel" style="width:360px"></main></body></html>');
   let browser: Browser | undefined;

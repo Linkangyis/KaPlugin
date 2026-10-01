@@ -1,5 +1,6 @@
 import type { Asset, Material, Part, Project, TextureLayer } from '../core/types';
 import { getMaterialPreset, type MaterialPreset } from '../materials/presets';
+import {createBattlefieldSampler} from '../materials/battlefield-patterns';
 import { bounds2 } from './geometry';
 import { filteredTextureSource, readTextureFilters } from './texture-filters';
 
@@ -18,9 +19,15 @@ function rgb(hex:string):number[]{return[1,3,5].map(i=>parseInt(hex.slice(i,i+2)
 export function createPresetTile(preset:MaterialPreset,size=512,region?:{height:number;widthMm:number;heightMm:number;sampling:ReturnType<typeof faceSampling>;fullHeight?:number;startY?:number}):HTMLCanvasElement {
   const canvas=document.createElement('canvas');canvas.width=size;canvas.height=region?.height||size;
   const ctx=canvas.getContext('2d')!,pixels=ctx.createImageData(canvas.width,canvas.height),palette=preset.colors.map(rgb),seed=preset.seed;
+  const battlefield=createBattlefieldSampler(preset),sample=new Float64Array(3);
   for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
     let u=(x+.5)/size,v=(y+(region?.startY||0)+.5)/(region?.fullHeight||canvas.height);
     if(region){const px=(u-.5)*region.widthMm,py=(v-.5)*region.heightMm,[a,b,c,d,e,f]=region.sampling;u=((a*px+c*py+e)%1+1)%1;v=((b*px+d*py+f)%1+1)%1;}
+    if(battlefield){
+      battlefield(u,v,sample);const index=(y*size+x)*4;
+      for(let channel=0;channel<3;channel++)pixels.data[index+channel]=Math.round(sample[channel]);pixels.data[index+3]=255;
+      continue;
+    }
     const n=fbm(u,v,seed),fine=noise(u,v,192,192,seed+30);let tone=.5;
     switch(preset.pattern){
       case 'wood':case 'planks': {

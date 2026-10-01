@@ -4827,7 +4827,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_material_preset_list
 
-列出离线内置材质球。返回稳定 presetId、分类、颜色和毫米纹理周期，无图片数据；不需要工程。
+列出离线内置材质球。可按 category 分类和 search 关键词组合筛选；search 匹配名称、ID、分类、用途说明、标签，空格分隔多个关键词且全部匹配，不区分大小写。返回稳定 id（用作 presetId）、用途说明/标签、颜色、毫米纹理周期、粗糙度和金属度，无图片数据；不需要工程。
 
 ```json
 {
@@ -4837,6 +4837,10 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     "category": {
       "type": "string",
       "minLength": 1,
+      "maxLength": 256
+    },
+    "search": {
+      "type": "string",
       "maxLength": 256
     }
   },

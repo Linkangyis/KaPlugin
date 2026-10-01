@@ -5,6 +5,7 @@ import { DOMAIN_TOOLS,validateToolArguments } from './schema';
 import { assertValidProject,assertValidWorkspace,validateProject } from './validation';
 import { rectangle,normalizeProfile,booleanProfile,orientedRectangle,partBounds,partQuaternion,localToWorld,measureParts,jointCheck } from './geometry';
 import {MATERIAL_PRESETS,getMaterialPreset} from '../materials/presets';
+import {filterMaterialPresets} from '../materials/search';
 import {materialLayersKey,partMaterial,ownPartMaterial,createTextureLayer,cloneTextureLayer,applyMaterialPreset} from './material-layers';
 
 export { DOMAIN_TOOLS } from './schema';
@@ -90,7 +91,7 @@ export class EditorEngine {
     validateToolArguments(name,args);
     if(name==='kap_get_state')return this.state;
     if(name==='kap_get_capabilities')return{schemaVersion:1,tools:this.tools,units:'mm',rotation:'XYZ degrees',durationUnit:'seconds'};
-    if(name==='kap_material_preset_list'){const presets=MATERIAL_PRESETS.filter(preset=>!args.category||preset.category===args.category);return{presets:clone(presets),categories:[...new Set(MATERIAL_PRESETS.map(preset=>preset.category))]};}
+    if(name==='kap_material_preset_list'){const presets=filterMaterialPresets(MATERIAL_PRESETS,args.category,args.search);return{presets:clone(presets),categories:[...new Set(MATERIAL_PRESETS.map(preset=>preset.category))],count:presets.length,total:MATERIAL_PRESETS.length};}
     if(name==='kap_project_list')return{projects:this.workspace.projects.map(p=>({id:p.id,name:p.name,revision:p.revision,partCount:p.parts.length,dirty:this.isDirty(p.id)})),activeProjectId:this.workspace.activeProjectId};
     if(name==='kap_project_create'){
       const project=createProject(args.name);this.workspace.projects.push(project);this.workspace.activeProjectId=project.id;this.resetTransient();this.emit();return this.result(project,{id:project.id,project});

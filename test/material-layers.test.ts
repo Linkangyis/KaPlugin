@@ -4,6 +4,7 @@ import {EditorEngine,DOMAIN_TOOLS} from '../src/core/engine';
 import {assertValidProject} from '../src/core/validation';
 import {decodeProject,zipProject} from '../src/io/project';
 import {MATERIAL_PRESETS} from '../src/materials/presets';
+import {filterMaterialPresets} from '../src/materials/search';
 import type {TextureLayer} from '../src/core/types';
 
 const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nAAAAABJRU5ErkJggg==';
@@ -34,6 +35,37 @@ test('preset catalog is offline, usable without a project, filterable and detach
   const again=await engine.execute('kap_material_preset_list');assert.notEqual(again.presets[0].label,'external mutation');assert.ok(again.presets[0].tileSizeMm[0]>0);
   assert.equal(JSON.stringify(all).includes('data:image'),false);
   assert.equal(DOMAIN_TOOLS.filter(tool=>/^kap_(?:material_preset_|texture_layer_)/.test(tool.name)).length,8);
+});
+
+test('material search combines Chinese scenarios and category without image payloads',async()=>{
+  const engine=new EditorEngine();
+  const terrain=await engine.execute('kap_material_preset_list',{category:'战场地面',search:'沙'});
+  assert.ok(terrain.count>0,'battlefield sand presets must be discoverable');
+  assert.equal(terrain.count,terrain.presets.length);assert.equal(terrain.total,MATERIAL_PRESETS.length);
+  assert.ok(terrain.presets.every((preset:any)=>preset.category==='战场地面'&&typeof preset.description==='string'&&Array.isArray(preset.tags)));
+  const preset=terrain.presets[0],byId=await engine.execute('kap_material_preset_list',{search:`  ${preset.id.toUpperCase()}  `});
+  assert.equal(byId.presets[0].id,preset.id,'case-insensitive IDs work for AI callers');
+  const impossible=await engine.execute('kap_material_preset_list',{category:'木材',search:'战场地面'});
+  assert.equal(impossible.count,0);assert.deepEqual(impossible.presets,[]);
+  const whitespace=await engine.execute('kap_material_preset_list',{search:'  \t  '});assert.equal(whitespace.count,MATERIAL_PRESETS.length);
+  assert.equal(JSON.stringify(terrain).includes('data:image'),false);
+  assert.equal(JSON.stringify(terrain).includes('base64'),false);
+  const original=preset.tags[0];preset.tags[0]='modified outside';
+  assert.equal((await engine.execute('kap_material_preset_list',{search:preset.id})).presets[0].tags[0],original);
+  await assert.rejects(engine.execute('kap_material_preset_list',{search:'x'.repeat(257)}),(error:any)=>error.code==='INVALID_ARGUMENT');
+  const tool=DOMAIN_TOOLS.find(item=>item.name==='kap_material_preset_list')!;
+  assert.ok((tool.inputSchema as any).properties.search);
+});
+
+test('material search uses all discovery metadata and requires each whitespace-separated term',()=>{
+  const presets=[
+    {id:'wet-track',label:'雨后泥地',category:'战场地面',description:'可用于坦克战场道路',tags:['WWII','车辙']},
+    {id:'old-floor',label:'破损旧木地板',category:'废墟地坪',description:'用于室内营房',tags:['二战','污渍']},
+  ];
+  assert.deepEqual(filterMaterialPresets(presets,undefined,'WWII 车辙').map(item=>item.id),['wet-track']);
+  assert.deepEqual(filterMaterialPresets(presets,'废墟地坪','室内 污渍').map(item=>item.id),['old-floor']);
+  assert.deepEqual(filterMaterialPresets(presets,'战场地面','室内'),[]);
+  assert.deepEqual(filterMaterialPresets(presets,undefined,'雨后 旧木'),[]);
 });
 
 test('layer CRUD isolates shared materials, respects physical faces, order and visibility',async()=>{

@@ -7,7 +7,7 @@
 | 用户要求 | 已实现与验证 | 证据 |
 |---|---|---|
 | 自动播放与装配视频 | 58.9MB真实工程副本原生播放143.6次姿态更新/秒；720p 60fps导出3秒180帧，经FFmpeg完整解码；视频后台MCP/status/cancel及保存路径均通过 | `video-native-acceptance.json`、`video-export.md`、`test/video-export.test.ts`、`test/video-mcp-integration.test.ts` |
-| 材质球与多图片元素 | 24款离线毫米材质、正背独立32层、直接拖动/缩放/排序、共享材质隔离、9个新MCP工具；图层资源/DPI纳入印前检查 | `test/material-layers.test.ts`、`test/material-compositor.test.ts`、`test/material-layer-ui.test.ts`、`test/material-layer-readiness.test.ts`、`scripts/materials-mcp-scenario.mjs` |
+| 材质球与多图片元素 | 60款离线毫米材质（新增36款战场/废墟，搜索及可见区域加载）、正背独立32层、直接拖动/缩放/排序、共享材质隔离、9个新MCP工具；图层资源/DPI纳入印前检查 | `test/material-layers.test.ts`、`test/material-compositor.test.ts`、`test/material-layer-ui.test.ts`、`test/material-layer-readiness.test.ts`、`scripts/materials-mcp-scenario.mjs` |
 | 高清工程时间轴拖动 | 同一58.9MB工程，5次输入从3466ms降至50.8ms；100次输入52.7ms，零大工程复制/图片解码/时间轴重建；键盘、MCP、暂停及切换工程一致 | `test/transient-performance.test.ts`、`test/timeline-interaction.test.ts`、`test/timeline-performance-optimized.json` |
 | 大型生产包保存与路径选择 | 导出前弹出原生路径选择，取消不改工程；独立2 GiB写出上限、前端大小预判、失败不自动重放；重复高清贴图共享GPU Source，ZIP分块转Blob | `test/production-save-ui.test.ts`、`test/texture-memory.test.ts`、`scripts/large-production-check.mjs`、原生filestore/localapi回归 |
 | AI 按层制作及局部编辑 | 115个工具；紧凑查询、阶段别名引用、单层原子提交/撤销、模块整体移动旋转、当前视口聚焦；真实MCP依次创建底座/墙体/屋顶，每层回执前完成绘制 | `scripts/mcp-staged-scenario.mjs`、`test/edit-stage.test.ts`、`test/scene-query.test.ts`、`test/mcp-product-report.json` |
@@ -35,7 +35,7 @@
 ## 测试结果
 
 - `npm run build`：TypeScript与Vite通过。
-- `npm test`：194项通过，0失败；浏览器测试各用独立端口和依赖缓存，保持并行。
+- `npm test`：204项通过，0失败；浏览器测试各用独立端口和依赖缓存，保持并行。
 - Go包测试和队列/代理race测试通过。
 - 实际MCP端到端：115工具、17项通过；图像资源的常规读取为摘要，只有明确预览工具返回图片。
 - 实际原生窗口：11项通过；测试实例正常退出，未关闭用户进程。

@@ -89,7 +89,7 @@ tool('module_transform','整体移动或旋转模块所有零件。rotation 是�
 tool('joint_align','移动一端使连接锚点重合，可选择对齐装配方向。',{jointId:idSchema,movingPart:choices('A','B'),alignRotation:bool},['jointId']);
 tool('joint_check','检查连接锚点、方向以及可用的插舌截面。',{jointId:idSchema},[],true);
 tool('material_assign','给指定零件应用材质。',{materialId:idSchema,partIds:ids},['materialId','partIds']);
-tool('material_preset_list','列出离线内置材质球。返回稳定 presetId、分类、颜色和毫米纹理周期，无图片数据；不需要工程。',{category:name},[],true,false);
+tool('material_preset_list','列出离线内置材质球。可按 category 分类和 search 关键词组合筛选；search 匹配名称、ID、分类、用途说明、标签，空格分隔多个关键词且全部匹配，不区分大小写。返回稳定 id（用作 presetId）、用途说明/标签、颜色、毫米纹理周期、粗糙度和金属度，无图片数据；不需要工程。',{category:name,search:{type:'string',maxLength:256}},[],true,false);
 tool('material_preset_apply','将内置材质基底应用于指定零件的物理正面、背面或双面（默认 both）；自动独立共享材质，保留图片图层和原始资源，重置所选面的基础贴图与 UV/滤镜。',{presetId:idSchema,partIds:{...ids,minItems:1},side:choices('front','back','both')},['presetId','partIds']);
 const textureLayerTarget={partId:idSchema,side:choices('front','back')};
 tool('texture_layer_list','列出零件物理正面或背面的图片图层（默认 front），数组从底到顶；返回元数据，不返回图片字节。位置/尺寸为相对于该面中心的毫米，X 向右、Y 向上，旋转顺时针。',textureLayerTarget,['partId'],true);

@@ -1,9 +1,11 @@
 import type { MaterialType, Vec2 } from '../core/types';
+import {BATTLEFIELD_MATERIAL_PRESETS} from './battlefield-presets';
 
 export interface MaterialPreset {
   id:string; label:string; category:string; type:MaterialType;
+  description?:string; tags?:string[];
   color:string; backColor:string; edgeColor:string; roughness:number; metalness:number;
-  tileSizeMm:Vec2; pattern:'wood'|'planks'|'bark'|'brick'|'plaster'|'concrete'|'slate'|'stone'|'marble'|'metal'|'rust'|'paper'|'weave'|'tile';
+  tileSizeMm:Vec2; pattern:'wood'|'planks'|'bark'|'brick'|'plaster'|'concrete'|'slate'|'stone'|'marble'|'metal'|'rust'|'paper'|'weave'|'tile'|'soil'|'sand'|'tracks'|'crater'|'gravel'|'rubble'|'cobbles'|'damaged-paving'|'weathered-boards'|'damaged-plaster'|'sandbags'|'worn-steel';
   colors:[string,string,string]; seed:number;
 }
 
@@ -32,7 +34,8 @@ export const MATERIAL_PRESETS:ReadonlyArray<MaterialPreset> = [
   {id:'fabric',label:'靛蓝粗布',category:'织物',type:'image',color:'#566c7e',backColor:'#566c7e',edgeColor:'#364957',roughness:1,metalness:0,tileSizeMm:[28,28],pattern:'weave',colors:['#273e53','#567184','#90a6b5'],seed:281},
   {id:'ceramic-white',label:'白瓷砖',category:'陶瓷',type:'tile',color:'#e3e6df',backColor:'#e3e6df',edgeColor:'#abaea5',roughness:.24,metalness:0,tileSizeMm:[60,60],pattern:'tile',colors:['#9b9e92','#dee3da','#f3f5eb'],seed:295},
   {id:'ceramic-blue',label:'蓝绿釉砖',category:'陶瓷',type:'tile',color:'#467b7c',backColor:'#467b7c',edgeColor:'#315657',roughness:.2,metalness:0,tileSizeMm:[64,64],pattern:'tile',colors:['#c7bda1','#32686e','#75a5a1'],seed:303},
-  {id:'terracotta',label:'赤陶方砖',category:'陶瓷',type:'tile',color:'#b0744e',backColor:'#b0744e',edgeColor:'#805034',roughness:.92,metalness:0,tileSizeMm:[80,80],pattern:'tile',colors:['#c2b296','#a15c39','#cd9261'],seed:319}
+  {id:'terracotta',label:'赤陶方砖',category:'陶瓷',type:'tile',color:'#b0744e',backColor:'#b0744e',edgeColor:'#805034',roughness:.92,metalness:0,tileSizeMm:[80,80],pattern:'tile',colors:['#c2b296','#a15c39','#cd9261'],seed:319},
+  ...BATTLEFIELD_MATERIAL_PRESETS
 ];
 
 export function getMaterialPreset(id?:string|null):MaterialPreset|undefined { return MATERIAL_PRESETS.find(preset=>preset.id===id); }
