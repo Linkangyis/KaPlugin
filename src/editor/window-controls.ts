@@ -1,8 +1,8 @@
 const svg=(body:string)=>`<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false">${body}</svg>`;
 export const WINDOW_ICONS={
   minimize:svg('<path d="M1 6.5h10"/>'),
-  maximize:svg('<rect x="2" y="2" width="8" height="8"/>'),
-  restore:svg('<path d="M4 4V1.5h6.5V8H8"/><rect x="1.5" y="4" width="6.5" height="6.5"/>'),
+  maximize:svg('<rect x="1.5" y="1.5" width="9" height="9"/>'),
+  restore:svg('<path d="M4.5 4.5V1.5h6v6H7.5"/><rect x="1.5" y="4.5" width="6" height="6"/>'),
   close:svg('<path d="M2 2l8 8M10 2l-8 8"/>'),
 };
 export function setWindowState(state?:{maximized?:boolean}){
