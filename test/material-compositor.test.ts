@@ -5,8 +5,8 @@ import { chromium,type Browser } from 'playwright';
 import { MATERIAL_PRESETS } from '../src/materials/presets';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('offline material library exposes 60 stable physical presets across nine categories',()=>{
-  assert.equal(MATERIAL_PRESETS.length,60);assert.equal(new Set(MATERIAL_PRESETS.map(item=>item.id)).size,60);assert.ok(new Set(MATERIAL_PRESETS.map(item=>item.category)).size>=9);
+test('offline material library exposes 78 stable physical presets across twelve categories',()=>{
+  assert.equal(MATERIAL_PRESETS.length,78);assert.equal(new Set(MATERIAL_PRESETS.map(item=>item.id)).size,78);assert.ok(new Set(MATERIAL_PRESETS.map(item=>item.category)).size>=12);
   for(const preset of MATERIAL_PRESETS){assert.ok(preset.tileSizeMm.every(value=>value>0));assert.ok(preset.roughness>=0&&preset.roughness<=1);assert.ok(preset.metalness>=0&&preset.metalness<=1);assert.equal(preset.colors.length,3);}
 });
 
@@ -61,7 +61,7 @@ test('composited surfaces preserve old UVs, physical sides, image placement, alp
   }finally{await browser?.close();await server.close();}
 });
 
-test('physical preset period, full print resolution and 60 sphere thumbnails share bounded graphics resources',{timeout:180000},async()=>{
+test('physical preset period, full print resolution and 78 sphere thumbnails share bounded graphics resources',{timeout:180000},async()=>{
   const server=await startBrowserTestServer('preset-swatches','/__preset-swatches','<!doctype html><html><meta charset="utf-8"><body style="background:#282b30;color:#ddd;font:14px sans-serif;display:grid;grid-template-columns:repeat(6,160px);gap:12px"></body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage({viewport:{width:1040,height:920}});await page.goto(server.url);
@@ -75,7 +75,7 @@ test('physical preset period, full print resolution and 60 sphere thumbnails sha
       prototype.getContext=function(this:HTMLCanvasElement,...args:any[]){if(args[0]==='webgl2'||args[0]==='webgl')contexts++;return(original as any).apply(this,args);} as any;
       try{const images=await Promise.all(MATERIAL_PRESETS.map(async(preset:any)=>({preset,url:await getMaterialSwatch(preset.id)})));for(const{preset,url}of images){const card=document.createElement('div'),image=document.createElement('img');image.width=image.height=150;image.src=url;card.append(image,document.createTextNode(preset.label));document.body.append(card);}await Promise.all([...document.images].map(image=>image.decode()));await disposeMaterialSwatches();return{sameSource,tilePixels,repeats,size,samples,contexts,swatches:images.length,distinct:new Set(images.map(item=>item.url)).size};}finally{prototype.getContext=original;}
     });
-    assert.ok(result.sameSource);assert.equal(result.tilePixels,512*512);assert.deepEqual(result.repeats,[10,6]);assert.deepEqual(result.size,[2433,1488]);assert.equal(result.contexts,1);assert.equal(result.swatches,60);assert.equal(result.distinct,60);
+    assert.ok(result.sameSource);assert.equal(result.tilePixels,512*512);assert.deepEqual(result.repeats,[10,6]);assert.deepEqual(result.size,[2433,1488]);assert.equal(result.contexts,1);assert.equal(result.swatches,78);assert.equal(result.distinct,78);
     for(const pair of result.samples)for(let c=0;c<3;c++)assert.ok(Math.abs(pair.a[c]-pair.b[c])<=20,JSON.stringify(pair));
     await mkdir('tmp',{recursive:true});await page.screenshot({path:'tmp/material-library-preview.png',fullPage:true});
   }finally{await browser?.close();await server.close();}

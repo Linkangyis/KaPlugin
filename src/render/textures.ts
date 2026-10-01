@@ -3,7 +3,8 @@ import type { Material, Part, Project, Vec2 } from '../core/types';
 import { bounds2 } from './geometry';
 import { filteredTextureSource, readTextureFilters } from './texture-filters';
 import type { TextureSourceCache } from './texture-source-cache';
-import { composeMaterialFace, compositionSourceKey, createPresetTile, facePreset, hasVisibleLayers, type ComposeMaterialOptions } from './material-compositor';
+import { composeMaterialFace, compositionSourceKey, createPresetTile, facePreset, faceSampling, fillRepeating, hasVisibleLayers, type ComposeMaterialOptions } from './material-compositor';
+import { loadPresetImage, loadPresetMap } from './preset-images';
 
 function seeded(seed: string) { let n = 2166136261; for (const c of seed) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 4294967296; }; }
 function woodBeam(ctx: CanvasRenderingContext2D, from: Vec2, to: Vec2, width: number, random: () => number, color = '#78614b') {
@@ -61,23 +62,36 @@ export async function composeTextureFace(part:Part,material:Material,project:Pro
   const assetId=back?material.backTextureAssetId:material.textureAssetId;
   return composeMaterialFace(part,material,project,back,{...options,legacyBase:!back&&!assetId&&!facePreset(material,back)?proceduralCanvas(part,material):undefined});
 }
+function composedFaceNeeded(part:Part,material:Material,back:boolean):boolean{
+  const preset=facePreset(material,back),placement=readTexturePlacement(material,back);
+  return hasVisibleLayers(material,back)||!!(preset&&(placement.rotation%360!==0||(!back&&part.printFeatures?.length)));
+}
+function configurePresetTexture(texture:THREE.Texture,part:Part,material:Material,back:boolean){
+  configureTexture(texture,material,back);const b=bounds2(part),preset=facePreset(material,back)!,placement=readTexturePlacement(material,back),period=(back?material.backTexturePeriodMm:material.texturePeriodMm)||preset.tileSizeMm;
+  texture.repeat.set(b.width/period[0]*placement.scale[0],b.height/period[1]*placement.scale[1]);
+  // Bake the centred phase into glTF-compatible offset/repeat values.
+  texture.center.set(0,0);texture.rotation=0;texture.offset.set(placement.offset[0]+.5-texture.repeat.x*.5,placement.offset[1]+.5-texture.repeat.y*.5);return texture;
+}
+function configureComposedTexture(texture:THREE.Texture){texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.ClampToEdgeWrapping;texture.anisotropy=4;texture.needsUpdate=true;return texture;}
+function previewFaceDimensions(part:Part){const b=bounds2(part),ppm=Math.min(4,1024/Math.max(1,b.width,b.height));return{widthPx:Math.max(16,Math.ceil(b.width*ppm)),heightPx:Math.max(16,Math.ceil(b.height*ppm)),widthMm:b.width,heightMm:b.height};}
+/** Standalone maps own pixels; cached textures instead release their shared source lease. */
+function ownedTexture(source:THREE.Source):THREE.Texture{
+  const texture=new THREE.Texture();texture.source=source;
+  const dispose=()=>{texture.removeEventListener('dispose',dispose);const pixels=source.data;if(pixels instanceof HTMLCanvasElement)pixels.width=pixels.height=1;else if(pixels instanceof HTMLImageElement)pixels.removeAttribute('src');source.data=null;};
+  texture.addEventListener('dispose',dispose);return texture;
+}
 export async function textureFor(part: Part, material: Material, project: Project, back = false, sources?: TextureSourceCache): Promise<THREE.Texture | null> {
   const assetId = back ? material.backTextureAssetId : material.textureAssetId;
-  const preset=facePreset(material,back),placement=readTexturePlacement(material,back),filters=readTextureFilters(material,back);
-  if(hasVisibleLayers(material,back)||(preset&&(placement.rotation%360!==0||(!back&&part.printFeatures?.length)))){
-    const b=bounds2(part),ppm=Math.min(4,1024/Math.max(1,b.width,b.height)),widthPx=Math.max(16,Math.ceil(b.width*ppm)),heightPx=Math.max(16,Math.ceil(b.height*ppm));
-    const create=async()=>new THREE.Source(await composeTextureFace(part,material,project,back,{widthPx,heightPx,widthMm:b.width,heightMm:b.height}));
-    const texture=sources?await sources.acquire('composited-face',compositionSourceKey(part,material,project,back),create):new THREE.Texture((await create()).data);
-    texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.ClampToEdgeWrapping;texture.anisotropy=4;texture.needsUpdate=true;return texture;
+  const preset=facePreset(material,back),filters=readTextureFilters(material,back);
+  if(composedFaceNeeded(part,material,back)){
+    const create=async()=>new THREE.Source(await composeTextureFace(part,material,project,back,{...previewFaceDimensions(part),purpose:'preview'}));
+    const texture=sources?await sources.acquire('composited-face',compositionSourceKey(part,material,project,back),create):ownedTexture(await create());
+    return configureComposedTexture(texture);
   }
   if(preset){
-    const create=async()=>new THREE.Source(filteredTextureSource(createPresetTile(preset),filters));
-    const texture=sources?await sources.acquire(`preset:${preset.id}`,JSON.stringify(filters),create):new THREE.Texture((await create()).data);
-    configureTexture(texture,material,back);const b=bounds2(part),period=(back?material.backTexturePeriodMm:material.texturePeriodMm)||preset.tileSizeMm;
-    texture.repeat.set(b.width/period[0]*placement.scale[0],b.height/period[1]*placement.scale[1]);
-    // glTF represents offset/rotation/repeat, but does not store THREE.Texture.center.
-    // Fold the centred phase into offset so the exported material keeps the same grain alignment.
-    texture.center.set(0,0);texture.rotation=0;texture.offset.set(placement.offset[0]+.5-texture.repeat.x*.5,placement.offset[1]+.5-texture.repeat.y*.5);return texture;
+    const create=async()=>{const pixels=preset.scan?await loadPresetImage(preset,'preview'):createPresetTile(preset);try{const filtered=filteredTextureSource(pixels,filters);if(filtered!==pixels)pixels.width=pixels.height=1;return new THREE.Source(filtered);}catch(error){pixels.width=pixels.height=1;throw error;}};
+    const texture=sources?await sources.acquire(`preset:${preset.id}:${preset.scan?.preview.sha256||'procedural'}`,JSON.stringify(filters),create):ownedTexture(await create());
+    return configurePresetTexture(texture,part,material,back);
   }
   if (assetId) {
     const asset = project.assets.find(a => a.id === assetId);
@@ -93,4 +107,42 @@ export async function textureFor(part: Part, material: Material, project: Projec
   }
   if (back) return null;
   return configureTexture(new THREE.CanvasTexture(filteredTextureSource(proceduralCanvas(part, material), readTextureFilters(material)) as HTMLCanvasElement), material);
+}
+
+export interface FaceTextureBundle {map:THREE.Texture|null;normalMap:THREE.Texture|null;roughnessMap:THREE.Texture|null}
+export function disposeFaceTextureBundle(bundle:FaceTextureBundle){for(const texture of new Set(Object.values(bundle)))texture?.dispose();}
+
+/** Baking an in-plane rotation changes tangent directions as well as pixel positions. */
+export function rotateBakedNormalMap(canvas:HTMLCanvasElement,degrees:number){
+  if(degrees%360===0)return;
+  const ctx=canvas.getContext('2d')!,pixels=ctx.getImageData(0,0,canvas.width,canvas.height),angle=degrees*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+  for(let i=0;i<pixels.data.length;i+=4){const x=pixels.data[i]/127.5-1,y=pixels.data[i+1]/127.5-1;pixels.data[i]=Math.round((x*c-y*s+1)*127.5);pixels.data[i+1]=Math.round((x*s+y*c+1)*127.5);}
+  ctx.putImageData(pixels,0,0);
+}
+async function presetSurfaceMap(part:Part,material:Material,back:boolean,kind:'normal'|'roughness',sources?:TextureSourceCache):Promise<THREE.Texture|null>{
+  const preset=facePreset(material,back),descriptor=preset?.scan?.[kind];if(!preset||!descriptor)return null;
+  const composed=composedFaceNeeded(part,material,back),placement=readTexturePlacement(material,back),dimensions=previewFaceDimensions(part);
+  const create=async()=>{
+    const pixels=await loadPresetMap(preset,kind);if(!pixels)throw new Error(`材质 ${preset.label} 缺少 ${kind} 贴图`);
+    if(!composed)return new THREE.Source(pixels);
+    const canvas=document.createElement('canvas');canvas.width=dimensions.widthPx;canvas.height=dimensions.heightPx;
+    try{
+      const ctx=canvas.getContext('2d')!;ctx.setTransform(dimensions.widthPx/dimensions.widthMm,0,0,dimensions.heightPx/dimensions.heightMm,dimensions.widthPx/2,dimensions.heightPx/2);
+      fillRepeating(ctx,pixels,pixels.width,pixels.height,faceSampling(part,material,back),dimensions.widthMm,dimensions.heightMm);
+      if(kind==='normal')rotateBakedNormalMap(canvas,placement.rotation);
+      return new THREE.Source(canvas);
+    }catch(error){canvas.width=canvas.height=1;throw error;}finally{pixels.width=pixels.height=1;}
+  };
+  // Colour filters and decals never change the physical foundation of a surface.
+  const signature=composed?JSON.stringify([dimensions,faceSampling(part,material,back),placement.rotation]):'tile';
+  const texture=sources?await sources.acquire(`preset:${preset.id}:${kind}:${descriptor.sha256}`,signature,create):ownedTexture(await create());
+  if(composed)configureComposedTexture(texture);else configurePresetTexture(texture,part,material,back);
+  texture.colorSpace=THREE.NoColorSpace;texture.needsUpdate=true;return texture;
+}
+/** All channels settle together so failed and superseded loads cannot leave orphaned maps. */
+export async function textureBundleFor(part:Part,material:Material,project:Project,back=false,sources?:TextureSourceCache):Promise<FaceTextureBundle>{
+  const result=await Promise.allSettled([textureFor(part,material,project,back,sources),presetSurfaceMap(part,material,back,'normal',sources),presetSurfaceMap(part,material,back,'roughness',sources)]);
+  const failure=result.find((item):item is PromiseRejectedResult=>item.status==='rejected');
+  if(failure){for(const item of result)if(item.status==='fulfilled')item.value?.dispose();throw failure.reason;}
+  const [map,normalMap,roughnessMap]=result.map(item=>(item as PromiseFulfilledResult<THREE.Texture|null>).value);return{map,normalMap,roughnessMap};
 }

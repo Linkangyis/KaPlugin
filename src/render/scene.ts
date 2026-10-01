@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import type { Material, Part, Project, ViewState, PlaybackState, CameraPreset,Vec3 } from '../core/types';
 import { bounds2, makePartGeometry, partQuaternion, samplePartPose, flatLayout, poseContext } from './geometry';
-import { textureFor } from './textures';
+import { disposeFaceTextureBundle, textureBundleFor, type FaceTextureBundle } from './textures';
 import { TextureSourceCache } from './texture-source-cache';
 import { compositionSourceKey, needsMaterialComposition } from './material-compositor';
 
 export const DEFAULT_VIEW: ViewState = { mode: '3d', tool: 'select', space: 'world', materialMode: 'printed', explosion: 0, labels: true, grid: true, cameraId: null };
 export const DEFAULT_PLAYBACK: PlaybackState = { playing: false, time: 0, stepId: null };
-export interface RenderPart { part: Part; group: THREE.Group; mesh: THREE.Mesh; materials: THREE.MeshStandardMaterial[]; lines: THREE.LineSegments; textures: (THREE.Texture | null)[] }
+export interface RenderPart { part: Part; group: THREE.Group; mesh: THREE.Mesh; materials: THREE.MeshStandardMaterial[]; lines: THREE.LineSegments; textures: (THREE.Texture | null)[]; surfaceTextures:FaceTextureBundle[] }
 interface RenderPartState {
   geometry: string;
   textureKeys: string[];
@@ -52,7 +52,7 @@ export class RenderAssembly {
         lines.visible = this.edges; lines.userData = { partId: part.id }; lines.name = '切边';
         const group = new THREE.Group(); group.name = part.name; group.userData = { partId: part.id, code: part.code, moduleId: part.moduleId }; group.add(mesh, lines);
         this.root.add(group);
-        record = { part, group, mesh, materials, lines, textures: [null, null] } as RenderPart;
+        record = { part, group, mesh, materials, lines, textures: [null, null],surfaceTextures:[{map:null,normalMap:null,roughnessMap:null},{map:null,normalMap:null,roughnessMap:null}] } as RenderPart;
         this.parts.set(part.id, record);
         this.records.set(record, { geometry: geometryKey, textureKeys: [], textureData: [], textureVersions: [0, 0], pending: [], errors: [null, null] });
       }
@@ -74,11 +74,11 @@ export class RenderAssembly {
         if (state.textureKeys[index] === textureKey && state.textureData[index] === dataUrl) continue;
         state.textureKeys[index] = textureKey; state.textureData[index] = dataUrl; state.errors[index] = null;
         const version = ++state.textureVersions[index], current = record;
-        const old = current.textures[index]; current.textures[index] = null; this.paint(current); old?.dispose();
-        state.pending[index] = textureFor(part, source, project, back, this.textureSources).then(texture => {
+        const old = current.surfaceTextures[index]; current.textures[index] = null;current.surfaceTextures[index]={map:null,normalMap:null,roughnessMap:null}; this.paint(current);disposeFaceTextureBundle(old);
+        state.pending[index] = textureBundleFor(part, source, project, back, this.textureSources).then(bundle => {
           // A newer edit, deletion or disposed viewport must never receive this stale decode.
-          if (this.disposed || this.parts.get(part.id) !== current || state.textureVersions[index] !== version) { texture?.dispose(); return; }
-          current.textures[index] = texture; this.paint(current);
+          if (this.disposed || this.parts.get(part.id) !== current || state.textureVersions[index] !== version) { disposeFaceTextureBundle(bundle); return; }
+          current.textures[index] = bundle.map;current.surfaceTextures[index]=bundle; this.paint(current);
         }).catch(error => {
           if (!this.disposed && this.parts.get(part.id) === current && state.textureVersions[index] === version) state.errors[index] = String(error.message || error);
         });
@@ -90,8 +90,8 @@ export class RenderAssembly {
   private disposePart(record: RenderPart) {
     this.records.delete(record); this.root.remove(record.group);
     // Hidden display modes still own their textures. Clear maps to dispose each resource once.
-    for (const texture of new Set(record.textures)) texture?.dispose();
-    record.textures = [null, null]; for (const material of record.materials) material.map = null;
+    for (const bundle of record.surfaceTextures) disposeFaceTextureBundle(bundle);
+    record.textures = [null, null];record.surfaceTextures=[]; for (const material of record.materials) material.map = material.normalMap = material.roughnessMap = null;
     disposeObject(record.group); record.group.clear();
   }
   private paint(record: RenderPart) {
@@ -99,8 +99,10 @@ export class RenderAssembly {
     const module = this.project.modules.find(m => m.id === record.part.moduleId);
     const dim = record.group.userData.dimmed === true, receiving=record.group.userData.tutorialContext===true, selected = this.selected.has(record.part.id), mode = this.view.materialMode;
     record.materials.forEach((material, i) => {
-      const map = mode === 'printed' && i < 2 && !dim && !receiving ? record.textures[i] : null;
+      const surface=mode === 'printed' && i < 2 && !dim && !receiving?record.surfaceTextures[i]:undefined,map=surface?.map||null;
       if (material.map !== map) { material.map = map; material.needsUpdate = true; }
+      const normalMap=surface?.normalMap||null,roughnessMap=surface?.roughnessMap||null;
+      if(material.normalMap!==normalMap||material.roughnessMap!==roughnessMap){material.normalMap=normalMap;material.roughnessMap=roughnessMap;material.needsUpdate=true;}
       const base = mode === 'paper' ? ['#e8e4db', '#d7d0c2', '#bcb09b'][i] : mode === 'modules' ? (module?.color || '#a0a6ae') : i === 0 ? source.color : i === 1 ? source.backColor : source.edgeColor;
       material.color.set(map ? '#ffffff' : base); material.roughness = i===1?source.backRoughness??source.roughness:source.roughness;
       material.metalness=i===2?0:i===1?source.backMetalness??source.metalness??0:source.metalness??0;

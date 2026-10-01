@@ -4,6 +4,7 @@ import {inspectProduction} from './preflight';
 import type { Diagnostic, ManufacturingSettings, Part, Project, SheetPlacement, Vec2 } from '../core/types';
 import { EditorError } from '../core/types';
 import { bom, zipProject, zipBlob } from '../io/project';
+import { appendBundledMaterialSources } from '../io/builtin-material-package';
 import { exportFlatPart, generateTutorial } from '../io/render-exports';
 import { getManufacturing, getPrintLabels, box, placementPoint, offsetArtworkProfile, sheetSVG, sheetDXF, calibrationSVG } from './model';
 import type { PrintLabel } from './print-labels';
@@ -204,6 +205,7 @@ export async function exportProduction(source: Project, options: ProductionOptio
   };
   onProgress('准备可重开工程与制造参数');
   await addFile('project.json', JSON.stringify(project, null, 2)); await addFile('project.kaproj', await zipProject(project, onProgress));
+  files.push(...await appendBundledMaterialSources(zip,project,onProgress));
   onProgress('准备制造参数与检查记录');
   await addFile('BOM.csv', bom(project));
   await addFile('manufacturing.json', JSON.stringify({ ...settings, layout }, null, 2)); await addFile('diagnostics.json', JSON.stringify(diagnostics, null, 2));
@@ -225,7 +227,7 @@ export async function exportProduction(source: Project, options: ProductionOptio
   }
   onProgress('生成生产资源包清单'); await yieldTask();
   const axis = duplexAxis(settings);
-  await addFile('README.txt', `${project.name} — 生产文件\n\n板材：${settings.sheetWidth} × ${settings.sheetHeight} mm；${layout.sheetCount} 板；${settings.materialName} ${settings.materialThickness} mm。\n工艺：${settings.process === 'laser' ? `激光；外轮廓外扩、孔向内缩 ${settings.kerf / 2} mm（刀缝 ${settings.kerf} mm）` : '模切；刀缝补偿 0 mm'}。\n\nprint-front.pdf / print-back.pdf：每页一块板材，顺序一一对应。页面为真实板材毫米尺寸，按100%实际大小打印，关闭“适应纸张”。图像分辨率 ${settings.printDpi} dpi，出血 ${settings.bleed} mm，已按出血轮廓裁切；正式印刷没有红色刀线。\n零件编号：${settings.partLabels !== false ? `正反面均在零件外侧留白印制 ${settings.labelFontSizeMm} mm 旁注编号，与说明书及 BOM 使用同一零件代码；不覆盖图案或出血，拥挤位置使用引线` : '已关闭旁注编号'}。print-labels.json 记录每个编号的正反面毫米坐标，文字保持正向；旁注及引线不属于切割线，也不会写入单件贴图。\n背面设置：${settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸；本板${settings.sheetHeight >= settings.sheetWidth ? '竖向' : '横向'}，背面页面按${axis === 'x' ? '左右' : '上下'}翻面对应实物。文件已处理零件背面观看方向和排版旋转，不要在打印驱动中再次镜像。\n\nsheets/NNN/CUT.svg、CUT.dxf：仅将 CUT 图层用于切割。SVG 的 REGISTRATION 图层是套准标记，不能当刀线。印刷套准位置与SVG一致。DXF为毫米，Y向上；SVG/印刷为左上原点、Y向下。\nprint-*-preview.png：缩略检查图，不能替代正式PDF生产打印。\ncalibration.svg：校准试插条；核对文件内补偿说明后打样。\nproject.kaproj：包含素材的可重开工程。project.json：含同一工程与排版的完整数据。physics-report.json：本次重力模拟的参数、工程版本、全部零件与模块的位移记录。\nBOM.csv、manufacturing.json、diagnostics.json、manifest.json：零件表、参数、检查记录、文件摘要。\n\n首板按100%打印并实测尺寸、套准和试插配合后再复制批量。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`);
+  await addFile('README.txt', `${project.name} — 生产文件\n\n板材：${settings.sheetWidth} × ${settings.sheetHeight} mm；${layout.sheetCount} 板；${settings.materialName} ${settings.materialThickness} mm。\n工艺：${settings.process === 'laser' ? `激光；外轮廓外扩、孔向内缩 ${settings.kerf / 2} mm（刀缝 ${settings.kerf} mm）` : '模切；刀缝补偿 0 mm'}。\n\nprint-front.pdf / print-back.pdf：每页一块板材，顺序一一对应。页面为真实板材毫米尺寸，按100%实际大小打印，关闭“适应纸张”。图像分辨率 ${settings.printDpi} dpi，出血 ${settings.bleed} mm，已按出血轮廓裁切；正式印刷没有红色刀线。\n零件编号：${settings.partLabels !== false ? `正反面均在零件外侧留白印制 ${settings.labelFontSizeMm} mm 旁注编号，与说明书及 BOM 使用同一零件代码；不覆盖图案或出血，拥挤位置使用引线` : '已关闭旁注编号'}。print-labels.json 记录每个编号的正反面毫米坐标，文字保持正向；旁注及引线不属于切割线，也不会写入单件贴图。\n背面设置：${settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸；本板${settings.sheetHeight >= settings.sheetWidth ? '竖向' : '横向'}，背面页面按${axis === 'x' ? '左右' : '上下'}翻面对应实物。文件已处理零件背面观看方向和排版旋转，不要在打印驱动中再次镜像。\n\nsheets/NNN/CUT.svg、CUT.dxf：仅将 CUT 图层用于切割。SVG 的 REGISTRATION 图层是套准标记，不能当刀线。印刷套准位置与SVG一致。DXF为毫米，Y向上；SVG/印刷为左上原点、Y向下。\nprint-*-preview.png：缩略检查图，不能替代正式PDF生产打印。\ncalibration.svg：校准试插条；核对文件内补偿说明后打样。\nproject.kaproj：包含用户导入图片与内置材质依赖清单的可重开工程；重开扫描材质需安装相同材质库版本。project.json：含同一工程与排版的完整数据。\nbuiltin-materials.json：仅收集本工程纸片实际使用的内置扫描材质，记录来源、作者、CC0许可、原图尺寸、SHA-256及纸片正反面引用。materials/polyhaven/：这些材质的原始颜色、预览、法线和粗糙度图及license.txt，可独立提取；法线与粗糙度仅参与三维显示，不改变刀线和厚度。physics-report.json：本次重力模拟的参数、工程版本、全部零件与模块的位移记录。\nBOM.csv、manufacturing.json、diagnostics.json、manifest.json：零件表、参数、检查记录、文件摘要。\n\n首板按100%打印并实测尺寸、套准和试插配合后再复制批量。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`);
   const manifest: Record<string, unknown> = {
     format: 'kaplugin-production', version: 1, createdAt: new Date().toISOString(), projectId: project.id, projectRevision: project.revision,
     units: 'mm', process: settings.process, settings, layout, sheetCount: layout.sheetCount, partCount: project.parts.length,productionChecks:preflight.checks,

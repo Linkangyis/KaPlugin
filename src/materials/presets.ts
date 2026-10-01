@@ -1,16 +1,21 @@
 import type { MaterialType, Vec2 } from '../core/types';
 import {BATTLEFIELD_MATERIAL_PRESETS} from './battlefield-presets';
+import {SCANNED_MATERIAL_PRESETS} from './scanned-presets';
 
 export interface MaterialPreset {
   id:string; label:string; category:string; type:MaterialType;
   description?:string; tags?:string[];
+  scan?:{color:PresetImage;preview:PresetImage;normal?:PresetImage;roughness?:PresetImage};
+  source?:{provider:'Poly Haven';assetId:string;url:string;license:'CC0-1.0';licenseUrl:string;authors:string[]};
   color:string; backColor:string; edgeColor:string; roughness:number; metalness:number;
-  tileSizeMm:Vec2; pattern:'wood'|'planks'|'bark'|'brick'|'plaster'|'concrete'|'slate'|'stone'|'marble'|'metal'|'rust'|'paper'|'weave'|'tile'|'soil'|'sand'|'tracks'|'crater'|'gravel'|'rubble'|'cobbles'|'damaged-paving'|'weathered-boards'|'damaged-plaster'|'sandbags'|'worn-steel';
+  tileSizeMm:Vec2; pattern:'wood'|'planks'|'bark'|'brick'|'plaster'|'concrete'|'slate'|'stone'|'marble'|'metal'|'rust'|'paper'|'weave'|'tile'|'soil'|'sand'|'tracks'|'crater'|'gravel'|'rubble'|'cobbles'|'damaged-paving'|'weathered-boards'|'damaged-plaster'|'sandbags'|'worn-steel'|'scan';
   colors:[string,string,string]; seed:number;
 }
+export interface PresetImage {path:string;width:number;height:number;sha256:string}
 
 /** Offline, millimetre-scaled materials. The library contains no embedded image data. */
 export const MATERIAL_PRESETS:ReadonlyArray<MaterialPreset> = [
+  ...SCANNED_MATERIAL_PRESETS,
   {id:'oak',label:'原色橡木',category:'木材',type:'wood',color:'#b58b55',backColor:'#b58b55',edgeColor:'#967247',roughness:.68,metalness:0,tileSizeMm:[100,55],pattern:'wood',colors:['#7f582f','#bc935b','#ddbf88'],seed:11},
   {id:'walnut',label:'深色胡桃木',category:'木材',type:'wood',color:'#644630',backColor:'#644630',edgeColor:'#493427',roughness:.6,metalness:0,tileSizeMm:[120,65],pattern:'wood',colors:['#30231c','#725039','#a07851'],seed:27},
   {id:'pine',label:'浅色松木',category:'木材',type:'wood',color:'#d7bc81',backColor:'#d7bc81',edgeColor:'#ad9362',roughness:.76,metalness:0,tileSizeMm:[100,60],pattern:'wood',colors:['#ae854a','#dbbe80','#f0dfaf'],seed:39},

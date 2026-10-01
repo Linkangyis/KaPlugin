@@ -5013,7 +5013,7 @@
   },
   {
     "name": "kap_material_preset_list",
-    "description": "列出离线内置材质球。可按 category 分类和 search 关键词组合筛选；search 匹配名称、ID、分类、用途说明、标签，空格分隔多个关键词且全部匹配，不区分大小写。返回稳定 id（用作 presetId）、用途说明/标签、颜色、毫米纹理周期、粗糙度和金属度，无图片数据；不需要工程。",
+    "description": "列出离线内置材质球。可按 category 分类和 search 关键词组合筛选；搜索“真实贴图 泥地”“实景 木板”可优先获取内置CC0实景PBR资源。search 匹配名称、ID、分类、用途说明、标签，空格分隔多个关键词且全部匹配，不区分大小写。返回稳定 id（用作 presetId）、用途/标签、毫米周期、粗糙度/金属度；实景资源还返回source来源许可及scan原始图尺寸/SHA，不含图片字节，不需要工程。",
     "inputSchema": {
       "type": "object",
       "additionalProperties": false,

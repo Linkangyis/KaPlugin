@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { getMaterialPreset } from '../materials/presets';
 import { createPresetTile } from './material-compositor';
+import { loadPresetImage, loadPresetMap } from './preset-images';
 
 const thumbnails=new Map<string,Promise<string>>();
 let renderer:THREE.WebGLRenderer|undefined,environment:THREE.WebGLRenderTarget|undefined;
@@ -19,17 +20,20 @@ export function getMaterialSwatch(id:string):Promise<string>{
   const preset=getMaterialPreset(id);if(!preset)return Promise.reject(new Error(`未知材质球：${id}`));
   const result=work.then(async()=>{
     if(idle)clearTimeout(idle);
-    const gl=sharedRenderer(),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,1,.1,20);camera.position.set(0,.12,3.8);camera.lookAt(0,0,0);
-    scene.environment=environment!.texture;
-    const texture=new THREE.CanvasTexture(createPresetTile(preset));texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(1.8,1);texture.anisotropy=4;
-    const material=new THREE.MeshStandardMaterial({map:texture,roughness:preset.roughness,metalness:preset.metalness,envMapIntensity:1.15}),geometry=new THREE.SphereGeometry(.97,48,32),ball=new THREE.Mesh(geometry,material);ball.rotation.set(.08,-.55,-.04);scene.add(ball);
-    scene.add(new THREE.HemisphereLight(0xffffff,0x52473c,.7));const light=new THREE.DirectionalLight(0xfff0dc,2.5);light.position.set(-3,4,5);scene.add(light);
+    const scene=new THREE.Scene(),pixels:HTMLCanvasElement[]=[],textures:THREE.Texture[]=[];let material:THREE.MeshStandardMaterial|undefined,geometry:THREE.SphereGeometry|undefined;
     try{
+      const loaded=await Promise.allSettled([preset.scan?loadPresetImage(preset,'preview'):Promise.resolve(createPresetTile(preset)),preset.scan?loadPresetMap(preset,'normal'):Promise.resolve(undefined),preset.scan?loadPresetMap(preset,'roughness'):Promise.resolve(undefined)]);
+      for(const item of loaded)if(item.status==='fulfilled'&&item.value)pixels.push(item.value);
+      const failure=loaded.find((item):item is PromiseRejectedResult=>item.status==='rejected');if(failure)throw failure.reason;
+      const maps=loaded.map((item,index)=>{const canvas=(item as PromiseFulfilledResult<HTMLCanvasElement|undefined>).value;if(!canvas)return null;const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=index===0?THREE.SRGBColorSpace:THREE.NoColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(1.8,1);texture.anisotropy=4;textures.push(texture);return texture;});
+      const gl=sharedRenderer(),camera=new THREE.PerspectiveCamera(35,1,.1,20);camera.position.set(0,.12,3.8);camera.lookAt(0,0,0);scene.environment=environment!.texture;
+      material=new THREE.MeshStandardMaterial({map:maps[0],normalMap:maps[1],roughnessMap:maps[2],roughness:preset.roughness,metalness:preset.metalness,envMapIntensity:1.15});geometry=new THREE.SphereGeometry(.97,48,32);const ball=new THREE.Mesh(geometry,material);ball.rotation.set(.08,-.55,-.04);scene.add(ball);
+      scene.add(new THREE.HemisphereLight(0xffffff,0x52473c,.7));const light=new THREE.DirectionalLight(0xfff0dc,2.5);light.position.set(-3,4,5);scene.add(light);
       await new Promise<void>(resolve=>setTimeout(resolve,0));
       gl.setClearColor(0x000000,0);gl.render(scene,camera);const result=gl.domElement.toDataURL('image/png');
       // Yield between thumbnails so opening the library does not stall interaction.
       await new Promise<void>(resolve=>setTimeout(resolve,0));return result;
-    }finally{const pixels=texture.image as HTMLCanvasElement;texture.dispose();pixels.width=pixels.height=1;geometry.dispose();material.dispose();scene.clear();idle=setTimeout(disposeMaterialSwatchRenderer,15000);}
+    }finally{for(const texture of textures)texture.dispose();for(const canvas of pixels)canvas.width=canvas.height=1;geometry?.dispose();material?.dispose();scene.clear();idle=setTimeout(disposeMaterialSwatchRenderer,15000);}
   });
   work=result.catch(()=>{});thumbnails.set(id,result);result.catch(()=>thumbnails.delete(id));return result;
 }

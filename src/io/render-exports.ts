@@ -37,7 +37,7 @@ export async function exportFlatPart(project: Project, partId: string, options: 
 }
 
 /** Full-bleed artwork. Cropping to the profile/holes and production nesting belong to manufacturing IO. */
-export async function createPrintCanvas(project: Project, part: Part, side: 'front' | 'back', widthMm: number, heightMm: number, dpi = 300): Promise<HTMLCanvasElement> {
+export async function createPrintCanvas(project: Project, part: Part, side: 'front' | 'back', widthMm: number, heightMm: number, dpi = 300, purpose:'print'|'preview'='print'): Promise<HTMLCanvasElement> {
   const b = bounds2(part), width = Math.max(16, Math.round(widthMm / 25.4 * dpi)), height = Math.max(16, Math.round(heightMm / 25.4 * dpi));
   validateSnapshotSize(width, height);
   if (!(widthMm >= b.width) || !(heightMm >= b.height)) throw new Error('印刷范围不能小于零件轮廓包围盒');
@@ -46,7 +46,7 @@ export async function createPrintCanvas(project: Project, part: Part, side: 'fro
   // Both artwork files are viewed from their physical outward face. The back face's
   // X direction is opposite to local +X, matching the mirrored back UV in geometry.ts.
   const backMaterial = (side === 'back') !== !!part.flipPrint;
-  if(needsMaterialComposition(source,backMaterial))return composeTextureFace(part,source,project,backMaterial,{widthPx:width,heightPx:height,widthMm,heightMm});
+  if(needsMaterialComposition(source,backMaterial))return composeTextureFace(part,source,project,backMaterial,{widthPx:width,heightPx:height,widthMm,heightMm,purpose});
   const texture = await textureFor(part, source, project, backMaterial);
   const material = new THREE.MeshBasicMaterial({ color: texture ? '#ffffff' : backMaterial ? source.backColor : source.color, map: texture, toneMapped: false });
   const geometry = new THREE.PlaneGeometry(widthMm, heightMm), uv = geometry.getAttribute('uv');

@@ -3,6 +3,7 @@ import { getMaterialPreset, type MaterialPreset } from '../materials/presets';
 import {createBattlefieldSampler} from '../materials/battlefield-patterns';
 import { bounds2 } from './geometry';
 import { filteredTextureSource, readTextureFilters } from './texture-filters';
+import { loadPresetImage } from './preset-images';
 
 const TAU=Math.PI*2;
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
@@ -15,8 +16,9 @@ function noise(u:number,v:number,nx:number,ny:number,seed:number):number {
 function fbm(u:number,v:number,seed:number):number {return .5*noise(u,v,4,4,seed)+.27*noise(u,v,12,12,seed+1)+.15*noise(u,v,32,32,seed+2)+.08*noise(u,v,96,96,seed+3);}
 function rgb(hex:string):number[]{return[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));}
 
-/** Every noise lattice and geometric motif wraps at the tile boundary. No downloaded assets. */
+/** Every procedural noise lattice and geometric motif wraps at the tile boundary. */
 export function createPresetTile(preset:MaterialPreset,size=512,region?:{height:number;widthMm:number;heightMm:number;sampling:ReturnType<typeof faceSampling>;fullHeight?:number;startY?:number}):HTMLCanvasElement {
+  if(preset.scan||preset.pattern==='scan')throw new Error(`真实纹理 ${preset.label} 必须使用异步内置材质加载器`);
   const canvas=document.createElement('canvas');canvas.width=size;canvas.height=region?.height||size;
   const ctx=canvas.getContext('2d')!,pixels=ctx.createImageData(canvas.width,canvas.height),palette=preset.colors.map(rgb),seed=preset.seed;
   const battlefield=createBattlefieldSampler(preset),sample=new Float64Array(3);
@@ -94,11 +96,13 @@ export function faceSampling(part:Part,material:Material,back=false):[number,num
 }
 
 function loadEmbeddedImage(dataUrl:string):Promise<HTMLImageElement>{return new Promise((resolve,reject)=>{if(!/^data:image\//i.test(dataUrl)){reject(new Error('贴图必须是工程内嵌图像'));return;}const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('贴图图像无法解码'));image.src=dataUrl;});}
-function fillRepeating(ctx:CanvasRenderingContext2D,source:CanvasImageSource,width:number,height:number,sample:ReturnType<typeof faceSampling>,widthMm:number,heightMm:number){
+export function fillRepeating(ctx:CanvasRenderingContext2D,source:CanvasImageSource,width:number,height:number,sample:ReturnType<typeof faceSampling>,widthMm:number,heightMm:number){
   const pattern=ctx.createPattern(source,'repeat');if(!pattern)throw new Error('无法创建材质平铺图案');const[a,b,c,d,e,f]=sample;
-  pattern.setTransform(new DOMMatrix([a*width,b*height,c*width,d*height,e*width,f*height]).inverse());ctx.fillStyle=pattern;ctx.fillRect(-widthMm/2,-heightMm/2,widthMm,heightMm);
+  pattern.setTransform(new DOMMatrix([a*width,b*height,c*width,d*height,e*width,f*height]).inverse());
+  // Restore fillStyle as well as the transform so the destination cannot retain a released 4K tile through its pattern.
+  ctx.save();try{ctx.fillStyle=pattern;ctx.fillRect(-widthMm/2,-heightMm/2,widthMm,heightMm);}finally{ctx.restore();}
 }
-export interface ComposeMaterialOptions {widthPx:number;heightPx:number;widthMm:number;heightMm:number;legacyBase?:HTMLCanvasElement}
+export interface ComposeMaterialOptions {widthPx:number;heightPx:number;widthMm:number;heightMm:number;legacyBase?:HTMLCanvasElement;purpose?:'print'|'preview'}
 
 /** Shared compositor: preview and 3D use bounded pixels; print asks for its true output DPI. */
 export async function composeMaterialFace(part:Part,material:Material,project:Project,back:boolean,options:ComposeMaterialOptions):Promise<HTMLCanvasElement>{
@@ -110,7 +114,8 @@ export async function composeMaterialFace(part:Part,material:Material,project:Pr
   const preset=facePreset(material,back),assetId=back?material.backTextureAssetId:material.textureAssetId;
   let base:HTMLCanvasElement|HTMLImageElement|undefined;
   try{
-    if(preset){
+    if(preset?.scan)base=await loadPresetImage(preset,options.purpose||'print');
+    else if(preset){
       // Evaluate procedural colour at every requested output pixel, including bleed.
       // A large physical period never allocates an enormous off-screen whole tile.
       const sampling=faceSampling(part,material,back);
@@ -123,7 +128,7 @@ export async function composeMaterialFace(part:Part,material:Material,project:Pr
     }
     else if(assetId){const asset=project.assets.find(item=>item.id===assetId);if(!asset)throw new Error(`材质 ${material.name} 缺少贴图资源 ${assetId}`);base=await loadEmbeddedImage(asset.dataUrl);}
     else base=options.legacyBase;
-    if(base&&!preset)fillRepeating(ctx,base,base instanceof HTMLImageElement?base.naturalWidth:base.width,base instanceof HTMLImageElement?base.naturalHeight:base.height,faceSampling(part,material,back),widthMm,heightMm);
+    if(base&&(!preset||preset.scan))fillRepeating(ctx,base,base instanceof HTMLImageElement?base.naturalWidth:base.width,base instanceof HTMLImageElement?base.naturalHeight:base.height,faceSampling(part,material,back),widthMm,heightMm);
   }finally{if(base instanceof HTMLImageElement)base.removeAttribute('src');else if(base)base.width=base.height=1;}
   if(preset&&!back&&part.printFeatures?.length){
     const b=bounds2(part);for(const feature of part.printFeatures){ctx.strokeStyle=feature.color||'#59432f';ctx.lineWidth=feature.width;ctx.beginPath();ctx.moveTo(feature.from[0]-b.x-b.width/2,b.y+b.height/2-feature.from[1]);ctx.lineTo(feature.to[0]-b.x-b.width/2,b.y+b.height/2-feature.to[1]);ctx.stroke();}

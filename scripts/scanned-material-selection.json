@@ -1,0 +1,20 @@
+[
+  {"assetId":"brown_mud_02","label":"实景·湿泥土","category":"实景地面","period":[80,80],"description":"湿泥团、细砂石和土层色差，适合雨后战场底板。","tags":["泥地","湿泥","战壕"],"color":"#786749","roughness":0.92},
+  {"assetId":"mud_cracked_dry_03","label":"实景·龟裂干泥","category":"实景地面","period":[100,100],"description":"真实泥土龟裂、卷起边缘与细颗粒，适合干旱地面。","tags":["泥地","干土","裂缝"],"color":"#9b8b6c"},
+  {"assetId":"muddy_tracks","label":"实景·泥泞车辙","category":"实景地面","period":[120,120],"description":"湿泥中的深车辙和翻起的泥团，适合车辆经过的战场道路。","tags":["泥地","车辙","履带","道路"],"color":"#645540","roughness":0.92},
+  {"assetId":"sand_02","label":"实景·风纹黄沙","category":"实景地面","period":[100,100],"description":"自然沙粒与风蚀起伏，适合北非沙漠和沙场。","tags":["沙场","沙地","沙漠","北非"],"color":"#b39e78"},
+  {"assetId":"damp_beach_sand","label":"实景·潮湿海滩","category":"实景地面","period":[100,100],"description":"灰褐湿沙和潮湿斑块，适合登陆滩头与海岸工事。","tags":["沙场","沙地","海滩","登陆"],"color":"#8d816c","roughness":0.9},
+  {"assetId":"gravel_ground_01","label":"实景·碎石泥路","category":"实景地面","period":[100,100],"description":"散乱石子、砂粒和紧实泥土，适合乡村道路与工事周边。","tags":["碎石","泥地","道路","砂砾"],"color":"#8b8170"},
+  {"assetId":"rubble","label":"实景·建筑瓦砾","category":"实景废墟","period":[120,120],"description":"破碎墙灰、混凝土薄片与细碎粉尘，适合倒塌建筑内部。","tags":["废墟","瓦砾","碎灰","地板"],"color":"#a5a095"},
+  {"assetId":"brick_gravel","label":"实景·红砖碎料","category":"实景废墟","period":[120,120],"description":"红砖碎片与灰土混合，适合砖墙脚和废墟街道。","tags":["废墟","瓦砾","碎砖","地板"],"color":"#9e7660"},
+  {"assetId":"concrete_debris","label":"实景·水泥碎块","category":"实景废墟","period":[120,120],"description":"棱角混凝土块、暴露断面与落灰，适合炮击后的场景。","tags":["废墟","瓦砾","混凝土","碎石"],"color":"#99988a"},
+  {"assetId":"cobblestone_floor_02","label":"实景·旧街铺石","category":"实景废墟","period":[100,100],"description":"磨损街石、泥灰接缝和自然色差，适合欧洲城镇街道。","tags":["街道","石板","地板","道路"],"color":"#929284"},
+  {"assetId":"worn_asphalt","label":"实景·磨损沥青","category":"实景废墟","period":[120,120],"description":"旧路面的颗粒、磨损与裂隙，适合公路和机场场景。","tags":["道路","沥青","裂缝","公路"],"color":"#686b65"},
+  {"assetId":"wood_planks_dirt","label":"实景·脏旧木板","category":"实景建筑","period":[90,90],"description":"沾灰旧漆木板与真实木纹，适合门板、屋架和旧地板。","tags":["旧地板","木地板","木板","脏旧"],"color":"#999386","type":"wood"},
+  {"assetId":"wood_floor_worn","label":"实景·磨损木地板","category":"实景建筑","period":[90,90],"description":"老旧松木的节疤、钉孔、磨痕和变色，适合住宅楼板。","tags":["旧地板","木地板","木板","室内"],"color":"#9d866c","type":"wood"},
+  {"assetId":"weathered_planks","label":"实景·风化木条","category":"实景建筑","period":[90,90],"description":"暴露风雨后的木纹裂口与灰化表面，适合残墙木架。","tags":["旧地板","木板","风化","木架"],"color":"#8a8372","type":"wood"},
+  {"assetId":"red_brick_plaster_patch_02","label":"实景·脱灰露砖墙","category":"实景建筑","period":[80,80],"description":"大块灰泥脱落后露出红砖和砂浆，适合战损住宅外墙。","tags":["残墙","露砖","灰泥","砖墙"],"color":"#a69883","type":"plaster"},
+  {"assetId":"damaged_plaster","label":"实景·破损墙皮","category":"实景建筑","period":[100,100],"description":"真实墙皮的裂损、剥落边缘和污斑，适合旧屋内部。","tags":["墙皮","灰泥","破损","墙面"],"color":"#a29c8a","type":"plaster"},
+  {"assetId":"dirty_concrete","label":"实景·污渍混凝土","category":"实景建筑","period":[100,100],"description":"混凝土孔隙、沉积污渍和不均匀底色，适合厂房与地堡。","tags":["地堡","水泥","混凝土","地板"],"color":"#97968a","type":"stone"},
+  {"assetId":"rusty_corrugated_iron","label":"实景·锈蚀波纹铁皮","category":"实景建筑","period":[100,100],"description":"锈蚀铁皮波纹、露底金属与氧化色差，适合棚顶和工业废墟。","tags":["铁皮","锈蚀","金属","屋顶"],"color":"#9a7a5b","metalness":0.12}
+]

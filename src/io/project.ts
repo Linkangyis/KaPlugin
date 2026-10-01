@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import type { Project,Part,Material,Vec2 } from '../core/types';
 import { EditorError } from '../core/types';
+import { getBundledMaterialManifest, validateBundledMaterialManifest } from './builtin-material-package';
 const MAX_ASSET=32*1024*1024,MAX_ARCHIVE=192*1024*1024;
 export const uid=(prefix:string)=>prefix+'_'+crypto.randomUUID().replaceAll('-','').slice(0,12);
 export const safeName=(name:string)=>name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').slice(0,100)||'project';
@@ -37,6 +38,7 @@ export async function zipProject(project:Project,onProgress:(message:string,rati
   }
   onProgress('准备工程清单');
   zip.file('project.json',JSON.stringify(manifest,null,2));
+  zip.file('builtin-materials.json',JSON.stringify(getBundledMaterialManifest(project),null,2));
   onProgress('压缩工程资源包 0%',0);
   await new Promise<void>(resolve=>setTimeout(resolve,0));
   let previousPercent=-1;
@@ -53,6 +55,8 @@ export async function decodeProject(file:File|Blob,name='project.json'):Promise<
   const zip=await JSZip.loadAsync(await file.arrayBuffer(),{checkCRC32:true});const entries=Object.values(zip.files).filter(e=>!e.dir);if(entries.length>1200)throw new EditorError('INVALID_ARCHIVE','工程资源数量过多');
   let declared=0;for(const entry of entries){const raw=(entry as any).unsafeOriginalName||entry.name;if(raw.includes('..')||raw.startsWith('/')||raw.includes('\\')||raw.includes(':'))throw new EditorError('INVALID_ARCHIVE','工程包包含非法资源路径');const size=(entry as any)._data?.uncompressedSize||0;if(size>MAX_ASSET||((declared+=size)>MAX_ARCHIVE))throw new EditorError('FILE_TOO_LARGE','解压资源超过限制');}
   const json=zip.file('project.json');if(!json)throw new EditorError('INVALID_ARCHIVE','工程包缺少 project.json');const project=JSON.parse(await json.async('string')) as Project;
+  const builtin=zip.file('builtin-materials.json');
+  if(builtin){let dependencies:unknown;try{dependencies=JSON.parse(await builtin.async('string'));}catch{throw new EditorError('BUILTIN_MATERIAL_MISMATCH','内置材质依赖清单损坏，工程尚未打开。');}validateBundledMaterialManifest(project,dependencies);}
   for(const asset of project.assets||[]){if(!asset.dataUrl.startsWith('zip:'))throw new EditorError('INVALID_ASSET','图片资源引用无效');const path=asset.dataUrl.slice(4);if(!path.startsWith('assets/')||path.includes('..'))throw new EditorError('INVALID_ASSET','图片资源路径无效');const entry=zip.file(path);if(!entry)throw new EditorError('MISSING_ASSET',`缺少资源 ${asset.name}`);const bytes=await entry.async('uint8array');if(bytes.length>MAX_ASSET)throw new EditorError('FILE_TOO_LARGE','图片资源超过32 MB');asset.dataUrl=await fileDataUrl(new Blob([bytes as BlobPart],{type:asset.mime}));}
   return project;
 }

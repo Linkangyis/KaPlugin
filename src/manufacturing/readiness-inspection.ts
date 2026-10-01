@@ -1,6 +1,6 @@
 import type { Asset, Diagnostic, Material, Part, Project, TextureLayer, Vec2 } from '../core/types';
 import { normalizeProfile } from '../core/geometry';
-import { getMaterialPreset } from '../materials/presets';
+import { getMaterialPreset, type MaterialPreset } from '../materials/presets';
 import { getManufacturing, offsetProfile, placementPoint } from './model';
 
 export interface AssetInspection {
@@ -11,7 +11,11 @@ export interface AssetInspection {
 }
 export interface PrintFaceInspection {
   partId: string; partCode: string; side: 'front' | 'back'; materialSide: 'front' | 'back';
-  source: 'asset' | 'procedural' | 'solid' | 'preset'; assetId?: string;
+  source: 'asset' | 'procedural' | 'solid' | 'preset' | 'scan'; assetId?: string;
+  /** Bundled scans retain their real catalogue identity, not a synthetic project asset ID. */
+  presetId?: string; presetName?: string; presetSource?: MaterialPreset['source'];
+  sourcePath?: string; sourceSha256?: string; tilePeriodMm?: Vec2;
+  dimensionSource?: 'bundled-manifest'; decodeStatus?: 'not-run';
   /** Absent for the base. Layer IDs are scoped to material face. */
   layerId?: string; layerName?: string;
   status: 'measured' | 'not-applicable' | 'unverified' | 'invalid';
@@ -160,23 +164,44 @@ export function inspectImageAsset(asset: Asset): AssetInspection {
 }
 
 /** Minimum singular value of the UV-to-source-pixel derivative, in pixels per inch. */
-export function effectiveTextureDpi(widthPx: number, heightPx: number, widthMm: number, heightMm: number, scale: Vec2, rotationDeg: number): number {
-  const angle = rotationDeg * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
-  const a = widthPx * scale[0] * cos / widthMm, b = widthPx * scale[0] * sin / heightMm;
-  const c = -heightPx * scale[1] * sin / widthMm, d = heightPx * scale[1] * cos / heightMm;
+function derivativeDpi(a: number, b: number, c: number, d: number): number {
   const trace = a * a + b * b + c * c + d * d, determinant = (a * d - b * c) ** 2;
   // det/lambdaMax avoids catastrophic cancellation in very anisotropic maps.
   const maximum = (trace + Math.sqrt(Math.max(0, trace * trace - 4 * determinant))) / 2;
   return maximum > 0 ? Math.sqrt(determinant / maximum) * 25.4 : 0;
 }
+export function effectiveTextureDpi(widthPx: number, heightPx: number, widthMm: number, heightMm: number, scale: Vec2, rotationDeg: number): number {
+  const angle = rotationDeg * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+  return derivativeDpi(widthPx * scale[0] * cos / widthMm, widthPx * scale[0] * sin / heightMm,
+    -heightPx * scale[1] * sin / widthMm, heightPx * scale[1] * cos / heightMm);
+}
+/** Mirrors faceSampling's millimetre-based preset UVs. Rotation is applied to
+ * physical space before period/scale, so rotating a tile cannot restore detail.
+ * Part dimensions, offsets, mirrored printing and preview pixels do not alter it. */
+export function effectivePresetTextureDpi(widthPx: number, heightPx: number, periodMm: Vec2, scale: Vec2, rotationDeg: number): number {
+  const angle = rotationDeg * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+  return derivativeDpi(widthPx * scale[0] * cos / periodMm[0], -widthPx * scale[0] * sin / periodMm[0],
+    heightPx * scale[1] * sin / periodMm[1], heightPx * scale[1] * cos / periodMm[1]);
+}
 const bounds = (part: Part) => ({ width: Math.max(...part.outline.map(v => v[0])) - Math.min(...part.outline.map(v => v[0])), height: Math.max(...part.outline.map(v => v[1])) - Math.min(...part.outline.map(v => v[1])) });
 function printFace(part: Part, material: Material, side: 'front' | 'back', assets: Map<string, AssetInspection>, targetDpi: number): PrintFaceInspection {
   const back = (side === 'back') !== !!part.flipPrint, assetId = back ? material.backTextureAssetId : material.textureAssetId;
   const preset = getMaterialPreset(back ? material.backPresetId : material.presetId);
-  const face: PrintFaceInspection = { partId: part.id, partCode: part.code, side, materialSide: back ? 'back' : 'front', source: assetId ? 'asset' : preset ? 'preset' : back ? 'solid' : 'procedural', status: 'not-applicable', targetDpi };
+  const face: PrintFaceInspection = { partId: part.id, partCode: part.code, side, materialSide: back ? 'back' : 'front', source: assetId ? 'asset' : preset?.scan ? 'scan' : preset ? 'preset' : back ? 'solid' : 'procedural', status: 'not-applicable', targetDpi };
   if (!assetId) {
-    // The preset compositor generates at the requested print resolution. It
-    // has no imported pixel source and must not inherit the legacy 1024 px cap.
+    if (preset?.scan) {
+      const image = preset.scan.color, period = (back ? material.backTexturePeriodMm : material.texturePeriodMm) ?? preset.tileSizeMm;
+      const scale = back ? material.backTextureScale ?? material.textureScale : material.textureScale;
+      const rotation = back ? material.backTextureRotation ?? material.textureRotation : material.textureRotation;
+      const measured: PrintFaceInspection = { ...face, presetId: preset.id, presetName: preset.label,
+        presetSource: preset.source ? structuredClone(preset.source) : undefined, sourcePath: image.path, sourceSha256: image.sha256,
+        tilePeriodMm: [...period], dimensionSource: 'bundled-manifest', decodeStatus: 'not-run',
+        widthPx: image.width, heightPx: image.height, status: 'invalid' };
+      if (!Number.isInteger(image.width) || !Number.isInteger(image.height) || image.width < 1 || image.height < 1 || !period.every(n => Number.isFinite(n) && n > 0)) return measured;
+      return { ...measured, status: 'measured', effectiveDpi: effectivePresetTextureDpi(image.width, image.height, period, scale, rotation) };
+    }
+    // Only procedural presets have no source-pixel ceiling. Scans must use the
+    // original colour image rather than the preview/normal-map resolution.
     if (preset || back) return face;
     const size = bounds(part), ppm = Math.min(4, 1024 / Math.max(1, size.width, size.height));
     const widthPx = Math.max(16, Math.ceil(size.width * ppm)), heightPx = Math.max(16, Math.ceil(size.height * ppm));
@@ -211,6 +236,7 @@ export function inspectReadiness(project: Project): ReadinessReport {
   const report: ReadinessReport = { diagnostics, assemblyCoverage: { totalParts: project.parts.length, coveredParts: 0, missingPartIds: [], repeatedPartIds: [], emptyStepIds: [] }, assetInspections: [], printFaces: [], scope: [
     '检查零件编号、装配步骤覆盖、图片容器完整性和实际 UV 的最低有效 DPI。',
     '图片结构检查不等于像素解码通过；正式导出仍须完成每张图像解码。程序生成纹理记录实际分辨率，但不按导入图片质量规则报警。',
+    '内置扫描材质按原色贴图像素、毫米平铺周期与实际缩放计算最低有效 DPI；尺寸来自随应用发布的清单，此静态检查未执行原图解码或文件校验。',
     '低分辨率为印刷质量警告；不推断材料强度、胶水强度或实物加工公差。'
   ] };
   const codeOwners = new Map<string, Part[]>(), stepsByPart = new Map<string, string[]>(), partMap = new Map(project.parts.map(p => [p.id, p]));
@@ -279,7 +305,11 @@ export function inspectReadiness(project: Project): ReadinessReport {
     const material = materialMap.get(part.materialId); if (!material) continue;
     for (const side of ['front', 'back'] as const) {
       const face = printFace(part, material, side, images, manufacturing.printDpi); report.printFaces.push(face);
-      if (face.source === 'asset' && face.effectiveDpi !== undefined && face.effectiveDpi < manufacturing.printDpi - .5) diagnostics.push({ severity: 'warning', code: 'PRINT_EFFECTIVE_DPI_LOW', partId: part.id, field: `print.${side}`, message: `${part.code} ${side === 'front' ? '正面' : '背面'}图片按当前尺寸、缩放和旋转的最低有效分辨率约 ${face.effectiveDpi.toFixed(1)} dpi，低于目标 ${manufacturing.printDpi} dpi；提高输出 DPI 不会补回源图细节。` });
+      if (face.source === 'scan' && face.status === 'invalid') diagnostics.push({ severity: 'error', code: 'PRINT_PRESET_INVALID', partId: part.id, field: `print.${side}`, message: `${part.code} ${side === 'front' ? '正面' : '背面'}扫描材质「${face.presetName}」的原图像素尺寸或毫米平铺周期无效，请重新选择材质或修复材质资源。` });
+      if ((face.source === 'asset' || face.source === 'scan') && face.effectiveDpi !== undefined && face.effectiveDpi < manufacturing.printDpi - .5) {
+        const label = face.source === 'scan' ? `扫描材质「${face.presetName}」按原色贴图 ${face.widthPx}×${face.heightPx} px、平铺周期 ${face.tilePeriodMm![0]}×${face.tilePeriodMm![1]} mm 与当前缩放、旋转` : '图片按当前尺寸、缩放和旋转';
+        diagnostics.push({ severity: 'warning', code: 'PRINT_EFFECTIVE_DPI_LOW', partId: part.id, field: `print.${side}`, message: `${part.code} ${side === 'front' ? '正面' : '背面'}${label}的最低有效分辨率约 ${face.effectiveDpi.toFixed(1)} dpi，低于目标 ${manufacturing.printDpi} dpi；提高输出 DPI 不会补回源图细节。` });
+      }
       const layers=(side==='back')!==!!part.flipPrint?material.backTextureLayers:material.textureLayers;
       for(const layer of visibleLayers(layers)){
         const picture=printLayer(part,side,layer,images,manufacturing.printDpi),field=`print.${side}.layers.${layer.id}`,label=`${part.code} ${side==='front'?'正面':'背面'}图层「${layer.name}」`;

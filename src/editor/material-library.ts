@@ -1,7 +1,7 @@
 import './material-library.css';
 import type { Project } from '../core/types';
 import { MATERIAL_PRESETS } from '../materials/presets';
-import { filterMaterialPresets, type SearchableMaterialPreset } from '../materials/search';
+import { filterMaterialPresets } from '../materials/search';
 import { getMaterialSwatch } from '../render/material-swatches';
 
 export interface MaterialLibraryOptions {
@@ -28,7 +28,7 @@ export function mountMaterialLibrary(host: HTMLElement, options: MaterialLibrary
   const events = new AbortController();
   const preferences = libraryPreferences(options.project.id);
   let disposed = false, generation = 0, busy = false, category = preferences.category, search = preferences.search, renderingSwatch = false;
-  const presets: readonly SearchableMaterialPreset[] = MATERIAL_PRESETS;
+  const presets = MATERIAL_PRESETS;
   const categories = [...new Set(presets.map(preset => preset.category))];
   if (category !== 'all' && !categories.includes(category)) category = preferences.category = 'all';
   host.classList.add('ml-library');
@@ -37,7 +37,7 @@ export function mountMaterialLibrary(host: HTMLElement, options: MaterialLibrary
     <label class="ml-search"><span>搜索</span><input type="search" data-material-search aria-label="搜索材质" placeholder="泥地、沙场、旧地板…" value="${esc(search)}" maxlength="256" autocomplete="off"></label>
     <div class="ml-filter-row"><label class="ml-category"><span>分类</span><select data-material-category aria-label="材质分类"><option value="all">全部材质</option>${categories.map(value => `<option value="${esc(value)}" ${value === category ? 'selected' : ''}>${esc(value)}</option>`).join('')}</select></label><span class="ml-count" data-material-count aria-live="polite"></span></div>
     <div class="ml-presets" aria-label="内置材质球"></div>
-    <p class="ml-hint">按真实尺寸平铺纹理。选择材质保留上方图片元素，可继续叠加招牌、污渍等图案。</p><p class="ml-status" role="status"></p>`;
+    <p class="ml-source-credit">真实贴图：Poly Haven · CC0 · 已内置离线文件</p><p class="ml-hint">按真实尺寸平铺纹理。选择材质保留上方图片元素，可继续叠加招牌、污渍等图案。</p><p class="ml-status" role="status"></p>`;
   const grid = host.querySelector<HTMLElement>('.ml-presets')!;
   const queue: { button: HTMLButtonElement; generation: number }[] = [];
   async function renderQueuedSwatches() {
@@ -76,7 +76,7 @@ export function mountMaterialLibrary(host: HTMLElement, options: MaterialLibrary
   function renderList(resetScroll = true) {
     generation++; queue.length = 0; observer?.disconnect();
     const matches = filterMaterialPresets(presets, category === 'all' ? undefined : category, search);
-    grid.innerHTML = matches.length ? matches.map(preset => `<button type="button" data-material-preset="${esc(preset.id)}" class="ml-preset" title="${esc([preset.name || preset.label || preset.id, preset.description || preset.category, preset.tags?.join(' · ')].filter(Boolean).join('\n'))}" ${!options.partIds.length || busy ? 'disabled' : ''}><span class="ml-sphere"><span class="ml-loading"></span></span><span>${esc(preset.name || preset.label || preset.id)}</span></button>`).join('') : '<p class="ml-empty">没有匹配的材质，请更换关键词或分类。</p>';
+    grid.innerHTML = matches.length ? matches.map(preset => `<button type="button" data-material-preset="${esc(preset.id)}" data-material-origin="${preset.scan?'scan':'procedural'}" class="ml-preset" title="${esc([preset.label, preset.description || preset.category, preset.scan?`${preset.source?.provider} · ${preset.source?.license} · ${preset.scan.color.width} × ${preset.scan.color.height} 原始色图`:'',preset.tags?.join(' · ')].filter(Boolean).join('\n'))}" ${!options.partIds.length || busy ? 'disabled' : ''}><span class="ml-sphere"><span class="ml-loading"></span></span><span>${esc(preset.label || preset.id)}</span></button>`).join('') : '<p class="ml-empty">没有匹配的材质，请更换关键词或分类。</p>';
     grid.scrollTop = resetScroll ? 0 : preferences.scrollTop;
     preferences.scrollTop = grid.scrollTop;
     host.querySelector<HTMLElement>('[data-material-count]')!.textContent = `${matches.length} / ${presets.length} 款`;

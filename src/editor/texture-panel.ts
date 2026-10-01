@@ -63,7 +63,7 @@ export async function applyTextureFileToPart(projectId: string, partId: string, 
 /** Uses exactly the production artwork generator, then clips its physical face. */
 export async function renderClippedTexture(project: Project, part: Part, side: Side, maxPixels = 640): Promise<HTMLCanvasElement> {
   const b = bounds2(part), dpi = Math.min(240, maxPixels / Math.max(b.width, b.height) * 25.4);
-  const artwork = await createPrintCanvas(project, part, side, b.width, b.height, dpi);
+  const artwork = await createPrintCanvas(project, part, side, b.width, b.height, dpi,'preview');
   const canvas = document.createElement('canvas'); canvas.width = artwork.width; canvas.height = artwork.height;
   const ctx = canvas.getContext('2d')!;
   ctx.beginPath();
