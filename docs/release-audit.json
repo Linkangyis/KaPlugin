@@ -1,12 +1,13 @@
 {
-  "checkedAt": "2026-10-02T02:48:53.346Z",
+  "checkedAt": "2026-10-02T03:27:51.736Z",
   "destination": "D:/XListCom/KaPluginUserApp",
   "passed": true,
-  "toolCount": 117,
+  "toolCount": 123,
   "checks": [
     "Published executable, loader and frontend manifest hashes match actual files",
     "Every index HTML runtime dependency is present locally, including startup animation",
-    "Exactly 117 unique current tools are packaged, including full production and independent assembly checks",
+    "Exactly 123 unique current tools are packaged, including full production and independent assembly checks",
+    "Six stock tools and the verified mixed-paper/wood sample with separate stock folders and four PDFs are packaged",
     "Native diagnostics tools and documented PNG/JPEG/WebP image export are packaged",
     "Video export/status/cancel tools, real WebView2 playback and 60 fps MP4 decoding evidence, and bundled muxer source are present",
     "All 78 presets, 18 real CC0 PBR surfaces and 36 procedural battlefield materials match the tested release",

@@ -3,6 +3,7 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import type { Project,Part,Material,Vec2 } from '../core/types';
 import { EditorError } from '../core/types';
 import { getBundledMaterialManifest, validateBundledMaterialManifest } from './builtin-material-package';
+import { getBoardStock, getPartManufacturing, getPartStockId } from '../manufacturing/stocks';
 const MAX_ASSET=32*1024*1024,MAX_ARCHIVE=192*1024*1024;
 export const uid=(prefix:string)=>prefix+'_'+crypto.randomUUID().replaceAll('-','').slice(0,12);
 export const safeName=(name:string)=>name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').slice(0,100)||'project';
@@ -73,4 +74,10 @@ export function cutSVG(project:Project,sheetWidth=600,padding=12){
   for(const p of project.parts){const xs=p.outline.map(v=>v[0]),ys=p.outline.map(v=>v[1]),minX=Math.min(...xs),minY=Math.min(...ys),w=Math.max(...xs)-minX,h=Math.max(...ys)-minY;if(w>sheetWidth-padding*2)throw new EditorError('SHEET_TOO_SMALL',`${p.code} 宽度超过画板，请增大板宽`);if(x+w>sheetWidth-padding){x=padding;y+=row+20;row=0;}const ring=(a:Vec2[])=>'M'+a.map(v=>v.map(n=>+n.toFixed(4)).join(',')).join('L')+'Z';items.push(`<g data-part-id="${escape(p.id)}" transform="translate(${x-minX},${y+h+minY}) scale(1,-1)"><path d="${[p.outline,...p.holes].map(ring).join(' ')}" fill="none" stroke="#d22d2d" stroke-width="0.1"/></g><text x="${x}" y="${y-3}" font-size="3.5">${escape(p.code+' '+p.name)}</text>`);x+=w+padding;row=Math.max(row,h);}
   const height=y+row+38;return `<svg xmlns="http://www.w3.org/2000/svg" width="${sheetWidth}mm" height="${height}mm" viewBox="0 0 ${sheetWidth} ${height}"><title>${escape(project.name)} / 1:1 mm</title><g id="annotations" fill="#333"><text x="12" y="15" font-size="6">${escape(project.name)} · 1:1 / mm</text></g>${items.join('')}<path d="M12 ${height-14}h100m-100 -3v6m100 -6v6" stroke="#333" stroke-width=".3"/><text x="12" y="${height-20}" font-size="4">100 mm</text><text x="125" y="${height-13}" font-size="3.5">红线切割 / 文字标注 / 请先实测刀缝与试插</text></svg>`;
 }
-export function bom(project:Project){const csv=(v:unknown)=>'"'+String(v??'').replaceAll('"','""')+'"';return '\uFEFF'+[['编号','名称','模块','数量','宽 mm','高 mm','厚 mm','材料','备注'],...project.parts.map(p=>[p.code,p.name,project.modules.find(m=>m.id===p.moduleId)?.name||'',1,(Math.max(...p.outline.map(v=>v[0]))-Math.min(...p.outline.map(v=>v[0]))).toFixed(2),(Math.max(...p.outline.map(v=>v[1]))-Math.min(...p.outline.map(v=>v[1]))).toFixed(2),p.thickness,project.materials.find(m=>m.id===p.materialId)?.name||'',p.notes])].map(row=>row.map(csv).join(',')).join('\r\n');}
+export function bom(project:Project){
+  const csv=(v:unknown)=>'"'+String(v??'').replaceAll('"','""')+'"';
+  return '\uFEFF'+[['编号','名称','模块','数量','宽 mm','高 mm','厚 mm','实体材料','备注','板材 ID（空为默认）','板材名称','板材厚 mm','工艺','外观材质'],...project.parts.map(p=>{
+    const stockId=getPartStockId(p),settings=getPartManufacturing(project,p),name=stockId===null?settings.materialName:getBoardStock(project,stockId).name;
+    return [p.code,p.name,project.modules.find(m=>m.id===p.moduleId)?.name||'',1,(Math.max(...p.outline.map(v=>v[0]))-Math.min(...p.outline.map(v=>v[0]))).toFixed(2),(Math.max(...p.outline.map(v=>v[1]))-Math.min(...p.outline.map(v=>v[1]))).toFixed(2),p.thickness,settings.materialName,p.notes,stockId,name,settings.materialThickness,settings.process,project.materials.find(m=>m.id===p.materialId)?.name||''];
+  })].map(row=>row.map(csv).join(',')).join('\r\n');
+}

@@ -8,13 +8,14 @@ export function validateProject(project:Project):Diagnostic[]{
   if(!validateProjectSchema(project))return(validateProjectSchema.errors??[]).map(error=>({severity:'error',code:'INVALID_ARGUMENT',message:`工程结构不合法：${error.instancePath} ${error.message}`,field:error.instancePath}));
   const add=(code:string,message:string,extra:Partial<Diagnostic>={})=>diagnostics.push({severity:'error',code,message,...extra});
   const ids=new Set<string>();
-  for(const entity of [project,...project.parts,...project.modules,...project.joints,...project.materials,...project.assets,...project.steps,...project.cameras]){if(ids.has(entity.id))add('INVALID_REFERENCE',`重复ID：${entity.id}`);ids.add(entity.id);}
-  const parts=new Map(project.parts.map(p=>[p.id,p])),modules=new Map(project.modules.map(m=>[m.id,m])),materials=new Map(project.materials.map(m=>[m.id,m])),assets=new Map(project.assets.map(a=>[a.id,a])),cameras=new Map(project.cameras.map(c=>[c.id,c]));
+  for(const entity of [project,...project.parts,...project.modules,...project.joints,...project.materials,...project.assets,...project.steps,...project.cameras,...(project.stocks??[])]){if(ids.has(entity.id))add('INVALID_REFERENCE',`重复ID：${entity.id}`);ids.add(entity.id);}
+  const parts=new Map(project.parts.map(p=>[p.id,p])),modules=new Map(project.modules.map(m=>[m.id,m])),materials=new Map(project.materials.map(m=>[m.id,m])),assets=new Map(project.assets.map(a=>[a.id,a])),cameras=new Map(project.cameras.map(c=>[c.id,c])),stocks=new Map((project.stocks??[]).map(stock=>[stock.id,stock]));
   if(!project.materials.length)add('INVALID_REFERENCE','工程至少需要一种材质');
   for(const part of project.parts){
     try{normalizeProfile(part);if(partArea(part)<=0)add('INVALID_GEOMETRY','零件净面积必须大于零',{partId:part.id});}
     catch(error){add('INVALID_GEOMETRY',(error as Error).message,{partId:part.id});}
     if(!materials.has(part.materialId))add('INVALID_REFERENCE','零件引用的材质不存在',{partId:part.id});
+    if(part.stockId!=null&&!stocks.has(part.stockId))add('INVALID_REFERENCE','零件引用的生产板材不存在',{partId:part.id,field:'stockId'});
     if(part.moduleId!==null&&(!modules.has(part.moduleId)||!modules.get(part.moduleId)!.partIds.includes(part.id)))add('INVALID_REFERENCE','零件与模块归属不一致',{partId:part.id});
     for(const ring of [part.outline,...part.holes])if(ring.some((p,i)=>Math.hypot(p[0]-ring[(i+1)%ring.length][0],p[1]-ring[(i+1)%ring.length][1])<part.thickness/4)){
       diagnostics.push({severity:'warning',code:'SMALL_FEATURE',message:'轮廓包含比板厚四分之一更短的边，请检查切割细节。',partId:part.id});break;
@@ -57,9 +58,10 @@ export function validateProject(project:Project):Diagnostic[]{
     if(step.distance>0&&Math.hypot(...step.direction)<1e-7)add('INVALID_ARGUMENT','装配运动方向不能为零');
   }
   for(const camera of project.cameras)if(Math.hypot(...camera.position.map((n,i)=>n-camera.target[i]))<1e-7)add('INVALID_ARGUMENT','相机位置不能与目标重合');
-  if(project.manufacturing){const m=project.manufacturing;if(m.margin*2>=Math.min(m.sheetWidth,m.sheetHeight))add('INVALID_ARGUMENT','纸张边距不能占满可用版面');if(m.process==='die-cut'&&m.kerf!==0)add('INVALID_ARGUMENT','模切工艺的刀缝补偿必须为零；请通过试插间隙控制配合');}
+  for(const [index,m] of [project.manufacturing,...(project.stocks??[]).map(stock=>stock.manufacturing)].entries())if(m){const field=index===0?'manufacturing':`stocks.${index-1}.manufacturing`;if(m.margin*2>=Math.min(m.sheetWidth,m.sheetHeight))add('INVALID_ARGUMENT','纸张边距不能占满可用版面',{field});if(m.process==='die-cut'&&m.kerf!==0)add('INVALID_ARGUMENT','模切工艺的刀缝补偿必须为零；请通过试插间隙控制配合',{field});}
   if(project.layout){
-    const seen=new Set<string>();for(const placement of project.layout.placements){if(!parts.has(placement.partId))add('INVALID_REFERENCE','排版引用的零件不存在',{partId:placement.partId});if(seen.has(placement.partId))add('INVALID_REFERENCE','排版中零件重复',{partId:placement.partId});seen.add(placement.partId);if(placement.sheet>=project.layout.sheetCount)add('INVALID_ARGUMENT','排版页码超过纸张数量');}
+    if(project.layout.sheetStockIds){if(project.layout.sheetStockIds.length!==project.layout.sheetCount)add('INVALID_ARGUMENT','排版板材列表必须与纸张数量一致',{field:'layout.sheetStockIds'});for(const stockId of project.layout.sheetStockIds)if(stockId!==null&&!stocks.has(stockId))add('INVALID_REFERENCE','排版引用的生产板材不存在',{field:'layout.sheetStockIds'});}
+    const seen=new Set<string>();for(const placement of project.layout.placements){const part=parts.get(placement.partId);if(!part)add('INVALID_REFERENCE','排版引用的零件不存在',{partId:placement.partId});if(seen.has(placement.partId))add('INVALID_REFERENCE','排版中零件重复',{partId:placement.partId});seen.add(placement.partId);if(placement.sheet>=project.layout.sheetCount)add('INVALID_ARGUMENT','排版页码超过纸张数量');if(part&&(part.stockId??null)!==(project.layout.sheetStockIds?.[placement.sheet]??null))add('STOCK_SHEET_MISMATCH',`${part.code} 的生产板材与所在版面不一致，请重新排版`,{partId:part.id,field:'layout.sheetStockIds'});}
     if(project.layout.sourceRevision!==project.revision)diagnostics.push({severity:'warning',code:'LAYOUT_STALE',message:'工程版本与排版来源不同，生产输出前请重新检查或排版。'});
   }
   return diagnostics;

@@ -6,6 +6,8 @@ export interface Part {
   outline: Vec2[]; holes: Vec2[][]; thickness: number;
   position: Vec3; rotation: Vec3;
   moduleId: string | null; materialId: string;
+  /** Physical production stock; omitted/null uses the project's default manufacturing settings. */
+  stockId?: string | null;
   visible: boolean; locked: boolean; notes: string;
   flipPrint?: boolean; printFeatures?: PrintFeature[];
 }
@@ -63,7 +65,12 @@ export interface ManufacturingSettings {
   materialName: string; materialThickness: number;
 }
 export interface SheetPlacement {partId:string;sheet:number;x:number;y:number;rotation:0|90}
-export interface CutLayout {placements:SheetPlacement[];sheetCount:number;sourceRevision:number}
+export interface BoardStock {id:string;name:string;manufacturing:ManufacturingSettings}
+export interface CutLayout {
+  placements:SheetPlacement[];sheetCount:number;sourceRevision:number;
+  /** One stock per physical sheet; legacy layouts without this array contain default stock only. */
+  sheetStockIds?:Array<string|null>;
+}
 export interface PhysicsSettings {
   durationSec:number; displacementThresholdMm:number; dropThresholdMm:number;
   rotationThresholdDeg:number; groundYmm:number; friction:number; densityKgM3:number;
@@ -74,6 +81,7 @@ export interface Project {
   parts: Part[]; modules: Module[]; joints: Joint[];
   materials: Material[]; assets: Asset[]; steps: AssemblyStep[]; cameras: CameraPreset[];
   manufacturing?: ManufacturingSettings; layout?: CutLayout;
+  stocks?: BoardStock[];
   physics?: PhysicsSettings;
 }
 export interface ViewState {

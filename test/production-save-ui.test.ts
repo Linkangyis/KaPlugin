@@ -109,7 +109,10 @@ test('production export UI chooses a ZIP destination before changing drafts or p
     for (const file of ['project.kaproj', 'print-front.pdf', 'print-back.pdf', 'physics-report.json', 'sheets/001/CUT.svg', 'tutorial/assembly.pdf']) assert.ok(zip.file(file), file);
     assert.equal(JSON.parse(await zip.file('physics-report.json')!.async('string')).status, 'passed');
     const commands = await page.evaluate(() => (window as any).saveFixture.commands);
-    assert.deepEqual(commands.map((command: any) => command.name), ['kap_project_update', 'kap_layout_pack', 'kap_export_production']);
+    assert.deepEqual(commands.map((command: any) => command.name), ['kap_batch', 'kap_layout_pack', 'kap_export_production']);
+    assert.equal(commands[0].args.commands[0].name, 'kap_stock_update');
+    assert.equal(commands[0].args.commands[0].args.stockId, null);
+    assert.equal(commands[0].args.commands[0].args.changes.manufacturing.sheetWidth, 105);
     assert.equal(commands.at(-1).args.outputPath, chosen); assert.equal(commands.at(-1).args.overwrite, true);
     await firstRoute.fulfill({ status: 507, contentType: 'application/json', body: '{"error":{"code":"WRITE_FAILED","message":"测试写入失败"}}' });
     await page.waitForFunction(() => document.querySelector('#toast')?.textContent === '测试写入失败');

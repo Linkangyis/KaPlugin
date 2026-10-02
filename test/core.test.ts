@@ -221,6 +221,16 @@ test('material library and picture layers execute through the same core entry',a
   await call(engine,'kap_texture_layer_delete',{projectId,partId:part.id,layerId:duplicate.id});
 });
 
+test('physical stock management executes through the same core entry',async()=>{
+  const {engine,projectId}=await setup(),part=await call(engine,'kap_part_create',partArgs(projectId));
+  const stock=await call(engine,'kap_stock_create',{projectId,name:'3 mm 激光椴木',manufacturing:{process:'laser',kerf:.15,materialThickness:3}});
+  await call(engine,'kap_stock_assign',{projectId,stockId:stock.id,partIds:[part.id]});
+  const read=await call(engine,'kap_stock_get',{projectId,stockId:stock.id});assert.equal(read.stock.partCount,1);
+  await call(engine,'kap_stock_update',{projectId,stockId:stock.id,changes:{manufacturing:{materialThickness:2.8}}});assert.equal(engine.getProject().parts[0].thickness,2.8);
+  const listed=await call(engine,'kap_stock_list',{projectId});assert.equal(listed.stocks.length,2);assert.equal(listed.stocks[0].id,null);
+  await call(engine,'kap_stock_delete',{projectId,stockId:stock.id,replacementStockId:null});assert.equal(engine.getProject().parts[0].thickness,2);assert.equal(engine.getProject().parts[0].stockId,null);
+});
+
 test('every advertised core tool has been executed by the integration suite',()=>{
   const missing=DOMAIN_TOOLS.filter(tool=>!used.has(tool.name)).map(t=>t.name);assert.deepEqual(missing,[]);
 });

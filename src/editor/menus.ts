@@ -19,7 +19,7 @@ const definitions: MenuDefinition[] = [
   { id: 'modules', label: '模块', items: [command('add-module', '新建模块…'), command('module-from-selection', '从选择创建模块…'), 'separator', command('duplicate-module', '复制模块')] },
   { id: 'resources', label: '资源', items: [command('import-svg', '导入 SVG 轮廓…'), command('import-image', '导入印刷图片…'), 'separator', command('add-material', '新建材质…')] },
   { id: 'view', label: '视图', items: [command('view-3d', '三维装配'), command('view-2d', '二维刀模'), command('view-split', '二维 / 三维并排'), 'separator', {label:'坐标模式',children:[command('space-world','世界坐标'),command('space-local','局部坐标')]}, command('show-transform','显示 / 隐藏变换控件'), 'separator', command('fit', '聚焦所选', 'F'), command('camera-save', '保存当前镜头…')] },
-    { id: 'production', label: '生产', items: [command('production-panel', '工艺与板材参数'), command('pack', '自动拼板'), command('preflight', '生产前完整检查'), command('assembly-check','结构与装配检查'), command('physics-check', '物理稳定性检查'), 'separator', command('production-export', '导出整套生产包…'), command('calibration', '导出试插校准条…')] },
+    { id: 'production', label: '生产', items: [command('stock-manage', '板材管理'), command('production-panel', '工艺与板材参数'), command('pack', '自动拼板'), command('preflight', '生产前完整检查'), command('assembly-check','结构与装配检查'), command('physics-check', '物理稳定性检查'), 'separator', command('production-export', '导出整套生产包…'), command('calibration', '导出试插校准条…')] },
   { id: 'export', label: '导出', items: exportItems },
   { id: 'help', label: '帮助', items: [command('help', '操作说明'),command('local-tools','本地工具连接与配置…'),command('diagnostic-logs','诊断日志…')] }
 ];

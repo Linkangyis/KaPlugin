@@ -8,6 +8,7 @@ import { appendBundledMaterialSources } from '../io/builtin-material-package';
 import { exportFlatPart, generateTutorial } from '../io/render-exports';
 import { getManufacturing, getPrintLabels, box, placementPoint, offsetArtworkProfile, sheetSVG, sheetDXF, calibrationSVG } from './model';
 import type { PrintLabel } from './print-labels';
+import { getBoardStock, getPartManufacturing, getPartStockId, getSheetManufacturing, getSheetStockId, getStockManufacturing } from './stocks';
 
 export interface ProductionOptions { includeTutorial?: boolean }
 export type PrintSide = 'front' | 'back';
@@ -51,11 +52,14 @@ interface CachedArtwork { bitmap: ImageBitmap; widthMm: number; heightMm: number
 class ArtworkCache {
   private entries = new Map<string, CachedArtwork>();
   private bytes = 0;
-  constructor(private project: Project, private settings: ManufacturingSettings) {}
-  async get(part: Part, side: PrintSide): Promise<CachedArtwork> {
-    const key = `${part.id}:${side}`, existing = this.entries.get(key);
+  constructor(private project: Project) {}
+  async get(part: Part, side: PrintSide, settings: ManufacturingSettings): Promise<CachedArtwork> {
+    const bleed = artworkBleed(part, settings);
+    // A physical stock controls resolution and bleed independently of appearance.
+    // Never reuse a bitmap rendered for another stock's manufacturing settings.
+    const key = JSON.stringify([part.id, side, settings.printDpi, bleed]), existing = this.entries.get(key);
     if (existing) { this.entries.delete(key); this.entries.set(key, existing); return existing; }
-    const image = await exportFlatPart(this.project, part.id, { side, dpi: this.settings.printDpi, bleed: artworkBleed(part, this.settings) });
+    const image = await exportFlatPart(this.project, part.id, { side, dpi: settings.printDpi, bleed });
     const bitmap = await createImageBitmap(image.blob), bytes = bitmap.width * bitmap.height * 4;
     while (this.entries.size && this.bytes + bytes > BITMAP_BUDGET) {
       const oldest = this.entries.keys().next().value!; const item = this.entries.get(oldest)!; item.bitmap.close(); this.bytes -= item.bytes; this.entries.delete(oldest);
@@ -111,20 +115,23 @@ function intersectsTile(part: Part, placement: SheetPlacement, settings: Manufac
 }
 function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> { return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new EditorError('IMAGE_ENCODING_FAILED', '印刷图像编码失败')), 'image/png')); }
 
-async function renderPrintPDF(project: Project, labels: PrintLabel[], side: PrintSide, addFile: (path: string, content: Blob | string | Uint8Array) => Promise<void>, onProgress: (text: string, ratio?: number) => void): Promise<Blob> {
-  const settings = getManufacturing(project), layout = project.layout!, orientation = settings.sheetWidth > settings.sheetHeight ? 'landscape' : 'portrait';
-  const pdf = new jsPDF({ unit: 'mm', format: [settings.sheetWidth, settings.sheetHeight], orientation, compress: true });
-  const pixelsX = Math.ceil(settings.sheetWidth / 25.4 * settings.printDpi), pixelsY = Math.ceil(settings.sheetHeight / 25.4 * settings.printDpi), ppmX = pixelsX / settings.sheetWidth, ppmY = pixelsY / settings.sheetHeight;
-  const sideName = side === 'front' ? '正面' : '背面', totalTiles = Math.ceil(pixelsX / TILE_PIXELS) * Math.ceil(pixelsY / TILE_PIXELS), totalSideTiles = totalTiles * layout.sheetCount;
+async function renderPrintPDF(project: Project, labels: PrintLabel[], side: PrintSide, sheetIndices: number[], addFile: (path: string, content: Blob | string | Uint8Array) => Promise<void>, onProgress: (text: string, ratio?: number) => void): Promise<Blob> {
+  const layout = project.layout!, first = getSheetManufacturing(project, layout, sheetIndices[0]), sheetManifest = productionSheetManifest(project);
+  const pdf = new jsPDF({ unit: 'mm', format: [first.sheetWidth, first.sheetHeight], orientation: first.sheetWidth > first.sheetHeight ? 'landscape' : 'portrait', compress: true });
+  const sheetSettings = sheetIndices.map(sheet => getSheetManufacturing(project, layout, sheet));
+  const tileCounts = sheetSettings.map(settings => Math.ceil(Math.ceil(settings.sheetWidth / 25.4 * settings.printDpi) / TILE_PIXELS) * Math.ceil(Math.ceil(settings.sheetHeight / 25.4 * settings.printDpi) / TILE_PIXELS));
+  const sideName = side === 'front' ? '正面' : '背面', totalSideTiles = tileCounts.reduce((sum, count) => sum + count, 0);
   let completedTiles = 0;
-  onProgress(`${sideName}印刷：准备 ${layout.sheetCount} 板`, 0);
+  onProgress(`${sideName}印刷：准备 ${sheetIndices.length} 板`, 0);
   await yieldTask();
-  const cache = new ArtworkCache(project, settings), profiles = new Map(project.parts.map(part => [part.id, offsetArtworkProfile(part, settings.bleed)]));
+  const cache = new ArtworkCache(project), profiles = new Map(project.parts.map(part => [part.id, offsetArtworkProfile(part, getPartManufacturing(project, part).bleed)]));
   const parts = new Map(project.parts.map(part => [part.id, part]));
   const canvas = document.createElement('canvas'), preview = document.createElement('canvas');
   try {
-    for (let sheet = 0; sheet < layout.sheetCount; sheet++) {
-      if (sheet > 0) pdf.addPage([settings.sheetWidth, settings.sheetHeight], orientation);
+    for (let localIndex = 0; localIndex < sheetIndices.length; localIndex++) {
+      const sheet = sheetIndices[localIndex], settings = sheetSettings[localIndex], totalTiles = tileCounts[localIndex], orientation = settings.sheetWidth > settings.sheetHeight ? 'landscape' : 'portrait';
+      const pixelsX = Math.ceil(settings.sheetWidth / 25.4 * settings.printDpi), pixelsY = Math.ceil(settings.sheetHeight / 25.4 * settings.printDpi), ppmX = pixelsX / settings.sheetWidth, ppmY = pixelsY / settings.sheetHeight;
+      if (localIndex > 0) pdf.addPage([settings.sheetWidth, settings.sheetHeight], orientation);
       const scale = Math.min(1, 1600 / Math.max(pixelsX, pixelsY)); preview.width = Math.max(1, Math.round(pixelsX * scale)); preview.height = Math.max(1, Math.round(pixelsY * scale));
       const previewContext = preview.getContext('2d')!; previewContext.fillStyle = '#ffffff'; previewContext.fillRect(0, 0, preview.width, preview.height);
       const placements = layout.placements.filter(item => item.sheet === sheet); let tileIndex = 0;
@@ -142,7 +149,7 @@ async function renderPrintPDF(project: Project, labels: PrintLabel[], side: Prin
         const tile = { x: left / ppmX, y: top / ppmY, w: canvas.width / ppmX, h: canvas.height / ppmY };
         for (const placement of placements) {
           const part = parts.get(placement.partId)!; if (!intersectsTile(part, placement, settings, side, tile)) continue;
-          const artwork = await cache.get(part, side); ctx.save();
+          const artwork = await cache.get(part, side, settings); ctx.save();
           clipProfile(ctx, part, placement, profiles.get(part.id)!, settings, side);
           ctx.transform(...artworkTransform(part, placement, settings, side, artwork)); ctx.drawImage(artwork.bitmap, 0, 0, artwork.widthMm, artwork.heightMm); ctx.restore();
         }
@@ -155,28 +162,113 @@ async function renderPrintPDF(project: Project, labels: PrintLabel[], side: Prin
         const previewLeft = Math.round(x / pixelsX * preview.width), previewTop = Math.round(y / pixelsY * preview.height);
         const previewRight = Math.round((x + coreWidth) / pixelsX * preview.width), previewBottom = Math.round((y + coreHeight) / pixelsY * preview.height);
         previewContext.drawImage(canvas, x - left, y - top, coreWidth, coreHeight, previewLeft, previewTop, previewRight - previewLeft, previewBottom - previewTop);
-        onProgress(`${sideName}印刷：第 ${sheet + 1}/${layout.sheetCount} 板，图块 ${++tileIndex}/${totalTiles}`, ++completedTiles / totalSideTiles); await yieldTask();
+        onProgress(`${sideName}印刷：本组第 ${localIndex + 1}/${sheetIndices.length} 板（全局 ${sheet + 1}），图块 ${++tileIndex}/${totalTiles}`, ++completedTiles / totalSideTiles); await yieldTask();
       }
-      await addFile(`sheets/${String(sheet + 1).padStart(3, '0')}/print-${side}-preview.png`, await canvasBlob(preview));
+      await addFile(`${sheetManifest[sheet].directory}/print-${side}-preview.png`, await canvasBlob(preview));
       preview.width = preview.height = 1;
     }
     onProgress(`编码${sideName}印刷 PDF`); await yieldTask();
-    pdf.setProperties({ title: `${project.name} · ${sideName}生产印刷`, subject: `${settings.sheetWidth} × ${settings.sheetHeight} mm / ${settings.printDpi} dpi / ${settings.duplexFlip}`, creator: 'KaPlugin Editor' });
+    pdf.setProperties({ title: `${project.name} · ${sideName}生产印刷`, subject: sheetSettings.map((settings, i) => `${i + 1}: ${settings.sheetWidth} × ${settings.sheetHeight} mm / ${settings.printDpi} dpi / ${settings.duplexFlip}`).join('; '), creator: 'KaPlugin Editor' });
     return pdf.output('blob');
   } finally { cache.dispose(); canvas.width = canvas.height = preview.width = preview.height = 1; }
 }
 
 function memoryDiagnostics(project: Project): Diagnostic[] {
-  const settings = getManufacturing(project), result: Diagnostic[] = [];
+  const result: Diagnostic[] = [];
   for (const part of project.parts) {
-    const b = box(part); let bleed = settings.bleed;
+    const settings = getPartManufacturing(project, part), b = box(part); let bleed = settings.bleed;
     try { bleed = artworkBleed(part, settings); } catch (error) { result.push({ severity: 'error', code: 'INVALID_ARTWORK_PROFILE', message: `${part.code} 无法生成印刷出血：${error instanceof Error ? error.message : String(error)}`, partId: part.id }); continue; }
     const w = Math.max(16, Math.round((b.w + 2 * bleed) / 25.4 * settings.printDpi)), h = Math.max(16, Math.round((b.h + 2 * bleed) / 25.4 * settings.printDpi));
     if (w > 8192 || h > 8192 || w * h > 32_000_000) result.push({ severity: 'error', code: 'PRINT_PART_RASTER_LIMIT', message: `${part.code} 的单件印刷图 ${w}×${h}px 超出当前渲染上限（8192px/边，3200万像素）。请降低印刷dpi或将该零件拆为可独立制作的片件。`, partId: part.id });
   }
-  const pixels = Math.ceil(settings.sheetWidth / 25.4 * settings.printDpi) * Math.ceil(settings.sheetHeight / 25.4 * settings.printDpi);
-  if (pixels > 200_000_000) result.push({ severity: 'warning', code: 'LARGE_PRINT_SHEET', message: '单板印刷超过2亿像素，将按图块输出PDF，编码与文件体积可能较大。' });
+  for (const stockId of new Set(project.parts.map(getPartStockId))) {
+    const settings = getStockManufacturing(project, stockId), pixels = Math.ceil(settings.sheetWidth / 25.4 * settings.printDpi) * Math.ceil(settings.sheetHeight / 25.4 * settings.printDpi);
+    if (pixels > 200_000_000) result.push({ severity: 'warning', code: 'LARGE_PRINT_SHEET', message: `板材「${stockName(project, stockId)}」单板印刷超过2亿像素，将按图块输出PDF，编码与文件体积可能较大。` });
+  }
   return result;
+}
+
+const stockName = (project: Project, stockId: string | null) => stockId === null ? getManufacturing(project).materialName : getBoardStock(project, stockId).name;
+export function productionUsesStockFolders(project: Project) { return project.parts.some(part => getPartStockId(part) !== null); }
+function stockFolderToken(project: Project, stockId: string) {
+  const caseUnique = !(project.stocks ?? []).some(stock => stock.id !== stockId && stock.id.toLowerCase() === stockId.toLowerCase());
+  if (/^[A-Za-z0-9_-]{1,64}$/.test(stockId) && caseUnique) return `stock-${stockId}`;
+  // Imported IDs can contain path separators, device names, Unicode, or 256
+  // characters. Keep Windows extraction paths bounded and case-distinct.
+  let hash = 0xcbf29ce484222325n;
+  for (let i = 0; i < stockId.length; i++) for (const byte of [stockId.charCodeAt(i) & 255, stockId.charCodeAt(i) >>> 8]) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+  return `stock-${stockId.replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 40) || 'material'}-${hash.toString(16).padStart(16, '0')}`;
+}
+const stockFolder = (project: Project, stockId: string | null) => productionUsesStockFolders(project) ? `stocks/${stockId === null ? 'default' : stockFolderToken(project, stockId)}` : '';
+const stockFile = (project: Project, stockId: string | null, name: string) => [stockFolder(project, stockId), name].filter(Boolean).join('/');
+const calibrationPath = (project: Project, stockId: string | null) => stockFile(project, stockId, 'calibration.svg');
+/** Per-page source of truth: mixed-size PDF pages and corresponding CUT files use this same order. */
+export function productionSheetManifest(project: Project) {
+  const layout = project.layout;
+  if (!layout) return [];
+  return Array.from({length: layout.sheetCount}, (_, sheet) => {
+    const stockId = getSheetStockId(layout, sheet), settings = getSheetManufacturing(project, layout, sheet);
+    return {
+      sheet, pageNumber: sheet + 1, localPage: Array.from({length: sheet + 1}, (_, index) => getSheetStockId(layout, index)).filter(id => id === stockId).length,
+      stockId, stockName: stockName(project, stockId), folder: stockFolder(project, stockId),
+      materialName: settings.materialName, materialThickness: settings.materialThickness, process: settings.process,
+      sheetWidth: settings.sheetWidth, sheetHeight: settings.sheetHeight, dpi: settings.printDpi,
+      duplexFlip: settings.duplexFlip, backFlipAxis: duplexAxis(settings), bleedMm: settings.bleed,
+      partLabels: {enabled: settings.partLabels !== false, fontSizeMm: settings.labelFontSizeMm ?? 2.5},
+      registrationMarks: settings.registrationMarks, registrationPointsMm: settings.registrationMarks ? markPositions(settings) : [],
+      kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0,
+      settings, placements: layout.placements.filter(item => item.sheet === sheet),
+      directory: stockFile(project, stockId, `sheets/${String(sheet + 1).padStart(3, '0')}`), calibration: calibrationPath(project, stockId),
+      frontPDF: stockFile(project, stockId, 'print-front.pdf'), backPDF: stockFile(project, stockId, 'print-back.pdf')
+    };
+  });
+}
+const ringArea = (ring: Vec2[]) => Math.abs(ring.reduce((sum, point, i) => {const next = ring[(i + 1) % ring.length]; return sum + point[0] * next[1] - next[0] * point[1];}, 0)) / 2;
+/** Physical stock use is distinct from an appearance material shared by many parts. */
+export function productionStockUsage(project: Project) {
+  const sheets = productionSheetManifest(project), stockIds = new Set([...project.parts.map(getPartStockId), ...sheets.map(sheet => sheet.stockId)]);
+  const usedFolders = new Set<string>();
+  return [...stockIds].map(stockId => {
+    const settings = getStockManufacturing(project, stockId), parts = project.parts.filter(part => getPartStockId(part) === stockId), sheetNumbers = sheets.filter(sheet => sheet.stockId === stockId).map(sheet => sheet.pageNumber);
+    const folder = stockFolder(project, stockId);
+    if (usedFolders.has(folder.toLowerCase())) throw new EditorError('STOCK_FOLDER_COLLISION', '板材的生产文件夹标识发生冲突，请重新创建其中一款板材后再导出', {stockId});
+    usedFolders.add(folder.toLowerCase());
+    const partAreaMm2 = parts.reduce((sum, part) => sum + ringArea(part.outline) - part.holes.reduce((holes, ring) => holes + ringArea(ring), 0), 0);
+    return {stockId, stockName: stockName(project, stockId), materialName: settings.materialName, materialThickness: settings.materialThickness, process: settings.process,
+      sheetWidth: settings.sheetWidth, sheetHeight: settings.sheetHeight, sheetCount: sheetNumbers.length, partCount: parts.length, partIds: parts.map(part => part.id), sheetNumbers,
+      partAreaMm2, purchasedAreaMm2: sheetNumbers.length * settings.sheetWidth * settings.sheetHeight,
+      folder, calibration: calibrationPath(project, stockId),
+      frontPDF: stockFile(project, stockId, 'print-front.pdf'), backPDF: stockFile(project, stockId, 'print-back.pdf'),
+      bom: stockFile(project, stockId, 'BOM.csv'), manufacturing: stockFile(project, stockId, 'manufacturing.json'), settings};
+  });
+}
+export function stockBOM(project: Project) {
+  const csv = (value: unknown) => '"' + String(value ?? '').replaceAll('"', '""') + '"';
+  return '\uFEFF' + [
+    ['板材 ID（空为默认）', '板材名称', '实体材料', '厚 mm', '工艺', '板宽 mm', '板高 mm', '板数', '零件数', '零件净面积 mm²', '板材采购面积 mm²', '全局板号', '文件夹', '正面 PDF', '背面 PDF'],
+    ...productionStockUsage(project).map(stock => [stock.stockId, stock.stockName, stock.materialName, stock.materialThickness, stock.process, stock.sheetWidth, stock.sheetHeight, stock.sheetCount, stock.partCount, stock.partAreaMm2.toFixed(2), stock.purchasedAreaMm2.toFixed(2), stock.sheetNumbers.join(' / '), stock.folder || '.', stock.frontPDF, stock.backPDF])
+  ].map(row => row.map(csv).join(',')).join('\r\n');
+}
+export function productionReadme(project: Project) {
+  const grouped = productionUsesStockFolders(project), stocks = productionStockUsage(project);
+  const guide = stocks.map(stock => `板材「${stock.stockName}」${stock.stockId ? `（ID: ${stock.stockId}）` : '（默认板材）'}：${stock.materialName} ${stock.materialThickness} mm；${stock.sheetWidth} × ${stock.sheetHeight} mm；${stock.sheetCount} 板 / ${stock.partCount} 片。\n文件夹：${stock.folder || '根目录'}；正面 ${stock.frontPDF}；背面 ${stock.backPDF}；PDF 页 1–${stock.sheetCount} 顺序对应全局板号 ${stock.sheetNumbers.join('、')}。\n工艺：${stock.process === 'laser' ? `激光，刀缝 ${stock.settings.kerf} mm，外轮廓外扩/孔内缩 ${stock.settings.kerf / 2} mm` : '模切，刀缝补偿 0 mm'}；印刷 ${stock.settings.printDpi} dpi，出血 ${stock.settings.bleed} mm；${stock.settings.partLabels !== false ? `旁注字号 ${stock.settings.labelFontSizeMm ?? 2.5} mm` : '不印旁注编号'}；${stock.settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸，背面${duplexAxis(stock.settings) === 'x' ? '左右' : '上下'}翻面；校准条 ${stock.calibration}。`).join('\n\n');
+  return `${project.name} — 生产文件\n\n${guide}\n\n${grouped ? '每种板材已放入独立文件夹，含各自的正反面PDF、刀线、预览图、BOM、参数及校准条。根目录不另生成混合板材PDF。' : '本工程仅使用默认板材，生产文件保留在根目录。'}stock-index.json / stock-index.csv 按板材 ID 列出名称、厚度、工艺、文件夹与页数；stock-BOM.csv 汇总用量。\n每组 print-front.pdf / print-back.pdf 正反面页序一一对应，页面为该板材的真实毫米尺寸。按100%实际大小打印，关闭“适应纸张”；使用该板材的dpi、出血、套准与翻纸方式。文件已处理背面方向，不要在打印驱动中再次镜像。正式印刷不含红色刀线。\n零件编号印于外侧留白，与说明书及 BOM 同码，不覆盖图案或出血。print-labels.json 记录逐片正反面毫米位置、板材 ID 与背翻轴；旁注不是刀线，也不写入单件贴图。\n\n各组 sheets/NNN/CUT.svg、CUT.dxf 的 NNN 是全工程板号，可由 manifest.json 的 sheets 查到该组PDF localPage。仅将 CUT 图层用于切割；SVG 的 REGISTRATION 图层是套准标记。DXF为毫米、Y向上；SVG/印刷为左上原点、Y向下。print-*-preview.png 是缩略检查图，不能代替正式PDF。\n各组 calibration.svg 仅适用于所属板材，不能混用；校准文件说明了是否需要施加激光刀缝补偿。\nproject.kaproj 是可重开工程；project.json 含完整工程和排版。builtin-materials.json 记录扫描材质的来源、许可与文件摘要；materials/polyhaven/ 保存原始图与许可，法线和粗糙度仅用于三维显示。\nBOM.csv 区分每片的实体板材与外观材质；stock-BOM.csv 是板材用量。manufacturing.json / manifest.json 的顶层 settingsScope 指明默认参数，生产以每组制造参数及 sheets 记录为准。physics-report.json 与 production-checks.json 保存本次预检；manifest.json 记录文件摘要。\n\n每种板材的首板均需按100%打印并实测尺寸、套准和试插配合后再批量复制。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`;
+}
+/** Text label locations must use the flip and typography of their own sheet. */
+export function productionPrintLabels(project: Project, labels: PrintLabel[]) {
+  const settings = getManufacturing(project), layout = project.layout!;
+  return {
+    enabled: Array.from({length: layout.sheetCount}, (_, sheet) => getSheetManufacturing(project, layout, sheet)).some(item => item.partLabels !== false),
+    units: 'mm', origin: 'top-left', yAxis: 'down', fontSizeMm: settings.labelFontSizeMm,
+    settingsScope: 'default-stock; each label records its own sheet settings',
+    placement: 'outside-artwork-and-bleed', textOrientation: 'upright-sheet-horizontal', sides: ['front', 'back'],
+    labels: labels.map(label => {
+      const sheetSettings = getSheetManufacturing(project, layout, label.sheet), center: Vec2 = [label.x + label.w / 2, label.y + label.h / 2], backCenter = duplexPoint(center, sheetSettings, 'back');
+      return {...label, stockId: getSheetStockId(layout, label.sheet), backFlipAxis: duplexAxis(sheetSettings),
+        front: {centerMm: center, boundsMm: {x: label.x, y: label.y, w: label.w, h: label.h}, leader: label.leader},
+        back: {centerMm: backCenter, boundsMm: {x: backCenter[0] - label.w / 2, y: backCenter[1] - label.h / 2, w: label.w, h: label.h}, leader: label.leader ? {from: duplexPoint(label.leader.from, sheetSettings, 'back'), to: duplexPoint(label.leader.to, sheetSettings, 'back')} : undefined}};
+    })
+  };
 }
 
 export async function exportProduction(source: Project, options: ProductionOptions = {}, onProgress: (text: string, ratio?: number) => void = () => {}): Promise<{ blob: Blob; manifest: Record<string, unknown>; diagnostics: Diagnostic[] }> {
@@ -189,15 +281,7 @@ export async function exportProduction(source: Project, options: ProductionOptio
   const settings = getManufacturing(project), zip = new JSZip(), files: { path: string; bytes: number; sha256: string }[] = [];
   const labelPlan = getPrintLabels(project, layout);
   if (labelPlan.diagnostics.some(item => item.severity === 'error')) throw new EditorError('PRODUCTION_PREFLIGHT_FAILED', '零件旁注编号无法安全放置，未生成生产包', { diagnostics: labelPlan.diagnostics });
-  const printLabels = {
-    enabled: settings.partLabels !== false, units: 'mm', origin: 'top-left', yAxis: 'down', fontSizeMm: settings.labelFontSizeMm,
-    placement: 'outside-artwork-and-bleed', textOrientation: 'upright-sheet-horizontal', sides: ['front', 'back'],
-    labels: labelPlan.labels.map(label => {
-      const center: Vec2 = [label.x + label.w / 2, label.y + label.h / 2];
-      const backCenter = duplexPoint(center, settings, 'back');
-      return { ...label, front: { centerMm: center, boundsMm: { x: label.x, y: label.y, w: label.w, h: label.h }, leader: label.leader }, back: { centerMm: backCenter, boundsMm: { x: backCenter[0] - label.w / 2, y: backCenter[1] - label.h / 2, w: label.w, h: label.h }, leader: label.leader ? { from: duplexPoint(label.leader.from, settings, 'back'), to: duplexPoint(label.leader.to, settings, 'back') } : undefined } };
-    })
-  };
+  const printLabels = productionPrintLabels(project, labelPlan.labels), sheets = productionSheetManifest(project), stocks = productionStockUsage(project), grouped = productionUsesStockFolders(project);
   const addFile = async (path: string, content: Blob | string | Uint8Array) => {
     const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content instanceof Blob ? new Uint8Array(await content.arrayBuffer()) : content;
     const hash = await crypto.subtle.digest('SHA-256', bytes as BufferSource); const sha256 = [...new Uint8Array(hash)].map(n => n.toString(16).padStart(2, '0')).join('');
@@ -208,32 +292,45 @@ export async function exportProduction(source: Project, options: ProductionOptio
   files.push(...await appendBundledMaterialSources(zip,project,onProgress));
   onProgress('准备制造参数与检查记录');
   await addFile('BOM.csv', bom(project));
-  await addFile('manufacturing.json', JSON.stringify({ ...settings, layout }, null, 2)); await addFile('diagnostics.json', JSON.stringify(diagnostics, null, 2));
+  await addFile('stock-BOM.csv', stockBOM(project));
+  await addFile('stock-index.csv', stockBOM(project));
+  await addFile('stock-index.json', JSON.stringify({format: 'kaplugin-stock-index', version: 1, units: 'mm', grouped, stocks, sheets}, null, 2));
+  await addFile('manufacturing.json', JSON.stringify({ ...settings, settingsScope: 'default-stock', stocks, sheets, layout }, null, 2)); await addFile('diagnostics.json', JSON.stringify(diagnostics, null, 2));
   await addFile('physics-report.json',JSON.stringify(physics,null,2));
   await addFile('production-checks.json',JSON.stringify(preflight,null,2));
   await addFile('print-labels.json', JSON.stringify(printLabels, null, 2));
   onProgress(`生成切割文件 0/${layout.sheetCount}`, 0); await yieldTask();
   for (let sheet = 0; sheet < layout.sheetCount; sheet++) {
-    const prefix = `sheets/${String(sheet + 1).padStart(3, '0')}`;
+    const prefix = sheets[sheet].directory;
     await addFile(`${prefix}/CUT.svg`, sheetSVG(project, layout, sheet)); await addFile(`${prefix}/CUT.dxf`, sheetDXF(project, layout, sheet));
     onProgress(`生成切割文件 ${sheet + 1}/${layout.sheetCount}`, (sheet + 1) / layout.sheetCount); await yieldTask();
   }
-  await addFile('calibration.svg', calibrationSVG(project));
-  await addFile('print-front.pdf', await renderPrintPDF(project, labelPlan.labels, 'front', addFile, onProgress));
-  await addFile('print-back.pdf', await renderPrintPDF(project, labelPlan.labels, 'back', addFile, onProgress));
+  for (const stock of stocks) {
+    const stockSheets = sheets.filter(sheet => sheet.stockId === stock.stockId), indices = stockSheets.map(sheet => sheet.sheet);
+    onProgress(`准备板材「${stock.stockName}」独立生产文件`); await yieldTask();
+    if (grouped) {
+      await addFile(stock.bom, bom({...project, parts: project.parts.filter(part => getPartStockId(part) === stock.stockId)}));
+      await addFile(stock.manufacturing, JSON.stringify({stockId: stock.stockId, stockName: stock.stockName, ...stock.settings, settings: stock.settings, sheets: stockSheets, partIds: stock.partIds}, null, 2));
+    }
+    await addFile(stock.calibration, calibrationSVG(project, stock.stockId));
+    // Each physical stock owns its own PDFs; never allocate a second combined
+    // document or leave operators guessing which material a page is intended for.
+    await addFile(stock.frontPDF, await renderPrintPDF(project, labelPlan.labels, 'front', indices, addFile, (message, ratio) => onProgress(`${stock.stockName} · ${message}`, ratio)));
+    await addFile(stock.backPDF, await renderPrintPDF(project, labelPlan.labels, 'back', indices, addFile, (message, ratio) => onProgress(`${stock.stockName} · ${message}`, ratio)));
+  }
   if (options.includeTutorial !== false) {
     const tutorial = await generateTutorial(project, {}, (progress, message) => onProgress(`装配教程 · ${message || '生成中'}`, progress));
     await addFile('tutorial/assembly.html', tutorial.html); await addFile('tutorial/assembly.pdf', tutorial.pdf);
   }
   onProgress('生成生产资源包清单'); await yieldTask();
   const axis = duplexAxis(settings);
-  await addFile('README.txt', `${project.name} — 生产文件\n\n板材：${settings.sheetWidth} × ${settings.sheetHeight} mm；${layout.sheetCount} 板；${settings.materialName} ${settings.materialThickness} mm。\n工艺：${settings.process === 'laser' ? `激光；外轮廓外扩、孔向内缩 ${settings.kerf / 2} mm（刀缝 ${settings.kerf} mm）` : '模切；刀缝补偿 0 mm'}。\n\nprint-front.pdf / print-back.pdf：每页一块板材，顺序一一对应。页面为真实板材毫米尺寸，按100%实际大小打印，关闭“适应纸张”。图像分辨率 ${settings.printDpi} dpi，出血 ${settings.bleed} mm，已按出血轮廓裁切；正式印刷没有红色刀线。\n零件编号：${settings.partLabels !== false ? `正反面均在零件外侧留白印制 ${settings.labelFontSizeMm} mm 旁注编号，与说明书及 BOM 使用同一零件代码；不覆盖图案或出血，拥挤位置使用引线` : '已关闭旁注编号'}。print-labels.json 记录每个编号的正反面毫米坐标，文字保持正向；旁注及引线不属于切割线，也不会写入单件贴图。\n背面设置：${settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸；本板${settings.sheetHeight >= settings.sheetWidth ? '竖向' : '横向'}，背面页面按${axis === 'x' ? '左右' : '上下'}翻面对应实物。文件已处理零件背面观看方向和排版旋转，不要在打印驱动中再次镜像。\n\nsheets/NNN/CUT.svg、CUT.dxf：仅将 CUT 图层用于切割。SVG 的 REGISTRATION 图层是套准标记，不能当刀线。印刷套准位置与SVG一致。DXF为毫米，Y向上；SVG/印刷为左上原点、Y向下。\nprint-*-preview.png：缩略检查图，不能替代正式PDF生产打印。\ncalibration.svg：校准试插条；核对文件内补偿说明后打样。\nproject.kaproj：包含用户导入图片与内置材质依赖清单的可重开工程；重开扫描材质需安装相同材质库版本。project.json：含同一工程与排版的完整数据。\nbuiltin-materials.json：仅收集本工程纸片实际使用的内置扫描材质，记录来源、作者、CC0许可、原图尺寸、SHA-256及纸片正反面引用。materials/polyhaven/：这些材质的原始颜色、预览、法线和粗糙度图及license.txt，可独立提取；法线与粗糙度仅参与三维显示，不改变刀线和厚度。physics-report.json：本次重力模拟的参数、工程版本、全部零件与模块的位移记录。\nBOM.csv、manufacturing.json、diagnostics.json、manifest.json：零件表、参数、检查记录、文件摘要。\n\n首板按100%打印并实测尺寸、套准和试插配合后再复制批量。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`);
+  await addFile('README.txt', productionReadme(project));
   const manifest: Record<string, unknown> = {
     format: 'kaplugin-production', version: 1, createdAt: new Date().toISOString(), projectId: project.id, projectRevision: project.revision,
-    units: 'mm', process: settings.process, settings, layout, sheetCount: layout.sheetCount, partCount: project.parts.length,productionChecks:preflight.checks,
+    units: 'mm', process: new Set(stocks.map(stock => stock.process)).size > 1 ? 'mixed' : stocks[0]?.process ?? settings.process, settings, settingsScope: 'default-stock', stocks, sheets, layout, sheetCount: layout.sheetCount, partCount: project.parts.length,productionChecks:preflight.checks,
     physics:{engine:physics.engine,engineVersion:physics.engineVersion,status:physics.status,settings:physics.settings,rigidBodyCount:physics.rigidBodyCount,gluedAssemblies:physics.assemblies.length,support:physics.support,maxDisplacementMm:physics.maxDisplacementMm,maxDropMm:physics.maxDropMm,maxRotationDeg:physics.maxRotationDeg,report:'physics-report.json'},
-    printing: { widthMm: settings.sheetWidth, heightMm: settings.sheetHeight, dpi: settings.printDpi, colorSpace: 'RGB', origin: 'top-left', yAxis: 'down', duplexFlip: settings.duplexFlip, backFlipAxis: axis, backArtworkOrientation: 'physical-negative-Z-outward-view', clipping: 'outer+bleed, holes-bleed', containsCutLines: false, partLabels: { enabled: printLabels.enabled, fontSizeMm: printLabels.fontSizeMm, placement: printLabels.placement, textOrientation: printLabels.textOrientation, count: printLabels.labels.length, report: 'print-labels.json' }, registrationMarks: settings.registrationMarks, registrationPointsMm: settings.registrationMarks ? markPositions(settings) : [], tilePixels: TILE_PIXELS, tileOverlapPixels: TILE_OVERLAP_PIXELS, previewIsProduction: false },
-    cutting: { units: 'mm', cutLayer: 'CUT', kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0, outerDirection: 'outward', holeDirection: 'inward' },
+    printing: { settingsScope: 'default-stock; use sheets for page parameters', perSheet: true, widthMm: settings.sheetWidth, heightMm: settings.sheetHeight, dpi: settings.printDpi, colorSpace: 'RGB', origin: 'top-left', yAxis: 'down', duplexFlip: settings.duplexFlip, backFlipAxis: axis, backArtworkOrientation: 'physical-negative-Z-outward-view', clipping: 'outer+bleed, holes-bleed', containsCutLines: false, partLabels: { enabled: printLabels.enabled, fontSizeMm: printLabels.fontSizeMm, placement: printLabels.placement, textOrientation: printLabels.textOrientation, count: printLabels.labels.length, report: 'print-labels.json' }, registrationMarks: settings.registrationMarks, registrationPointsMm: settings.registrationMarks ? markPositions(settings) : [], tilePixels: TILE_PIXELS, tileOverlapPixels: TILE_OVERLAP_PIXELS, previewIsProduction: false },
+    cutting: { settingsScope: 'default-stock; use sheets for cutting parameters', perSheet: true, units: 'mm', cutLayer: 'CUT', kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0, outerDirection: 'outward', holeDirection: 'inward' },
     diagnostics, files
   };
   zip.file('manifest.json', JSON.stringify(manifest, null, 2)); onProgress('封装生产 ZIP 0%', 0); await yieldTask();

@@ -1,11 +1,11 @@
 {
     "app":  "KaPluginEditor",
     "version":  "0.1.0",
-    "builtAt":  "2026-10-02T02:43:12.2326736Z",
+    "builtAt":  "2026-10-02T03:19:28.6113045Z",
     "go":  "go version go1.26.1 windows/amd64",
     "platform":  "windows/amd64",
     "executable":  "KaPluginEditor.exe",
-    "executableSHA256":  "91d0c6b4ca64943a6c1791cf6fcecaa44d22fc1efdfe1be35b2700ca771ff8c4",
+    "executableSHA256":  "72060f506a98df1e5013702cf614997ad7bd094a79fca36d997efbbfd91832f0",
     "webView2LoaderVersion":  "1.0.4191.47",
     "webView2LoaderSHA256":  "c66e4a92fdc7a216118e43b7a5024ea2200e8c43f9310bf20d96a0084f82c5bc",
     "dependencies":  [

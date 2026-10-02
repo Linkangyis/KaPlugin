@@ -1,7 +1,8 @@
 import type { Asset, Diagnostic, Material, Part, Project, TextureLayer, Vec2 } from '../core/types';
 import { normalizeProfile } from '../core/geometry';
 import { getMaterialPreset, type MaterialPreset } from '../materials/presets';
-import { getManufacturing, offsetProfile, placementPoint } from './model';
+import { offsetProfile, placementPoint } from './model';
+import { getPartManufacturing, getSheetManufacturing } from './stocks';
 
 export interface AssetInspection {
   assetId: string; name: string; mime: string;
@@ -232,7 +233,7 @@ const visibleLayers=(layers:TextureLayer[]|undefined)=>(layers??[]).filter(layer
 
 /** Additional print/tutorial readiness checks; topology/layout/joints are inspected by their dedicated validators. */
 export function inspectReadiness(project: Project): ReadinessReport {
-  const diagnostics: Diagnostic[] = [], manufacturing = getManufacturing(project);
+  const diagnostics: Diagnostic[] = [];
   const report: ReadinessReport = { diagnostics, assemblyCoverage: { totalParts: project.parts.length, coveredParts: 0, missingPartIds: [], repeatedPartIds: [], emptyStepIds: [] }, assetInspections: [], printFaces: [], scope: [
     '检查零件编号、装配步骤覆盖、图片容器完整性和实际 UV 的最低有效 DPI。',
     '图片结构检查不等于像素解码通过；正式导出仍须完成每张图像解码。程序生成纹理记录实际分辨率，但不按导入图片质量规则报警。',
@@ -241,6 +242,7 @@ export function inspectReadiness(project: Project): ReadinessReport {
   ] };
   const codeOwners = new Map<string, Part[]>(), stepsByPart = new Map<string, string[]>(), partMap = new Map(project.parts.map(p => [p.id, p]));
   for (const part of project.parts) {
+    const manufacturing = getPartManufacturing(project, part);
     const code = part.code.trim();
     if (!code) diagnostics.push({ severity: 'error', code: 'EMPTY_PART_CODE', partId: part.id, message: `${part.name} 没有零件编号，无法对应刀线、零件表和装配说明。` });
     else codeOwners.set(code, [...codeOwners.get(code) ?? [], part]);
@@ -263,7 +265,8 @@ export function inspectReadiness(project: Project): ReadinessReport {
       }
       const placement = project.layout?.placements.find(item => item.partId === part.id);
       if (!placement) continue; // Missing layout is reported by productionPreflight.
-      const paths = offsetProfile(part, manufacturing.process === 'laser' ? manufacturing.kerf / 2 : 0).map(ring => ring.map(point => placementPoint(part, placement, point)));
+      const sheetManufacturing = getSheetManufacturing(project, project.layout!, placement.sheet);
+      const paths = offsetProfile(part, sheetManufacturing.process === 'laser' ? sheetManufacturing.kerf / 2 : 0).map(ring => ring.map(point => placementPoint(part, placement, point)));
       const rounded = { outline: round(paths[0]), holes: paths.slice(1).map(round) };
       try {
         for (const ring of [rounded.outline, ...rounded.holes]) if (ring.some((p, i) => p[0] === ring[(i + 1) % ring.length][0] && p[1] === ring[(i + 1) % ring.length][1])) throw new Error('相邻刀线顶点合并');
@@ -303,6 +306,7 @@ export function inspectReadiness(project: Project): ReadinessReport {
   }
   for (const part of project.parts) {
     const material = materialMap.get(part.materialId); if (!material) continue;
+    const manufacturing = getPartManufacturing(project, part);
     for (const side of ['front', 'back'] as const) {
       const face = printFace(part, material, side, images, manufacturing.printDpi); report.printFaces.push(face);
       if (face.source === 'scan' && face.status === 'invalid') diagnostics.push({ severity: 'error', code: 'PRINT_PRESET_INVALID', partId: part.id, field: `print.${side}`, message: `${part.code} ${side === 'front' ? '正面' : '背面'}扫描材质「${face.presetName}」的原图像素尺寸或毫米平铺周期无效，请重新选择材质或修复材质资源。` });

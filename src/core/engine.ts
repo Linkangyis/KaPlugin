@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { EditorError,type WorkspaceState,type ViewState,type PlaybackState,type Project,type Part,type Material,type Module,type Joint,type AssemblyStep,type CameraPreset,type Asset,type Vec2,type Vec3 } from './types';
+import { EditorError,type WorkspaceState,type ViewState,type PlaybackState,type Project,type Part,type Material,type Module,type Joint,type AssemblyStep,type CameraPreset,type Asset,type BoardStock,type Vec2,type Vec3 } from './types';
 import { createProject,createWorkspace,defaultMaterial,newId } from './defaults';
 import { DOMAIN_TOOLS,validateToolArguments } from './schema';
 import { assertValidProject,assertValidWorkspace,validateProject } from './validation';
@@ -7,6 +7,7 @@ import { rectangle,normalizeProfile,booleanProfile,orientedRectangle,partBounds,
 import {MATERIAL_PRESETS,getMaterialPreset} from '../materials/presets';
 import {filterMaterialPresets} from '../materials/search';
 import {materialLayersKey,partMaterial,ownPartMaterial,createTextureLayer,cloneTextureLayer,applyMaterialPreset} from './material-layers';
+import {getManufacturing,getBoardStock,getStockManufacturing,getPartStockId} from '../manufacturing/stocks';
 
 export { DOMAIN_TOOLS } from './schema';
 type Args=Record<string,any>;
@@ -117,7 +118,7 @@ export class EditorEngine {
         const command=args.commands[index];if(disallowedBatch.has(command.name)||readonly.has(command.name))throw new EditorError('INVALID_ARGUMENT','批处理仅支持工程数据写入，不支持生命周期、历史、视图或文件操作',{index,name:command.name});
         try{
           if(command.as&&aliases.has(command.as))throw new EditorError('INVALID_ARGUMENT','事务中的别名不可重复',{alias:command.as});
-          if(command.as&&!/^kap_(?:(part|module|joint|material|asset|step|camera)_(create|duplicate)|texture_layer_(add|duplicate))$/.test(command.name))throw new EditorError('INVALID_ARGUMENT','as 只能用于创建或复制对象的命令',{alias:command.as});
+          if(command.as&&!/^kap_(?:(part|module|joint|material|asset|step|camera|stock)_(create|duplicate)|texture_layer_(add|duplicate))$/.test(command.name))throw new EditorError('INVALID_ARGUMENT','as 只能用于创建或复制对象的命令',{alias:command.as});
           const resolved=resolveCommandReferences(command.args,aliases),subArgs={...resolved,projectId:resolved.projectId??current.id};
           if(subArgs.projectId!==current.id)throw new EditorError('INVALID_ARGUMENT','批处理不能跨工程写入');
           validateToolArguments(command.name,subArgs);this.expected(current,subArgs);
@@ -163,6 +164,8 @@ export class EditorEngine {
     this.workspace=next;this.emit({projectId:project.id,command:name as TransientChange['command'],selection:next.selection,view:next.view,playback:next.playback});return this.result(project,{selection:next.selection,view:next.view,playback:next.playback});
   }
   private read(project:Project,name:string,args:Args){
+    if(name==='kap_stock_list'){const stocks=[this.stockDetails(project,null),...(project.stocks??[]).map(stock=>this.stockDetails(project,stock.id))];return this.result(project,{items:stocks,stocks,count:stocks.length});}
+    if(name==='kap_stock_get')return this.result(project,{id:args.stockId,stock:this.stockDetails(project,args.stockId)});
     if(name==='kap_texture_layer_list'){
       const part=getPart(project,args.partId),material=partMaterial(project,part),side=args.side??'front',layers=material[materialLayersKey(part,side)]??[];
       return this.result(project,{partId:part.id,materialId:material.id,side,layers});
@@ -185,6 +188,48 @@ export class EditorEngine {
     const parts=partIds.map(id=>getPart(project,id,true));
     for(const part of parts){for(const m of project.modules)m.partIds=m.partIds.filter(id=>id!==part.id);part.moduleId=moduleId;if(moduleId)find(project.modules,moduleId).partIds.push(part.id);}
   }
+  private stockDetails(project:Project,stockId:string|null){
+    const manufacturing=getStockManufacturing(project,stockId),partIds=project.parts.filter(part=>getPartStockId(part)===stockId).map(part=>part.id);
+    return{id:stockId,name:stockId===null?manufacturing.materialName:getBoardStock(project,stockId).name,manufacturing,isDefault:stockId===null,partIds,partCount:partIds.length};
+  }
+  private assignStock(project:Project,stockId:string|null,partIds:string[],syncThickness=true){
+    const manufacturing=getStockManufacturing(project,stockId),parts=partIds.map(id=>getPart(project,id,true)),changedPartIds:string[]=[];
+    for(const part of parts){if(getPartStockId(part)!==stockId||(syncThickness&&part.thickness!==manufacturing.materialThickness))changedPartIds.push(part.id);part.stockId=stockId;if(syncThickness)part.thickness=manufacturing.materialThickness;}
+    delete project.layout;
+    return{stockId,partIds:[...partIds],changedPartIds,...(syncThickness&&changedPartIds.length?{warning:'板材及实际厚度已更新，孔槽、接头和位置保持原值，请重新进行连接和生产检查。'}:{})};
+  }
+  private mutateStock(project:Project,name:string,args:Args):Args{
+    if(name==='kap_stock_create'){
+      const stockName=args.name??args.manufacturing?.materialName??'新板材',stock:BoardStock={id:newId('stock'),name:stockName,manufacturing:{...getManufacturing(project),...clone(args.manufacturing??{}),materialName:stockName}};
+      (project.stocks??=[]).push(stock);delete project.layout;return{id:stock.id,stock};
+    }
+    if(name==='kap_stock_assign'){
+      if((args.partIds!==undefined)===(args.moduleId!==undefined))throw new EditorError('INVALID_ARGUMENT','partIds 或 moduleId 必须且只能指定一项');
+      const partIds=args.partIds??find(project.modules,args.moduleId,'模块').partIds;
+      if(!partIds.length)throw new EditorError('INVALID_ARGUMENT','没有可分配板材的零件');
+      return this.assignStock(project,args.stockId,partIds,args.syncThickness!==false);
+    }
+    if(name==='kap_stock_update'){
+      const current=getStockManufacturing(project,args.stockId),stock=args.stockId===null?null:getBoardStock(project,args.stockId),changes=args.changes;
+      const name=changes.name??changes.manufacturing?.materialName??(stock?.name??current.materialName),manufacturing={...current,...clone(changes.manufacturing??{}),materialName:name};
+      const parts=project.parts.filter(part=>getPartStockId(part)===args.stockId),syncThickness=args.syncThickness!==false,changedPartIds:string[]=[];
+      if(JSON.stringify(current)!==JSON.stringify(manufacturing)||stock?.name!==undefined&&stock.name!==name)for(const part of parts)editable(part);
+      if(syncThickness)for(const part of parts)if(part.thickness!==manufacturing.materialThickness){editable(part);part.thickness=manufacturing.materialThickness;changedPartIds.push(part.id);}
+      if(stock){stock.name=name;stock.manufacturing=manufacturing;}else{project.manufacturing=manufacturing;project.settings.defaultThickness=manufacturing.materialThickness;project.settings.clearance=manufacturing.fitClearance;}
+      delete project.layout;
+      return{id:args.stockId,stock:this.stockDetails(project,args.stockId),changedPartIds,...(changedPartIds.length?{warning:'实际板厚已同步，孔槽、接头和位置保持原值，请重新进行连接和生产检查。'}:{})};
+    }
+    if(name==='kap_stock_delete'){
+      const stock=getBoardStock(project,args.stockId),partIds=project.parts.filter(part=>getPartStockId(part)===stock.id).map(part=>part.id);
+      if(args.replacementStockId===stock.id)throw new EditorError('INVALID_ARGUMENT','替换板材不能是正在删除的板材');
+      if(partIds.length&&!Object.hasOwn(args,'replacementStockId'))throw new EditorError('INVALID_REFERENCE','该板材仍被零件引用，请明确 replacementStockId 或先重新分配零件',{partIds});
+      if(Object.hasOwn(args,'replacementStockId'))getStockManufacturing(project,args.replacementStockId);
+      const reassigned=partIds.length?this.assignStock(project,args.replacementStockId,partIds,args.syncThickness!==false):{partIds:[],changedPartIds:[]};
+      project.stocks=(project.stocks??[]).filter(item=>item.id!==stock.id);delete project.layout;
+      return{...reassigned,id:stock.id,deleted:true};
+    }
+    throw new EditorError('NOT_FOUND',`未知板材命令：${name}`);
+  }
   private normalizePart(part:Part){Object.assign(part,normalizeProfile(part));}
   private removePart(project:Project,id:string){
     getPart(project,id,true);project.parts=project.parts.filter(p=>p.id!==id);for(const m of project.modules)m.partIds=m.partIds.filter(p=>p!==id);project.joints=project.joints.filter(j=>j.partA!==id&&j.partB!==id);for(const step of project.steps)step.partIds=step.partIds.filter(p=>p!==id);if(project.layout)project.layout.placements=project.layout.placements.filter(p=>p.partId!==id);
@@ -194,6 +239,7 @@ export class EditorEngine {
   }
   private nextCode(project:Project){let n=1;while(project.parts.some(p=>p.code===`P${String(n).padStart(2,'0')}`))n++;return`P${String(n).padStart(2,'0')}`;}
   private mutate(project:Project,name:string,args:Args):Args{
+    if(name.startsWith('kap_stock_'))return this.mutateStock(project,name,args);
     if(name==='kap_project_update'){Object.assign(project,args.changes);return{project};}
     if(name==='kap_settings_update'){Object.assign(project.settings,args.changes);return{settings:project.settings};}
     if(name==='kap_part_create'){
@@ -203,13 +249,15 @@ export class EditorEngine {
       else{const width=args.width??100,height=args.height??80;outline=rectangle(-width/2,-height/2,width,height);}
       const materialId=args.materialId??project.materials[0].id;find(project.materials,materialId,'材质');
       if(args.moduleId)find(project.modules,args.moduleId,'模块');
-      const part:Part={id:newId('part'),name:args.name??'新零件',code:args.code??this.nextCode(project),outline,holes:clone(args.holes??[]),thickness:args.thickness??project.settings.defaultThickness,position:clone(args.position??[0,0,0]),rotation:clone(args.rotation??[0,0,0]),moduleId:args.moduleId??null,materialId,visible:args.visible??true,locked:args.locked??false,notes:args.notes??'',...(args.flipPrint!==undefined?{flipPrint:args.flipPrint}:{}),...(args.printFeatures?{printFeatures:clone(args.printFeatures)}:{})};
+      const manufacturing=getStockManufacturing(project,args.stockId);
+      const part:Part={id:newId('part'),name:args.name??'新零件',code:args.code??this.nextCode(project),outline,holes:clone(args.holes??[]),thickness:args.thickness??manufacturing.materialThickness,position:clone(args.position??[0,0,0]),rotation:clone(args.rotation??[0,0,0]),moduleId:args.moduleId??null,materialId,visible:args.visible??true,locked:args.locked??false,notes:args.notes??'',...(args.stockId!==undefined?{stockId:args.stockId}:{}),...(args.flipPrint!==undefined?{flipPrint:args.flipPrint}:{}),...(args.printFeatures?{printFeatures:clone(args.printFeatures)}:{})};
       this.normalizePart(part);project.parts.push(part);if(part.moduleId)find(project.modules,part.moduleId).partIds.push(part.id);return{id:part.id,part};
     }
     if(name==='kap_part_update'){
       const part=getPart(project,args.partId),changes=args.changes;
       if(part.locked&&!(Object.keys(changes).length===1&&changes.locked===false))editable(part);
       if(changes.moduleId!==undefined&&changes.moduleId!==part.moduleId)this.assignModule(project,changes.moduleId,[part.id]);
+      if(changes.stockId!==undefined){const manufacturing=getStockManufacturing(project,changes.stockId);if(changes.thickness===undefined)part.thickness=manufacturing.materialThickness;delete project.layout;}
       Object.assign(part,clone(changes));this.normalizePart(part);return{id:part.id,part};
     }
     if(name==='kap_part_duplicate'){const part=this.copyPart(project,getPart(project,args.partId),args.name,args.offset);return{id:part.id,part};}

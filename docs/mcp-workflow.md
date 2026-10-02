@@ -205,3 +205,6 @@ node scripts/mcp-product-check.mjs --executable D:\XListCom\KaPluginUserApp\KaPl
 
 
 装配视频现支持逐帧 MP4 导出、原生保存路径、进度取消及 MCP 后台任务，详见[装配视频说明](video-export.md)。
+
+
+单工程支持多种实体板材。可在 **生产 → 板材管理** 分配，每种板材独立拼板并按标识输出自己的正反PDF和刀线文件夹，详见[多板材生产](multiple-stocks.md)。
