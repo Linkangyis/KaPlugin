@@ -1,0 +1,1056 @@
+{
+  "provider": "Poly Haven",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "apiTermsUrl": "https://github.com/Poly-Haven/Public-API/blob/master/ToS.md",
+  "acquiredAt": "2026-10-01T13:45:02Z",
+  "unmodifiedOriginalMaps": true,
+  "materials": [
+    {
+      "provider": "Poly Haven",
+      "assetId": "brown_mud_02",
+      "url": "https://polyhaven.com/a/brown_mud_02",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "presetId": "ph-brown-mud-02",
+      "label": "实景·湿泥土",
+      "sourceDimensionsMm": [
+        1299.996018409729,
+        1299.996018409729
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/brown_mud_02/brown_mud_02_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "9477cb889f26c131c411a771cf057319738f857c6b7288747430122779106da5",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brown_mud_02/brown_mud_02_diff_4k.jpg",
+          "bytes": 8266671,
+          "md5": "b5a2c8a792a3e0dbc29e850bfee74eb2"
+        },
+        {
+          "path": "/materials/polyhaven/brown_mud_02/brown_mud_02_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "058b6f12493305ec6b47cb5ea77f013c9e7e58216b34af3700a3d3d7d821732d",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_02/brown_mud_02_diff_1k.jpg",
+          "bytes": 527741,
+          "md5": "c3842f023e11a08c8cf521c947ce08c8"
+        },
+        {
+          "path": "/materials/polyhaven/brown_mud_02/brown_mud_02_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "9ca6f68d25599c98ba5e594df221f5653d93faceda1ba26a0babb1143e8c615f",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_02/brown_mud_02_nor_gl_1k.jpg",
+          "bytes": 1397011,
+          "md5": "880720109b4fe95652137b2243e41ca4"
+        },
+        {
+          "path": "/materials/polyhaven/brown_mud_02/brown_mud_02_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "c6d5891f090554c8f51172b2c4056f490ab1ed1a69127f1f876f9d58c46f0f23",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_02/brown_mud_02_rough_1k.jpg",
+          "bytes": 422119,
+          "md5": "a9d397c45a366da1c62d78ca72340ab0"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "mud_cracked_dry_03",
+      "url": "https://polyhaven.com/a/mud_cracked_dry_03",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Dario Barresi",
+        "Dimitrios Savva"
+      ],
+      "presetId": "ph-mud-cracked-dry-03",
+      "label": "实景·龟裂干泥",
+      "sourceDimensionsMm": [
+        1500,
+        1500.0001192092896
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/mud_cracked_dry_03/mud_cracked_dry_03_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "1e1c24ed4b08fba042d69ff0aa4bb0c6c07f94d6c451ae322c40ea327447356d",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/mud_cracked_dry_03/mud_cracked_dry_03_diff_4k.jpg",
+          "bytes": 15357415,
+          "md5": "bf2c6a83ce02bbf580a373b09a0213b7"
+        },
+        {
+          "path": "/materials/polyhaven/mud_cracked_dry_03/mud_cracked_dry_03_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "b49e3d76bbb142c30ce938327f42ffdfd465429dd694fb5c2b731de08d7f6310",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_cracked_dry_03/mud_cracked_dry_03_diff_1k.jpg",
+          "bytes": 974865,
+          "md5": "6a86cfde5a73073397fcd13a5b6fed94"
+        },
+        {
+          "path": "/materials/polyhaven/mud_cracked_dry_03/mud_cracked_dry_03_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "f9fc5aa9b9e9c5d67cc77f9f6e95bdddcc6abe97400300603721f1dff4171e69",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_cracked_dry_03/mud_cracked_dry_03_nor_gl_1k.jpg",
+          "bytes": 1292317,
+          "md5": "fb1e722403440bb1790f35970645930c"
+        },
+        {
+          "path": "/materials/polyhaven/mud_cracked_dry_03/mud_cracked_dry_03_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "1974f1d5eab7f00fafa8dad778ceb60829d87d47c92c12cdff75e272ee651362",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_cracked_dry_03/mud_cracked_dry_03_rough_1k.jpg",
+          "bytes": 446706,
+          "md5": "2378d869a389df51d155da2ca0fbeaf2"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "muddy_tracks",
+      "url": "https://polyhaven.com/a/muddy_tracks",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "presetId": "ph-muddy-tracks",
+      "label": "实景·泥泞车辙",
+      "sourceDimensionsMm": [
+        2250,
+        2250
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/muddy_tracks/muddy_tracks_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "efa4501e13fe1ea88ff14260a8dbf2e41aa38a5c0f0c9e4dcedad28263f22655",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/muddy_tracks/muddy_tracks_diff_4k.jpg",
+          "bytes": 11745217,
+          "md5": "89e461fccf10a141deafb4b20126f200"
+        },
+        {
+          "path": "/materials/polyhaven/muddy_tracks/muddy_tracks_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "7867c9bfc6f6e85d51debddda3974ed68225e96b2cdb385a5518616102710730",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/muddy_tracks/muddy_tracks_diff_1k.jpg",
+          "bytes": 717431,
+          "md5": "a0d904939720504810f60377c6463deb"
+        },
+        {
+          "path": "/materials/polyhaven/muddy_tracks/muddy_tracks_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "ebb1916209e64efac44ac5f74316ee27a960fc483ed242ac0a8b565495ce4997",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/muddy_tracks/muddy_tracks_nor_gl_1k.jpg",
+          "bytes": 1311155,
+          "md5": "73598ec70cab540080a0521ac839435d"
+        },
+        {
+          "path": "/materials/polyhaven/muddy_tracks/muddy_tracks_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "5bb7c249f17492e44206ba82b8157a04c93812b8a49eb309d6e76049f6c64be2",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/muddy_tracks/muddy_tracks_rough_1k.jpg",
+          "bytes": 741337,
+          "md5": "cb1f5d65864892760bf6c8668d2427fc"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "sand_02",
+      "url": "https://polyhaven.com/a/sand_02",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Charlotte Baglioni"
+      ],
+      "presetId": "ph-sand-02",
+      "label": "实景·风纹黄沙",
+      "sourceDimensionsMm": [
+        2140.000104904175,
+        2140.000104904175
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/sand_02/sand_02_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "c6fcb9ec31757666d4449f1f6c6fb628c74867117936ebf5c4fb3571e4d643b5",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sand_02/sand_02_diff_4k.jpg",
+          "bytes": 17410069,
+          "md5": "794702cb43a3e6935e5dfb4dc21c7ee0"
+        },
+        {
+          "path": "/materials/polyhaven/sand_02/sand_02_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "1429b1930308f623f3d9ff56315b0c894004731c239019353ff9bfefabe70ee9",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_02/sand_02_diff_1k.jpg",
+          "bytes": 981243,
+          "md5": "e14de87d9427a79a5e8e6341c39d1da8"
+        },
+        {
+          "path": "/materials/polyhaven/sand_02/sand_02_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "95d3686b83b60313892d545607cab21a2957e69c81cbf91d725dc3f20c443a8e",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_02/sand_02_nor_gl_1k.jpg",
+          "bytes": 1110354,
+          "md5": "fca8d75a7fba03a673dbba8ada9f53d7"
+        },
+        {
+          "path": "/materials/polyhaven/sand_02/sand_02_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "686ed8a31d58a3227ad6c7fa42f94000abf622fce9c662d5af55b77c57340c14",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_02/sand_02_rough_1k.jpg",
+          "bytes": 396186,
+          "md5": "f226f77c2c13b721212ca173fb997631"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "damp_beach_sand",
+      "url": "https://polyhaven.com/a/damp_beach_sand",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Dimitrios Savva"
+      ],
+      "presetId": "ph-damp-beach-sand",
+      "label": "实景·潮湿海滩",
+      "sourceDimensionsMm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/damp_beach_sand/damp_beach_sand_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "efc9035b66a35eca198637909eb5dcbaefe7621cad77ab9c9d57eb8355eca60e",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/damp_beach_sand/damp_beach_sand_diff_4k.jpg",
+          "bytes": 14122816,
+          "md5": "1cdbfc6ef186dd29300a4409ed0221a0"
+        },
+        {
+          "path": "/materials/polyhaven/damp_beach_sand/damp_beach_sand_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "99420d879aa16e6f262a83048bca7cd022e2b41533916d21cb5ccb97b1d3ff0c",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damp_beach_sand/damp_beach_sand_diff_1k.jpg",
+          "bytes": 686694,
+          "md5": "7914af7bb383c00889e0838edd85f1a0"
+        },
+        {
+          "path": "/materials/polyhaven/damp_beach_sand/damp_beach_sand_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "91e167ebe090703dc05861c296fa897e9e3ddb53227f108e29cc46688bf248b2",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damp_beach_sand/damp_beach_sand_nor_gl_1k.jpg",
+          "bytes": 684809,
+          "md5": "7d27a3d1448b7b407a8644b32ee19fbc"
+        },
+        {
+          "path": "/materials/polyhaven/damp_beach_sand/damp_beach_sand_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "8c345e51e3b534d1aab90d233a1adc9e09f2e8ac466f9e231448117c388e3d60",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damp_beach_sand/damp_beach_sand_rough_1k.jpg",
+          "bytes": 572464,
+          "md5": "071a074edf51f2cd9532f5ad9f838896"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "gravel_ground_01",
+      "url": "https://polyhaven.com/a/gravel_ground_01",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "presetId": "ph-gravel-ground-01",
+      "label": "实景·碎石泥路",
+      "sourceDimensionsMm": [
+        3000,
+        3000
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/gravel_ground_01/gravel_ground_01_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "825810ec2f59e2221b037851947b9e7ba467121cea7480047217ee357db34143",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/gravel_ground_01/gravel_ground_01_diff_4k.jpg",
+          "bytes": 13091849,
+          "md5": "a4edfdee52f1c907f196a960e59d7421"
+        },
+        {
+          "path": "/materials/polyhaven/gravel_ground_01/gravel_ground_01_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "c3a12b0e3a9399913158dd5cfa1d67ede066970acd1f99e5b89969ac13f89089",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_ground_01/gravel_ground_01_diff_1k.jpg",
+          "bytes": 954257,
+          "md5": "ee99ef89fb50cfeb198db369bb7151f0"
+        },
+        {
+          "path": "/materials/polyhaven/gravel_ground_01/gravel_ground_01_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "3a832b27276d1457031b164147434558bd245469dc27fd1ff6ae075bde0b12b2",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_ground_01/gravel_ground_01_nor_gl_1k.jpg",
+          "bytes": 1314248,
+          "md5": "8a54072ce38665da29081d57dc10cb69"
+        },
+        {
+          "path": "/materials/polyhaven/gravel_ground_01/gravel_ground_01_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "49030879da62c9fe5def030e33be2262c8b68c7c50cd189c4bab0f16c229e410",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_ground_01/gravel_ground_01_rough_1k.jpg",
+          "bytes": 379669,
+          "md5": "65bfe11a3fa71c9ac3f07ca09a4dbd88"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "rubble",
+      "url": "https://polyhaven.com/a/rubble",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "presetId": "ph-rubble",
+      "label": "实景·建筑瓦砾",
+      "sourceDimensionsMm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/rubble/rubble_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "3fa11bb499163b27bb865cc99acdf11dfe7e04a5bbb03f781f4ce713a1523290",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rubble/rubble_diff_4k.jpg",
+          "bytes": 11590346,
+          "md5": "392e0d954bf7237f1ddfad939d352320"
+        },
+        {
+          "path": "/materials/polyhaven/rubble/rubble_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "a656a0692138c045c9707933cf0551559b316b817e90089abf12b6ba76e5e779",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rubble/rubble_diff_1k.jpg",
+          "bytes": 781237,
+          "md5": "122abdafa123de51425f4041e7a5da9a"
+        },
+        {
+          "path": "/materials/polyhaven/rubble/rubble_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "e0f1c7d35a3dc994dd0fd3a1e65f469369c5e92172e158ced34e2368d89fccd2",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rubble/rubble_nor_gl_1k.jpg",
+          "bytes": 1124135,
+          "md5": "039c7f07e4a8b2b588a767bd27aa8b75"
+        },
+        {
+          "path": "/materials/polyhaven/rubble/rubble_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "b96f0bbfdde0bb9058e3e2a7566a852f0ce40b159835538bdbe3f6b565a19238",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rubble/rubble_rough_1k.jpg",
+          "bytes": 380186,
+          "md5": "9411655e9e02eeb0be4ec429caeb73a8"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "brick_gravel",
+      "url": "https://polyhaven.com/a/brick_gravel",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Dimitrios Savva"
+      ],
+      "presetId": "ph-brick-gravel",
+      "label": "实景·红砖碎料",
+      "sourceDimensionsMm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/brick_gravel/brick_gravel_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "5516fbd690e92c0799dd4920c88c4e9afaafa19abb8b9bf480ba2c80c646277a",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brick_gravel/brick_gravel_diff_4k.jpg",
+          "bytes": 13577570,
+          "md5": "cb65c0fa26fbac3047c75a38f7446db8"
+        },
+        {
+          "path": "/materials/polyhaven/brick_gravel/brick_gravel_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "80deb3023ec0536972fea198a321c3cb86f08ee948008560523a8a499481a16e",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_gravel/brick_gravel_diff_1k.jpg",
+          "bytes": 1004459,
+          "md5": "527aa6dbd4fb9e1f252e1bfc33dffb6e"
+        },
+        {
+          "path": "/materials/polyhaven/brick_gravel/brick_gravel_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "0c47d7cc8480820e90c0bc411fcf6b660fb4ca04fbd6e40871c00373a75ecf4f",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_gravel/brick_gravel_nor_gl_1k.jpg",
+          "bytes": 1402835,
+          "md5": "e539da5e7c3a073004bba025c0f55fc6"
+        },
+        {
+          "path": "/materials/polyhaven/brick_gravel/brick_gravel_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "bc2236256069247654a8d24c46981c24e8eb5f82be47c5aeb5a939092156189a",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_gravel/brick_gravel_rough_1k.jpg",
+          "bytes": 643561,
+          "md5": "0fc38870dc42d3d334e1a2066713a9aa"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "concrete_debris",
+      "url": "https://polyhaven.com/a/concrete_debris",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "presetId": "ph-concrete-debris",
+      "label": "实景·水泥碎块",
+      "sourceDimensionsMm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/concrete_debris/concrete_debris_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "a95b4b6ad725eaea7e942358ac1f093ac8b952639d51727374aadc892aaf59c8",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_debris/concrete_debris_diff_4k.jpg",
+          "bytes": 11877451,
+          "md5": "6f123c611770e7382d7df50d406a1236"
+        },
+        {
+          "path": "/materials/polyhaven/concrete_debris/concrete_debris_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "5d30b24d4e01a784f521f0f78486e41e94bd2397a2743dacec543494852954f9",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_debris/concrete_debris_diff_1k.jpg",
+          "bytes": 811730,
+          "md5": "fcad77ded806a6eda1921457cf7e2abe"
+        },
+        {
+          "path": "/materials/polyhaven/concrete_debris/concrete_debris_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "39cdf70225f4f09780af88b6ab0637c4346f429ae3db2ce900a158041ddfdceb",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_debris/concrete_debris_nor_gl_1k.jpg",
+          "bytes": 1462829,
+          "md5": "0fabaf2cb4a0c68528635ac1443915e2"
+        },
+        {
+          "path": "/materials/polyhaven/concrete_debris/concrete_debris_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "bbdf4da5c579b1d7282021e265a0bda3df87ca2cb9972f93d0caa5c3aeca47e4",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_debris/concrete_debris_rough_1k.jpg",
+          "bytes": 530326,
+          "md5": "9af9435826011310c0c34e6b93ab8b65"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "cobblestone_floor_02",
+      "url": "https://polyhaven.com/a/cobblestone_floor_02",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "presetId": "ph-cobblestone-floor-02",
+      "label": "实景·旧街铺石",
+      "sourceDimensionsMm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/cobblestone_floor_02/cobblestone_floor_02_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "e4c41af147f1fcaa1428aed6f710f5a98a92c5500e84b70f1a8ad8ab40dcea56",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/cobblestone_floor_02/cobblestone_floor_02_diff_4k.jpg",
+          "bytes": 3559850,
+          "md5": "0473a1655c5ff6da25a40a11547124fe"
+        },
+        {
+          "path": "/materials/polyhaven/cobblestone_floor_02/cobblestone_floor_02_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "b1be7866d908135276ae6bdb566cf81789caf3092d12ad1c1915131fc747fd53",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_02/cobblestone_floor_02_diff_1k.jpg",
+          "bytes": 221882,
+          "md5": "59e545f5aefa797ae8bf69fcee7c97c7"
+        },
+        {
+          "path": "/materials/polyhaven/cobblestone_floor_02/cobblestone_floor_02_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "838f9f169956fceac4996967ff14dfcbc47b658bbedf1e60c0cd4536977aa064",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_02/cobblestone_floor_02_nor_gl_1k.jpg",
+          "bytes": 208641,
+          "md5": "f77017e6de48e5e9d98a7bc08284126d"
+        },
+        {
+          "path": "/materials/polyhaven/cobblestone_floor_02/cobblestone_floor_02_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "39d802084263449216d7467c7d8a2134939a165eb8581f033048bfb1344ba2a1",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_02/cobblestone_floor_02_rough_1k.jpg",
+          "bytes": 163268,
+          "md5": "4acdc1ec3e095c2c45831fa640ba7e2e"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "worn_asphalt",
+      "url": "https://polyhaven.com/a/worn_asphalt",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "presetId": "ph-worn-asphalt",
+      "label": "实景·磨损沥青",
+      "sourceDimensionsMm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/worn_asphalt/worn_asphalt_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "046f5b44b4001831fb9c3fcd9be067dc955cfcf8df9acd10641b5db5bd416d38",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/worn_asphalt/worn_asphalt_diff_4k.jpg",
+          "bytes": 13512727,
+          "md5": "4023b07eaec36156dd32be79c772072b"
+        },
+        {
+          "path": "/materials/polyhaven/worn_asphalt/worn_asphalt_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "3bf71ad290730092ad2aee85e246b2e43318bc1f32261826ba91250e815b5f72",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_diff_1k.jpg",
+          "bytes": 914719,
+          "md5": "8777234b139e454eaabcda0eb8115e45"
+        },
+        {
+          "path": "/materials/polyhaven/worn_asphalt/worn_asphalt_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "5f835d192dac296674229a763553f356f5e206bb7f6d812bca5b0f38fc5302a4",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_nor_gl_1k.jpg",
+          "bytes": 1503498,
+          "md5": "706a5c4e817c4d927029920578c01312"
+        },
+        {
+          "path": "/materials/polyhaven/worn_asphalt/worn_asphalt_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "ad63ece01a94cb43f57a9d628fa9d28a560bffc8878749998ad3601831ab843f",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_rough_1k.jpg",
+          "bytes": 480395,
+          "md5": "7a1258305d51852b6378508d57dcbe2e"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "wood_planks_dirt",
+      "url": "https://polyhaven.com/a/wood_planks_dirt",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "presetId": "ph-wood-planks-dirt",
+      "label": "实景·脏旧木板",
+      "sourceDimensionsMm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/wood_planks_dirt/wood_planks_dirt_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "5c8640bbd63e56dbca947dbd2d0be380c661feb556c2949ec95d842ce7f31a59",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_planks_dirt/wood_planks_dirt_diff_4k.jpg",
+          "bytes": 14364491,
+          "md5": "f25f73cb3185e50bd4dbb556a7d22793"
+        },
+        {
+          "path": "/materials/polyhaven/wood_planks_dirt/wood_planks_dirt_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "230bb4aabaebde24ead3ae593a48f8f45e93705aaf3cfdc438589bb49c2a7af3",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks_dirt/wood_planks_dirt_diff_1k.jpg",
+          "bytes": 918123,
+          "md5": "cdc685fd750a80fefdbf433dcfa7bb16"
+        },
+        {
+          "path": "/materials/polyhaven/wood_planks_dirt/wood_planks_dirt_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "877bf561c0bc83a583238c5133c221026ff25052f8f567174c6b285af4b74f0e",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks_dirt/wood_planks_dirt_nor_gl_1k.jpg",
+          "bytes": 515002,
+          "md5": "74b51ed3f1ea4780beee3e2d0eb193e7"
+        },
+        {
+          "path": "/materials/polyhaven/wood_planks_dirt/wood_planks_dirt_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "f9b706729bb727d3eeab4794f18d3c4df43760d580342bf28fe8f3f09a68c5e9",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks_dirt/wood_planks_dirt_rough_1k.jpg",
+          "bytes": 523014,
+          "md5": "6544f112b330a70774f0bf7b3649fc41"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "wood_floor_worn",
+      "url": "https://polyhaven.com/a/wood_floor_worn",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Dimitrios Savva"
+      ],
+      "presetId": "ph-wood-floor-worn",
+      "label": "实景·磨损木地板",
+      "sourceDimensionsMm": [
+        1999.9996423721313,
+        1999.9996423721313
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/wood_floor_worn/wood_floor_worn_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "75825ed92e497e6ecc7a16ad415fae11819989798533284cd05f1b112edc9ef2",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor_worn/wood_floor_worn_diff_4k.jpg",
+          "bytes": 9365971,
+          "md5": "91e3f8b4f0176ab4dc266321c5bdcbe6"
+        },
+        {
+          "path": "/materials/polyhaven/wood_floor_worn/wood_floor_worn_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "db386853009b92b9edd7255b35c9f7b0d4b7de16837a7a9da8422148754bc758",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_worn/wood_floor_worn_diff_1k.jpg",
+          "bytes": 629271,
+          "md5": "160b2c683907f592dee214a23d8dfa1e"
+        },
+        {
+          "path": "/materials/polyhaven/wood_floor_worn/wood_floor_worn_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "f428496e5d6c726d17d9ecea29c0acd8660348630acf791cea7bdd7f3c6e262b",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_worn/wood_floor_worn_nor_gl_1k.jpg",
+          "bytes": 636603,
+          "md5": "b273afec89ec38d3b8e9f9790635f3eb"
+        },
+        {
+          "path": "/materials/polyhaven/wood_floor_worn/wood_floor_worn_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "9d7492db1197f1386466dfd7dd43f692446166c1433ddeebf66c10e8b226a6d0",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_worn/wood_floor_worn_rough_1k.jpg",
+          "bytes": 290570,
+          "md5": "cca134929e27d4de4637226e7135f89b"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "weathered_planks",
+      "url": "https://polyhaven.com/a/weathered_planks",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Dario Barresi",
+        "Dimitrios Savva"
+      ],
+      "presetId": "ph-weathered-planks",
+      "label": "实景·风化木条",
+      "sourceDimensionsMm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/weathered_planks/weathered_planks_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "e270daa7ac5aed9d8c0f55e1bdccb219405ec581d4fabce9eda8785acf5df484",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/weathered_planks/weathered_planks_diff_4k.jpg",
+          "bytes": 9162106,
+          "md5": "8b6cf9442022646e8d94797afcc808cf"
+        },
+        {
+          "path": "/materials/polyhaven/weathered_planks/weathered_planks_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "01c9a372cfd7a7bf471b59c2458ed3ccecc93448aebf7ba0cc5b3b5b6ed24349",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_diff_1k.jpg",
+          "bytes": 599581,
+          "md5": "5d7c9e7088bfa54490ba03ba15b660d8"
+        },
+        {
+          "path": "/materials/polyhaven/weathered_planks/weathered_planks_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "381d298f3194ec4961b04b4912b9b6efea4b2ff7b914dac57e24c8b6b0be6a25",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_nor_gl_1k.jpg",
+          "bytes": 681552,
+          "md5": "119541f6b143f21f0a6e9774e9208905"
+        },
+        {
+          "path": "/materials/polyhaven/weathered_planks/weathered_planks_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "a017728183597417a350d1846a5a46db9702ee6d472a21c5da2f23015d606aa3",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_rough_1k.jpg",
+          "bytes": 218802,
+          "md5": "4ca50b076e1fc58f6862a5b039a7d5c9"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "red_brick_plaster_patch_02",
+      "url": "https://polyhaven.com/a/red_brick_plaster_patch_02",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "presetId": "ph-red-brick-plaster-patch-02",
+      "label": "实景·脱灰露砖墙",
+      "sourceDimensionsMm": [
+        1500,
+        1500
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/red_brick_plaster_patch_02/red_brick_plaster_patch_02_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "858e9fc1baa06c433c766b375d04d4414f39ff0544172b56f718c93cb8b8f08b",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/red_brick_plaster_patch_02/red_brick_plaster_patch_02_diff_4k.jpg",
+          "bytes": 9919777,
+          "md5": "a87f46ca82a11703df75bd6e8dc3930e"
+        },
+        {
+          "path": "/materials/polyhaven/red_brick_plaster_patch_02/red_brick_plaster_patch_02_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "de588cf0592d2560fb9d0efaac7cab1de3caa7df61660b58e912f50354beca91",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_plaster_patch_02/red_brick_plaster_patch_02_diff_1k.jpg",
+          "bytes": 829234,
+          "md5": "68ad5bee28b5cc11ee03b150d59bb8f3"
+        },
+        {
+          "path": "/materials/polyhaven/red_brick_plaster_patch_02/red_brick_plaster_patch_02_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "79ff786024bc1d4ee70ffd8b10706f0e6a500a549f82b1584ab89ca1b45a2a4a",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_plaster_patch_02/red_brick_plaster_patch_02_nor_gl_1k.jpg",
+          "bytes": 648613,
+          "md5": "348ba92ef55380885fa70eee49e36260"
+        },
+        {
+          "path": "/materials/polyhaven/red_brick_plaster_patch_02/red_brick_plaster_patch_02_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "d09b0922d33a0ebdd97a288070170c1eb77a3a6e9b4fa48ac39c53b5fd7f213c",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_plaster_patch_02/red_brick_plaster_patch_02_rough_1k.jpg",
+          "bytes": 228852,
+          "md5": "f26451bb7d390beedfe683083add0a0b"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "damaged_plaster",
+      "url": "https://polyhaven.com/a/damaged_plaster",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "presetId": "ph-damaged-plaster",
+      "label": "实景·破损墙皮",
+      "sourceDimensionsMm": [
+        1850.0001430511475,
+        1850.0001430511475
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/damaged_plaster/damaged_plaster_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "0afa634bf9e6fdc99f50713359e97c13c5013298268a38424f08cfa372555478",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/damaged_plaster/damaged_plaster_diff_4k.jpg",
+          "bytes": 13342379,
+          "md5": "cb41eaec64d2ce8bd8e9e10edb4f25ed"
+        },
+        {
+          "path": "/materials/polyhaven/damaged_plaster/damaged_plaster_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "391649dbb391c978b0d95cdd2351617fe3b7a577e432b94171208e576c9b2c63",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damaged_plaster/damaged_plaster_diff_1k.jpg",
+          "bytes": 850524,
+          "md5": "a8df39b93ebece3c1c84290e3e916ec1"
+        },
+        {
+          "path": "/materials/polyhaven/damaged_plaster/damaged_plaster_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "9d2e4c261211c951fc424fe695483596e821f86b13d1d05485551ef0240d6b67",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damaged_plaster/damaged_plaster_nor_gl_1k.jpg",
+          "bytes": 959148,
+          "md5": "f51f2fb57309e9d1974b9841f9b605ea"
+        },
+        {
+          "path": "/materials/polyhaven/damaged_plaster/damaged_plaster_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "595b9cc69e163687c27681f73fae4a34f5f82ecd70a1ce3867fc8026a0db76cb",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damaged_plaster/damaged_plaster_rough_1k.jpg",
+          "bytes": 421151,
+          "md5": "bbdad97a6d7c74e24b58b6e398e8eb19"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "dirty_concrete",
+      "url": "https://polyhaven.com/a/dirty_concrete",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "presetId": "ph-dirty-concrete",
+      "label": "实景·污渍混凝土",
+      "sourceDimensionsMm": [
+        3000,
+        3000
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/dirty_concrete/dirty_concrete_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "8fd5ac96d998afbf65e67b06a00b9b618f87591b3340556cc8e8a4f61d2ba496",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dirty_concrete/dirty_concrete_diff_4k.jpg",
+          "bytes": 12522972,
+          "md5": "050f153f03f1da892d435f8035813dc2"
+        },
+        {
+          "path": "/materials/polyhaven/dirty_concrete/dirty_concrete_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "322c588a5e883c27743c9555833ca3c4e95fbb20796a81559bb082a94569ce2c",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirty_concrete/dirty_concrete_diff_1k.jpg",
+          "bytes": 666452,
+          "md5": "c6a8dc8bd2aa5f81e7038561f7e602a8"
+        },
+        {
+          "path": "/materials/polyhaven/dirty_concrete/dirty_concrete_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "9a22ecfaa7e84544790bb908e1b9cba7da69a4aebb62d992465a2f67348a865a",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirty_concrete/dirty_concrete_nor_gl_1k.jpg",
+          "bytes": 350169,
+          "md5": "bf8286fc94f90dbc117efafe5bb381c0"
+        },
+        {
+          "path": "/materials/polyhaven/dirty_concrete/dirty_concrete_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "abda4fa5656cc36bc4ee492ca3a27cbdc5b01bbd90e2081134f885b44857eafe",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirty_concrete/dirty_concrete_rough_1k.jpg",
+          "bytes": 276785,
+          "md5": "8a2d15060edb6eee11f454670dd6d228"
+        }
+      ]
+    },
+    {
+      "provider": "Poly Haven",
+      "assetId": "rusty_corrugated_iron",
+      "url": "https://polyhaven.com/a/rusty_corrugated_iron",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "authors": [
+        "Charlotte Baglioni"
+      ],
+      "presetId": "ph-rusty-corrugated-iron",
+      "label": "实景·锈蚀波纹铁皮",
+      "sourceDimensionsMm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "/materials/polyhaven/rusty_corrugated_iron/rusty_corrugated_iron_diff_4k.jpg",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "92a32f75ae7fd8088589beab55cd87986bf571c52f887e9fbb3884c5fd42c19a",
+          "role": "color",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rusty_corrugated_iron/rusty_corrugated_iron_diff_4k.jpg",
+          "bytes": 10548869,
+          "md5": "cbef95ec0e1f8481a7b8cb42302a586b"
+        },
+        {
+          "path": "/materials/polyhaven/rusty_corrugated_iron/rusty_corrugated_iron_diff_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "2525deb17323eefe39e8a90c6384033e31832b6aa9736bea27f81f4148508087",
+          "role": "preview",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_corrugated_iron/rusty_corrugated_iron_diff_1k.jpg",
+          "bytes": 619706,
+          "md5": "6e30158f4ff9f8492cfc800803b484dd"
+        },
+        {
+          "path": "/materials/polyhaven/rusty_corrugated_iron/rusty_corrugated_iron_nor_gl_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "09f015ab44ff5e5a2f8e3f4718f2848df9eaa1ce42f184d361a5b902f200a216",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_corrugated_iron/rusty_corrugated_iron_nor_gl_1k.jpg",
+          "bytes": 631058,
+          "md5": "b4effdfcd2ec71faa91bb6c92f531f48"
+        },
+        {
+          "path": "/materials/polyhaven/rusty_corrugated_iron/rusty_corrugated_iron_rough_1k.jpg",
+          "width": 1024,
+          "height": 1024,
+          "sha256": "dfb122cf86a75c33087ef5e6f727b68cb6e1cf5d388f8d10c9bf36822ab36afb",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_corrugated_iron/rusty_corrugated_iron_rough_1k.jpg",
+          "bytes": 322973,
+          "md5": "dda9d483f1326a56a1b70671b1a1f53b"
+        }
+      ]
+    }
+  ]
+}

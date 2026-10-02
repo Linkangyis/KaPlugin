@@ -1,0 +1,4 @@
+[mcp_servers.kaplugin_editor]
+command = 'D:\XListCom\KaPluginEditor\release\KaPluginEditor.exe'
+args = ['--mcp']
+tool_timeout_sec = 180
