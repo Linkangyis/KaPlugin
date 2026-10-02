@@ -5,6 +5,8 @@ import { disposeFaceTextureBundle, textureBundleFor, type FaceTextureBundle } fr
 import { TextureSourceCache } from './texture-source-cache';
 import { compositionSourceKey, needsMaterialComposition } from './material-compositor';
 import { scheduleTextureWork } from './texture-work';
+import { readNormalMap } from '../core/normal-maps';
+import { normalSourceKey } from './normal-map-renderer';
 
 export const DEFAULT_VIEW: ViewState = { mode: '3d', tool: 'select', space: 'world', materialMode: 'printed', explosion: 0, labels: true, grid: true, cameraId: null };
 export const DEFAULT_PLAYBACK: PlaybackState = { playing: false, time: 0, stepId: null };
@@ -70,8 +72,8 @@ export class RenderAssembly {
         // Include material data (also image filters) while keeping pose/notes out of the key.
         // Compare embedded image strings directly rather than re-serializing megabytes per part.
         const sourceKey = materialKeys.get(source.id) || JSON.stringify(source), dataUrl = assetId ? assets.get(assetId)?.dataUrl : undefined;
-        const textureKey = needsMaterialComposition(source,back) ? compositionSourceKey(part,source,project,back) : assetId ? JSON.stringify(['image', assetId, sourceKey])
-          : back ? 'none' : JSON.stringify(['procedural', part.id, bounds2(part), part.printFeatures, sourceKey]);
+        const textureKey = (needsMaterialComposition(source,back) ? compositionSourceKey(part,source,project,back) : assetId ? JSON.stringify(['image', assetId, sourceKey])
+          : back ? JSON.stringify(['back',sourceKey]) : JSON.stringify(['procedural', part.id, bounds2(part), part.printFeatures, sourceKey]))+normalSourceKey(part,source,project,back);
         if (state.textureKeys[index] === textureKey && state.textureData[index] === dataUrl) continue;
         state.textureKeys[index] = textureKey; state.textureData[index] = dataUrl; state.errors[index] = null;
         const version = ++state.textureVersions[index], current = record;
@@ -106,6 +108,7 @@ export class RenderAssembly {
       if (material.map !== map) { material.map = map; material.needsUpdate = true; }
       const normalMap=surface?.normalMap||null,roughnessMap=surface?.roughnessMap||null;
       if(material.normalMap!==normalMap||material.roughnessMap!==roughnessMap){material.normalMap=normalMap;material.roughnessMap=roughnessMap;material.needsUpdate=true;}
+      material.normalScale.setScalar(i<2?readNormalMap(source,i===1).strength:1);
       const base = mode === 'paper' ? ['#e8e4db', '#d7d0c2', '#bcb09b'][i] : mode === 'modules' ? (module?.color || '#a0a6ae') : i === 0 ? source.color : i === 1 ? source.backColor : source.edgeColor;
       material.color.set(map ? '#ffffff' : base); material.roughness = i===1?source.backRoughness??source.roughness:source.roughness;
       material.metalness=i===2?0:i===1?source.backMetalness??source.metalness??0:source.metalness??0;

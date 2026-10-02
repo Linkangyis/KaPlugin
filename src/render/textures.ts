@@ -5,6 +5,8 @@ import { filteredTextureSource, readTextureFilters } from './texture-filters';
 import type { TextureSourceCache } from './texture-source-cache';
 import { composeMaterialFace, compositionSourceKey, createPresetTile, facePreset, faceSampling, fillRepeating, hasVisibleLayers, type ComposeMaterialOptions } from './material-compositor';
 import { loadPresetImage, loadPresetMap } from './preset-images';
+import { readNormalMap } from '../core/normal-maps';
+import { createNormalFace, normalSourceKey } from './normal-map-renderer';
 
 function seeded(seed: string) { let n = 2166136261; for (const c of seed) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 4294967296; }; }
 function woodBeam(ctx: CanvasRenderingContext2D, from: Vec2, to: Vec2, width: number, random: () => number, color = '#78614b') {
@@ -128,6 +130,7 @@ async function presetSurfaceMap(part:Part,material:Material,back:boolean,kind:'n
   const composed=composedFaceNeeded(part,material,back),placement=readTexturePlacement(material,back),dimensions=previewFaceDimensions(part);
   const create=async()=>{
     const pixels=await loadPresetMap(preset,kind);if(!pixels)throw new Error(`材质 ${preset.label} 缺少 ${kind} 贴图`);
+    // Bundled scans are OpenGL. A remembered custom-map convention must not flip them.
     if(!composed)return new THREE.Source(pixels);
     const canvas=document.createElement('canvas');canvas.width=dimensions.widthPx;canvas.height=dimensions.heightPx;
     try{
@@ -143,9 +146,17 @@ async function presetSurfaceMap(part:Part,material:Material,back:boolean,kind:'n
   if(composed)configureComposedTexture(texture);else configurePresetTexture(texture,part,material,back);
   texture.colorSpace=THREE.NoColorSpace;texture.needsUpdate=true;return texture;
 }
+async function normalTextureFor(part:Part,material:Material,project:Project,back:boolean,sources?:TextureSourceCache):Promise<THREE.Texture|null>{
+  const settings=readNormalMap(material,back);
+  if(settings.source==='off')return null;
+  if(settings.source==='auto')return presetSurfaceMap(part,material,back,'normal',sources);
+  const create=async()=>new THREE.Source(await createNormalFace(part,material,project,back,{...previewFaceDimensions(part),legacyBase:()=>proceduralCanvas(part,material)}));
+  const texture=sources?await sources.acquire('normal-face',normalSourceKey(part,material,project,back),create):ownedTexture(await create());
+  configureComposedTexture(texture);texture.colorSpace=THREE.NoColorSpace;return texture;
+}
 /** All channels settle together so failed and superseded loads cannot leave orphaned maps. */
 export async function textureBundleFor(part:Part,material:Material,project:Project,back=false,sources?:TextureSourceCache):Promise<FaceTextureBundle>{
-  const result=await Promise.allSettled([textureFor(part,material,project,back,sources),presetSurfaceMap(part,material,back,'normal',sources),presetSurfaceMap(part,material,back,'roughness',sources)]);
+  const result=await Promise.allSettled([textureFor(part,material,project,back,sources),normalTextureFor(part,material,project,back,sources),presetSurfaceMap(part,material,back,'roughness',sources)]);
   const failure=result.find((item):item is PromiseRejectedResult=>item.status==='rejected');
   if(failure){for(const item of result)if(item.status==='fulfilled')item.value?.dispose();throw failure.reason;}
   const [map,normalMap,roughnessMap]=result.map(item=>(item as PromiseFulfilledResult<THREE.Texture|null>).value);return{map,normalMap,roughnessMap};

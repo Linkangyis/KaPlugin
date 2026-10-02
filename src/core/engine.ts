@@ -7,6 +7,7 @@ import { rectangle,normalizeProfile,booleanProfile,orientedRectangle,partBounds,
 import {MATERIAL_PRESETS,getMaterialPreset} from '../materials/presets';
 import {filterMaterialPresets} from '../materials/search';
 import {materialLayersKey,partMaterial,ownPartMaterial,createTextureLayer,cloneTextureLayer,applyMaterialPreset} from './material-layers';
+import {normalMapKey,readNormalMap,normalMapAvailable} from './normal-maps';
 import {getManufacturing,getBoardStock,getStockManufacturing,getPartStockId} from '../manufacturing/stocks';
 
 export { DOMAIN_TOOLS } from './schema';
@@ -164,6 +165,11 @@ export class EditorEngine {
     this.workspace=next;this.emit({projectId:project.id,command:name as TransientChange['command'],selection:next.selection,view:next.view,playback:next.playback});return this.result(project,{selection:next.selection,view:next.view,playback:next.playback});
   }
   private read(project:Project,name:string,args:Args){
+    if(name==='kap_part_normal_get'){
+      const part=getPart(project,args.partId),material=partMaterial(project,part),side=args.side??'front';
+      const back=normalMapKey(part,side)==='backNormalMap';
+      return this.result(project,{partId:part.id,materialId:material.id,side,settings:readNormalMap(material,back),normalAvailable:normalMapAvailable(material,back),printNote:'只有 printEnabled:true 且 normalAvailable:true 才将固定光向的明暗烘焙进印刷图；法线不改变纸板厚度、几何或物理模拟。auto 忽略保留的 assetId，只使用当前基底内置法线。'});
+    }
     if(name==='kap_stock_list'){const stocks=[this.stockDetails(project,null),...(project.stocks??[]).map(stock=>this.stockDetails(project,stock.id))];return this.result(project,{items:stocks,stocks,count:stocks.length});}
     if(name==='kap_stock_get')return this.result(project,{id:args.stockId,stock:this.stockDetails(project,args.stockId)});
     if(name==='kap_texture_layer_list'){
@@ -293,6 +299,11 @@ export class EditorEngine {
       return{id:module.id,module,partIds:module.partIds,idMap:Object.fromEntries(mapping)};
     }
     if(name==='kap_material_assign'){find(project.materials,args.materialId,'材质');for(const id of args.partIds)getPart(project,id,true).materialId=args.materialId;return{material:find(project.materials,args.materialId),partIds:args.partIds};}
+    if(name==='kap_part_normal_set'){
+      const part=getPart(project,args.partId,true),side=args.side??'front',material=ownPartMaterial(project,part),key=normalMapKey(part,side);
+      material[key]={...material[key],...clone(args.changes)};
+      return{partId:part.id,materialId:material.id,side,settings:readNormalMap(material,key==='backNormalMap'),normalAvailable:normalMapAvailable(material,key==='backNormalMap')};
+    }
     if(name==='kap_material_preset_apply'){
       if(!getMaterialPreset(args.presetId))throw new EditorError('NOT_FOUND',`内置材质不存在：${args.presetId}`);
       const parts=args.partIds.map((id:string)=>getPart(project,id,true)),side=args.side??'both';
@@ -331,7 +342,12 @@ export class EditorEngine {
         const item=find(items,args[idKey],entity) as any;
         if(entity==='material')for(const p of project.parts.filter(p=>p.materialId===item.id))editable(p);
         const changes=clone(args.changes);
-        if(entity==='material')for(const key of ['textureFilters','backTextureFilters'])if(changes[key])changes[key]={...item[key],...changes[key]};
+        if(entity==='material'){
+          // A changed base must not retain the previous base's explicit normal map.
+          // A simultaneously supplied normal configuration belongs to the new base.
+          for(const [presetKey,normalKey] of [['presetId','normalMap'],['backPresetId','backNormalMap']])if(Object.hasOwn(changes,presetKey)&&changes[presetKey]!==item[presetKey])delete item[normalKey];
+          for(const key of ['textureFilters','backTextureFilters','normalMap','backNormalMap'])if(changes[key])changes[key]={...item[key],...changes[key]};
+        }
         Object.assign(item,changes);return{id:item.id,[entity]:item};
       }
       if(name===`kap_${entity}_delete`){
@@ -340,7 +356,7 @@ export class EditorEngine {
         else{
           if(entity==='module')this.assignModule(project,null,[...item.partIds]);
           if(entity==='material'&&(project.materials.length===1||project.parts.some(p=>p.materialId===item.id)))throw new EditorError('INVALID_REFERENCE','先将引用零件换用其他材质，工程需至少保留一种材质');
-          if(entity==='asset'&&project.materials.some(m=>m.textureAssetId===item.id||m.backTextureAssetId===item.id||[...(m.textureLayers??[]),...(m.backTextureLayers??[])].some(layer=>layer.assetId===item.id)))throw new EditorError('INVALID_REFERENCE','图片仍被材质或图片图层引用，请先解除引用（隐藏图层也会保留引用）');
+          if(entity==='asset'&&project.materials.some(m=>m.textureAssetId===item.id||m.backTextureAssetId===item.id||m.normalMap?.assetId===item.id||m.backNormalMap?.assetId===item.id||[...(m.textureLayers??[]),...(m.backTextureLayers??[])].some(layer=>layer.assetId===item.id)))throw new EditorError('INVALID_REFERENCE','图片仍被材质、图片图层或法线设置引用，请先解除引用（隐藏图层和关闭的法线也会保留引用）');
           if(entity==='camera')for(const step of project.steps)if(step.cameraId===item.id)step.cameraId=null;
           (project[collection] as any[])=items.filter(x=>x.id!==item.id);
         }

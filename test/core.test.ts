@@ -231,6 +231,12 @@ test('physical stock management executes through the same core entry',async()=>{
   await call(engine,'kap_stock_delete',{projectId,stockId:stock.id,replacementStockId:null});assert.equal(engine.getProject().parts[0].thickness,2);assert.equal(engine.getProject().parts[0].stockId,null);
 });
 
+test('normal maps execute through the same core entry',async()=>{
+  const {engine,projectId}=await setup(),part=await call(engine,'kap_part_create',partArgs(projectId));
+  await call(engine,'kap_part_normal_set',{projectId,partId:part.id,changes:{source:'height',heightMm:.5,printEnabled:true}});
+  const result=await call(engine,'kap_part_normal_get',{projectId,partId:part.id});assert.equal(result.settings.source,'height');assert.equal(result.settings.printEnabled,true);
+});
+
 test('every advertised core tool has been executed by the integration suite',()=>{
   const missing=DOMAIN_TOOLS.filter(tool=>!used.has(tool.name)).map(t=>t.name);assert.deepEqual(missing,[]);
 });

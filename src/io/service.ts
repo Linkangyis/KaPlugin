@@ -19,6 +19,7 @@ import {exportAssemblyVideo} from './video-export';
 import {planAssemblyVideo} from './video-plan';
 import {applyTextureFileToPart,renderClippedTexture} from '../editor/texture-panel';
 import {applyTextureFilesAsLayers} from '../editor/texture-layer-import';
+import {applyNormalMapFileToPart} from './normal-map-import';
 export function createToolService(engine:EditorEngine,getViewport:()=>EditorViewport,hooks:{progress:(message:string)=>void;tutorialReady:(html:string)=>void}){
  const catalog=[...SCENE_QUERY_TOOLS,...DOMAIN_TOOLS,...IO_TOOLS,...MANUFACTURING_TOOLS],ajv=new Ajv({allErrors:true,strict:false}),validators=new Map(catalog.map(t=>[t.name,ajv.compile(t.inputSchema)]));
  const ioNames=new Set(IO_TOOLS.map(t=>t.name)),manufacturingNames=new Set(MANUFACTURING_TOOLS.map(t=>t.name));
@@ -82,6 +83,7 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    }
    if(name==='kap_import_image')return importImage(await readNativeFile(args.inputPath),p.id,args.name);
    if(name==='kap_part_texture_import')return applyTextureFileToPart(p.id,args.partId,await readNativeFile(args.inputPath),args.side||'front',(tool,arguments_)=>engine.execute(tool,arguments_));
+   if(name==='kap_part_normal_import')return applyNormalMapFileToPart(p.id,args.partId,await readNativeFile(args.inputPath),args.side||'front',(tool,arguments_)=>engine.execute(tool,arguments_),{source:args.source,expectedRevision:args.expectedRevision});
    if(name==='kap_preview_texture'){const part=p.parts.find(part=>part.id===args.partId);if(!part)throw new EditorError('NOT_FOUND','纸片不存在');const canvas=await renderClippedTexture(p,part,args.side||'front',args.maxPixels||640);const data=canvas.toDataURL('image/png').split(',')[1],width=canvas.width,height=canvas.height;canvas.width=canvas.height=1;return {projectId:p.id,revision:p.revision,partId:part.id,side:args.side||'front',width,height,_mcpImage:{mimeType:'image/png',data}};}
    if(name==='kap_import_svg')return importSvgFile(await readNativeFile(args.inputPath),p.id,args.scale||1,args.thickness);
    if(name==='kap_project_save'){const format=args.format||'kaproj',blob=format==='json'?new Blob([JSON.stringify(p,null,2)],{type:'application/json'}):await zipProject(p,progress);const result=await saveOutput(blob,prefix+'.'+format,args);engine.markSaved(p.id,p.revision);return {...result,projectId:p.id,revision:p.revision};}

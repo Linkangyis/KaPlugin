@@ -63,7 +63,7 @@ export async function loadPresetImage(preset:MaterialPreset,purpose:'print'|'pre
   return decodeMap(await loadMapBlob(map,trusted.label),map);
 }
 
-/** PBR maps stay at their bundled preview resolution and never enter printed colour output. */
+/** PBR maps stay at their bundled resolution. Only explicit normal-light baking puts their shading into printed colour. */
 export async function loadPresetMap(preset:MaterialPreset,map:'normal'|'roughness'):Promise<HTMLCanvasElement|undefined> {
   const trusted=trustedPreset(preset),entry=trusted.scan![map];
   return entry?decodeMap(await loadMapBlob(entry,`${trusted.label} ${map==='normal'?'法线':'粗糙度'}`),entry):undefined;

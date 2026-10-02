@@ -3,6 +3,7 @@ import { normalizeProfile } from '../core/geometry';
 import { getMaterialPreset, type MaterialPreset } from '../materials/presets';
 import { offsetProfile, placementPoint } from './model';
 import { getPartManufacturing, getSheetManufacturing } from './stocks';
+import {readNormalMap,normalMapAvailable} from '../core/normal-maps';
 
 export interface AssetInspection {
   assetId: string; name: string; mime: string;
@@ -296,6 +297,7 @@ export function inspectReadiness(project: Project): ReadinessReport {
   for (const part of project.parts) {
     const material = materialMap.get(part.materialId); if (!material) continue;
     for (const id of [material.textureAssetId, material.backTextureAssetId]) if (id) usedAssetIds.add(id);
+    for(const back of [false,true]){const normal=readNormalMap(material,back);if((normal.source==='normal'||normal.source==='height')&&normal.assetId)usedAssetIds.add(normal.assetId);}
     for (const layer of [...visibleLayers(material.textureLayers),...visibleLayers(material.backTextureLayers)]) usedAssetIds.add(layer.assetId);
   }
   report.assetInspections = project.assets.filter(a => usedAssetIds.has(a.id)).map(inspectImageAsset);
@@ -308,6 +310,10 @@ export function inspectReadiness(project: Project): ReadinessReport {
     const material = materialMap.get(part.materialId); if (!material) continue;
     const manufacturing = getPartManufacturing(project, part);
     for (const side of ['front', 'back'] as const) {
+      const normalBack=(side==='back')!==!!part.flipPrint,normal=readNormalMap(material,normalBack);
+      if(normal.printEnabled&&normal.source!=='off'&&normal.strength>0&&normal.printStrength>0){
+        if(!normalMapAvailable(material,normalBack))diagnostics.push({severity:'warning',code:'PRINT_RELIEF_UNAVAILABLE',partId:part.id,field:`print.${side}.normalMap`,message:`${part.code} ${side==='front'?'正面':'背面'}已启用印刷明暗，但当前基底没有可用法线图；请导入法线/高度图，或选择从基底估算高度。`});
+      }
       const face = printFace(part, material, side, images, manufacturing.printDpi); report.printFaces.push(face);
       if (face.source === 'scan' && face.status === 'invalid') diagnostics.push({ severity: 'error', code: 'PRINT_PRESET_INVALID', partId: part.id, field: `print.${side}`, message: `${part.code} ${side === 'front' ? '正面' : '背面'}扫描材质「${face.presetName}」的原图像素尺寸或毫米平铺周期无效，请重新选择材质或修复材质资源。` });
       if ((face.source === 'asset' || face.source === 'scan') && face.effectiveDpi !== undefined && face.effectiveDpi < manufacturing.printDpi - .5) {

@@ -208,3 +208,6 @@ node scripts/mcp-product-check.mjs --executable D:\XListCom\KaPluginUserApp\KaPl
 
 
 单工程支持多种实体板材。可在 **生产 → 板材管理** 分配，每种板材独立拼板并按标识输出自己的正反PDF和刀线文件夹，详见[多板材生产](multiple-stocks.md)。
+
+
+法线凹凸、灰度高度图和可选印刷明暗请见[法线系统](normal-maps.md)。

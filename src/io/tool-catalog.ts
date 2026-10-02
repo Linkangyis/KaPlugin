@@ -13,6 +13,7 @@ export const IO_TOOLS:ToolDefinition[]=[
  tool('kap_import_svg','从本地 SVG 导入闭合卡纸轮廓；SVG 坐标数值按 mm 解释，可指定缩放。',{...project,inputPath:s,scale:{type:'number',exclusiveMinimum:0},thickness:{type:'number',exclusiveMinimum:0}},['projectId','inputPath']),
  tool('kap_import_image','导入本地 PNG/JPEG/WebP 为工程图像资源，供材质引用。',{...project,inputPath:s,name:s},['projectId','inputPath']),
  tool('kap_part_texture_import','将明确本地图片直接贴到指定纸片的正面或背面；自动隔离共享材质，不修改其他纸片。',{...project,partId:s,inputPath:s,side:{type:'string',enum:['front','back']}},['projectId','partId','inputPath']),
+ tool('kap_part_normal_import','原子导入本地 PNG/JPEG/WebP 法线图（source:normal，默认）或灰度高度图（source:height）到纸片指定物理面，保留原彩色贴图并隔离共享材质。20 MiB/6400万像素；支持撤销。随后用 kap_part_normal_set 调强度、OpenGL/DirectX及可选印刷明暗；默认法线只影响3D外观，不改变刀线/板厚/物理，也不会直接印出蓝紫色法线图。',{...project,partId:s,inputPath:s,side:{type:'string',enum:['front','back']},source:{type:'string',enum:['normal','height']},expectedRevision:{type:'integer',minimum:0}},['projectId','partId','inputPath']),
  tool('kap_preview_texture','明确请求将指定纸片的正面或背面裁切贴图预览返回给 AI，保留真实外轮廓和孔洞透明区。',{...project,partId:s,side:{type:'string',enum:['front','back']},maxPixels:{type:'integer',minimum:128,maximum:1600}},['projectId','partId'],true),
  tool('kap_export_cut_svg','导出1:1原始轮廓草稿SVG，带编号和100mm尺；不是生产放行。正式制造请用经过完整预检的kap_export_sheet或kap_export_production。',{...project,...file,sheetWidth:{type:'number',minimum:100,maximum:3000}},['projectId']),
  tool('kap_export_bom','导出 UTF-8 CSV 零件清单，含模块、尺寸、厚度、材质。',{...project,...file},['projectId']),

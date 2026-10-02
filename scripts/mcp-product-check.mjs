@@ -19,6 +19,7 @@ import {verifyAssemblyVideo} from './video-mcp-scenario.mjs';
 import {verifyImageExports} from './image-mcp-scenario.mjs';
 import {verifyDiagnostics} from './diagnostics-mcp-scenario.mjs';
 import {verifyMultiStock} from './multi-stock-mcp-scenario.mjs';
+import {verifyNormalMaps} from './normal-mcp-scenario.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const arg=name=>{const i=process.argv.indexOf(name);return i<0?undefined:process.argv[i+1];};
@@ -140,6 +141,7 @@ try{
   await verifyStagedEditing({call,page,check,runDir});
   await verifyMaterialLayers({call,page,check,runDir});
   await verifyMultiStock({call,page,check,runDir});
+  await verifyNormalMaps({call,mcp,page,check,runDir});
   await verifyDiagnostics({call,page,check,runDir});
   const created=await call('kap_project_create',{name:scenario.name});const projectId=created.projectId;assert.ok(projectId);
   const invoke=(name,args={},expectedError)=>call(name,{projectId,...args},expectedError);

@@ -2,6 +2,7 @@ import { EditorError,type Diagnostic,type Project,type WorkspaceState } from './
 import { normalizeProfile,partArea,jointCheck } from './geometry';
 import { validateProjectSchema,validateWorkspaceSchema } from './schema';
 import {getMaterialPreset} from '../materials/presets';
+import {readNormalMap} from './normal-maps';
 
 export function validateProject(project:Project):Diagnostic[]{
   const diagnostics:Diagnostic[]=[];
@@ -32,6 +33,11 @@ export function validateProject(project:Project):Diagnostic[]{
   for(const material of project.materials){
     for(const id of [material.textureAssetId,material.backTextureAssetId])if(id!==null&&!assets.has(id))add('INVALID_REFERENCE',`材质引用的图片不存在：${id}`);
     for(const id of [material.presetId,material.backPresetId])if(id!=null&&!getMaterialPreset(id))add('INVALID_REFERENCE',`材质引用的内置材质不存在：${id}`);
+    for(const key of ['normalMap','backNormalMap'] as const){
+      const normal=readNormalMap(material,key==='backNormalMap'),field=`materials.${material.id}.${key}`;
+      if(normal.source==='normal'&&normal.assetId===null)add('INVALID_REFERENCE','自定义法线模式需要选择已导入的图片资源',{field});
+      if(normal.assetId!==null&&!assets.has(normal.assetId))add('INVALID_REFERENCE',`法线设置引用的图片不存在：${normal.assetId}`,{field});
+    }
     for(const key of ['textureLayers','backTextureLayers'] as const){
       const layerIds=new Set<string>();
       for(const layer of material[key]??[]){

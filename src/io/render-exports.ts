@@ -5,10 +5,11 @@ import type { AssemblyStep, Material, Module, Part, Project } from '../core/type
 import { RenderAssembly } from '../render/scene';
 import { SnapshotRenderer, nextRenderTask, type SnapshotOptions, validateSnapshotSize } from '../render/snapshot';
 import { bounds2 } from '../render/geometry';
-import { composeTextureFace, textureFor } from '../render/textures';
+import { composeTextureFace, proceduralCanvas, textureFor } from '../render/textures';
 import { needsMaterialComposition } from '../render/material-compositor';
 import {containedImageRect,renderTutorialSnapshot} from '../render/tutorial-snapshot';
 import { acquireExportRenderer, type ExportRendererLease } from '../render/export-renderer';
+import { bakeNormalPrint } from '../render/normal-map-renderer';
 
 function toBlob(canvas: HTMLCanvasElement, mime = 'image/png'): Promise<Blob> { return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('图像编码失败')), mime)); }
 function aborted(signal?: AbortSignal) { if (signal?.aborted) throw new DOMException('导出已取消', 'AbortError'); }
@@ -47,7 +48,8 @@ export async function createPrintCanvas(project: Project, part: Part, side: 'fro
   // Both artwork files are viewed from their physical outward face. The back face's
   // X direction is opposite to local +X, matching the mirrored back UV in geometry.ts.
   const backMaterial = (side === 'back') !== !!part.flipPrint;
-  if(needsMaterialComposition(source,backMaterial))return composeTextureFace(part,source,project,backMaterial,{widthPx:width,heightPx:height,widthMm,heightMm,purpose});
+  const finish=async(canvas:HTMLCanvasElement)=>{try{return await bakeNormalPrint(canvas,part,source,project,backMaterial,{widthMm,heightMm,legacyBase:()=>proceduralCanvas(part,source)});}catch(error){canvas.width=canvas.height=1;throw error;}};
+  if(needsMaterialComposition(source,backMaterial))return finish(await composeTextureFace(part,source,project,backMaterial,{widthPx:width,heightPx:height,widthMm,heightMm,purpose}));
   const texture = await textureFor(part, source, project, backMaterial);
   const material = new THREE.MeshBasicMaterial({ color: texture ? '#ffffff' : backMaterial ? source.backColor : source.color, map: texture, toneMapped: false });
   const geometry = new THREE.PlaneGeometry(widthMm, heightMm), uv = geometry.getAttribute('uv');
@@ -60,7 +62,7 @@ export async function createPrintCanvas(project: Project, part: Part, side: 'fro
     lease = await acquireExportRenderer(); const renderer = lease.renderer;
     renderer.setSize(width, height, false); renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = false; renderer.setClearColor(0x000000, 0);
     await nextRenderTask(); renderer.render(scene, camera);
-    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; canvas.getContext('2d')!.drawImage(renderer.domElement, 0, 0); return canvas;
+    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; canvas.getContext('2d')!.drawImage(renderer.domElement, 0, 0); return finish(canvas);
   } finally { texture?.dispose(); material.dispose(); geometry.dispose(); scene.clear(); lease?.release(); }
 }
 

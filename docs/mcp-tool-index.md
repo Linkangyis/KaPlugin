@@ -1,6 +1,6 @@
 # KaPlugin Editor MCP 工具目录
 
-共 123 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
+共 126 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
 
 ## kap_scene_query
 
@@ -1214,6 +1214,128 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
                 },
                 "minItems": 0,
                 "maxItems": 32
+              },
+              "normalMap": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "enum": [
+                      "auto",
+                      "normal",
+                      "height",
+                      "off"
+                    ]
+                  },
+                  "assetId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "strength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4
+                  },
+                  "convention": {
+                    "enum": [
+                      "opengl",
+                      "directx"
+                    ]
+                  },
+                  "heightMm": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 10
+                  },
+                  "printEnabled": {
+                    "type": "boolean"
+                  },
+                  "printStrength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "lightAzimuth": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "lightElevation": {
+                    "type": "number",
+                    "minimum": 5,
+                    "maximum": 90
+                  }
+                },
+                "required": []
+              },
+              "backNormalMap": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "enum": [
+                      "auto",
+                      "normal",
+                      "height",
+                      "off"
+                    ]
+                  },
+                  "assetId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "strength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4
+                  },
+                  "convention": {
+                    "enum": [
+                      "opengl",
+                      "directx"
+                    ]
+                  },
+                  "heightMm": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 10
+                  },
+                  "printEnabled": {
+                    "type": "boolean"
+                  },
+                  "printStrength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "lightAzimuth": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "lightElevation": {
+                    "type": "number",
+                    "minimum": 5,
+                    "maximum": 90
+                  }
+                },
+                "required": []
               }
             },
             "required": [
@@ -4489,6 +4611,128 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
       },
       "minItems": 0,
       "maxItems": 32
+    },
+    "normalMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "auto",
+            "normal",
+            "height",
+            "off"
+          ]
+        },
+        "assetId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "convention": {
+          "enum": [
+            "opengl",
+            "directx"
+          ]
+        },
+        "heightMm": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 10
+        },
+        "printEnabled": {
+          "type": "boolean"
+        },
+        "printStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lightAzimuth": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "lightElevation": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 90
+        }
+      },
+      "required": []
+    },
+    "backNormalMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "auto",
+            "normal",
+            "height",
+            "off"
+          ]
+        },
+        "assetId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "convention": {
+          "enum": [
+            "opengl",
+            "directx"
+          ]
+        },
+        "heightMm": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 10
+        },
+        "printEnabled": {
+          "type": "boolean"
+        },
+        "printStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lightAzimuth": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "lightElevation": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 90
+        }
+      },
+      "required": []
     }
   },
   "required": [
@@ -4880,6 +5124,128 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
           },
           "minItems": 0,
           "maxItems": 32
+        },
+        "normalMap": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "enum": [
+                "auto",
+                "normal",
+                "height",
+                "off"
+              ]
+            },
+            "assetId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "strength": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "convention": {
+              "enum": [
+                "opengl",
+                "directx"
+              ]
+            },
+            "heightMm": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 10
+            },
+            "printEnabled": {
+              "type": "boolean"
+            },
+            "printStrength": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "lightAzimuth": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "lightElevation": {
+              "type": "number",
+              "minimum": 5,
+              "maximum": 90
+            }
+          },
+          "required": []
+        },
+        "backNormalMap": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "enum": [
+                "auto",
+                "normal",
+                "height",
+                "off"
+              ]
+            },
+            "assetId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "strength": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "convention": {
+              "enum": [
+                "opengl",
+                "directx"
+              ]
+            },
+            "heightMm": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 10
+            },
+            "printEnabled": {
+              "type": "boolean"
+            },
+            "printStrength": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "lightAzimuth": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "lightElevation": {
+              "type": "number",
+              "minimum": 5,
+              "maximum": 90
+            }
+          },
+          "required": []
         }
       },
       "required": []
@@ -5456,7 +5822,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_material_preset_apply
 
-将内置材质基底应用于指定零件的物理正面、背面或双面（默认 both）；自动独立共享材质，保留图片图层和原始资源，重置所选面的基础贴图与 UV/滤镜。
+将内置材质基底应用于指定零件的物理正面、背面或双面（默认 both）；自动独立共享材质，保留图片图层和原始资源，重置所选面的基础贴图与 UV/滤镜及显式法线设置，恢复自动使用新基底法线。
 
 ```json
 {
@@ -5499,6 +5865,138 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     "projectId",
     "presetId",
     "partIds"
+  ]
+}
+```
+
+## kap_part_normal_get
+
+读取零件物理正面或背面的完整法线设置（默认 front），包含默认值、共享材质 ID 和 normalAvailable（是否已配置可用法线来源）；不返回图片字节。auto 若基底没有内置法线则 normalAvailable:false。法线只改变表面光照，printEnabled:true 且来源可用才将固定方向光影烘焙进印刷图，纸板不会变成真实浮雕。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "side": {
+      "enum": [
+        "front",
+        "back"
+      ]
+    }
+  },
+  "required": [
+    "projectId",
+    "partId"
+  ]
+}
+```
+
+## kap_part_normal_set
+
+更新零件所选物理面的法线设置，自动独立共享材质、保留另一面。source:auto 复用内置扫描材质法线；normal 必须提供已导入的 assetId；height 可用灰度资产或 assetId:null 从基底亮度估算；off 关闭。auto/off 保留但不使用 assetId，仍保护资源引用；明确 assetId:null 可解除。strength 0–4；convention 区分 OpenGL/DirectX；heightMm 0.01–10 为虚拟高度。printEnabled 默认 false，仅开启后按 printStrength、lightAzimuth、lightElevation 烘焙固定光影；方位角 0 为页面上方、90 为右方、-45 为左上，仰角 5–90 度。不改变孔槽、几何和物理检测。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "partId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "side": {
+      "enum": [
+        "front",
+        "back"
+      ]
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "auto",
+            "normal",
+            "height",
+            "off"
+          ]
+        },
+        "assetId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "convention": {
+          "enum": [
+            "opengl",
+            "directx"
+          ]
+        },
+        "heightMm": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 10
+        },
+        "printEnabled": {
+          "type": "boolean"
+        },
+        "printStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lightAzimuth": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "lightElevation": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 90
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "projectId",
+    "partId",
+    "changes"
   ]
 }
 ```
@@ -6671,6 +7169,51 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
         "front",
         "back"
       ]
+    }
+  },
+  "required": [
+    "projectId",
+    "partId",
+    "inputPath"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_part_normal_import
+
+原子导入本地 PNG/JPEG/WebP 法线图（source:normal，默认）或灰度高度图（source:height）到纸片指定物理面，保留原彩色贴图并隔离共享材质。20 MiB/6400万像素；支持撤销。随后用 kap_part_normal_set 调强度、OpenGL/DirectX及可选印刷明暗；默认法线只影响3D外观，不改变刀线/板厚/物理，也不会直接印出蓝紫色法线图。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "partId": {
+      "type": "string"
+    },
+    "inputPath": {
+      "type": "string"
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "front",
+        "back"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "height"
+      ]
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
     }
   },
   "required": [

@@ -20,6 +20,12 @@ export interface Joint {
 }
 export type MaterialType = 'paper' | 'wood' | 'brick' | 'plaster' | 'stone' | 'roof' | 'tile' | 'image';
 export interface TextureFilters { brightness: number; contrast: number; saturation: number }
+/** Surface lighting only; never changes physical thickness, cut geometry or collisions. */
+export interface NormalMapSettings {
+  source:'auto'|'normal'|'height'|'off'; assetId:string|null;
+  strength:number; convention:'opengl'|'directx'; heightMm:number;
+  printEnabled:boolean; printStrength:number; lightAzimuth:number; lightElevation:number;
+}
 /** One non-repeating picture, seen from the physical outward face. Millimetres relative to face centre. */
 export interface TextureLayer {
   id:string; name:string; assetId:string; visible:boolean; opacity:number;
@@ -40,6 +46,8 @@ export interface Material {
   metalness?:number; backRoughness?:number; backMetalness?:number;
   /** Ordered bottom to top, maximum 32 per face; IDs are scoped to material and face. */
   textureLayers?:TextureLayer[]; backTextureLayers?:TextureLayer[];
+  /** Independent artwork faces; omitted uses existing built-in scan normals automatically. */
+  normalMap?:Partial<NormalMapSettings>; backNormalMap?:Partial<NormalMapSettings>;
 }
 export interface Asset { id: string; name: string; mime: string; dataUrl: string }
 export interface AssemblyStep {

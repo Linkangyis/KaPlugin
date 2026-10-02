@@ -58,3 +58,12 @@ test('scoped preview only prepares visible parts and their artwork while retaini
   project.assets.push({id:'large-unused-artwork',name:'unused',mime:'image/png',dataUrl:'data:image/png;base64,unused'});
   const derived=imageRenderProject(project,[first]);assert.deepEqual(derived.parts.map(part=>part.id),[first]);assert.equal(derived.materials.length,1);assert.equal(derived.assets.length,0);assert.equal(derived.steps,project.steps);assert.equal(project.parts.length,original.parts.length);assert.equal(project.assets.length,1);
 });
+
+test('scoped image export retains front normal and back height assets without unrelated artwork',async()=>{
+  const {project,first,second}=await fixture(),material=project.materials[0];
+  material.normalMap={source:'normal',assetId:'front-normal'};material.backNormalMap={source:'height',assetId:'back-height'};
+  project.materials.push({...material,id:'other',normalMap:{source:'normal',assetId:'unused-normal'},backNormalMap:undefined});project.parts.find(part=>part.id===second)!.materialId='other';
+  project.assets=['front-normal','back-height','unused-normal'].map(id=>({id,name:id,mime:'image/png',dataUrl:'data:image/png;base64,fixture'}));
+  const before=JSON.stringify(project),derived=imageRenderProject(project,[first]);
+  assert.deepEqual(derived.assets.map(asset=>asset.id),['front-normal','back-height']);assert.equal(derived.materials[0].normalMap?.assetId,'front-normal');assert.equal(derived.materials[0].backNormalMap?.assetId,'back-height');assert.equal(JSON.stringify(project),before);
+});

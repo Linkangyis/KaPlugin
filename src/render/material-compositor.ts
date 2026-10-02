@@ -102,7 +102,7 @@ export function fillRepeating(ctx:CanvasRenderingContext2D,source:CanvasImageSou
   // Restore fillStyle as well as the transform so the destination cannot retain a released 4K tile through its pattern.
   ctx.save();try{ctx.fillStyle=pattern;ctx.fillRect(-widthMm/2,-heightMm/2,widthMm,heightMm);}finally{ctx.restore();}
 }
-export interface ComposeMaterialOptions {widthPx:number;heightPx:number;widthMm:number;heightMm:number;legacyBase?:HTMLCanvasElement;purpose?:'print'|'preview'}
+export interface ComposeMaterialOptions {widthPx:number;heightPx:number;widthMm:number;heightMm:number;legacyBase?:HTMLCanvasElement;purpose?:'print'|'preview';skipFilters?:boolean;includeLayers?:boolean}
 
 /** Shared compositor: preview and 3D use bounded pixels; print asks for its true output DPI. */
 export async function composeMaterialFace(part:Part,material:Material,project:Project,back:boolean,options:ComposeMaterialOptions):Promise<HTMLCanvasElement>{
@@ -134,7 +134,7 @@ export async function composeMaterialFace(part:Part,material:Material,project:Pr
     const b=bounds2(part);for(const feature of part.printFeatures){ctx.strokeStyle=feature.color||'#59432f';ctx.lineWidth=feature.width;ctx.beginPath();ctx.moveTo(feature.from[0]-b.x-b.width/2,b.y+b.height/2-feature.from[1]);ctx.lineTo(feature.to[0]-b.x-b.width/2,b.y+b.height/2-feature.to[1]);ctx.stroke();}
   }
   // Decode one overlay at a time. In particular, 32 high-resolution pictures never coexist as decoded canvases.
-  for(const layer of faceLayers(material,back)){
+  for(const layer of options.includeLayers===false?[]:faceLayers(material,back)){
     if(!layer.visible||layer.opacity<=0)continue;
     const asset=project.assets.find(item=>item.id===layer.assetId);if(!asset)throw new Error(`图层 ${layer.name} 缺少图片资源 ${layer.assetId}`);
     const image=await loadEmbeddedImage(asset.dataUrl);
@@ -145,12 +145,13 @@ export async function composeMaterialFace(part:Part,material:Material,project:Pr
       ctx.beginPath();ctx.rect(-boxW/2,-boxH/2,boxW,boxH);ctx.clip();ctx.drawImage(image,-w/2,-h/2,w,h);ctx.restore();
     }finally{image.removeAttribute('src');}
   }
+  if(options.skipFilters)return canvas;
   const filtered=filteredTextureSource(canvas,readTextureFilters(material,back)) as HTMLCanvasElement;if(filtered!==canvas)canvas.width=canvas.height=1;return filtered;
 }
 
 // Embedded data strings are compared by value without building giant JSON strings in each scene update.
 const assetVersions=new Map<string,{asset:WeakRef<Asset>;version:number}>();let nextAssetVersion=1;
-function assetVersion(project:Project,id:string):number{const asset=project.assets.find(asset=>asset.id===id),key=project.id+':'+id,old=assetVersions.get(key);if(!asset)return 0;if(old?.asset.deref()?.dataUrl===asset.dataUrl){old.asset=new WeakRef(asset);return old.version;}const entry={asset:new WeakRef(asset),version:nextAssetVersion++};assetVersions.set(key,entry);if(assetVersions.size>512)assetVersions.delete(assetVersions.keys().next().value!);return entry.version;}
+export function assetVersion(project:Project,id:string):number{const asset=project.assets.find(asset=>asset.id===id),key=project.id+':'+id,old=assetVersions.get(key);if(!asset)return 0;if(old?.asset.deref()?.dataUrl===asset.dataUrl){old.asset=new WeakRef(asset);return old.version;}const entry={asset:new WeakRef(asset),version:nextAssetVersion++};assetVersions.set(key,entry);if(assetVersions.size>512)assetVersions.delete(assetVersions.keys().next().value!);return entry.version;}
 export function compositionSourceKey(part:Part,material:Material,project:Project,back:boolean):string{
   const layers=faceLayers(material,back),baseId=back?material.backTextureAssetId:material.textureAssetId,b=bounds2(part);
   return JSON.stringify([b.width,b.height,back,material,(!facePreset(material,back)&&!baseId&&!back)?[part.id,b,part.printFeatures]:part.printFeatures,baseId?assetVersion(project,baseId):null,layers.map(layer=>[layer.assetId,assetVersion(project,layer.assetId)])]);

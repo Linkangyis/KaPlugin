@@ -30,6 +30,7 @@ export function applyMaterialPreset(material:Material,part:Part,presetId:string,
   if(!preset)throw new EditorError('NOT_FOUND',`内置材质不存在：${presetId}`);
   const faces:TextureSide[]=side==='both'?['front','back']:[side];
   for(const face of faces){
+    delete material[materialFaceIsBack(part,face)?'backNormalMap':'normalMap'];
     if(materialFaceIsBack(part,face))Object.assign(material,{backPresetId:preset.id,backColor:preset.backColor,backTexturePeriodMm:[...preset.tileSizeMm],backTextureAssetId:null,backTextureScale:[1,1],backTextureOffset:[0,0],backTextureRotation:0,backTextureFilters:{brightness:1,contrast:1,saturation:1},backRoughness:preset.roughness,backMetalness:preset.metalness});
     else{
       // Legacy backs inherit the front finish. Freeze it before replacing only

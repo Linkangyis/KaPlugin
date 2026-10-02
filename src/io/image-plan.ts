@@ -9,7 +9,7 @@ export interface ImageContext {activeProjectId:string|null;camera?:CameraPreset;
 /** A module/part preview should not decode and upload artwork for the entire toy. */
 export function imageRenderProject(project:Project,visiblePartIds:string[]):Project{
   const ids=new Set(visiblePartIds),parts=project.parts.filter(part=>ids.has(part.id)),materialIds=new Set(parts.map(part=>part.materialId));
-  const materials=project.materials.filter(material=>materialIds.has(material.id)),assetIds=new Set(materials.flatMap(material=>[material.textureAssetId,material.backTextureAssetId,...(material.textureLayers||[]).filter(layer=>layer.visible).map(layer=>layer.assetId),...(material.backTextureLayers||[]).filter(layer=>layer.visible).map(layer=>layer.assetId)]));
+  const materials=project.materials.filter(material=>materialIds.has(material.id)),assetIds=new Set(materials.flatMap(material=>[material.textureAssetId,material.backTextureAssetId,material.normalMap?.assetId,material.backNormalMap?.assetId,...(material.textureLayers||[]).filter(layer=>layer.visible).map(layer=>layer.assetId),...(material.backTextureLayers||[]).filter(layer=>layer.visible).map(layer=>layer.assetId)]));
   return {...project,parts,materials,assets:project.assets.filter(asset=>assetIds.has(asset.id))};
 }
 export function planImage(project:Project,args:ImageRequest={},context:ImageContext={activeProjectId:null},preview=false){
