@@ -1,0 +1,639 @@
+{
+  "checkedAt": "2026-10-02T08:56:04.544590+00:00",
+  "passed": true,
+  "environment": "Published native EXE as isolated local service + Edge headless full frontend; user processes and recovery untouched.",
+  "baseline": {
+    "durationSeconds": 60,
+    "editCount": 20,
+    "fixtureBytes": 13564329,
+    "fixtureSHA256": "1fff80d8f14ddb44c605ed27b740f0142723c371d9616c2aac2db834a7168354",
+    "summary": {
+      "editedRetainedDeltaMiB": 521.3295593261719,
+      "idleRetainedDeltaMiB": 0.011447906494140625,
+      "idleRAFCallbacks": 17590,
+      "idleRequests": {
+        "polls": 3,
+        "controlPolls": 3,
+        "heartbeats": 6,
+        "diagnostics": 2,
+        "recoveryWrites": 0
+      },
+      "maxNaturalHeapMiB": 565.6943397521973
+    },
+    "checks": [
+      {
+        "name": "20-style edits retain less than 64 MiB additional heap",
+        "passed": false,
+        "detail": {
+          "edits": 20,
+          "deltaMiB": 521.3295593261719
+        }
+      },
+      {
+        "name": "Idle retained heap grows less than 8 MiB after GC",
+        "passed": true,
+        "detail": {
+          "seconds": 60,
+          "deltaMiB": 0.011447906494140625
+        }
+      },
+      {
+        "name": "Idle schedules zero animation-frame callbacks",
+        "passed": false,
+        "detail": {
+          "callbacks": 17590
+        }
+      },
+      {
+        "name": "Idle GPU geometry/texture/program counts stay unchanged",
+        "passed": true,
+        "detail": {
+          "before": {
+            "geometries": 117,
+            "textures": 97,
+            "programs": 7
+          },
+          "after": {
+            "geometries": 117,
+            "textures": 97,
+            "programs": 7
+          }
+        }
+      },
+      {
+        "name": "Workspace revision and source image sizes stay unchanged while idle",
+        "passed": true
+      },
+      {
+        "name": "Native bridge remains connected and idle",
+        "passed": true,
+        "detail": {
+          "connected": true,
+          "busy": false,
+          "queued": 0
+        }
+      },
+      {
+        "name": "Native polls and logs continue during idle",
+        "passed": true,
+        "detail": {
+          "polls": 3,
+          "controlPolls": 3,
+          "heartbeats": 6,
+          "diagnostics": 2,
+          "recoveryWrites": 0
+        }
+      },
+      {
+        "name": "No browser, texture decode, or resource errors",
+        "passed": true,
+        "detail": {
+          "browser": 0,
+          "scene": 0,
+          "decode": 0
+        }
+      }
+    ],
+    "errors": [],
+    "samples": [
+      {
+        "phase": "loaded-retained",
+        "gc": true,
+        "idleElapsedSeconds": null,
+        "heap": {
+          "usedSize": 45543656,
+          "totalSize": 46780416,
+          "embedderHeapUsedSize": 6251192,
+          "backingStorageSize": 16664384
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 198291456,
+        "rendererWorkingSetBytes": 345305088,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 1718
+      },
+      {
+        "phase": "edited-retained",
+        "gc": true,
+        "idleElapsedSeconds": 0,
+        "heap": {
+          "usedSize": 592197320,
+          "totalSize": 593833984,
+          "embedderHeapUsedSize": 6494056,
+          "backingStorageSize": 14061289
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 813887488,
+        "rendererWorkingSetBytes": 933523456,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 3100
+      },
+      {
+        "phase": "idle-natural",
+        "gc": false,
+        "idleElapsedSeconds": 30.004,
+        "heap": {
+          "usedSize": 592840396,
+          "totalSize": 594358272,
+          "embedderHeapUsedSize": 9041552,
+          "backingStorageSize": 14061753
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 816168960,
+        "rendererWorkingSetBytes": 936087552,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 11814
+      },
+      {
+        "phase": "idle-natural",
+        "gc": false,
+        "idleElapsedSeconds": 60.009,
+        "heap": {
+          "usedSize": 593173508,
+          "totalSize": 595144704,
+          "embedderHeapUsedSize": 13265952,
+          "backingStorageSize": 14061753
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 804306944,
+        "rendererWorkingSetBytes": 915722240,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 20456
+      },
+      {
+        "phase": "idle-final-retained",
+        "gc": true,
+        "idleElapsedSeconds": 60.613,
+        "heap": {
+          "usedSize": 592209324,
+          "totalSize": 593833984,
+          "embedderHeapUsedSize": 6549592,
+          "backingStorageSize": 14061289
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 797331456,
+        "rendererWorkingSetBytes": 909332480,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 20690
+      }
+    ]
+  },
+  "fixed": {
+    "durationSeconds": 300,
+    "editCount": 20,
+    "fixtureBytes": 13564329,
+    "fixtureSHA256": "1fff80d8f14ddb44c605ed27b740f0142723c371d9616c2aac2db834a7168354",
+    "summary": {
+      "editedRetainedDeltaMiB": 5.530303955078125,
+      "idleRetainedDeltaMiB": 0.018810272216796875,
+      "idleRAFCallbacks": 0,
+      "idleRequests": {
+        "polls": 15,
+        "controlPolls": 15,
+        "heartbeats": 30,
+        "diagnostics": 10,
+        "recoveryWrites": 0
+      },
+      "maxNaturalHeapMiB": 23.889179229736328
+    },
+    "checks": [
+      {
+        "name": "20-style edits retain less than 64 MiB additional heap",
+        "passed": true,
+        "detail": {
+          "edits": 20,
+          "deltaMiB": 5.530303955078125
+        }
+      },
+      {
+        "name": "Idle retained heap grows less than 8 MiB after GC",
+        "passed": true,
+        "detail": {
+          "seconds": 300,
+          "deltaMiB": 0.018810272216796875
+        }
+      },
+      {
+        "name": "Idle schedules zero animation-frame callbacks",
+        "passed": true,
+        "detail": {
+          "callbacks": 0
+        }
+      },
+      {
+        "name": "Idle GPU geometry/texture/program counts stay unchanged",
+        "passed": true,
+        "detail": {
+          "before": {
+            "geometries": 117,
+            "textures": 97,
+            "programs": 7
+          },
+          "after": {
+            "geometries": 117,
+            "textures": 97,
+            "programs": 7
+          }
+        }
+      },
+      {
+        "name": "Workspace revision and source image sizes stay unchanged while idle",
+        "passed": true
+      },
+      {
+        "name": "Native bridge remains connected and idle",
+        "passed": true,
+        "detail": {
+          "connected": true,
+          "busy": false,
+          "queued": 0
+        }
+      },
+      {
+        "name": "Native polls and logs continue during idle",
+        "passed": true,
+        "detail": {
+          "polls": 15,
+          "controlPolls": 15,
+          "heartbeats": 30,
+          "diagnostics": 10,
+          "recoveryWrites": 0
+        }
+      },
+      {
+        "name": "No browser, texture decode, or resource errors",
+        "passed": true,
+        "detail": {
+          "browser": 0,
+          "scene": 0,
+          "decode": 0
+        }
+      }
+    ],
+    "errors": [],
+    "samples": [
+      {
+        "phase": "loaded-retained",
+        "gc": true,
+        "idleElapsedSeconds": null,
+        "heap": {
+          "usedSize": 18685604,
+          "totalSize": 19820544,
+          "embedderHeapUsedSize": 5865720,
+          "backingStorageSize": 16665921
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 172781568,
+        "rendererWorkingSetBytes": 315195392,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 199
+      },
+      {
+        "phase": "edited-retained",
+        "gc": true,
+        "idleElapsedSeconds": 0,
+        "heap": {
+          "usedSize": 24484548,
+          "totalSize": 25587712,
+          "embedderHeapUsedSize": 6121520,
+          "backingStorageSize": 16666785
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 223318016,
+        "rendererWorkingSetBytes": 365867008,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 261
+      },
+      {
+        "phase": "idle-natural",
+        "gc": false,
+        "idleElapsedSeconds": 30.005,
+        "heap": {
+          "usedSize": 24508964,
+          "totalSize": 25587712,
+          "embedderHeapUsedSize": 6718304,
+          "backingStorageSize": 16667249
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 223191040,
+        "rendererWorkingSetBytes": 365830144,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 261
+      },
+      {
+        "phase": "idle-natural",
+        "gc": false,
+        "idleElapsedSeconds": 60.007,
+        "heap": {
+          "usedSize": 24568668,
+          "totalSize": 25587712,
+          "embedderHeapUsedSize": 6718304,
+          "backingStorageSize": 16667249
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 219758592,
+        "rendererWorkingSetBytes": 356892672,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 261
+      },
+      {
+        "phase": "idle-natural",
+        "gc": false,
+        "idleElapsedSeconds": 90.007,
+        "heap": {
+          "usedSize": 24633860,
+          "totalSize": 25587712,
+          "embedderHeapUsedSize": 6807752,
+          "backingStorageSize": 16667249
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 216694784,
+        "rendererWorkingSetBytes": 354107392,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 261
+      },
+      {
+        "phase": "idle-natural",
+        "gc": false,
+        "idleElapsedSeconds": 120.011,
+        "heap": {
+          "usedSize": 24691888,
+          "totalSize": 25587712,
+          "embedderHeapUsedSize": 6807752,
+          "backingStorageSize": 16667249
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 216694784,
+        "rendererWorkingSetBytes": 351842304,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 261
+      },
+      {
+        "phase": "idle-natural",
+        "gc": false,
+        "idleElapsedSeconds": 150.008,
+        "heap": {
+          "usedSize": 24749544,
+          "totalSize": 25587712,
+          "embedderHeapUsedSize": 6930384,
+          "backingStorageSize": 16667249
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 216694784,
+        "rendererWorkingSetBytes": 351842304,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 261
+      },
+      {
+        "phase": "idle-natural",
+        "gc": false,
+        "idleElapsedSeconds": 180.013,
+        "heap": {
+          "usedSize": 24807800,
+          "totalSize": 25849856,
+          "embedderHeapUsedSize": 6930384,
+          "backingStorageSize": 16667249
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 216956928,
+        "rendererWorkingSetBytes": 351891456,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 261
+      },
+      {
+        "phase": "idle-natural",
+        "gc": false,
+        "idleElapsedSeconds": 210.007,
+        "heap": {
+          "usedSize": 24865376,
+          "totalSize": 25849856,
+          "embedderHeapUsedSize": 7007600,
+          "backingStorageSize": 16667249
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 216956928,
+        "rendererWorkingSetBytes": 351973376,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 261
+      },
+      {
+        "phase": "idle-natural",
+        "gc": false,
+        "idleElapsedSeconds": 240.004,
+        "heap": {
+          "usedSize": 24923004,
+          "totalSize": 25849856,
+          "embedderHeapUsedSize": 7089328,
+          "backingStorageSize": 16667249
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 216961024,
+        "rendererWorkingSetBytes": 352043008,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 261
+      },
+      {
+        "phase": "idle-natural",
+        "gc": false,
+        "idleElapsedSeconds": 270.012,
+        "heap": {
+          "usedSize": 24988788,
+          "totalSize": 25849856,
+          "embedderHeapUsedSize": 7201216,
+          "backingStorageSize": 16667249
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 216961024,
+        "rendererWorkingSetBytes": 352108544,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 261
+      },
+      {
+        "phase": "idle-natural",
+        "gc": false,
+        "idleElapsedSeconds": 300.007,
+        "heap": {
+          "usedSize": 25049620,
+          "totalSize": 25849856,
+          "embedderHeapUsedSize": 7201216,
+          "backingStorageSize": 16667249
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 217501696,
+        "rendererWorkingSetBytes": 352829440,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 261
+      },
+      {
+        "phase": "idle-final-retained",
+        "gc": true,
+        "idleElapsedSeconds": 300.231,
+        "heap": {
+          "usedSize": 24504272,
+          "totalSize": 25587712,
+          "embedderHeapUsedSize": 6166552,
+          "backingStorageSize": 16666785
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 4846,
+          "jsEventListeners": 961
+        },
+        "rendererPrivateBytes": 217239552,
+        "rendererWorkingSetBytes": 352378880,
+        "gpu": {
+          "geometries": 117,
+          "textures": 97,
+          "programs": 7
+        },
+        "rafCallbacks": 261
+      }
+    ]
+  },
+  "regressionTests": {
+    "passed": 276,
+    "failed": 0
+  },
+  "mcp": {
+    "passed": true,
+    "tools": 126,
+    "checks": 28
+  },
+  "limitations": "Idle curves contain natural temporary allocations. GC is sampled only at boundaries. This finite experiment is not a universal guarantee for every WebView2/driver or unbounded uptime."
+}

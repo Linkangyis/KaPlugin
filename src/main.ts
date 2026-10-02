@@ -59,7 +59,7 @@ type ScrubSample={projectId:string;revision:number;time:number;epoch:number};
 let scrubIntent:ScrubSample|undefined,scrubEpoch=0;
 let playbackClock:ReturnType<typeof createPlaybackClock>|undefined;
 let activeExportCount=0;
-subscribeExportActivity(jobs=>{activeExportCount=jobs.length;if(activeExportCount)playbackClock?.reset();});
+subscribeExportActivity(jobs=>{activeExportCount=jobs.length;playbackClock?.reset();});
 let scrubUpdates:ReturnType<typeof latestFrameUpdate<ScrubSample>>|undefined;
 function cancelScrub(){scrubEpoch++;scrubIntent=undefined;scrubUpdates?.cancel();playbackClock?.reset();}
 mountTaskProgress();
@@ -99,7 +99,7 @@ function execute(name:string,args:Record<string,any>={},source='ui',guard?:()=>b
     $('action-status').textContent=name==='kap_edit_stage'?'已完成阶段 · '+captured.label:source==='mcp'?'AI 操作已完成':'就绪';
     if(logged)logDiagnostic({category:'command',event:'completed',context:{...logContext,projectId:current?.id||logContext.projectId,revision:current?.revision,partCount:current?.parts.length,assetCount:current?.assets.length,durationMs:performance.now()-started,success:true}});
     return source==='mcp'?summarizeMcpResult(result):result;
-  }catch(error:any){logDiagnostic({level:'error',category:'command',event:'failed',message:error?.message||String(error),context:{...logContext,durationMs:performance.now()-started,success:false,errorCode:error?.code,stack:error?.stack}});$('action-status').textContent=error.code?'操作未完成 · '+error.code:'操作未完成';throw error;}finally{ioBusy=false;}
+  }catch(error:any){logDiagnostic({level:'error',category:'command',event:'failed',message:error?.message||String(error),context:{...logContext,durationMs:performance.now()-started,success:false,errorCode:error?.code,stack:error?.stack}});$('action-status').textContent=error.code?'操作未完成 · '+error.code:'操作未完成';throw error;}finally{ioBusy=false;playbackClock?.sync();}
 });serial=task.catch(()=>{});return task;}
 async function run(name:string,args:Record<string,any>={}){try{return await execute(name,{...(project()?{projectId:project()!.id}:{}),...args});}catch(e:any){toast(e.message||String(e));$('action-status').textContent=e.code||'操作失败';if(e.details?.preflight){lastPreflight=e.details.preflight;lastPhysicsReport=e.details.preflight.physics;showOutput('生产预检未通过',preflightPanelHTML(e.details.preflight),1050);}else if(e.details?.physics){lastPhysicsReport=e.details.physics;showOutput('物理模拟不通过',physicsReportHTML(e.details.physics),1050);}throw e;}}
 function field(label:string,name:string,value:unknown,type='number',extra=''){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${type==='number'?'step="any"':''} ${extra}></label>`;}
@@ -124,6 +124,7 @@ function render(next:WorkspaceState,persist=true){state=next;const p=project();i
   ($('camera-select') as HTMLSelectElement).value=state.view.cameraId||'';renderTimeline();updateTreeIcons();
   document.querySelectorAll<HTMLElement>('[data-physics-report-project]').forEach(el=>{const stale=el.querySelector<HTMLElement>('.physics-stale');if(stale)stale.hidden=!!p&&el.dataset.physicsReportProject===p.id&&Number(el.dataset.physicsReportRevision)===p.revision;});
   document.querySelectorAll<HTMLElement>('[data-production-report-project]').forEach(el=>{const stale=el.querySelector<HTMLElement>('.preflight-stale');if(stale)stale.hidden=!!p&&el.dataset.productionReportProject===p.id&&Number(el.dataset.productionReportRevision)===p.revision;});
+  playbackClock?.sync();
   if(restoreReady&&persist){clearTimeout((window as any).persistTimer);(window as any).persistTimer=setTimeout(()=>{void flushRecovery().catch(()=>{$('action-status').textContent='自动恢复保存失败，请手动保存工程';});},800);}
 }
 function renderLeft(){const p=project(),query=($('part-search') as HTMLInputElement).value.toLowerCase();document.querySelectorAll('[data-left]').forEach(b=>b.classList.toggle('active',(b as HTMLElement).dataset.left===leftTab));
@@ -177,6 +178,7 @@ function renderTransient(change:TransientChange){
     viewport.setPlayback(change.playback);renderTimelinePlayback();
     if(previous.stepId!==change.playback.stepId&&rightTab==='step'&&!propertyDraft())renderProperties();
   }else render(state,false);
+  playbackClock?.sync();
 }
 scrubUpdates=latestFrameUpdate<ScrubSample>(async sample=>{
   try{await execute('kap_playback_set',{projectId:sample.projectId,expectedRevision:sample.revision,changes:{time:sample.time,stepId:null,playing:false}},'scrub',()=>sample.epoch===scrubEpoch&&state.activeProjectId===sample.projectId&&project()?.revision===sample.revision);}
@@ -189,7 +191,7 @@ const savedPaths=readPaths();
 let productionExportPending=false,videoExportPending=false,imageExportPending=false;
 function flushRecovery(){const current=engine.state,workspace={...current,playback:{...current.playback,playing:false}},snapshot={version:1,workspace,filePaths:[...savedPaths],savedProjects:workspace.projects.filter(p=>!engine.isDirty(p.id)).map(p=>({id:p.id,revision:p.revision}))};const task=recoveryQueue.then(async()=>{try{if(!nativeHost())localStorage.setItem('kap-editor-workspace-v1',JSON.stringify(workspace));localStorage.setItem('kap-editor-file-paths',JSON.stringify([...savedPaths]));}catch(e){if(!nativeHost())throw e;}if(nativeHost())await hostRequest('/__kap/recovery',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshot})});});recoveryQueue=task.catch(()=>{});return task;}
 async function saveUI(projectId:string,saveAs=false){const p=engine.getProject(projectId);let outputPath=savedPaths.get(projectId);if(nativeHost()&&window.kapHostChooseSave&&(saveAs||!outputPath)){const chosen=await chooseNativeSave(safeName(p.name)+'.kaproj');if(!chosen)return false;outputPath=chosen;}const result=await execute('kap_project_save',{projectId,format:'kaproj',...(outputPath?{outputPath,overwrite:true}:{})});if(result.path){savedPaths.set(projectId,result.path);localStorage.setItem('kap-editor-file-paths',JSON.stringify([...savedPaths]));}return true;}
-function setClosePending(value:boolean){closePending=value;document.documentElement.classList.toggle('close-pending',value);if(value)menus.closeAll();}
+function setClosePending(value:boolean){closePending=value;document.documentElement.classList.toggle('close-pending',value);if(value)menus.closeAll();playbackClock?.reset();}
 function propertyDraft(){return document.querySelector<HTMLFormElement>('#properties form[data-form][data-dirty=true]');}
 function operationBusy(){return productionExportPending||videoExportPending||imageExportPending||activeExportCount>0||ioBusy||!!document.querySelector('[data-texture-busy=true]')||document.documentElement.classList.contains('ai-busy');}
 async function closeProject(projectId:string){if(closePending||operationBusy()){toast('请先完成当前操作');return;}const draft=project()?.id===projectId?propertyDraft():null;const target=engine.getProject(projectId);if(!engine.isDirty(projectId)&&!draft){await execute('kap_project_close',{projectId});return;}const confirmed=await confirmSave({title:'关闭工程',message:'“'+target.name+'”的修改尚未保存到工程文件。关闭后会从恢复工作区移除此工程。',saveLabel:'保存并关闭',discardLabel:'不保存并关闭',onPending:setClosePending,save:async progress=>{progress('正在保存 '+target.name+'…');if(draft)await submitProperties(draft);if(!await saveUI(projectId))return false;if(engine.isDirty(projectId))throw new Error('保存期间工程有新的修改');await execute('kap_project_close',{projectId});return true;},discard:async()=>{await execute('kap_project_close',{projectId});}});if(confirmed)pendingAskCancel?.();}

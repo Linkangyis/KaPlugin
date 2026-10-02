@@ -9,6 +9,7 @@ import {filterMaterialPresets} from '../materials/search';
 import {materialLayersKey,partMaterial,ownPartMaterial,createTextureLayer,cloneTextureLayer,applyMaterialPreset} from './material-layers';
 import {normalMapKey,readNormalMap,normalMapAvailable} from './normal-maps';
 import {getManufacturing,getBoardStock,getStockManufacturing,getPartStockId} from '../manufacturing/stocks';
+import {cloneData as clone} from './clone-data';
 
 export { DOMAIN_TOOLS } from './schema';
 type Args=Record<string,any>;
@@ -21,7 +22,6 @@ export interface TransientChange {
 }
 interface HistoryEntry {label:string;before:Project;after:Project;time:string}
 interface History {undo:HistoryEntry[];redo:HistoryEntry[]}
-const clone=<T>(value:T):T=>structuredClone(value);
 const collectionNames={part:'parts',module:'modules',joint:'joints',material:'materials',asset:'assets',step:'steps',camera:'cameras'} as const;
 const readonly=new Set(DOMAIN_TOOLS.filter(t=>t.annotations?.readOnlyHint).map(t=>t.name));
 const transient=new Set(['kap_selection_set','kap_view_set','kap_playback_set']);
@@ -88,7 +88,15 @@ export class EditorEngine {
   private resetTransient(){this.workspace.selection=[];this.workspace.view.cameraId=null;this.workspace.playback={playing:false,time:0,stepId:null};}
   private cleanTransient(project:Project){if(this.workspace.activeProjectId!==project.id)return;this.workspace.selection=this.workspace.selection.filter(id=>project.parts.some(p=>p.id===id));if(this.workspace.view.cameraId&&!project.cameras.some(c=>c.id===this.workspace.view.cameraId))this.workspace.view.cameraId=null;if(this.workspace.playback.stepId&&!project.steps.some(s=>s.id===this.workspace.playback.stepId))this.workspace.playback={playing:false,time:0,stepId:null};}
   private install(project:Project){const index=this.workspace.projects.findIndex(p=>p.id===project.id);if(index<0)this.workspace.projects.push(project);else this.workspace.projects[index]=project;this.cleanTransient(project);}
-  private commit(before:Project,draft:Project,label:string){assertValidProject(draft);draft.revision=before.revision+1;draft.updatedAt=new Date().toISOString();this.install(draft);const history=this.history(draft.id);history.undo.push({label,before:clone(before),after:clone(draft),time:draft.updatedAt});if(history.undo.length>100)history.undo.shift();history.redo=[];this.emit();}
+  private commit(before:Project,draft:Project,label:string){
+    assertValidProject(draft);draft.revision=before.revision+1;draft.updatedAt=new Date().toISOString();this.install(draft);
+    // Installed projects are immutable internally: edits/history restoration start
+    // from a detached clone, and all public reads/results are detached as well.
+    // Adjacent entries can therefore share their committed project instead of
+    // retaining two extra object graphs for every operation.
+    const history=this.history(draft.id);history.undo.push({label,before,after:draft,time:draft.updatedAt});
+    if(history.undo.length>100)history.undo.shift();history.redo=[];this.emit();
+  }
   private result(project:Project,result:Args={}){return clone({...result,projectId:project.id,revision:project.revision});}
   private run(name:string,args:Args):any{
     validateToolArguments(name,args);

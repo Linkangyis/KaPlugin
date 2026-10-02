@@ -29,6 +29,9 @@ export class EditorViewport {
   private playback: PlaybackState = { ...DEFAULT_PLAYBACK };
   private selection: string[] = [];
   private frame = 0;
+  private readonly controlsPosition = new THREE.Vector3();
+  private readonly controlsTarget = new THREE.Vector3();
+  private readonly controlsQuaternion = new THREE.Quaternion();
   private disposed = false;
   private dirty = true;
   private contextLost = false;
@@ -68,11 +71,10 @@ export class EditorViewport {
     const signal = this.events.signal;
     this.renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 0) this.pointer = [e.clientX, e.clientY]; }, { signal });
     this.renderer.domElement.addEventListener('pointerup', e => this.pick(e), { signal });
-    this.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.contextLost = true; this.host.dataset.renderError = '显卡上下文已中断，正在等待恢复'; logDiagnostic({ level: 'error', category: 'webgl', event: 'context-lost', context: { projectId: this.project?.id, revision: this.revision, partCount: this.project?.parts.length, ...this.renderer.info.memory } }); }, { signal });
+    this.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.contextLost = true; this.cancelFrame(); this.host.dataset.renderError = '显卡上下文已中断，正在等待恢复'; logDiagnostic({ level: 'error', category: 'webgl', event: 'context-lost', context: { projectId: this.project?.id, revision: this.revision, partCount: this.project?.parts.length, ...this.renderer.info.memory } }); }, { signal });
     this.renderer.domElement.addEventListener('webglcontextrestored', () => { this.contextLost = false; delete this.host.dataset.renderError; this.invalidate(); logDiagnostic({ category: 'webgl', event: 'context-restored', context: { projectId: this.project?.id, revision: this.revision } }); }, { signal });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.invalidate(); }, { signal });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.cancelFrame(); else this.invalidate(); }, { signal });
     this.resizeObserver = new ResizeObserver(() => this.resize()); this.resizeObserver.observe(host); this.resize();
-    setTimeout(() => { if (!this.disposed) this.animate(); }, 0);
   }
   setProject(project: Project | null) {
     if (project === this.project && project?.revision === this.revision) return;
@@ -210,14 +212,23 @@ export class EditorViewport {
       occupied.push({ x, y }); button.style.left = `${x}px`; button.style.top = `${Math.min(h - 14, y)}px`; button.style.borderColor = this.selection.includes(id) ? '#55b9ee' : '#707070';
     }
   }
-  private invalidate = () => { this.dirty = true; };
+  private scheduleFrame() {
+    if (!this.frame && !this.disposed && !this.contextLost && !document.hidden) this.frame = requestAnimationFrame(this.animate);
+  }
+  private cancelFrame() { if (this.frame) cancelAnimationFrame(this.frame); this.frame = 0; }
+  private invalidate = () => { this.dirty = true; this.scheduleFrame(); };
   private animate = () => {
-    if (this.disposed) return;
-    this.frame = requestAnimationFrame(this.animate);
-    // OrbitControls emits change while damping; playback/edit/texture completion
-    // explicitly invalidates. A stationary scene submits no GPU or label work.
-    if (document.hidden || this.contextLost) return;
-    this.controls.update();
+    this.frame = 0;
+    if (this.disposed || document.hidden || this.contextLost) return;
+    this.controlsPosition.copy(this.camera.position); this.controlsTarget.copy(this.controls.target); this.controlsQuaternion.copy(this.camera.quaternion);
+    const changed = this.controls.update();
+    // OrbitControls suppresses sub-threshold change events before damping has
+    // finished. Follow the remaining motion to a much smaller tolerance, then
+    // stop scheduling frames altogether until an interaction or edit wakes us.
+    const settling = this.controlsPosition.distanceToSquared(this.camera.position) > 1e-12
+      || this.controlsTarget.distanceToSquared(this.controls.target) > 1e-12
+      || 8 * (1 - Math.abs(this.controlsQuaternion.dot(this.camera.quaternion))) > 1e-12;
+    if (changed || settling) { this.dirty = true; this.scheduleFrame(); }
     if (!this.dirty) return;
     this.dirty = false; this.updateLabels(); this.renderer.render(this.stage.scene, this.camera);
   };
@@ -229,7 +240,7 @@ export class EditorViewport {
     finally { if (canvas) canvas.width = canvas.height = 1; snapshot.dispose(); }
   }
   dispose() {
-    if (this.disposed) return; this.disposed = true; cancelAnimationFrame(this.frame); this.events.abort(); this.resizeObserver.disconnect(); this.controls.dispose(); this.transform.dispose();
+    if (this.disposed) return; this.disposed = true; this.cancelFrame(); this.events.abort(); this.resizeObserver.disconnect(); this.controls.dispose(); this.transform.dispose();
     if (this.assembly) { this.stage.scene.remove(this.assembly.root); this.assembly.dispose(); }
     this.stage.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.remove(); this.labels.remove();
   }

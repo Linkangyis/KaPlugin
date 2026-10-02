@@ -18,7 +18,7 @@ function fixture(commit?: (sample: PlaybackClockSample & { playing: boolean }, c
     requestFrame: fn => { callback = fn; return ++requestId; },
     cancelFrame: () => { callback = undefined; }
   });
-  return { value, samples, clock, async frame(at: number) { const run = callback; callback = undefined; run?.(at); await settle(); } };
+  return { value, samples, clock, get pendingFrame(){return !!callback;}, async frame(at: number) { const run = callback; callback = undefined; run?.(at); await settle(); } };
 }
 
 test('playback uses every display frame and real elapsed time instead of a 70 ms timer', async () => {
@@ -64,7 +64,7 @@ test('hidden pages invalidate queued frames and resume from the last acknowledge
 test('pause, seek, project changes, and duration changes establish a new playback origin', async () => {
   const f = fixture(); await f.frame(0); await f.frame(100);
   f.value.playing = false; await f.frame(1000);
-  f.value.playing = true; await f.frame(2000); await f.frame(2100);
+  f.value.playing = true; f.clock.sync(); await f.frame(2000); await f.frame(2100);
   assert.equal(f.value.time, .2);
   Object.assign(f.value, { key: 'project:1:1', time: 4 }); await f.frame(2200); await f.frame(2300);
   assert.equal(f.value.time, 4.1);
@@ -73,6 +73,16 @@ test('pause, seek, project changes, and duration changes establish a new playbac
   f.value.duration = 1; await f.frame(4000); await f.frame(4100);
   assert.equal(f.value.time, .2);
   f.clock.dispose();
+});
+
+test('paused and blocked playback schedules no frames and wakes only on a state change',async()=>{
+  const f=fixture();f.value.playing=false;f.clock.sync();assert.equal(f.pendingFrame,false);
+  for(let i=0;i<120;i++)await f.frame(i*16);
+  assert.equal(f.pendingFrame,false);assert.equal(f.samples.length,0);
+  f.value.playing=true;f.clock.sync();assert.equal(f.pendingFrame,true);await f.frame(2000);await f.frame(2100);assert.equal(f.value.time,.1);
+  f.value.visible=false;f.clock.reset();assert.equal(f.pendingFrame,false);
+  f.value.visible=true;f.clock.reset();await f.frame(100000);await f.frame(100100);assert.equal(f.value.time,.2);
+  f.clock.dispose();assert.equal(f.pendingFrame,false);
 });
 
 test('playback commits the exact endpoint once and stops; disposal suppresses later work', async () => {

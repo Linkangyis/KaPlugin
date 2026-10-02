@@ -13,18 +13,25 @@ interface PlaybackClockOptions {
   cancelFrame?: typeof cancelAnimationFrame;
 }
 
-/** Advance at display cadence without queuing playback commands behind slow work. */
+/** Run only while playback is active; state changes explicitly wake the clock. */
 export function createPlaybackClock(options: PlaybackClockOptions) {
   const request = options.requestFrame ?? requestAnimationFrame;
   const cancel = options.cancelFrame ?? cancelAnimationFrame;
   let anchor: (PlaybackClockSample & { wallTime: number }) | null = null;
   let frame = 0, generation = 0, pending = false, disposed = false;
-  const reset = () => { anchor = null; generation++; };
-  const tick: FrameRequestCallback = wallTime => {
+  const sleep = () => { if (frame) cancel(frame); frame = 0; if (anchor) { anchor = null; generation++; } };
+  const sync = () => {
     if (disposed) return;
-    frame = request(tick);
+    if (!options.read()) { sleep(); return; }
+    if (!frame) frame = request(tick);
+  };
+  const reset = () => { sleep(); generation++; sync(); };
+  const tick: FrameRequestCallback = wallTime => {
+    frame = 0;
+    if (disposed) return;
     const sample = options.read();
-    if (!sample) { if (anchor) reset(); return; }
+    if (!sample) { sleep(); return; }
+    frame = request(tick);
     if (!anchor || sample.key !== anchor.key || sample.duration !== anchor.duration) {
       anchor = { ...sample, wallTime }; generation++;
     }
@@ -41,12 +48,14 @@ export function createPlaybackClock(options: PlaybackClockOptions) {
     // after this microtask and before the queued command actually executes.
     void Promise.resolve().then(() => current() ? options.commit({ ...sample, time, playing: time < sample.duration }, current) : undefined)
       .catch(error => { reset(); options.onError?.(error); })
-      .finally(() => { pending = false; });
+      .finally(() => { pending = false; sync(); });
   };
-  frame = request(tick);
+  sync();
   return {
+    /** Call when play/pause, project or blocking-task state changes. No idle polling. */
+    sync,
     /** Call on visibility changes, seeks and blocking work, even when rAF is suspended. */
     reset,
-    dispose() { disposed = true; reset(); cancel(frame); }
+    dispose() { disposed = true; sleep(); generation++; }
   };
 }

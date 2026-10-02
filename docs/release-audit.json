@@ -1,11 +1,12 @@
 {
-  "checkedAt": "2026-10-02T07:13:07.221Z",
+  "checkedAt": "2026-10-02T08:56:25.863Z",
   "destination": "D:/XListCom/KaPluginUserApp",
   "passed": true,
   "toolCount": 126,
   "checks": [
     "Published executable, loader and frontend manifest hashes match actual files",
     "Every index HTML runtime dependency is present locally, including startup animation",
+    "Large-image snapshot reuse and zero-idle-RAF frontend passed the isolated 300-second memory soak",
     "Compound physics worker and 496-part/360-step error-recovery validation are packaged; actual instability remains a failure",
     "Exactly 126 unique current tools are packaged, including full production and independent assembly checks",
     "Normal-map tools, plain-versus-baked print validation, GLB normals and real production examples are packaged",

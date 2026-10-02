@@ -50,6 +50,54 @@ test('stationary viewport stops GPU redraws while edits, playback, camera and re
   } finally { await browser?.close(); await server.close(); }
 });
 
+test('viewport stops all frame and control work while idle and wakes for drag, zoom, visibility and resize', { timeout: 90000 }, async () => {
+  const server = await startBrowserTestServer('render-demand', '/__render-demand', '<!doctype html><body style="margin:0"><div id="host" style="width:640px;height:480px"></div></body>');
+  let browser: Browser | undefined;
+  try {
+    browser = await chromium.launch({ channel: 'msedge', headless: true });
+    const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    await page.addInitScript('globalThis.__name = (value) => value;'); await page.goto(server.url);
+    await page.evaluate(async () => {
+      const ep = '/src/core/engine.ts', vp = '/src/render/viewport.ts';
+      const { EditorEngine } = await import(ep), { EditorViewport } = await import(vp);
+      const engine = new EditorEngine(), { id: projectId } = await engine.execute('kap_project_create', {});
+      await engine.execute('kap_part_create', { projectId, width: 80, height: 60 });
+      const state = (window as any).__demandViewport = { requests: 0, controls: 0, draws: 0, viewport: null as any };
+      const request = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = callback => { state.requests++; return request(callback); };
+      const viewport = state.viewport = new EditorViewport(document.getElementById('host')!, { onSelect() {}, onTransform() {} });
+      const controls = viewport.controls.update.bind(viewport.controls), render = viewport.renderer.render.bind(viewport.renderer);
+      viewport.controls.update = (...args: any[]) => { state.controls++; return controls(...args); };
+      viewport.renderer.render = (...args: any[]) => { state.draws++; return render(...args); };
+      viewport.setProject(engine.getProject(projectId)); await viewport.presentChanges();
+    });
+    const settled = async () => {
+      await page.waitForFunction(() => !(window as any).__demandViewport.viewport.frame);
+      return page.evaluate(() => { const s = (window as any).__demandViewport; return { requests: s.requests, controls: s.controls, draws: s.draws, camera: s.viewport.getCamera() }; });
+    };
+    const idle = await settled(); await page.waitForTimeout(200);
+    assert.deepEqual(await settled(), idle, 'A stationary viewport must schedule no RAF callbacks or OrbitControls updates');
+    await page.mouse.move(320, 220); await page.mouse.down({ button: 'left' });
+    await page.mouse.move(430, 265, { steps: 6 }); await page.mouse.up({ button: 'left' });
+    const dragged = await settled(); assert.ok(dragged.draws > idle.draws); assert.notDeepEqual(dragged.camera.position, idle.camera.position);
+    await page.waitForTimeout(150); assert.deepEqual(await settled(), dragged, 'Damping must finish without leaving an idle frame loop');
+    await page.mouse.wheel(0, 180); await page.waitForTimeout(60);
+    const zoomed = await settled(); assert.ok(zoomed.draws > dragged.draws); assert.notDeepEqual(zoomed.camera.position, dragged.camera.position);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange'));
+      (window as any).__demandViewport.viewport.setSelection([]);
+    });
+    const hidden = await settled(); await page.waitForTimeout(100); assert.deepEqual(await settled(), hidden);
+    await page.evaluate(() => { delete (document as any).hidden; document.dispatchEvent(new Event('visibilitychange')); });
+    const shown = await settled(); assert.ok(shown.draws > hidden.draws);
+    await page.evaluate(() => { document.getElementById('host')!.style.width = '700px'; });
+    await page.waitForFunction(() => (window as any).__demandViewport.viewport.renderer.domElement.width === 700);
+    const resized = await settled(); assert.ok(resized.draws > shown.draws);
+    await page.evaluate(() => (window as any).__demandViewport.viewport.dispose());
+    const disposed = await settled(); await page.waitForTimeout(100); assert.deepEqual(await settled(), disposed);
+  } finally { await browser?.close(); await server.close(); }
+});
+
 test('repeated snapshots and legacy print reuse one offscreen context and leave only a tiny framebuffer', { timeout: 90000 }, async () => {
   const server = await startBrowserTestServer('render-reuse', '/__render-reuse', '<!doctype html><body></body>');
   let browser: Browser | undefined;
