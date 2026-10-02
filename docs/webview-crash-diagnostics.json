@@ -1,0 +1,44 @@
+{
+  "checkedAt": "2026-10-02",
+  "timezone": "Asia/Hong_Kong",
+  "source": "Local KaPluginEditor WebView2 Crashpad metadata; no dumps or memory contents are distributed",
+  "observed": [
+    {
+      "time": "2026-10-02T09:48:44+08:00",
+      "processType": "renderer",
+      "threadName": "CrRendererMain",
+      "exception": "0xc0000005",
+      "runtimeVersion": "154.0.4258.48",
+      "module": "msedge.dll",
+      "moduleOffset": "0x60498d"
+    },
+    {
+      "time": "2026-10-02T09:39:08+08:00",
+      "processType": "renderer",
+      "threadName": "CrRendererMain",
+      "exception": "0xc0000005",
+      "runtimeVersion": "154.0.4258.48",
+      "module": "unmapped/JIT address",
+      "moduleOffset": null
+    },
+    {
+      "time": "2026-10-02T09:23:47+08:00",
+      "processType": "renderer",
+      "threadName": "CrRendererMain",
+      "exception": "0xc0000005",
+      "runtimeVersion": "154.0.4258.48",
+      "module": "msedge.dll",
+      "moduleOffset": "0xe52a59"
+    },
+    {
+      "time": "2026-10-02T00:19:05+08:00",
+      "processType": "renderer",
+      "threadName": "CrRendererMain",
+      "exception": "0xc0000005",
+      "runtimeVersion": "154.0.4258.48",
+      "module": "msedge.dll",
+      "moduleOffset": "0x1d759e5"
+    }
+  ],
+  "interpretation": "All four records are renderer/main-thread access violations (0xC0000005), not JavaScript exceptions. This alone does not identify OOM, GPU driver fault or a unique application trigger. Resource-pressure fixes are validated separately."
+}

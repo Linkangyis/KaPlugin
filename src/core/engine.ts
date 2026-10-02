@@ -62,6 +62,7 @@ export class EditorEngine {
   constructor(initial?:WorkspaceState){this.workspace=clone(initial??createWorkspace());assertValidWorkspace(this.workspace);}
   get state():WorkspaceState{return clone(this.workspace);}
   get activeProjectId():string|null{return this.workspace.activeProjectId;}
+  get playback():PlaybackState{return {...this.workspace.playback};}
   hasProject(id:string):boolean{return this.workspace.projects.some(project=>project.id===id);}
   get activeProject():Project|null{return clone(this.workspace.projects.find(p=>p.id===this.workspace.activeProjectId)??null);}
   get tools(){return clone(DOMAIN_TOOLS);}

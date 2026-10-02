@@ -1,8 +1,11 @@
 import type {ToolDefinition} from '../core/types';
 const s={type:'string'},b={type:'boolean'},n={type:'number'};
 const project={projectId:s},file={outputPath:s,overwrite:b};
+const imageOptions={cameraId:{type:'string',description:'auto（默认）自动全景，current 保留当前视口构图，或已保存镜头 ID。'},pose:{type:'string',enum:['assembled','current'],description:'默认 assembled 完整装配；current 使用活动工程当前姿态。与 time、stepId 互斥。'},time:{type:'number',minimum:0,description:'渲染指定秒数的装配动画帧，包括 0 秒初始帧。'},stepId:{type:'string',description:'渲染指定装配步骤的开始姿态。与 time、pose 互斥。'},partIds:{type:'array',items:s,minItems:1,uniqueItems:true},moduleId:s,transparent:b,background:{type:'string',pattern:'^#[0-9a-fA-F]{6}$'},labels:b,expectedRevision:{type:'integer',minimum:0}};
 function tool(name:string,description:string,properties:Record<string,unknown>,required:string[]=[],readOnly=false):ToolDefinition{return {name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},annotations:{readOnlyHint:readOnly,destructiveHint:false,openWorldHint:false}};}
 export const IO_TOOLS:ToolDefinition[]=[
+ tool('kap_diagnostics_read','读取本机持久诊断日志的最近记录及日志目录；无需工程。由原生服务处理，即使编辑器页面掉线也能读取。仅含脱敏操作/错误/运行指标；默认100条，最大300条。',{limit:{type:'integer',minimum:1,maximum:300}},[],true),
+ tool('kap_diagnostics_export','将本机已轮转的诊断日志保存为ZIP，返回真实本地路径。只打包日志，不包含工程、贴图或WebView转储；默认不覆盖，明确overwrite:true才覆盖。',{...file},[]),
  tool('kap_texture_layer_import','从明确本机 PNG/JPEG/WebP 路径一次添加多张独立图片图层，保留原材质基底与其他图层。side 为物理正反面；多图默认网格分布、保持比例。导入作为一个原子事务；单图20 MiB/6400万像素，本批128 MiB，每面最多32层。后续用 texture_layer_* 精确编辑。',{...project,partId:s,side:{type:'string',enum:['front','back']},inputPaths:{type:'array',items:s,minItems:1,maxItems:32},expectedRevision:{type:'integer',minimum:0}},['projectId','partId','inputPaths']),
  tool('kap_view_focus','将用户正在看的编辑器镜头聚焦到指定零件、模块或整个当前工程，并等待实际绘制；不是另建预览图。目标工程须已激活。每层创建后用此工具检查取景。',{...project,partIds:{type:'array',items:s,minItems:1,uniqueItems:true},moduleId:s},['projectId']),
  tool('kap_project_open','从明确本地 JSON/ZIP/KAPROJ 路径打开工程，保留稳定 ID。',{inputPath:s,replace:b},['inputPath']),
@@ -14,11 +17,11 @@ export const IO_TOOLS:ToolDefinition[]=[
  tool('kap_export_cut_svg','导出1:1原始轮廓草稿SVG，带编号和100mm尺；不是生产放行。正式制造请用经过完整预检的kap_export_sheet或kap_export_production。',{...project,...file,sheetWidth:{type:'number',minimum:100,maximum:3000}},['projectId']),
  tool('kap_export_bom','导出 UTF-8 CSV 零件清单，含模块、尺寸、厚度、材质。',{...project,...file},['projectId']),
  tool('kap_export_glb','导出当前装配姿态为 GLB 三维模型。',{...project,...file},['projectId']),
- tool('kap_export_image','生成当前工程的 PNG 渲染。默认只返回文件路径，不返回内嵌图片。',{...project,...file,width:{type:'integer',minimum:256,maximum:4096},height:{type:'integer',minimum:256,maximum:4096},cameraId:s,transparent:b},['projectId']),
+ tool('kap_export_image','实际渲染并保存 PNG/JPEG/WebP 图片，返回本机路径、尺寸、姿态与可见零件；默认 1600×1200 PNG、自动全景、完整装配、无编号。outputPath 指定保存文件，默认不覆盖。current 镜头/姿态仅可用于活动工程；partIds 与 moduleId 互斥。PNG/WebP 可透明，JPEG 须不透明。若要让 AI 直接看到图片，用 kap_preview_image。',{...project,...file,...imageOptions,width:{type:'integer',minimum:16,maximum:4096},height:{type:'integer',minimum:16,maximum:4096},format:{type:'string',enum:['png','jpeg','webp']},quality:{type:'number',minimum:.01,maximum:1}},['projectId']),
  tool('kap_export_video','按固定时间逐帧渲染装配动画为 MP4，帧率不受实时预览卡顿影响。默认 1280×720、30 fps、12 Mbps、完整时间轴；宽高须为偶数，范围 0≤startTime<endTime≤总时长。AI 建议 background:true 立即返回 jobId，之后用 kap_export_video_status 查询，避免客户端长调用超时；同步默认 false。cameraId 省略自动全景，current为当前视口，其他为保存镜头ID。导出使用调用时工程快照，全应用同时仅一个视频任务；只有 completed/result 才表示保存成功。',{...project,...file,width:{type:'integer',minimum:256,maximum:3840,multipleOf:2},height:{type:'integer',minimum:256,maximum:2160,multipleOf:2},fps:{type:'integer',minimum:1,maximum:60},bitrateMbps:{type:'number',minimum:1,maximum:50},startTime:{type:'number',minimum:0},endTime:{type:'number',exclusiveMinimum:0},cameraId:s,background:b,expectedRevision:{type:'integer',minimum:0}},['projectId']),
  tool('kap_export_video_cancel','取消指定工程正在进行的视频导出，立即返回被取消任务数；未运行时返回 0。仅终止导出，不修改工程或其他文件。',{...project},['projectId']),
  tool('kap_export_video_status','查询视频导出作业的阶段、进度和耗时；完成后提供真实保存路径，失败提供原因。jobId省略时返回该工程最新任务；只保留最近20个已完成记录。可在导出期间立即查询，不等待普通写命令。',{...project,jobId:s},['projectId'],true),
- tool('kap_preview_image','明确请求将当前工程预览作为内嵌图片返回给 AI 客户端。',{...project,width:{type:'integer',minimum:256,maximum:1600},height:{type:'integer',minimum:256,maximum:1600},cameraId:s},['projectId'],true),
+ tool('kap_preview_image','实际渲染 PNG 并以 MCP ImageContent 返回给 AI，可直接检查外观/装配；不是文件路径或 JSON 中的图片。默认 1000×750、自动全景、完整装配。可选 current/保存镜头、指定零件或模块、时间/步骤、透明背景、编号；参数与 kap_export_image 一致。无落盘且不修改当前视角或播放状态。',{...project,...imageOptions,width:{type:'integer',minimum:16,maximum:1600},height:{type:'integer',minimum:16,maximum:1600}},['projectId'],true),
  tool('kap_export_tutorial','根据工程当前模块和步骤生成带编号、箭头的离线 HTML 或 A3 PDF 拼装教程。',{...project,...file,format:{type:'string',enum:['html','pdf']}},['projectId']),
  tool('kap_load_example','载入独立示例工程：ruins为未通过当前完整预检的旧结构参考；validated-house为完整预检通过的六片胶接生产样件。默认ruins，现有工程保持可用。',{preset:{type:'string',enum:['ruins','validated-house']}},[]),
 ];

@@ -7,7 +7,7 @@ export interface MenuController { closeAll(): void; dispose(): void }
 const command = (action: string, label: string, shortcut = ''): MenuCommand => ({ action, label, shortcut });
 const exportItems: MenuItem[] = [
   command('save-json', '工程 JSON…'), 'separator', command('export-svg', '刀线 SVG…'), command('export-bom', '物料清单 CSV…'),
-  command('export-glb', '三维模型 GLB…'), command('export-png', '效果图 PNG…'), command('export-video', '装配视频 MP4…'), 'separator', command('tutorial', '装配教程…'), command('production-export', '整套生产包…')
+  command('export-glb', '三维模型 GLB…'), command('export-png', '图片 PNG / JPEG / WebP…'), command('export-video', '装配视频 MP4…'), 'separator', command('tutorial', '装配教程…'), command('production-export', '整套生产包…')
 ];
 const definitions: MenuDefinition[] = [
   { id: 'file', label: '文件', items: [command('new', '新建工程…', 'Ctrl+N'), command('open', '打开工程…', 'Ctrl+O'),
@@ -21,7 +21,7 @@ const definitions: MenuDefinition[] = [
   { id: 'view', label: '视图', items: [command('view-3d', '三维装配'), command('view-2d', '二维刀模'), command('view-split', '二维 / 三维并排'), 'separator', {label:'坐标模式',children:[command('space-world','世界坐标'),command('space-local','局部坐标')]}, command('show-transform','显示 / 隐藏变换控件'), 'separator', command('fit', '聚焦所选', 'F'), command('camera-save', '保存当前镜头…')] },
     { id: 'production', label: '生产', items: [command('production-panel', '工艺与板材参数'), command('pack', '自动拼板'), command('preflight', '生产前完整检查'), command('assembly-check','结构与装配检查'), command('physics-check', '物理稳定性检查'), 'separator', command('production-export', '导出整套生产包…'), command('calibration', '导出试插校准条…')] },
   { id: 'export', label: '导出', items: exportItems },
-  { id: 'help', label: '帮助', items: [command('help', '操作说明'),command('local-tools','本地工具连接与配置…')] }
+  { id: 'help', label: '帮助', items: [command('help', '操作说明'),command('local-tools','本地工具连接与配置…'),command('diagnostic-logs','诊断日志…')] }
 ];
 const installed = new WeakMap<HTMLElement, MenuController>();
 let instanceCounter = 0;

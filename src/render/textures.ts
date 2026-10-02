@@ -80,6 +80,11 @@ function ownedTexture(source:THREE.Source):THREE.Texture{
   const dispose=()=>{texture.removeEventListener('dispose',dispose);const pixels=source.data;if(pixels instanceof HTMLCanvasElement)pixels.width=pixels.height=1;else if(pixels instanceof HTMLImageElement)pixels.removeAttribute('src');source.data=null;};
   texture.addEventListener('dispose',dispose);return texture;
 }
+function filteredOwnedSource(pixels: HTMLImageElement | HTMLCanvasElement, filters: ReturnType<typeof readTextureFilters>): THREE.Source {
+  const release = () => { if (pixels instanceof HTMLCanvasElement) pixels.width = pixels.height = 1; else pixels.removeAttribute('src'); };
+  try { const filtered = filteredTextureSource(pixels, filters); if (filtered !== pixels) release(); return new THREE.Source(filtered); }
+  catch (error) { release(); throw error; }
+}
 export async function textureFor(part: Part, material: Material, project: Project, back = false, sources?: TextureSourceCache): Promise<THREE.Texture | null> {
   const assetId = back ? material.backTextureAssetId : material.textureAssetId;
   const preset=facePreset(material,back),filters=readTextureFilters(material,back);
@@ -99,14 +104,13 @@ export async function textureFor(part: Part, material: Material, project: Projec
     const filters = readTextureFilters(material, back), dataUrl = asset.dataUrl;
     if (sources) {
       const texture = await sources.acquire(dataUrl, JSON.stringify(filters), async () =>
-        new THREE.Source(filteredTextureSource(await loadImage(dataUrl), filters)));
+        filteredOwnedSource(await loadImage(dataUrl), filters));
       return configureTexture(texture, material, back);
     }
-    const source = filteredTextureSource(await loadImage(dataUrl), filters);
-    return configureTexture(new THREE.Texture(source), material, back);
+    return configureTexture(ownedTexture(filteredOwnedSource(await loadImage(dataUrl), filters)), material, back);
   }
   if (back) return null;
-  return configureTexture(new THREE.CanvasTexture(filteredTextureSource(proceduralCanvas(part, material), readTextureFilters(material)) as HTMLCanvasElement), material);
+  return configureTexture(ownedTexture(filteredOwnedSource(proceduralCanvas(part, material), readTextureFilters(material))), material);
 }
 
 export interface FaceTextureBundle {map:THREE.Texture|null;normalMap:THREE.Texture|null;roughnessMap:THREE.Texture|null}

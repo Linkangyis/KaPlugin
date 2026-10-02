@@ -9,9 +9,8 @@ let renderer:THREE.WebGLRenderer|undefined,environment:THREE.WebGLRenderTarget|u
 let work:Promise<unknown>=Promise.resolve(),idle:ReturnType<typeof setTimeout>|undefined;
 
 function sharedRenderer(){
-  if(renderer)return renderer;
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});renderer.setSize(176,176,false);renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
-  const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();environment=pmrem.fromScene(room,.04);room.dispose();pmrem.dispose();return renderer;
+  renderer??=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});renderer.setSize(176,176,false);renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+  if(!environment){const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();environment=pmrem.fromScene(room,.04);room.dispose();pmrem.dispose();}return renderer;
 }
 
 /** All library thumbnails share one WebGL context and are rendered serially. */
@@ -33,10 +32,11 @@ export function getMaterialSwatch(id:string):Promise<string>{
       gl.setClearColor(0x000000,0);gl.render(scene,camera);const result=gl.domElement.toDataURL('image/png');
       // Yield between thumbnails so opening the library does not stall interaction.
       await new Promise<void>(resolve=>setTimeout(resolve,0));return result;
-    }finally{for(const texture of textures)texture.dispose();for(const canvas of pixels)canvas.width=canvas.height=1;geometry?.dispose();material?.dispose();scene.clear();idle=setTimeout(disposeMaterialSwatchRenderer,15000);}
+    }finally{for(const texture of textures)texture.dispose();for(const canvas of pixels)canvas.width=canvas.height=1;geometry?.dispose();material?.dispose();scene.clear();renderer?.renderLists.dispose();idle=setTimeout(releaseIdleSwatchResources,15000);}
   });
   work=result.catch(()=>{});thumbnails.set(id,result);result.catch(()=>thumbnails.delete(id));return result;
 }
 
-function disposeMaterialSwatchRenderer(){environment?.dispose();environment=undefined;renderer?.dispose();renderer?.forceContextLoss();renderer=undefined;idle=undefined;}
+function releaseIdleSwatchResources(){environment?.dispose();environment=undefined;renderer?.renderLists.dispose();renderer?.setSize(1,1,false);idle=undefined;}
+function disposeMaterialSwatchRenderer(){releaseIdleSwatchResources();renderer?.dispose();renderer?.forceContextLoss();renderer=undefined;}
 export async function disposeMaterialSwatches(){await work;if(idle)clearTimeout(idle);disposeMaterialSwatchRenderer();thumbnails.clear();}

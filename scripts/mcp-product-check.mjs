@@ -16,6 +16,8 @@ import {chromium} from 'playwright';
 import {verifyStagedEditing} from './mcp-staged-scenario.mjs';
 import {verifyMaterialLayers} from './materials-mcp-scenario.mjs';
 import {verifyAssemblyVideo} from './video-mcp-scenario.mjs';
+import {verifyImageExports} from './image-mcp-scenario.mjs';
+import {verifyDiagnostics} from './diagnostics-mcp-scenario.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const arg=name=>{const i=process.argv.indexOf(name);return i<0?undefined:process.argv[i+1];};
@@ -136,6 +138,7 @@ try{
   }
   await verifyStagedEditing({call,page,check,runDir});
   await verifyMaterialLayers({call,page,check,runDir});
+  await verifyDiagnostics({call,page,check,runDir});
   const created=await call('kap_project_create',{name:scenario.name});const projectId=created.projectId;assert.ok(projectId);
   const invoke=(name,args={},expectedError)=>call(name,{projectId,...args},expectedError);
   const base=await invoke('kap_part_create',scenario.parts.base),upright=await invoke('kap_part_create',scenario.parts.upright);
@@ -200,6 +203,7 @@ try{
   check('Explicit adhesive assembly correction passes a fresh real physics preflight; report is preserved in output');
   const saved=await inspectArtifact(await invoke('kap_project_save',{format:'kaproj',outputPath:out('observatory.kaproj')}),'.kaproj');
   await inspectArtifact(await invoke('kap_export_image',{width:960,height:720,cameraId:camera.id,outputPath:out('observatory.png')}),'.png');
+  await verifyImageExports({call,mcp,page,check,outputDir,projectId});
   await verifyAssemblyVideo({call,page,check,outputDir,projectId});
   const preview=await mcp.request('tools/call',{name:'kap_preview_image',arguments:{projectId,width:640,height:480,cameraId:camera.id}});
   assert.notEqual(preview.isError,true);const previewImage=preview.content?.find(item=>item.type==='image');assert.ok(previewImage,'Explicit preview did not return MCP ImageContent');assert.equal(previewImage.mimeType,'image/png');const previewBytes=Buffer.from(previewImage.data,'base64');assert.equal(previewBytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(preview.structuredContent._mcpImage,undefined);assert.ok(!preview.content.filter(item=>item.type==='text').some(item=>item.text.includes('_mcpImage')));

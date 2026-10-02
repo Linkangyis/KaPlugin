@@ -4,6 +4,7 @@ import { bounds2, makePartGeometry, partQuaternion, samplePartPose, flatLayout, 
 import { disposeFaceTextureBundle, textureBundleFor, type FaceTextureBundle } from './textures';
 import { TextureSourceCache } from './texture-source-cache';
 import { compositionSourceKey, needsMaterialComposition } from './material-compositor';
+import { scheduleTextureWork } from './texture-work';
 
 export const DEFAULT_VIEW: ViewState = { mode: '3d', tool: 'select', space: 'world', materialMode: 'printed', explosion: 0, labels: true, grid: true, cameraId: null };
 export const DEFAULT_PLAYBACK: PlaybackState = { playing: false, time: 0, stepId: null };
@@ -30,7 +31,7 @@ export class RenderAssembly {
   private view: ViewState = { ...DEFAULT_VIEW };
   private playback: PlaybackState = { ...DEFAULT_PLAYBACK };
   private selected = new Set<string>();
-  constructor(public project: Project, readonly edges = true) { this.updateProject(project); }
+  constructor(public project: Project, readonly edges = true, private readonly onAppearanceChange?: () => void) { this.updateProject(project); }
   /** Reconcile the derived scene by stable ID; movement and metadata never rebuild a mesh. */
   updateProject(project: Project) {
     if (this.disposed) throw new Error('三维场景已关闭');
@@ -75,10 +76,12 @@ export class RenderAssembly {
         state.textureKeys[index] = textureKey; state.textureData[index] = dataUrl; state.errors[index] = null;
         const version = ++state.textureVersions[index], current = record;
         const old = current.surfaceTextures[index]; current.textures[index] = null;current.surfaceTextures[index]={map:null,normalMap:null,roughnessMap:null}; this.paint(current);disposeFaceTextureBundle(old);
-        state.pending[index] = textureBundleFor(part, source, project, back, this.textureSources).then(bundle => {
+        const currentRequest = () => !this.disposed && this.parts.get(part.id) === current && state.textureVersions[index] === version;
+        state.pending[index] = scheduleTextureWork(() => textureBundleFor(part, source, project, back, this.textureSources), currentRequest).then(bundle => {
+          if (!bundle) return;
           // A newer edit, deletion or disposed viewport must never receive this stale decode.
           if (this.disposed || this.parts.get(part.id) !== current || state.textureVersions[index] !== version) { disposeFaceTextureBundle(bundle); return; }
-          current.textures[index] = bundle.map;current.surfaceTextures[index]=bundle; this.paint(current);
+          current.textures[index] = bundle.map;current.surfaceTextures[index]=bundle; this.paint(current); this.onAppearanceChange?.();
         }).catch(error => {
           if (!this.disposed && this.parts.get(part.id) === current && state.textureVersions[index] === version) state.errors[index] = String(error.message || error);
         });

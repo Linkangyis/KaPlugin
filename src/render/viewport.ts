@@ -4,6 +4,7 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import type { Project, ViewState, PlaybackState, CameraPreset, Vec3 } from '../core/types';
 import { createCamera, createStage, DEFAULT_PLAYBACK, DEFAULT_VIEW, fitCamera, RenderAssembly, type RenderCamera } from './scene';
 import { SnapshotRenderer, type SnapshotOptions } from './snapshot';
+import { logDiagnostic } from '../diagnostics/client-log';
 
 export interface ViewportCallbacks {
   onSelect: (ids: string[]) => void;
@@ -29,6 +30,8 @@ export class EditorViewport {
   private selection: string[] = [];
   private frame = 0;
   private disposed = false;
+  private dirty = true;
+  private contextLost = false;
   private pointer: [number, number] | null = null;
   private transformed = false;
   private transformChanged = false;
@@ -48,8 +51,10 @@ export class EditorViewport {
     host.appendChild(this.renderer.domElement);
     this.labels = document.createElement('div'); this.labels.className = 'kap-part-label-layer'; this.labels.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; host.appendChild(this.labels);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement); this.controls.enableDamping = true; this.controls.dampingFactor = .09; this.controls.target.set(0, 0, 0);
+    this.controls.addEventListener('change', this.invalidate);
     this.controls.addEventListener('end', () => this.callbacks.onCameraChange?.(this.getCamera()));
     this.transform = new TransformControls(this.camera, this.renderer.domElement); this.transform.setSize(.85); this.stage.scene.add(this.transform.getHelper());
+    this.transform.addEventListener('change', this.invalidate);
     this.transform.addEventListener('dragging-changed', event => { this.controls.enabled = !event.value; });
     this.transform.addEventListener('mouseDown', () => { this.transformed = true; this.transformChanged = false; });
     this.transform.addEventListener('objectChange', () => { this.transformChanged = true; });
@@ -63,7 +68,9 @@ export class EditorViewport {
     const signal = this.events.signal;
     this.renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 0) this.pointer = [e.clientX, e.clientY]; }, { signal });
     this.renderer.domElement.addEventListener('pointerup', e => this.pick(e), { signal });
-    this.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.host.dataset.renderError = '显卡上下文已中断，请重开工程视口'; }, { signal });
+    this.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.contextLost = true; this.host.dataset.renderError = '显卡上下文已中断，正在等待恢复'; logDiagnostic({ level: 'error', category: 'webgl', event: 'context-lost', context: { projectId: this.project?.id, revision: this.revision, partCount: this.project?.parts.length, ...this.renderer.info.memory } }); }, { signal });
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => { this.contextLost = false; delete this.host.dataset.renderError; this.invalidate(); logDiagnostic({ category: 'webgl', event: 'context-restored', context: { projectId: this.project?.id, revision: this.revision } }); }, { signal });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.invalidate(); }, { signal });
     this.resizeObserver = new ResizeObserver(() => this.resize()); this.resizeObserver.observe(host); this.resize();
     setTimeout(() => { if (!this.disposed) this.animate(); }, 0);
   }
@@ -71,7 +78,8 @@ export class EditorViewport {
     if (project === this.project && project?.revision === this.revision) return;
     const changedProject = this.project?.id !== project?.id;
     const firstGeometry = !this.project?.parts.length && !!project?.parts.length;
-    delete this.host.dataset.renderError;
+    if (!this.contextLost) delete this.host.dataset.renderError;
+    this.invalidate();
     this.transform.detach();
     if (this.assembly && (changedProject || !project)) { this.stage.scene.remove(this.assembly.root); this.assembly.dispose(); this.assembly = null; }
     this.project = project; this.revision = project?.revision ?? -1;
@@ -79,7 +87,7 @@ export class EditorViewport {
     for (const [id, button] of this.labelNodes) if (changedProject || !wanted.has(id)) { button.remove(); this.labelNodes.delete(id); }
     if (!project) return;
     if (this.assembly) this.assembly.updateProject(project);
-    else { this.assembly = new RenderAssembly(project); this.stage.scene.add(this.assembly.root); }
+    else { this.assembly = new RenderAssembly(project, true, this.invalidate); this.stage.scene.add(this.assembly.root); }
     this.stage.scene.background = new THREE.Color(project.settings.background || '#202020');
     const bounds = this.assembly.bounds(), boundsKey = JSON.stringify([bounds.min.toArray(), bounds.max.toArray(), project.settings.gridSize]);
     if (boundsKey !== this.boundsKey) { this.stage.updateBounds(bounds, project.settings.gridSize); this.boundsKey = boundsKey; }
@@ -94,13 +102,13 @@ export class EditorViewport {
       button.textContent = part.code || part.name; button.title = `${part.code} · ${part.name}`;
     }
     const activeAssembly = this.assembly, activeRevision = this.revision;
-    void activeAssembly.ready.then(() => { if (this.assembly === activeAssembly && this.revision === activeRevision && activeAssembly.errors.length) this.host.dataset.renderError = activeAssembly.errors.join('；'); });
+    void activeAssembly.ready.then(() => { if (this.assembly !== activeAssembly || this.revision !== activeRevision) return; this.invalidate(); if (activeAssembly.errors.length) this.host.dataset.renderError = activeAssembly.errors.join('；'); });
     this.update();
     if (changedProject || firstGeometry) this.fit();
     const activeCamera = this.view.cameraId && project.cameras.find(camera => camera.id === this.view.cameraId);
     if (activeCamera && this.view.mode !== '2d') this.setCamera(activeCamera);
   }
-  setSelection(ids: string[]) { this.selection = [...ids]; this.assembly?.select(ids); this.attachTransform(); this.updateLabels(); }
+  setSelection(ids: string[]) { this.selection = [...ids]; this.assembly?.select(ids); this.attachTransform(); this.updateLabels(); this.invalidate(); }
   setViewState(view: ViewState) {
     const wasFlat = this.view.mode === '2d', cameraChanged = this.view.cameraId !== view.cameraId; this.view = { ...view };
     if (!wasFlat && view.mode === '2d') { this.beforeFlat = this.getCamera(); this.setCamera({ id: 'flat', name: '平面排布', position: [0, 0, 1000], target: [0, 0, 0], projection: 'orthographic', zoom: 1 }); }
@@ -114,6 +122,7 @@ export class EditorViewport {
   }
   setPlayback(playback: PlaybackState) { this.playback = { ...playback }; this.update(); }
   private update() {
+    this.invalidate();
     if (this.transform.dragging) return;
     this.assembly?.update(this.view, this.playback); this.assembly?.select(this.selection);
     this.stage.grid.visible = this.view.grid && this.view.mode !== '2d'; this.stage.floor.visible = this.view.mode !== '2d'; this.attachTransform(); this.updateLabels();
@@ -147,7 +156,8 @@ export class EditorViewport {
       if (assembly?.errors.length) throw new Error(assembly.errors.join('；'));
       if (fit) this.fit(partIds);
       this.update(); this.controls.update(); this.updateLabels();
-      this.renderer.render(this.stage.scene, this.camera);
+      if (this.contextLost) throw new Error('显卡上下文正在恢复，暂时无法确认画面');
+      this.renderer.render(this.stage.scene, this.camera); this.dirty = false;
       this.host.dataset.renderedProjectId = this.project?.id || '';
       this.host.dataset.renderedRevision = String(this.revision);
       this.host.dataset.renderedPartCount = String(this.assembly?.parts.size || 0);
@@ -163,10 +173,11 @@ export class EditorViewport {
   }
   fit(ids?: string[]) {
     if (!this.assembly) return;
-    fitCamera(this.camera, this.assembly.bounds(ids), this.controls.target, Math.max(1, this.host.clientWidth) / Math.max(1, this.host.clientHeight)); this.controls.update(); this.updateLabels();
+    fitCamera(this.camera, this.assembly.bounds(ids), this.controls.target, Math.max(1, this.host.clientWidth) / Math.max(1, this.host.clientHeight)); this.controls.update(); this.updateLabels(); this.invalidate();
   }
   resize() {
     if (this.disposed) return;
+    this.invalidate();
     const width = Math.max(1, this.host.clientWidth), height = Math.max(1, this.host.clientHeight), aspect = width / height;
     const drawingSize=this.renderer.getSize(new THREE.Vector2());
     if(drawingSize.x!==width||drawingSize.y!==height)this.renderer.setSize(width, height, false);
@@ -199,12 +210,23 @@ export class EditorViewport {
       occupied.push({ x, y }); button.style.left = `${x}px`; button.style.top = `${Math.min(h - 14, y)}px`; button.style.borderColor = this.selection.includes(id) ? '#55b9ee' : '#707070';
     }
   }
-  private animate = () => { if (this.disposed) return; this.frame = requestAnimationFrame(this.animate); this.controls.update(); this.updateLabels(); this.renderer.render(this.stage.scene, this.camera); };
+  private invalidate = () => { this.dirty = true; };
+  private animate = () => {
+    if (this.disposed) return;
+    this.frame = requestAnimationFrame(this.animate);
+    // OrbitControls emits change while damping; playback/edit/texture completion
+    // explicitly invalidates. A stationary scene submits no GPU or label work.
+    if (document.hidden || this.contextLost) return;
+    this.controls.update();
+    if (!this.dirty) return;
+    this.dirty = false; this.updateLabels(); this.renderer.render(this.stage.scene, this.camera);
+  };
   async capture(options: SnapshotOptions = {}): Promise<string> {
     if (!this.project) throw new Error('没有可导出的工程');
     const snapshot = new SnapshotRenderer(this.project);
-    try { return (await snapshot.render({ width: this.host.clientWidth, height: this.host.clientHeight, view: this.view, playback: this.playback, camera: this.getCamera(), fit: false, ...options })).toDataURL('image/png'); }
-    finally { snapshot.dispose(); }
+    let canvas: HTMLCanvasElement | undefined;
+    try { canvas = await snapshot.render({ width: this.host.clientWidth, height: this.host.clientHeight, view: this.view, playback: this.playback, camera: this.getCamera(), fit: false, ...options }); return canvas.toDataURL('image/png'); }
+    finally { if (canvas) canvas.width = canvas.height = 1; snapshot.dispose(); }
   }
   dispose() {
     if (this.disposed) return; this.disposed = true; cancelAnimationFrame(this.frame); this.events.abort(); this.resizeObserver.disconnect(); this.controls.dispose(); this.transform.dispose();

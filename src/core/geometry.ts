@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import polygonClipping from 'polygon-clipping';
 import { EditorError, type Part, type Vec2, type Vec3, type Joint, type Project } from './types';
+import {overlappingItems,spatialTree,type SpatialBox} from './spatial-index';
 
 export const GEOMETRY_EPS = 1e-7;
 const invalid = (message: string): never => { throw new EditorError('INVALID_GEOMETRY', message); };
@@ -11,6 +12,7 @@ const same = (a:Vec2,b:Vec2) => Math.hypot(a[0]-b[0],a[1]-b[1])<=GEOMETRY_EPS;
 const side = (a:Vec2,b:Vec2,p:Vec2) => { const c=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]),e=GEOMETRY_EPS*Math.hypot(b[0]-a[0],b[1]-a[1]);return c>e?1:c< -e?-1:0; };
 const onSegment=(p:Vec2,a:Vec2,b:Vec2)=>side(a,b,p)===0&&p[0]>=Math.min(a[0],b[0])-GEOMETRY_EPS&&p[0]<=Math.max(a[0],b[0])+GEOMETRY_EPS&&p[1]>=Math.min(a[1],b[1])-GEOMETRY_EPS&&p[1]<=Math.max(a[1],b[1])+GEOMETRY_EPS;
 const intersects=(a:Vec2,b:Vec2,c:Vec2,d:Vec2)=>{const x=side(a,b,c),y=side(a,b,d),z=side(c,d,a),w=side(c,d,b);return(x*y<0&&z*w<0)||(x===0&&onSegment(c,a,b))||(y===0&&onSegment(d,a,b))||(z===0&&onSegment(a,c,d))||(w===0&&onSegment(b,c,d));};
+const ringEdges=(ring:Vec2[])=>ring.map((a,index)=>{const b=ring[(index+1)%ring.length];return{a,b,index,box:{min:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),0],max:[Math.max(a[0],b[0]),Math.max(a[1],b[1]),0]} as SpatialBox};});
 export function normalizeRing(input:Vec2[]):Vec2[]{
   if(!Array.isArray(input))return invalid('轮廓必须是坐标数组');
   const ring=input.map(p=>{if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))return invalid('轮廓坐标必须是两个有限数值');return [...p] as Vec2;});
@@ -20,23 +22,30 @@ export function normalizeRing(input:Vec2[]):Vec2[]{
     const a=ring[i],b=ring[(i+1)%ring.length],c=ring[(i+2)%ring.length];
     if(same(a,b))return invalid('轮廓含零长度边');
     if(side(a,b,c)===0&&((a[0]-b[0])*(c[0]-b[0])+(a[1]-b[1])*(c[1]-b[1]))>0)return invalid('轮廓边重叠或回折');
-    for(let j=i+1;j<ring.length;j++){if(j===i+1||(i===0&&j===ring.length-1))continue;if(intersects(a,b,ring[j],ring[(j+1)%ring.length]))return invalid('轮廓自交或自接触');}
+  }
+  const edges=ringEdges(ring),tree=spatialTree(edges,e=>e.box);
+  for(const edge of edges)for(const other of overlappingItems(tree,edge.box,e=>e.box,-GEOMETRY_EPS)){
+    const i=edge.index,j=other.index;if(j<=i||j===i+1||(i===0&&j===ring.length-1))continue;
+    if(intersects(edge.a,edge.b,other.a,other.b))return invalid('轮廓自交或自接触');
   }
   if(Math.abs(signedArea(ring))<GEOMETRY_EPS*GEOMETRY_EPS)return invalid('轮廓面积为零');
   return ring;
 }
 export function pointInRing(p:Vec2,ring:Vec2[]):number{let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[j],b=ring[i];if(onSegment(p,a,b))return 0;if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside;}return inside?1:-1;}
-const ringsIntersect=(a:Vec2[],b:Vec2[])=>a.some((p,i)=>b.some((q,j)=>intersects(p,a[(i+1)%a.length],q,b[(j+1)%b.length])));
+const indexedRing=(ring:Vec2[])=>{const edges=ringEdges(ring),tree=spatialTree(edges,e=>e.box);return{ring,edges,tree,box:tree.box};};
+const ringsIntersect=(a:ReturnType<typeof indexedRing>,b:ReturnType<typeof indexedRing>)=>{if(a.edges.length>b.edges.length)[a,b]=[b,a];for(const edge of a.edges)for(const other of overlappingItems(b.tree,edge.box,e=>e.box,-GEOMETRY_EPS))if(intersects(edge.a,edge.b,other.a,other.b))return true;return false;};
 export function normalizeProfile(profile:Pick<Part,'outline'|'holes'>):{outline:Vec2[];holes:Vec2[][]}{
   const outline=normalizeRing(profile.outline),holes=profile.holes.map(normalizeRing);
-  for(let i=0;i<holes.length;i++){
-    const hole=holes[i];if(pointInRing(hole[0],outline)!==1||ringsIntersect(hole,outline))return invalid('孔洞越过或接触外轮廓；边缘开槽请使用插槽工具');
-    for(let j=0;j<i;j++)if(ringsIntersect(hole,holes[j])||pointInRing(hole[0],holes[j])>=0||pointInRing(holes[j][0],hole)>=0)return invalid('孔洞相交、接触或嵌套');
+  if(holes.length){const outer=indexedRing(outline),inner=holes.map((ring,index)=>({...indexedRing(ring),index})),tree=spatialTree(inner,h=>h.box);
+  for(const hole of inner){
+    if(pointInRing(hole.ring[0],outline)!==1||ringsIntersect(hole,outer))return invalid('孔洞越过或接触外轮廓；边缘开槽请使用插槽工具');
+    for(const other of overlappingItems(tree,hole.box,h=>h.box,-GEOMETRY_EPS))if(other.index<hole.index&&(ringsIntersect(hole,other)||pointInRing(hole.ring[0],other.ring)>=0||pointInRing(other.ring[0],hole.ring)>=0))return invalid('孔洞相交、接触或嵌套');
+  }
   }
   return {outline:signedArea(outline)>0?outline:outline.reverse(),holes:holes.map(h=>signedArea(h)<0?h:h.reverse())};
 }
 export const validateProfile=normalizeProfile;
-export function partBounds(part:Pick<Part,'outline'>){const xs=part.outline.map(p=>p[0]),ys=part.outline.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys),maxX=Math.max(...xs),maxY=Math.max(...ys);return{x,y,width:maxX-x,height:maxY-y,w:maxX-x,h:maxY-y,maxX,maxY};}
+export function partBounds(part:Pick<Part,'outline'>){let x=Infinity,y=Infinity,maxX=-Infinity,maxY=-Infinity;for(const [px,py]of part.outline){x=Math.min(x,px);y=Math.min(y,py);maxX=Math.max(maxX,px);maxY=Math.max(maxY,py);}return{x,y,width:maxX-x,height:maxY-y,w:maxX-x,h:maxY-y,maxX,maxY};}
 export function partQuaternion(part:Pick<Part,'rotation'>){return new THREE.Quaternion().setFromEuler(new THREE.Euler(...part.rotation.map(THREE.MathUtils.degToRad) as Vec3,'XYZ'));}
 export function partMatrix(part:Pick<Part,'position'|'rotation'>){return new THREE.Matrix4().compose(new THREE.Vector3(...part.position),partQuaternion(part),new THREE.Vector3(1,1,1));}
 export function localToWorld(part:Pick<Part,'position'|'rotation'>,point:Vec3):Vec3{return new THREE.Vector3(...point).applyMatrix4(partMatrix(part)).toArray() as Vec3;}

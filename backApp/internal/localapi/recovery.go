@@ -106,6 +106,7 @@ func (h *Host) recoveryHTTP(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		value, err := h.recovery.Load()
 		if err != nil {
+			h.record("error", "recovery", "load_failed", err.Error(), nil)
 			writeError(w, 500, err)
 			return
 		}
@@ -118,9 +119,11 @@ func (h *Host) recoveryHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err = h.recovery.Save(value); err != nil {
+			h.record("error", "recovery", "save_failed", err.Error(), nil)
 			writeError(w, 500, err)
 			return
 		}
+		h.record("debug", "recovery", "saved", "自动恢复快照已写入", map[string]any{"bytes": len(value.Snapshot)})
 		writeJSON(w, 200, map[string]any{"ok": true})
 	default:
 		writeError(w, 405, Failure("METHOD_NOT_ALLOWED", "自动恢复仅支持GET和PUT"))

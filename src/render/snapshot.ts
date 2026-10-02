@@ -4,6 +4,7 @@ import type {TutorialContext} from './tutorial-context';
 import {pointInRing} from '../core/geometry';
 import { createCamera, createStage, DEFAULT_PLAYBACK, DEFAULT_VIEW, fitCamera, RenderAssembly } from './scene';
 import { partCenter } from './geometry';
+import { acquireExportRenderer, type ExportRendererLease } from './export-renderer';
 
 export interface SnapshotOptions {
   width?: number; height?: number; transparent?: boolean; background?: string; labels?: boolean;
@@ -16,20 +17,29 @@ export function validateSnapshotSize(width: number, height: number) {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 16 || height < 16 || width > 8192 || height > 8192 || width * height > 32_000_000) throw new Error('导出尺寸须为16–8192像素，且总像素不超过3200万');
 }
 export class SnapshotRenderer {
-  private readonly renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  private renderer!: THREE.WebGLRenderer;
+  private lease?: ExportRendererLease;
+  private pendingLease?: Promise<ExportRendererLease>;
   private readonly stage = createStage('#ffffff');
   private readonly assembly: RenderAssembly;
   private disposed = false;
   constructor(readonly project: Project) {
-    this.renderer.setPixelRatio(1); this.renderer.outputColorSpace = THREE.SRGBColorSpace; this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.2;
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.assembly = new RenderAssembly(project); this.stage.scene.add(this.assembly.root); this.stage.updateBounds(this.assembly.bounds(), project.settings.gridSize); this.stage.grid.visible = false;
+    this.assembly = new RenderAssembly({ ...project, parts: [] });
+    try { this.assembly.updateProject(project); this.stage.scene.add(this.assembly.root); this.stage.updateBounds(this.assembly.bounds(), project.settings.gridSize); this.stage.grid.visible = false; }
+    catch (error) { this.dispose(); throw error; }
   }
   async render(options: SnapshotOptions = {}): Promise<HTMLCanvasElement> {
     if (this.disposed) throw new Error('导出渲染器已关闭');
     const width = Math.round(options.width || 1600), height = Math.round(options.height || 1200); validateSnapshotSize(width, height);
     await this.assembly.ready; if (this.assembly.errors.length) throw new Error(this.assembly.errors.join('；'));
     if (this.disposed) throw new Error('导出已取消');
+    if (!this.lease) {
+      const lease = await (this.pendingLease ??= acquireExportRenderer());
+      if (this.disposed) { lease.release(); throw new Error('导出已取消'); }
+      this.lease = lease; this.renderer = lease.renderer;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.2;
+      this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
     const view = { ...DEFAULT_VIEW, labels: false, grid: false, ...options.view }, playback = options.playback || DEFAULT_PLAYBACK;
     this.assembly.update(view, playback);
     const ids = options.partIds ? new Set(options.partIds) : options.moduleId ? new Set(this.project.parts.filter(p => p.moduleId === options.moduleId).map(p => p.id)) : null;
@@ -42,7 +52,8 @@ export class SnapshotRenderer {
     const bounds = options.focusBounds?new THREE.Box3(new THREE.Vector3(...options.focusBounds.min),new THREE.Vector3(...options.focusBounds.max)):this.assembly.bounds();
     if (options.arrows&&!options.focusBounds) for (const record of this.assembly.parts.values()) if (record.group.visible) bounds.expandByPoint(partCenter(record.part));
     if (options.fit !== false) fitCamera(camera, bounds, target, width / height, 1.22);
-    this.renderer.setSize(width, height, false);
+    const previousSize = this.renderer.getSize(new THREE.Vector2());
+    if (previousSize.x !== width || previousSize.y !== height) this.renderer.setSize(width, height, false);
     await nextRenderTask(); // WebView2/offscreen canvases need a task boundary before their first render.
     if (this.disposed) throw new Error('导出已取消');
     this.renderer.render(this.stage.scene, camera);
@@ -90,5 +101,5 @@ export class SnapshotRenderer {
     }
     return canvas;
   }
-  dispose() { if (this.disposed) return; this.disposed = true; this.stage.scene.remove(this.assembly.root); this.assembly.dispose(); this.stage.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.width = this.renderer.domElement.height = 1; }
+  dispose() { if (this.disposed) return; this.disposed = true; this.stage.scene.remove(this.assembly.root); this.assembly.dispose(); this.stage.dispose(); this.lease?.release(); this.lease = undefined; }
 }

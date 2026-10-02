@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"kaplugineditor/internal/diagnostics"
 	"kaplugineditor/internal/filestore"
 	"net"
 	"net/http"
@@ -41,6 +42,7 @@ type SessionInfo struct {
 	CatalogHash     string `json:"catalogHash"`
 	ExportDir       string `json:"exportDir"`
 	MaxExportBytes  int64  `json:"maxExportBytes"`
+	LogDir          string `json:"logDir"`
 }
 type Host struct {
 	info     SessionInfo
@@ -48,6 +50,7 @@ type Host struct {
 	bridge   *Bridge
 	files    *filestore.Store
 	recovery *recoveryStore
+	journal  *diagnostics.Store
 	root     *os.Root
 	static   http.Handler
 	server   *http.Server
@@ -86,22 +89,42 @@ func StartHost(staticDir, dataDir, mode string) (*Host, error) {
 		listener.Close()
 		return nil, err
 	}
-	h := &Host{catalog: catalog, bridge: NewBridge(), files: files, recovery: recovery, root: root, static: http.FileServerFS(root.FS()), listener: listener, stop: make(chan struct{})}
+	journal, err := diagnostics.New(dataDir)
+	if err != nil {
+		recovery.Close()
+		files.Close()
+		root.Close()
+		listener.Close()
+		return nil, fmt.Errorf("诊断日志初始化失败: %w", err)
+	}
+	h := &Host{catalog: catalog, bridge: NewBridge(), files: files, recovery: recovery, journal: journal, root: root, static: http.FileServerFS(root.FS()), listener: listener, stop: make(chan struct{})}
 	h.info = SessionInfo{ProtocolVersion: 1, AppName: AppName, AppVersion: AppVersion, InstanceID: randomID(), BaseURL: baseURL, Token: randomID(), PID: os.Getpid(), Mode: mode, CatalogHash: catalog.Hash, ExportDir: files.ExportsDir(), MaxExportBytes: filestore.MaxExportBytes}
+	h.info.LogDir = journal.Directory()
+	h.record("info", "host", "started", "本机服务已启动", map[string]any{"mode": mode, "pid": os.Getpid(), "version": AppVersion, "toolCount": len(catalog.Tools)})
 	h.server = &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() { _ = h.server.Serve(listener) }()
 	go func() {
 		ticker := time.NewTicker(time.Second)
 		defer ticker.Stop()
+		wasConnected := false
 		for {
 			select {
 			case <-ticker.C:
-				h.bridge.Status()
+				status := h.bridge.Status()
+				if status.FrontendConnected != wasConnected {
+					level, event, message := "info", "connected", "编辑器页面已连接"
+					if !status.FrontendConnected {
+						level, event, message = "warn", "disconnected", "编辑器页面心跳中断或连接关闭"
+					}
+					h.record(level, "bridge", event, message, map[string]any{"busy": status.Busy, "queued": status.Queued, "toolName": status.ActiveTool})
+					wasConnected = status.FrontendConnected
+				}
 			case <-h.stop:
 				return
 			}
 		}
 	}()
+	go h.watchCrashReports(dataDir)
 	return h, nil
 }
 func (h *Host) Info() SessionInfo { return h.info }
@@ -112,6 +135,7 @@ func (h *Host) SetFocusHandler(handler func()) {
 }
 func (h *Host) Close() {
 	h.once.Do(func() {
+		h.record("info", "host", "stopped", "本机服务正在关闭", nil)
 		close(h.stop)
 		h.bridge.Close()
 		_ = h.server.Close()
@@ -229,6 +253,10 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.recoveryHTTP(w, r)
 		return
 	}
+	if strings.HasPrefix(r.URL.Path, "/__kap/diagnostics") {
+		h.diagnosticsHTTP(w, r)
+		return
+	}
 	if r.Method == http.MethodGet {
 		switch r.URL.Path {
 		case "/__kap/status":
@@ -305,12 +333,33 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err := h.catalog.Validate(request.Name, request.Arguments); err != nil {
+			h.record("warn", "mcp", "validation_failed", err.Error(), map[string]any{"toolName": request.Name})
 			writeJSON(w, 200, CallResult{Error: AsError(err)})
+			return
+		}
+		if request.Name == "kap_diagnostics_read" || request.Name == "kap_diagnostics_export" {
+			writeJSON(w, 200, h.diagnosticTool(request.Name, request.Arguments))
 			return
 		}
 		ctx, cancel := CallContext(r.Context(), request.Name)
 		defer cancel()
-		writeJSON(w, 200, h.bridge.Call(ctx, request.Name, request.Arguments))
+		started := time.Now()
+		operationID := randomID()
+		fields := map[string]any{"toolName": request.Name, "operationId": operationID}
+		if id, ok := request.Arguments["projectId"].(string); ok {
+			fields["projectId"] = id
+		}
+		h.record("info", "mcp", "command_started", "", fields)
+		result := h.bridge.Call(ctx, request.Name, request.Arguments)
+		fields["durationMs"] = time.Since(started).Milliseconds()
+		fields["success"] = result.Error == nil
+		if result.Error != nil {
+			fields["errorCode"] = result.Error.Code
+			h.record("error", "mcp", "command_failed", result.Error.Message, fields)
+		} else {
+			h.record("info", "mcp", "command_completed", "", fields)
+		}
+		writeJSON(w, 200, result)
 	case "/__kap/files/import":
 		var request struct {
 			Path string `json:"path"`
@@ -321,6 +370,7 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		result, err := h.files.Import(request.Path)
 		if err != nil {
+			h.record("error", "files", "import_failed", err.Error(), nil)
 			writeError(w, 400, err)
 			return
 		}
@@ -339,11 +389,14 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, filestore.MaxExportBytes+1)
+		started := time.Now()
 		result, err := h.files.Export(r.Body, query.Get("filename"), query.Get("outputPath"), overwrite == "true")
 		if err != nil {
+			h.record("error", "files", "export_failed", err.Error(), map[string]any{"bytes": r.ContentLength, "durationMs": time.Since(started).Milliseconds()})
 			writeError(w, 400, err)
 			return
 		}
+		h.record("info", "files", "export_completed", "", map[string]any{"bytes": r.ContentLength, "durationMs": time.Since(started).Milliseconds()})
 		writeJSON(w, 200, result)
 	case "/__kap/focus":
 		h.focusMu.Lock()

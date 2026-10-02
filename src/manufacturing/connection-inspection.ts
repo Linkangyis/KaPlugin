@@ -159,17 +159,12 @@ function crossLapProblem(a: Part, b: Part, joint: Joint): string | undefined {
   if (![1, -1].some(sign => notch(a, joint.anchorA, b, sign) && notch(b, joint.anchorB, a, -sign))) return '未找到两片相向且互补的真实开放半槽，或槽宽、槽底、剩余槽壁不匹配；请各切一条约对方板厚加配合间隙的半槽，并把槽底对齐。';
 }
 
-export function inspectConnections(project: Project): ConnectionInspection {
+export function inspectConnections(project: Project,onProgress:(ratio:number,message:string)=>void=()=>{}): ConnectionInspection {
   const result: ConnectionInspection = { validJoints: [], invalidJoints: [], connectedComponents: [], unconnectedPartIds: [], diagnostics: [] };
-  const vertices = project.parts.reduce((sum, p) => sum + p.outline.length + p.holes.reduce((n, h) => n + h.length, 0), 0);
-  if (project.parts.length > 1000 || vertices > 50000 || project.joints.length > 10000) {
-    result.invalidJoints = project.joints.map(j => j.id);
-    result.diagnostics.push({ severity: 'error', code: 'CONNECTION_INSPECTION_LIMIT', message: '连接检查超过 1000 片 / 50000 轮廓点 / 10000 连接的计算上限，检查未完成，不能视为通过；请按独立成品拆分工程。' });
-    return result;
-  }
   const parts = new Map(project.parts.map(p => [p.id, p])), graph = new Map(project.parts.map(p => [p.id, new Set<string>()])), duplicateKeys = new Set<string>();
   const fail = (joint: Joint, code: string, message: string) => { result.invalidJoints.push(joint.id); result.diagnostics.push({ severity: 'error', code, jointId: joint.id, partId: joint.partA, relatedPartId: joint.partB, moduleId: parts.get(joint.partA)?.moduleId ?? undefined, message: `连接“${joint.name}”：${message}` }); };
-  for (const joint of project.joints) {
+  let checked=0;for (const joint of project.joints) {
+    onProgress(checked++/project.joints.length,`核对真实连接 ${checked}/${project.joints.length}`);
     const a = parts.get(joint.partA), b = parts.get(joint.partB);
     if (!a || !b) { fail(joint, 'CONNECTION_INVALID_REFERENCE', '引用了不存在的片件，请删除失效连接或重新指定两片实体。'); continue; }
     if (a.id === b.id) { fail(joint, 'CONNECTION_SELF_REFERENCE', '连接两端是同一片实体，不能建立装配关系。'); continue; }
@@ -200,5 +195,5 @@ export function inspectConnections(project: Project): ConnectionInspection {
     result.connectedComponents.push(component);
   }
   if (result.connectedComponents.length > 1) result.diagnostics.push({ severity: 'error', code: 'ASSEMBLY_DISCONNECTED', message: `全部片件分成 ${result.connectedComponents.length} 个互不连接的实体组件：${result.connectedComponents.map((ids, i) => `${i + 1}：[${ids.map(id => parts.get(id)!.code).join('、')}]`).join('；')}。请补齐真实连接；独立成品应拆为单独工程，模块分组不代表连接。` });
-  return result;
+  onProgress(1,`真实连接检查完成 ${checked}/${project.joints.length}`);return result;
 }

@@ -5,14 +5,16 @@ import {EditorError, type Project, type CameraPreset} from '../core/types';
 import type {EditorViewport} from '../render/viewport';
 import {IO_TOOLS} from './tool-catalog';
 import {MANUFACTURING_TOOLS,manufacturingExecute} from '../manufacturing/tools';
-import {readNativeFile,writeOutput,nativeHost} from '../bridge/desktop';
+import {readNativeFile,writeOutput,nativeHost,hostRequest} from '../bridge/desktop';
 import {beginExportProgress,cancelExports} from './export-progress';
 import {SCENE_QUERY_TOOLS,sceneQuery} from '../mcp/scene-query';
 import {zipProject,decodeProject,safeName,importSVG,fileDataUrl,cutSVG,bom} from './project';
 import {loadExample} from './example';
 import {createValidationDemo} from './validation-demo';
 import {newId} from '../core/defaults';
-import {exportGLB,exportPNG,generateTutorial} from './render-exports';
+import {exportGLB,generateTutorial} from './render-exports';
+import {planImage} from './image-plan';
+import {renderImage} from './image-export';
 import {exportAssemblyVideo} from './video-export';
 import {planAssemblyVideo} from './video-plan';
 import {applyTextureFileToPart,renderClippedTexture} from '../editor/texture-panel';
@@ -41,6 +43,8 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    const preview=Boolean(args.preview);const clean={...args};delete clean.preview;
    if(name==='kap_get_capabilities')return {schemaVersion:1,units:'mm',rotation:'XYZ degrees',tools:catalog,productionProcesses:['die-cut','laser'],workflow:{start:'kap_scene_query',build:'kap_edit_stage：每次提交一个有意义的层或模块，等回执后继续；同阶段新对象可通过 as 与 {$ref:别名} 引用。',edit:'kap_module_transform 可整体移动旋转一个模块；小修改用原有 part/profile 工具。',inspect:'kap_view_focus 调整用户当前镜头；kap_preview_image 明确请求图片；结构未完成时无需运行整套生产门禁。',import:'kap_project_import_data 用于载入完整工程，不是默认建模方式。'}};
    const validate=validators.get(name);if(!validate)throw new EditorError('UNKNOWN_TOOL',`不存在工具 ${name}`);if(!validate(clean))throw new EditorError('INVALID_ARGUMENT',ajv.errorsText(validate.errors,{separator:'; '}));args=clean;
+   if(name==='kap_diagnostics_read')return hostRequest('/__kap/diagnostics?limit='+(args.limit||100));
+   if(name==='kap_diagnostics_export'){const host=nativeHost();if(!host)throw new EditorError('DESKTOP_REQUIRED','诊断日志导出需要桌面客户端');const response=await fetch(new URL('/__kap/diagnostics/export',host.baseUrl),{headers:{Authorization:`Bearer ${host.token}`}});if(!response.ok)throw new EditorError('LOG_EXPORT_FAILED','日志打包失败');return writeOutput(await response.blob(),'KaPluginEditor-logs.zip',args);}
    if(name==='kap_export_video_cancel'){
      if(!engine.hasProject(args.projectId)&&![...videoJobs.values()].some(job=>job.projectId===args.projectId))throw new EditorError('NOT_FOUND','工程不存在');
      return {projectId:args.projectId,cancelled:cancelExports(args.projectId)};
@@ -84,13 +88,19 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    if(name==='kap_export_cut_svg')return saveOutput(new Blob([cutSVG(p,args.sheetWidth||600)],{type:'image/svg+xml'}),prefix+'-cut.svg',args);
    if(name==='kap_export_bom')return saveOutput(new Blob([bom(p)],{type:'text/csv;charset=utf-8'}),prefix+'-BOM.csv',args);
    if(name==='kap_export_glb'){progress('正在生成 GLB…');return saveOutput(await exportGLB(p),prefix+'.glb',args);}
-   if(name==='kap_export_image'){progress('正在渲染 PNG…');return saveOutput(await exportPNG(p,{width:args.width||1600,height:args.height||1200,camera:p.cameras.find(c=>c.id===args.cameraId),transparent:args.transparent}),prefix+'.png',args);}
-   if(name==='kap_preview_image'){const dataUrl=await fileDataUrl(await exportPNG(p,{width:args.width||1000,height:args.height||750,camera:p.cameras.find(c=>c.id===args.cameraId)}));return {projectId:p.id,revision:p.revision,_mcpImage:{mimeType:'image/png',data:dataUrl.split(',')[1]}};}
+   if(name==='kap_export_image'||name==='kap_preview_image'){
+     const isPreview=name==='kap_preview_image',context={activeProjectId:engine.activeProjectId,...(args.cameraId==='current'?{camera:getViewport().getCamera()}:{}),...(args.pose==='current'?{playback:engine.playback}:{})};
+     const plan=planImage(p,args,context,isPreview);
+     if(!isPreview&&args.outputPath){const extension=String(args.outputPath).split('.').at(-1)?.toLowerCase(),valid=plan.format==='jpeg'?['jpg','jpeg']:[plan.extension];if(!valid.includes(extension||''))throw new EditorError('INVALID_ARGUMENT',`保存文件扩展名须为 ${valid.map(item=>'.'+item).join(' 或 ')}`);}
+     const blob=await renderImage(p,plan,progress);
+     if(isPreview){const dataUrl=await fileDataUrl(blob);return {...plan.metadata,mimeType:'image/png',bytes:blob.size,_mcpImage:{mimeType:'image/png',data:dataUrl.split(',')[1]}};}
+     return {...await saveOutput(blob,prefix+'.'+plan.extension,args),...plan.metadata,mimeType:blob.type,bytes:blob.size};
+   }
    if(name==='kap_export_tutorial'){progress('正在生成装配图解…');const output=await generateTutorial(p,{},(ratio,message)=>progress(message||`图解 ${Math.round(ratio*100)}%`,ratio));if(preview)hooks.tutorialReady(output.html);return saveOutput(args.format==='html'?new Blob([output.html],{type:'text/html;charset=utf-8'}):output.pdf,prefix+'-assembly.'+(args.format||'pdf'),args);}
    throw new EditorError('UNKNOWN_TOOL',name);
  }
  async function execute(name:string,args:Record<string,any>={}){
-   const titles:Record<string,string>={kap_project_save:args.format==='json'?'导出工程 JSON':'导出工程资源包',kap_export_production:'导出生产资源包',kap_export_tutorial:'导出装配说明书',kap_export_image:'导出效果图',kap_export_video:'导出装配视频',kap_export_glb:'导出三维模型',kap_export_cut_svg:'导出刀线',kap_export_bom:'导出物料清单',kap_export_sheet:'导出生产刀线',kap_export_calibration:'导出试插校准条'};
+   const titles:Record<string,string>={kap_project_save:args.format==='json'?'导出工程 JSON':'导出工程资源包',kap_export_production:'导出生产资源包',kap_export_tutorial:'导出装配说明书',kap_export_image:'导出图片',kap_preview_image:'渲染预览图',kap_export_video:'导出装配视频',kap_export_glb:'导出三维模型',kap_export_cut_svg:'导出刀线',kap_export_bom:'导出物料清单',kap_export_sheet:'导出生产刀线',kap_export_calibration:'导出试插校准条'};
    if(!titles[name])return executeCommand(name,args);
    // Validate before creating a progress task, preserving the public protocol's error contract.
    const clean={...args};delete clean.preview;const validate=validators.get(name);

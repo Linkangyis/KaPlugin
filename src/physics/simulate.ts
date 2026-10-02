@@ -19,7 +19,6 @@ interface BodyRecord {part:PhysicsPart;body:RAPIER.RigidBody;initialQ:THREE.Quat
 export async function simulateGravity(input:PhysicsInput,onProgress:(p:PhysicsProgress)=>void=()=>{}):Promise<PhysicsReport>{
   const start=performance.now(),s=input.settings;validatePhysicsSettings(s);
   if(!input.parts.length)fail('PHYSICS_EMPTY','工程没有可以模拟的纸片');
-  if(input.parts.length>1000||input.parts.reduce((n,p)=>n+p.outline.length+p.holes.reduce((sum,h)=>sum+h.length,0),0)>50000)fail('PHYSICS_COMPLEXITY_LIMIT','当前物理检查支持最多1000片、50000个轮廓顶点，请拆分工程检查');
   onProgress({phase:'initializing',ratio:0,message:'正在初始化本机物理引擎…'});await init();
   const world=new RAPIER.World({x:0,y:-9.81,z:0}),records:BodyRecord[]=[],diagnostics:Diagnostic[]=[];
   let colliderCount=0,fixedGlueCount=0,contactConnectionCount=0;
@@ -39,7 +38,6 @@ export async function simulateGravity(input:PhysicsInput,onProgress:(p:PhysicsPr
       const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(t.x,t.y,t.z).setCcdEnabled(true).setCanSleep(false).setLinearDamping(.02).setAngularDamping(.02));
       for(const p of group.parts){
         const q=partQuaternion(p),partOffset:Vec3=[(p.position[0]-center.x)*M,(p.position[1]-center.y)*M,(p.position[2]-center.z)*M],offset={x:partOffset[0],y:partOffset[1],z:partOffset[2]},shapes=convexPrisms(p);
-        if(colliderCount+shapes.length>20000)fail('PHYSICS_COMPLEXITY_LIMIT','物理碰撞体超过20000个，请简化过密轮廓或拆分检查');
         for(const vertices of shapes){const desc=RAPIER.ColliderDesc.convexHull(vertices);if(!desc)fail('PHYSICS_COLLIDER_ERROR',`${p.code} 无法生成有厚度碰撞体`);world.createCollider(desc!.setTranslation(...partOffset).setRotation(q).setDensity(s.densityKgM3).setFriction(s.friction).setRestitution(0).setContactSkin(0),body);colliderCount++;}
         const local=p.outline.flatMap(([x,y])=>[-p.thickness/2,p.thickness/2].map(z=>rotatePoint([x*M,y*M,z*M],q,offset))),initial=local.map(point=>[point[0]+t.x,point[1]+t.y,point[2]+t.z] as Vec3);
         const movement:PartMovement={partId:p.id,code:p.code,name:p.name,moduleId:p.moduleId,moduleName:input.modules.find(m=>m.id===p.moduleId)?.name||'未分组零件',rigidBodyId:group.id,motionKind:group.parts.length>1?'rigid-assembly':'individual',maxDisplacementMm:0,maxDropMm:0,maxRotationDeg:0,finalDisplacementMm:0,finalPosition:[...p.position],finalRotationQuaternion:[q.x,q.y,q.z,q.w],firstFailureTimeSec:null,failed:false,reasons:[]};

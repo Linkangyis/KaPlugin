@@ -71,10 +71,10 @@ test('cached geometry invalidates for changes and inspections never modify the s
  b.thickness=2.4;assert.equal(inspectSolidIntersections(p).status,'failed');
 });
 
-test('invalid profiles and complexity limits cannot silently pass',()=>{
+test('invalid profiles remain errors while more than 1000 parts and dense tilted contours complete exact checks',()=>{
  const p=createProject('错误'),a=part(p,'A');p.parts=[a];a.holes=[rectangle(-50,-50,100,100)];assert.equal(inspectSolidIntersections(p).status,'error');
- a.holes=[];p.parts=Array.from({length:1001},(_,i)=>({...a,id:`p${i}`}));const limited=inspectSolidIntersections(p);assert.equal(limited.status,'error');assert.ok(limited.diagnostics.some(d=>d.code==='SOLID_INSPECTION_LIMIT'));
- const dense=Array.from({length:512},(_,i)=>[20*Math.cos(i*Math.PI/256),20*Math.sin(i*Math.PI/256)] as [number,number]);const b=part(p,'B',[0,0,0],[24,39,18]);a.outline=dense;b.outline=dense;p.parts=[a,b];const axesLimited=inspectSolidIntersections(p);assert.equal(axesLimited.status,'error');assert.ok(axesLimited.diagnostics.some(d=>d.code==='SOLID_INSPECTION_LIMIT'));
+ a.holes=[];p.parts=Array.from({length:1001},(_,i)=>({...a,id:`p${i}`,position:[0,i*25,0] as Vec3}));p.parts[1000].position=[...p.parts[999].position];const large=inspectSolidIntersections(p);assert.equal(large.status,'failed');assert.equal(large.pairs.length,1);assert.ok(large.pairs[0].partB==='p1000'||large.pairs[0].partA==='p1000');
+ const dense=Array.from({length:512},(_,i)=>[20*Math.cos(i*Math.PI/256),20*Math.sin(i*Math.PI/256)] as [number,number]);const b=part(p,'B',[0,0,0],[24,39,18]);a.outline=dense;b.outline=dense;p.parts=[a,b];const denseResult=inspectSolidIntersections(p);assert.equal(denseResult.status,'failed');assert.equal(denseResult.pairs.length,1);
 });
 
 test('147 separated plates use broad-phase pruning without dropping any colliding pair',()=>{

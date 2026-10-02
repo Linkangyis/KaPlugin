@@ -1,6 +1,6 @@
 # KaPlugin Editor MCP 工具目录
 
-共 115 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
+共 117 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
 
 ## kap_scene_query
 
@@ -5818,6 +5818,45 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 }
 ```
 
+## kap_diagnostics_read
+
+读取本机持久诊断日志的最近记录及日志目录；无需工程。由原生服务处理，即使编辑器页面掉线也能读取。仅含脱敏操作/错误/运行指标；默认100条，最大300条。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+## kap_diagnostics_export
+
+将本机已轮转的诊断日志保存为ZIP，返回真实本地路径。只打包日志，不包含工程、贴图或WebView转储；默认不覆盖，明确overwrite:true才覆盖。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outputPath": {
+      "type": "string"
+    },
+    "overwrite": {
+      "type": "boolean"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
 ## kap_texture_layer_import
 
 从明确本机 PNG/JPEG/WebP 路径一次添加多张独立图片图层，保留原材质基底与其他图层。side 为物理正反面；多图默认网格分布、保持比例。导入作为一个原子事务；单图20 MiB/6400万像素，本批128 MiB，每面最多32层。后续用 texture_layer_* 精确编辑。
@@ -6154,7 +6193,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_export_image
 
-生成当前工程的 PNG 渲染。默认只返回文件路径，不返回内嵌图片。
+实际渲染并保存 PNG/JPEG/WebP 图片，返回本机路径、尺寸、姿态与可见零件；默认 1600×1200 PNG、自动全景、完整装配、无编号。outputPath 指定保存文件，默认不覆盖。current 镜头/姿态仅可用于活动工程；partIds 与 moduleId 互斥。PNG/WebP 可透明，JPEG 须不透明。若要让 AI 直接看到图片，用 kap_preview_image。
 
 ```json
 {
@@ -6169,21 +6208,74 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     "overwrite": {
       "type": "boolean"
     },
-    "width": {
-      "type": "integer",
-      "minimum": 256,
-      "maximum": 4096
-    },
-    "height": {
-      "type": "integer",
-      "minimum": 256,
-      "maximum": 4096
-    },
     "cameraId": {
+      "type": "string",
+      "description": "auto（默认）自动全景，current 保留当前视口构图，或已保存镜头 ID。"
+    },
+    "pose": {
+      "type": "string",
+      "enum": [
+        "assembled",
+        "current"
+      ],
+      "description": "默认 assembled 完整装配；current 使用活动工程当前姿态。与 time、stepId 互斥。"
+    },
+    "time": {
+      "type": "number",
+      "minimum": 0,
+      "description": "渲染指定秒数的装配动画帧，包括 0 秒初始帧。"
+    },
+    "stepId": {
+      "type": "string",
+      "description": "渲染指定装配步骤的开始姿态。与 time、pose 互斥。"
+    },
+    "partIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "moduleId": {
       "type": "string"
     },
     "transparent": {
       "type": "boolean"
+    },
+    "background": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "labels": {
+      "type": "boolean"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 4096
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 4096
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "png",
+        "jpeg",
+        "webp"
+      ]
+    },
+    "quality": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 1
     }
   },
   "required": [
@@ -6301,7 +6393,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_preview_image
 
-明确请求将当前工程预览作为内嵌图片返回给 AI 客户端。
+实际渲染 PNG 并以 MCP ImageContent 返回给 AI，可直接检查外观/装配；不是文件路径或 JSON 中的图片。默认 1000×750、自动全景、完整装配。可选 current/保存镜头、指定零件或模块、时间/步骤、透明背景、编号；参数与 kap_export_image 一致。无落盘且不修改当前视角或播放状态。
 
 ```json
 {
@@ -6310,18 +6402,61 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     "projectId": {
       "type": "string"
     },
+    "cameraId": {
+      "type": "string",
+      "description": "auto（默认）自动全景，current 保留当前视口构图，或已保存镜头 ID。"
+    },
+    "pose": {
+      "type": "string",
+      "enum": [
+        "assembled",
+        "current"
+      ],
+      "description": "默认 assembled 完整装配；current 使用活动工程当前姿态。与 time、stepId 互斥。"
+    },
+    "time": {
+      "type": "number",
+      "minimum": 0,
+      "description": "渲染指定秒数的装配动画帧，包括 0 秒初始帧。"
+    },
+    "stepId": {
+      "type": "string",
+      "description": "渲染指定装配步骤的开始姿态。与 time、pose 互斥。"
+    },
+    "partIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "moduleId": {
+      "type": "string"
+    },
+    "transparent": {
+      "type": "boolean"
+    },
+    "background": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "labels": {
+      "type": "boolean"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
     "width": {
       "type": "integer",
-      "minimum": 256,
+      "minimum": 16,
       "maximum": 1600
     },
     "height": {
       "type": "integer",
-      "minimum": 256,
+      "minimum": 16,
       "maximum": 1600
-    },
-    "cameraId": {
-      "type": "string"
     }
   },
   "required": [

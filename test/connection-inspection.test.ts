@@ -143,7 +143,7 @@ test('true complementary open cross-laps pass while uncut, one-sided or wide not
   ]) { const bad = structuredClone(p); mutate(bad); assert.ok(codes(bad).includes('CONNECTION_CROSS_LAP_INVALID')); }
 });
 
-test('excessive geometry is reported as incomplete and can never pass inspection', () => {
+test('more than 1000 parts are checked and disconnected physical parts still fail', () => {
   const p = createProject(); p.parts = Array.from({ length: 1001 }, (_, i) => part(p, String(i)));
-  assert.ok(codes(p).includes('CONNECTION_INSPECTION_LIMIT'));
+  const result=inspectConnections(p);assert.equal(result.unconnectedPartIds.length,1001);assert.ok(!result.diagnostics.some(d=>d.code==='CONNECTION_INSPECTION_LIMIT'));assert.ok(result.diagnostics.some(d=>d.code==='ASSEMBLY_DISCONNECTED'));
 });

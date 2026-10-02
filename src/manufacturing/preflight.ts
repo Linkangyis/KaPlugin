@@ -8,11 +8,12 @@ import {checkPhysics} from '../physics/check';
 import type {PhysicsReport} from '../physics/types';
 import {getMaterialPreset} from '../materials/presets';
 import {loadPresetImage} from '../render/preset-images';
+import {solidInspectionSummary} from './solid-inspection';
 export interface ProductionCheck {id:string;name:string;status:'passed'|'warning'|'failed'|'skipped';detail?:string}
 export interface BuiltInMaterialDecoding {presetId:string;sourcePath:string;sourceSha256:string;status:'passed'|'failed'|'skipped';decodePassed:boolean;width?:number;height?:number}
 export interface ProductionReport {projectId:string;revision:number;valid:boolean;checks:ProductionCheck[];diagnostics:Diagnostic[];assembly:AssemblyReport|null;readiness:ReadinessReport|null;imageDecoding:Array<{assetId:string;status:'passed'|'failed'|'skipped'}>;builtInMaterialDecoding:BuiltInMaterialDecoding[];physics:PhysicsReport|null;elapsedMs:number;physicsSkippedReason?:string}
 const grade=(issues:Diagnostic[]):ProductionCheck['status']=>issues.some(d=>d.severity==='error')?'failed':issues.some(d=>d.severity==='warning')?'warning':'passed';
-const unique=(issues:Diagnostic[])=>issues.filter((d,i)=>issues.findIndex(o=>o.code===d.code&&o.partId===d.partId&&o.relatedPartId===d.relatedPartId&&o.jointId===d.jointId&&o.stepId===d.stepId&&o.message===d.message)===i);
+const unique=(issues:Diagnostic[])=>{const seen=new Set<string>();return issues.filter(d=>{const key=JSON.stringify([d.code,d.partId,d.relatedPartId,d.jointId,d.stepId,d.message]);if(seen.has(key))return false;seen.add(key);return true;});};
 async function decodePrintAssets(project:Project,readiness:ReadinessReport){
  const issues:Diagnostic[]=[],results:ProductionReport['imageDecoding']=[];
  for(const item of readiness.assetInspections){
@@ -59,7 +60,7 @@ export async function inspectProduction(project:Project,onProgress:(text:string)
  const builtIn=await decodeBuiltInPrintMaterials(readiness,onProgress);report.builtInMaterialDecoding=builtIn.results;
  const readyIssues=[...readiness.diagnostics,...decoded.issues,...builtIn.issues];report.checks.push({id:'manufacturing',name:'工艺、板材、刀线与拼板',status:grade([...manufacturing,...extraDiagnostics])},{id:'readiness',name:'编号、装配覆盖与印刷质量',status:grade(readyIssues)});report.diagnostics.push(...manufacturing,...extraDiagnostics,...readyIssues);
  report.assembly=await checkAssembly(project,onProgress);const a=report.assembly;report.diagnostics.push(...a.diagnostics);
- report.checks.push({id:'solids',name:'全部片件实体穿模',status:a.solids?.status==='passed'?'passed':a.solids?'failed':'skipped',detail:a.solids?`${a.solids.pairs.length} 对穿插，含胶接组内部`:'未完成'},{id:'connections',name:'真实连接与孔槽匹配',status:a.connections?grade(a.connections.diagnostics):'skipped',detail:a.connections?`${a.connections.validJoints.length} 个有效连接 / ${a.connections.connectedComponents.length} 个连通组件`:'未完成'},{id:'paths',name:'装配顺序与连续装入路径',status:a.paths?.status==='passed'?'passed':a.paths?.status==='skipped'||!a.paths?'skipped':'failed',detail:a.paths?.scope});
+ report.checks.push({id:'solids',name:'全部片件实体穿模',status:a.solids?.status==='passed'?'passed':a.solids?'failed':'skipped',detail:a.solids?solidInspectionSummary(a.solids):'未完成'},{id:'connections',name:'真实连接与孔槽匹配',status:a.connections?grade(a.connections.diagnostics):'skipped',detail:a.connections?`${a.connections.validJoints.length} 个有效连接 / ${a.connections.connectedComponents.length} 个连通组件`:'未完成'},{id:'paths',name:'装配顺序与连续装入路径',status:a.paths?.status==='passed'?'passed':a.paths?.status==='skipped'||!a.paths?'skipped':'failed',detail:a.paths?.scope});
  if(report.diagnostics.some(d=>d.severity==='error')){report.physicsSkippedReason='先修复结构、制造或装配错误，再进行重力检查；未用胶接掩盖穿模。';report.checks.push({id:'physics',name:'重力稳定性',status:'skipped',detail:report.physicsSkippedReason});}
  else{report.physics=await checkPhysics(project,{onProgress:p=>onProgress(p.message)});report.diagnostics.push(...report.physics.diagnostics);report.checks.push({id:'physics',name:'重力稳定性',status:report.physics.passed?'passed':'failed'});}
  report.diagnostics=unique(report.diagnostics);report.valid=!report.diagnostics.some(d=>d.severity==='error')&&!!report.physics?.passed;report.elapsedMs=performance.now()-started;return report;

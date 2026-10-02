@@ -31,6 +31,10 @@ export function convexPolygons(part:PhysicsPart):Vec2[][]{
  }
  const expected=area(profile.outline)-profile.holes.reduce((n,h)=>n+area(h),0),covered=polygons.reduce((n,p)=>n+area(p),0);
  if(Math.abs(covered-expected)>Math.max(1e-5,expected*1e-6))throw Object.assign(new Error(`${part.code} 的物理分解面积与真实纸片不一致`),{code:'PHYSICS_COLLIDER_ERROR'});
- return polygons.filter(p=>area(p)>1e-10);
+ // Bound per-cell work, not the product size. Every diagonal partitions the exact convex
+ // polygon, retaining every original vertex; no simplification, hull of holes or notch fill.
+ const cells:Vec2[][]=[],pending=polygons.filter(p=>area(p)>1e-10);
+ while(pending.length){const polygon=pending.pop()!;if(area(polygon)<=1e-10)continue;if(polygon.length<=24){cells.push(polygon);continue;}const mid=Math.floor(polygon.length/2);pending.push(polygon.slice(0,mid+1),[polygon[0],...polygon.slice(mid)]);}
+ return cells;
 }
 export function convexPrisms(part:PhysicsPart):Float32Array[]{return convexPolygons(part).map(poly=>new Float32Array([-part.thickness/2,part.thickness/2].flatMap(z=>poly.flatMap(p=>[p[0]*.001,p[1]*.001,z*.001]))));}

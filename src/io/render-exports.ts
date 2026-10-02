@@ -8,6 +8,7 @@ import { bounds2 } from '../render/geometry';
 import { composeTextureFace, textureFor } from '../render/textures';
 import { needsMaterialComposition } from '../render/material-compositor';
 import {containedImageRect,renderTutorialSnapshot} from '../render/tutorial-snapshot';
+import { acquireExportRenderer, type ExportRendererLease } from '../render/export-renderer';
 
 function toBlob(canvas: HTMLCanvasElement, mime = 'image/png'): Promise<Blob> { return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('图像编码失败')), mime)); }
 function aborted(signal?: AbortSignal) { if (signal?.aborted) throw new DOMException('导出已取消', 'AbortError'); }
@@ -22,8 +23,8 @@ export async function exportGLB(project: Project): Promise<Blob> {
   } finally { assembly.dispose(); }
 }
 export async function exportPNG(project: Project, options: SnapshotOptions = {}): Promise<Blob> {
-  const renderer = new SnapshotRenderer(project);
-  try { return await toBlob(await renderer.render(options)); } finally { renderer.dispose(); }
+  const renderer = new SnapshotRenderer(project); let canvas: HTMLCanvasElement | undefined;
+  try { canvas = await renderer.render(options); return await toBlob(canvas); } finally { if (canvas) canvas.width = canvas.height = 1; renderer.dispose(); }
 }
 
 export interface FlatPartOptions { side: 'front' | 'back'; dpi?: number; bleed?: number }
@@ -54,12 +55,13 @@ export async function createPrintCanvas(project: Project, part: Part, side: 'fro
   for (let i = 0; i < uv.count; i++) uv.setXY(i, -extraU + uv.getX(i) * (1 + 2 * extraU), -extraV + uv.getY(i) * (1 + 2 * extraV));
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-widthMm / 2, widthMm / 2, heightMm / 2, -heightMm / 2, .1, 100);
   camera.position.z = 10; scene.add(new THREE.Mesh(geometry, material));
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(1); renderer.setSize(width, height, false); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
+  let lease: ExportRendererLease | undefined;
   try {
+    lease = await acquireExportRenderer(); const renderer = lease.renderer;
+    renderer.setSize(width, height, false); renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = false; renderer.setClearColor(0x000000, 0);
     await nextRenderTask(); renderer.render(scene, camera);
     const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; canvas.getContext('2d')!.drawImage(renderer.domElement, 0, 0); return canvas;
-  } finally { texture?.dispose(); material.dispose(); geometry.dispose(); renderer.dispose(); renderer.forceContextLoss(); scene.clear(); }
+  } finally { texture?.dispose(); material.dispose(); geometry.dispose(); scene.clear(); lease?.release(); }
 }
 
 export interface TutorialOptions { title?: string; dpi?: number; signal?: AbortSignal; includeModules?: boolean }
