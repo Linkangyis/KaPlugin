@@ -1,11 +1,12 @@
 {
-  "checkedAt": "2026-10-02T03:41:09.130Z",
+  "checkedAt": "2026-10-02T04:12:01.941Z",
   "destination": "D:/XListCom/KaPluginUserApp",
   "passed": true,
   "toolCount": 123,
   "checks": [
     "Published executable, loader and frontend manifest hashes match actual files",
     "Every index HTML runtime dependency is present locally, including startup animation",
+    "Compound physics worker and 496-part/360-step error-recovery validation are packaged; actual instability remains a failure",
     "Exactly 123 unique current tools are packaged, including full production and independent assembly checks",
     "Six stock tools and the verified mixed-paper/wood sample with separate stock folders and four PDFs are packaged",
     "Native diagnostics tools and documented PNG/JPEG/WebP image export are packaged",

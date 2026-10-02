@@ -5,7 +5,7 @@ import type {Diagnostic,Vec3} from '../core/types';
 import {convexPrisms} from './colliders';
 import {glueGroups} from './glue-groups';
 export {convexPrisms} from './colliders';
-import {PHYSICS_STEP_SEC,validatePhysicsSettings,type PhysicsInput,type PhysicsPart,type PhysicsReport,type PartMovement,type PhysicsProgress,type ModuleMovement} from './types';
+import {PHYSICS_STEP_SEC,validatePhysicsSettings,type PhysicsInput,type PhysicsPart,type PhysicsReport,type PartMovement,type PhysicsProgress,type ModuleMovement,type PhysicsFailureContext} from './types';
 
 let initialization:Promise<void>|undefined;
 const init=()=>initialization??=RAPIER.init();
@@ -21,7 +21,8 @@ export async function simulateGravity(input:PhysicsInput,onProgress:(p:PhysicsPr
   if(!input.parts.length)fail('PHYSICS_EMPTY','工程没有可以模拟的纸片');
   onProgress({phase:'initializing',ratio:0,message:'正在初始化本机物理引擎…'});await init();
   const world=new RAPIER.World({x:0,y:-9.81,z:0}),records:BodyRecord[]=[],diagnostics:Diagnostic[]=[];
-  let colliderCount=0,fixedGlueCount=0,contactConnectionCount=0;
+  let colliderCount=0,convexCellCount=0,fixedGlueCount=0,contactConnectionCount=0;
+  let primaryFailure:Error|undefined,phase:PhysicsFailureContext['phase']='building',activePart:PhysicsPart|undefined,activeStep=0;
   try{
     const ip=world.integrationParameters;ip.dt=PHYSICS_STEP_SEC;ip.numSolverIterations=12;ip.numInternalPgsIterations=2;ip.maxCcdSubsteps=8;ip.lengthUnit=1;ip.normalizedAllowedLinearError=.00001;ip.normalizedPredictionDistance=.0002;
     const bounds=new THREE.Box3(),partBounds=new Map<string,THREE.Box3>();for(const p of input.parts){const box=new THREE.Box3();for(const [x,y]of p.outline)for(const z of [-p.thickness/2,p.thickness/2])box.expandByPoint(new THREE.Vector3(...localToWorld(p,[x,y,z])));partBounds.set(p.id,box);bounds.union(box);}
@@ -37,8 +38,14 @@ export async function simulateGravity(input:PhysicsInput,onProgress:(p:PhysicsPr
       const center=groupBounds.getCenter(new THREE.Vector3()),t={x:(center.x-origin.x)*M,y:(center.y-origin.y)*M,z:(center.z-origin.z)*M};
       const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(t.x,t.y,t.z).setCcdEnabled(true).setCanSleep(false).setLinearDamping(.02).setAngularDamping(.02));
       for(const p of group.parts){
+        activePart=p;
         const q=partQuaternion(p),partOffset:Vec3=[(p.position[0]-center.x)*M,(p.position[1]-center.y)*M,(p.position[2]-center.z)*M],offset={x:partOffset[0],y:partOffset[1],z:partOffset[2]},shapes=convexPrisms(p);
-        for(const vertices of shapes){const desc=RAPIER.ColliderDesc.convexHull(vertices);if(!desc)fail('PHYSICS_COLLIDER_ERROR',`${p.code} 无法生成有厚度碰撞体`);world.createCollider(desc!.setTranslation(...partOffset).setRotation(q).setDensity(s.densityKgM3).setFriction(s.friction).setRestitution(0).setContactSkin(0),body);colliderCount++;}
+        // One spatially indexed compound per sheet, not thousands of independent
+        // broad-phase entries. Keep every exact convex cell, including slot/hole walls.
+        const cells=shapes.map(vertices=>{const desc=RAPIER.ColliderDesc.convexHull(vertices);if(!desc)fail('PHYSICS_COLLIDER_ERROR',`${p.code} 无法生成有厚度碰撞体`);return desc!.shape;});
+        if(!cells.length)fail('PHYSICS_COLLIDER_ERROR',`${p.code} 没有可模拟的实体区域`);
+        const desc=cells.length===1?new RAPIER.ColliderDesc(cells[0]):RAPIER.ColliderDesc.compound(cells,cells.map(()=>({x:0,y:0,z:0})),cells.map(()=>({x:0,y:0,z:0,w:1})));
+        world.createCollider(desc.setTranslation(...partOffset).setRotation(q).setDensity(s.densityKgM3).setFriction(s.friction).setRestitution(0).setContactSkin(0),body);colliderCount++;convexCellCount+=cells.length;
         const local=p.outline.flatMap(([x,y])=>[-p.thickness/2,p.thickness/2].map(z=>rotatePoint([x*M,y*M,z*M],q,offset))),initial=local.map(point=>[point[0]+t.x,point[1]+t.y,point[2]+t.z] as Vec3);
         const movement:PartMovement={partId:p.id,code:p.code,name:p.name,moduleId:p.moduleId,moduleName:input.modules.find(m=>m.id===p.moduleId)?.name||'未分组零件',rigidBodyId:group.id,motionKind:group.parts.length>1?'rigid-assembly':'individual',maxDisplacementMm:0,maxDropMm:0,maxRotationDeg:0,finalDisplacementMm:0,finalPosition:[...p.position],finalRotationQuaternion:[q.x,q.y,q.z,q.w],firstFailureTimeSec:null,failed:false,reasons:[]};
         records.push({part:p,body,initialQ:q,partOffset,local,initial,movement});
@@ -47,7 +54,9 @@ export async function simulateGravity(input:PhysicsInput,onProgress:(p:PhysicsPr
       body.recomputeMassPropertiesFromColliders();if(!(body.mass()>0)||!Number.isFinite(body.mass()))fail('PHYSICS_MASS_ERROR','刚体质量无效，请核对轮廓和板厚');
     }
     const steps=Math.ceil(s.durationSec/PHYSICS_STEP_SEC);
+    phase='simulating';activePart=undefined;
     for(let step=1;step<=steps;step++){
+      activeStep=step;
       world.step();
       for(const r of records){
         const t=r.body.translation(),q=r.body.rotation();if(![t.x,t.y,t.z,q.x,q.y,q.z,q.w].every(Number.isFinite))fail('PHYSICS_NUMERICAL_ERROR',`${r.part.code} 的模拟产生无效数值`);
@@ -66,6 +75,14 @@ export async function simulateGravity(input:PhysicsInput,onProgress:(p:PhysicsPr
     for(const assembly of assemblies.filter(a=>a.failed))diagnostics.push({severity:'error',code:'PHYSICS_ASSEMBLY_MOVED',message:`胶接总装（${assembly.partCodes.join('、')}）整体移动：下落 ${assembly.maxDropMm.toFixed(2)} mm；内部相对姿态保持固定，应检查总装承托，不能将这些片件分别解释为脱胶。`});
     diagnostics.push({severity:passed?'info':'error',code:passed?'PHYSICS_PASSED':'PHYSICS_FAILED',message:passed?`物理模拟通过：${parts.length} 片在 ${s.durationSec} 秒重力模拟中均未超过阈值。`:`物理模拟不通过：${moved.length} 片、${modules.filter(m=>m.failed).length} 组存在掉落或大幅移动。`});
     for(const group of modules.filter(m=>m.failed))diagnostics.push({severity:'error',code:'PHYSICS_MODULE_MOVED',moduleId:group.moduleId||undefined,message:`${group.moduleName}：最大位移 ${group.maxDisplacementMm.toFixed(2)} mm，下落 ${group.maxDropMm.toFixed(2)} mm；异常零件 ${parts.filter(p=>group.movedPartIds.includes(p.partId)).map(p=>`${p.code} ${p.name}`).join('、')}。`});
-    return {engine:'Rapier 3D',engineVersion:RAPIER.version(),projectId:input.projectId,revision:input.revision,status:passed?'passed':'failed',passed,settings:s,simulatedSeconds:steps*PHYSICS_STEP_SEC,stepSeconds:PHYSICS_STEP_SEC,steps,bodyCount:parts.length,rigidBodyCount:glued.groups.length,assemblies,support,colliderCount,fixedGlueCount,contactConnectionCount,checkedHiddenParts:input.parts.filter(p=>!p.visible).length,checkedLockedParts:input.parts.filter(p=>p.locked).length,maxDisplacementMm:Math.max(...parts.map(p=>p.maxDisplacementMm)),maxDropMm:Math.max(...parts.map(p=>p.maxDropMm)),maxRotationDeg:Math.max(...parts.map(p=>p.maxRotationDeg)),parts,modules,diagnostics,elapsedMs:performance.now()-start,scope:'所有纸片（含隐藏和编辑锁定项）均参与。贴合的胶接连通组构成同一个动态复合刚体，内部无自碰撞，不固定到世界；总装仍受重力和地面支承。插接仅按真实孔槽接触摩擦。记录全过程最大世界位移，并区分胶接整体运动与单片运动；不计算纸板弯曲或胶水破坏强度。'};
-  }finally{world.free();}
+    return {engine:'Rapier 3D',engineVersion:RAPIER.version(),projectId:input.projectId,revision:input.revision,status:passed?'passed':'failed',passed,settings:s,simulatedSeconds:steps*PHYSICS_STEP_SEC,stepSeconds:PHYSICS_STEP_SEC,steps,bodyCount:parts.length,rigidBodyCount:glued.groups.length,assemblies,support,colliderCount,convexCellCount,fixedGlueCount,contactConnectionCount,checkedHiddenParts:input.parts.filter(p=>!p.visible).length,checkedLockedParts:input.parts.filter(p=>p.locked).length,maxDisplacementMm:Math.max(...parts.map(p=>p.maxDisplacementMm)),maxDropMm:Math.max(...parts.map(p=>p.maxDropMm)),maxRotationDeg:Math.max(...parts.map(p=>p.maxRotationDeg)),parts,modules,diagnostics,elapsedMs:performance.now()-start,scope:'所有纸片（含隐藏和编辑锁定项）均参与。每片的全部凸形实体单元组成一个带空间索引的复合碰撞体，保留真实孔槽，不填孔或简化实体。贴合的胶接连通组构成同一个动态复合刚体，内部无自碰撞，不固定到世界；总装仍受重力和地面支承。插接仅按真实孔槽接触摩擦。记录全过程最大世界位移，并区分胶接整体运动与单片运动；不计算纸板弯曲或胶水破坏强度。'};
+  }catch(error){
+    primaryFailure=error instanceof Error?error:new Error(String(error));
+    Object.assign(primaryFailure,{physicsContext:{phase,step:activeStep,colliderCount,elapsedMs:performance.now()-start,...(activePart?{partId:activePart.id,partCode:activePart.code}:{})} satisfies PhysicsFailureContext});
+    throw primaryFailure;
+  }finally{
+    // A WASM trap can leave Rust's borrow flag set. Keep the original failure;
+    // the worker owner discards this world/runtime instead of reusing it.
+    try{world.free();}catch(error){if(primaryFailure)Object.assign(primaryFailure,{cleanupMessage:error instanceof Error?error.message:String(error)});else throw error;}
+  }
 }

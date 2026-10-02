@@ -18,16 +18,18 @@ export interface PhysicsReport {
   engine:'Rapier 3D';engineVersion:string;projectId:string;revision:number;
   status:'passed'|'failed'|'error';passed:boolean;settings:PhysicsSettings;
   simulatedSeconds:number;stepSeconds:number;steps:number;bodyCount:number;colliderCount:number;
+  convexCellCount?:number;
   fixedGlueCount:number;contactConnectionCount:number;checkedHiddenParts:number;checkedLockedParts:number;
   rigidBodyCount:number;assemblies:AssemblyMovement[];
   support?:{groundYmm:number;lowestPointYmm:number;initialClearanceMm:number};
   maxDisplacementMm:number;maxDropMm:number;maxRotationDeg:number;
   parts:PartMovement[];modules:ModuleMovement[];diagnostics:Diagnostic[];
-  elapsedMs:number;scope:string;error?:{code:string;message:string};
+  elapsedMs:number;scope:string;error?:{code:string;message:string;stack?:string;cleanupMessage?:string;context?:PhysicsFailureContext};
   cache?:{hit:boolean;sourceRevision:number};
 }
 export interface AssemblyMovement {id:string;partIds:string[];partCodes:string[];moduleNames:string[];maxDisplacementMm:number;maxDropMm:number;maxRotationDeg:number;failed:boolean}
 export interface PhysicsProgress {phase:'initializing'|'building'|'simulating';ratio:number;message:string;colliderCount?:number;elapsedMs?:number}
+export interface PhysicsFailureContext {phase:'building'|'simulating';step:number;colliderCount:number;elapsedMs:number;partId?:string;partCode?:string}
 export function getPhysicsSettings(project:Pick<Project,'physics'>):PhysicsSettings{return {...DEFAULT_PHYSICS,...project.physics};}
 export function makePhysicsInput(project:Project,overrides:Partial<PhysicsSettings>={}):PhysicsInput {
   return {projectId:project.id,revision:project.revision,settings:{...getPhysicsSettings(project),...overrides},
@@ -39,6 +41,7 @@ export function validatePhysicsSettings(s:PhysicsSettings){
   for(const key of Object.keys(ranges) as (keyof PhysicsSettings)[]){const [min,max]=ranges[key];if(!Number.isFinite(s[key])||s[key]<min||s[key]>max)throw Object.assign(new Error(`物理参数 ${key} 须在 ${min}–${max} 范围内`),{code:'INVALID_PHYSICS_SETTINGS'});}
 }
 export function physicsError(input:PhysicsInput,error:unknown):PhysicsReport {
-  const e=error as {code?:string;message?:string};const code=e.code||'PHYSICS_ENGINE_ERROR',message=e.message||String(error);
-  return {engine:'Rapier 3D',engineVersion:'0.21.0',projectId:input.projectId,revision:input.revision,status:'error',passed:false,settings:input.settings,simulatedSeconds:0,stepSeconds:PHYSICS_STEP_SEC,steps:0,bodyCount:input.parts.length,colliderCount:0,rigidBodyCount:0,assemblies:[],fixedGlueCount:0,contactConnectionCount:0,checkedHiddenParts:input.parts.filter(p=>!p.visible).length,checkedLockedParts:input.parts.filter(p=>p.locked).length,maxDisplacementMm:0,maxDropMm:0,maxRotationDeg:0,parts:[],modules:[],diagnostics:[{severity:'error',code,message:`物理模拟未完成：${message}`}],elapsedMs:0,scope:'未完成模拟不能视为通过。',error:{code,message}};
+  const e=(error??{}) as {code?:string;message?:string;stack?:string;cleanupMessage?:string;physicsContext?:PhysicsFailureContext};const code=e.code||'PHYSICS_ENGINE_ERROR',message=e.message||String(error),context=e.physicsContext;
+  const location=context?context.phase==='building'?`建立碰撞体${context.partCode?`（${context.partCode}）`:''}`:`重力计算第 ${context.step} 步`:'';
+  return {engine:'Rapier 3D',engineVersion:'0.21.0',projectId:input.projectId,revision:input.revision,status:'error',passed:false,settings:input.settings,simulatedSeconds:0,stepSeconds:PHYSICS_STEP_SEC,steps:0,bodyCount:input.parts.length,colliderCount:context?.colliderCount??0,rigidBodyCount:0,assemblies:[],fixedGlueCount:0,contactConnectionCount:0,checkedHiddenParts:input.parts.filter(p=>!p.visible).length,checkedLockedParts:input.parts.filter(p=>p.locked).length,maxDisplacementMm:0,maxDropMm:0,maxRotationDeg:0,parts:[],modules:[],diagnostics:[{severity:'error',code,message:`物理模拟未完成${location?`（${location}）`:''}：${message}`}],elapsedMs:context?.elapsedMs??0,scope:'未完成模拟不能视为通过。',error:{code,message,...(e.stack?{stack:e.stack}:{}),...(e.cleanupMessage?{cleanupMessage:e.cleanupMessage}:{}),...(context?{context}:{})}};
 }
