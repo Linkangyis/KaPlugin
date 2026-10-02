@@ -7,4 +7,6 @@
 .stock-assignment button{white-space:nowrap}
 .stock-module-form{margin-top:15px;padding-top:12px;border-top:1px solid #454545}
 .layout-preview figcaption .stock-page-id{display:block;color:#9faeb7;font-size:10px;overflow-wrap:anywhere}
-.tree-name .stock-part-note{color:#939da2;font-size:10px}
+.tree-name .stock-part-note{display:flex;align-items:center;gap:8px;min-width:0;color:#a7b3b9;font-size:11px;line-height:18px}
+.stock-part-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stock-part-thickness{flex-shrink:0;padding:0 5px;border:1px solid #47535a;border-radius:3px;background:#303b41;color:#c2d5df;font-size:10px;line-height:16px;font-variant-numeric:tabular-nums}
