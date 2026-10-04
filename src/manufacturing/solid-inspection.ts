@@ -111,21 +111,23 @@ export function inspectSolidPair(a:Part,b:Part,options:{contactToleranceMm?:numb
  const distanceMm=Math.sqrt(distanceSquared);return{intersects:penetrationMm>SOLID_TOLERANCE_MM,penetrationMm,distanceMm,contact:distanceMm<=contactTolerance+EPS,axis};
 }
 export interface SolidIntersection {partA:string;partB:string;codeA:string;codeB:string;nameA:string;nameB:string;moduleA:string|null;moduleB:string|null;penetrationMm:number;axis:Vec3|null}
-export interface SolidInspection {status:'passed'|'failed'|'error';pairs:SolidIntersection[];intersectionPairCount:number;omittedPairCount:number;affectedPartIds:string[];diagnostics:Diagnostic[];partCount:number;candidatePairCount:number;convexPairTests:number;toleranceMm:number;elapsedMs:number}
+export interface SolidInspection {status:'passed'|'failed'|'error';pairs:SolidIntersection[];intersectionPairCount:number;omittedPairCount:number;affectedPartIds:string[];diagnostics:Diagnostic[];partCount:number;candidatePairCount:number;convexPairTests:number;toleranceMm:number;maxPenetrationMm?:number;elapsedMs:number}
 export function solidInspectionSummary(result:SolidInspection):string{return `${result.intersectionPairCount??result.pairs.length} 对实体穿插，含胶接组内部${result.omittedPairCount?`；${result.status==='error'?'已检查部分中':'检测已全部完成，'}报告显示前 ${result.pairs.length} 对，其余 ${result.omittedPairCount} 对同样计入不通过` :''}${result.status==='error'?'；检测未完成，不能视为通过':''}`;}
 /** Deterministic millimetre-scale solid intersection check; hidden/locked/glued pieces are all checked. */
-export function inspectSolidIntersections(project:Project,onProgress:(ratio:number,message:string)=>void=()=>{}):SolidInspection{
- const budget=newBudget(),affected=new Set<string>(),result:SolidInspection={status:'passed',pairs:[],intersectionPairCount:0,omittedPairCount:0,affectedPartIds:[],diagnostics:[],partCount:project.parts.length,candidatePairCount:0,convexPairTests:0,toleranceMm:SOLID_TOLERANCE_MM,elapsedMs:0};
+export function inspectSolidIntersections(project:Pick<Project,'parts'>,onProgress:(ratio:number,message:string)=>void=()=>{},options:{toleranceMm?:number}={}):SolidInspection{
+ const toleranceMm=options.toleranceMm??SOLID_TOLERANCE_MM,budget=newBudget(),affected=new Set<string>(),result:SolidInspection={status:'passed',pairs:[],intersectionPairCount:0,omittedPairCount:0,affectedPartIds:[],diagnostics:[],partCount:project.parts.length,candidatePairCount:0,convexPairTests:0,toleranceMm,maxPenetrationMm:0,elapsedMs:0};
  try{
+  if(!Number.isFinite(toleranceMm)||toleranceMm<0)throw new EditorError('SOLID_INVALID_OPTIONS','实体检查容差必须是非负有限数。');
   // Validate every solid, but retain only lightweight boxes in the project hierarchy.
   const entries=project.parts.map((part,index)=>{const solid=prepare(part);onProgress(.3*(index+1)/project.parts.length,`建立实体空间索引 ${index+1}/${project.parts.length}`);return{part,box:solid.box,index};}),tree=spatialTree(entries,e=>e.box);
   for(const entry of entries){
-   for(const candidate of overlappingItems(tree,entry.box,e=>e.box,SOLID_TOLERANCE_MM)){
-   if(candidate.index<=entry.index||!boxOverlap(entry.box,candidate.box,SOLID_TOLERANCE_MM))continue;
+   for(const candidate of overlappingItems(tree,entry.box,e=>e.box,toleranceMm)){
+   if(candidate.index<=entry.index||!boxOverlap(entry.box,candidate.box,toleranceMm))continue;
    const a=prepare(entry.part),b=prepare(candidate.part);
    result.candidatePairCount++;let depth=0,axis:Vec3|null=null;
-   for(const x of a.cells)for(const y of overlappingItems(b.tree,x.box,c=>c.box,SOLID_TOLERANCE_MM)){count(budget);if(!boxOverlap(x.box,y.box,SOLID_TOLERANCE_MM))continue;const pair=sat(x,y,budget);if(pair.overlap&&pair.depth>depth){depth=pair.depth;axis=pair.axis;}}
-   if(depth>SOLID_TOLERANCE_MM){result.intersectionPairCount++;affected.add(a.part.id);affected.add(b.part.id);
+   for(const x of a.cells)for(const y of overlappingItems(b.tree,x.box,c=>c.box,toleranceMm)){count(budget);if(!boxOverlap(x.box,y.box,toleranceMm))continue;const pair=sat(x,y,budget);if(pair.overlap&&pair.depth>depth){depth=pair.depth;axis=pair.axis;}}
+   result.maxPenetrationMm=Math.max(result.maxPenetrationMm!,depth);
+   if(depth>toleranceMm){result.intersectionPairCount++;affected.add(a.part.id);affected.add(b.part.id);
     // Full testing continues, but an invalid scene with N coincident pieces must not
     // allocate O(N²) diagnostic strings. All affected pieces and the exact count remain.
     if(result.pairs.length>=2000){result.omittedPairCount++;continue;}

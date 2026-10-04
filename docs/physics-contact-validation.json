@@ -1,0 +1,387 @@
+{
+  "generatedAt": "2026-10-04T09:53:28.391Z",
+  "softwareChecks": {
+    "unitAndBrowserTests": {
+      "passed": 297,
+      "failed": 0
+    },
+    "nativeWebViewAndPhysicsMcp": {
+      "passed": true,
+      "checks": 12,
+      "report": "test/native-physics-report.json"
+    },
+    "mcpProductWorkflow": {
+      "passed": true,
+      "checks": 28,
+      "report": "test/mcp-product-report.json"
+    },
+    "productionBuildPassed": true
+  },
+  "numericalConditioning": "Millimetre units, four integration substeps and adjusted contact frequency. Convex-cell recentering was probed but was not adopted because equivalent precision variants did not reproduce reliable contact.",
+  "source": {
+    "projectId": "project_8e586ff9-e95a-4a81-8e66-98e370e5d847",
+    "revision": 124,
+    "geometrySha256": "0a31bc52ca68d1b3ce71b7acaf95ac0523f1d88644f874b8437b7c3bf07b9c03",
+    "readOnlyMcpSnapshot": true,
+    "liveProjectWasModified": false
+  },
+  "initialStaticGeometry": {
+    "status": "passed",
+    "partCount": 39,
+    "intersections": 0,
+    "toleranceMm": 0.001
+  },
+  "recordedConnections": {
+    "valid": 111,
+    "invalid": 0
+  },
+  "structuralEvidence": [
+    {
+      "partId": "part_b40466a4-e352-44b0-9447-31b26b94f34f",
+      "code": "C03",
+      "name": "烟囱前封片",
+      "outlineVertices": 4,
+      "holeCount": 0,
+      "outlineIsAxisAlignedRectangle": true,
+      "mechanicalJointIds": [],
+      "glueJointIds": [
+        "joint_418a85cd-ec52-4eea-94ab-96a60db6d4f0",
+        "joint_ff3178d8-e891-4f3d-93c0-de0034a7c490"
+      ],
+      "isolatedWithoutGlue": true,
+      "notes": "与左右承力侧贴边；两侧各少量胶固定。"
+    },
+    {
+      "partId": "part_a0127401-4711-4fe3-aa8d-4a295d9728d3",
+      "code": "C04",
+      "name": "烟囱后封片",
+      "outlineVertices": 4,
+      "holeCount": 0,
+      "outlineIsAxisAlignedRectangle": true,
+      "mechanicalJointIds": [],
+      "glueJointIds": [
+        "joint_8ba0a873-60e9-46ed-8d62-3a1fb667dac5",
+        "joint_7dc7489a-b4e2-4d94-8aa5-06fc36ed2d5f"
+      ],
+      "isolatedWithoutGlue": true,
+      "notes": "与左右承力侧贴边；两侧各少量胶固定。"
+    }
+  ],
+  "removedGlueJoints": [
+    {
+      "id": "joint_418a85cd-ec52-4eea-94ab-96a60db6d4f0",
+      "type": "glue",
+      "codeA": "C01",
+      "codeB": "C03",
+      "notes": "少量胶点固定封片边缘，藏于烟囱角线。"
+    },
+    {
+      "id": "joint_ff3178d8-e891-4f3d-93c0-de0034a7c490",
+      "type": "glue",
+      "codeA": "C02",
+      "codeB": "C03",
+      "notes": "少量胶点固定封片边缘，藏于烟囱角线。"
+    },
+    {
+      "id": "joint_8ba0a873-60e9-46ed-8d62-3a1fb667dac5",
+      "type": "glue",
+      "codeA": "C01",
+      "codeB": "C04",
+      "notes": "少量胶点固定封片边缘，藏于烟囱角线。"
+    },
+    {
+      "id": "joint_7dc7489a-b4e2-4d94-8aa5-06fc36ed2d5f",
+      "type": "glue",
+      "codeA": "C02",
+      "codeB": "C04",
+      "notes": "少量胶点固定封片边缘，藏于烟囱角线。"
+    }
+  ],
+  "noGlueConnectionCheck": {
+    "invalid": 0,
+    "unconnectedPartCodes": [
+      "C03",
+      "C04"
+    ]
+  },
+  "slideEvidence": {
+    "method": "exact continuous solid translation, no dynamics",
+    "movingCode": "C04",
+    "roofCode": "R02",
+    "slideLengthMm": 60,
+    "endOffsetMm": [
+      0,
+      -38.239831798484246,
+      -46.235432992712795
+    ],
+    "obstacleCount": 0,
+    "obstacles": [],
+    "interpretation": "A clear path establishes missing geometric restraint; it does not predict dynamic distance, tipping, friction or a future collision."
+  },
+  "oldSolver": {
+    "revision": 123,
+    "status": "failed",
+    "failedCodes": [
+      "C05",
+      "C04",
+      "C01",
+      "C02",
+      "C03",
+      "P53"
+    ],
+    "maxDisplacementMm": 52.60091054502779,
+    "maxDropMm": 33.17841721466733
+  },
+  "scenarios": [
+    {
+      "mode": "recorded-glue",
+      "status": "passed",
+      "passed": true,
+      "revision": 124,
+      "settings": {
+        "durationSec": 3,
+        "displacementThresholdMm": 5,
+        "dropThresholdMm": 5,
+        "rotationThresholdDeg": 15,
+        "groundYmm": 0,
+        "friction": 0.6,
+        "densityKgM3": 700
+      },
+      "simulatedSeconds": 3,
+      "bodyCount": 39,
+      "rigidBodyCount": 29,
+      "colliderCount": 39,
+      "convexCellCount": 346,
+      "elapsedMs": 4318.519899999999,
+      "numerics": {
+        "lengthUnit": "mm",
+        "integrationStepSeconds": 0.0020833333333333333,
+        "integrationSteps": 1440,
+        "substeps": 4,
+        "contactFrequencyHz": 240,
+        "allowedLinearErrorMm": 0.01
+      },
+      "maxDisplacementMm": 0.156338324493402,
+      "maxDropMm": 0.08036699735821173,
+      "maxRotationDeg": 0.062474430405733035,
+      "contactQuality": {
+        "status": "passed",
+        "toleranceMm": 0.02,
+        "maxDepthMm": 0.009838291182498793,
+        "maxPenetrationMm": 0.005306805496275047,
+        "maxGroundPenetrationMm": 0.009838291182498793,
+        "intersectionPairCount": 0,
+        "groundPenetrationCount": 0,
+        "depthSummaryMeaning": "Detected candidate depths only; pairs filtered as within tolerance are not an exhaustive global microscopic penetration maximum. Ground depth is measured directly.",
+        "pairs": [],
+        "groundPenetrations": []
+      },
+      "glueAssumptions": {
+        "jointCount": 12,
+        "glueOnlyParts": [
+          {
+            "partId": "part_b40466a4-e352-44b0-9447-31b26b94f34f",
+            "code": "C03",
+            "name": "烟囱前封片"
+          },
+          {
+            "partId": "part_a0127401-4711-4fe3-aa8d-4a295d9728d3",
+            "code": "C04",
+            "name": "烟囱后封片"
+          }
+        ]
+      },
+      "fixedGlueCount": 12,
+      "failedParts": [],
+      "relevantParts": [
+        {
+          "code": "C05",
+          "motionKind": "individual",
+          "failed": false,
+          "displacementMm": 0.156338324493402,
+          "dropMm": 0.07112471018606925,
+          "rotationDeg": 0.06225312644851024
+        },
+        {
+          "code": "C04",
+          "motionKind": "rigid-assembly",
+          "failed": false,
+          "displacementMm": 0.1541501105819506,
+          "dropMm": 0.06952706134546816,
+          "rotationDeg": 0.062474430405733035
+        },
+        {
+          "code": "C02",
+          "motionKind": "rigid-assembly",
+          "failed": false,
+          "displacementMm": 0.15395327377559864,
+          "dropMm": 0.06799024614616656,
+          "rotationDeg": 0.062474430405733035
+        },
+        {
+          "code": "C01",
+          "motionKind": "rigid-assembly",
+          "failed": false,
+          "displacementMm": 0.1538237200294278,
+          "dropMm": 0.06813906115334589,
+          "rotationDeg": 0.062474430405733035
+        },
+        {
+          "code": "C03",
+          "motionKind": "rigid-assembly",
+          "failed": false,
+          "displacementMm": 0.148529480330226,
+          "dropMm": 0.0669130793606314,
+          "rotationDeg": 0.062474430405733035
+        },
+        {
+          "code": "P53",
+          "motionKind": "individual",
+          "failed": false,
+          "displacementMm": 0.031461920067152246,
+          "dropMm": 0.031372615475696364,
+          "rotationDeg": 0.016676317144695956
+        }
+      ],
+      "interpretation": "Numerically reliable under the recorded connection assumptions; not a physical production certificate."
+    },
+    {
+      "mode": "c03-c04-without-glue",
+      "status": "error",
+      "passed": false,
+      "revision": 124,
+      "settings": {
+        "durationSec": 3,
+        "displacementThresholdMm": 5,
+        "dropThresholdMm": 5,
+        "rotationThresholdDeg": 15,
+        "groundYmm": 0,
+        "friction": 0.6,
+        "densityKgM3": 700
+      },
+      "simulatedSeconds": 3,
+      "bodyCount": 39,
+      "rigidBodyCount": 32,
+      "colliderCount": 39,
+      "convexCellCount": 346,
+      "elapsedMs": 3904.3871,
+      "numerics": {
+        "lengthUnit": "mm",
+        "integrationStepSeconds": 0.0020833333333333333,
+        "integrationSteps": 1440,
+        "substeps": 4,
+        "contactFrequencyHz": 240,
+        "allowedLinearErrorMm": 0.01
+      },
+      "maxDisplacementMm": 121.3888448627061,
+      "maxDropMm": 121.13365975495866,
+      "maxRotationDeg": 138.92419237418702,
+      "contactQuality": {
+        "status": "error",
+        "toleranceMm": 0.02,
+        "maxDepthMm": 0.7933967232663441,
+        "maxPenetrationMm": 0.7933967232663441,
+        "maxGroundPenetrationMm": 0.007797759343495914,
+        "intersectionPairCount": 1,
+        "groundPenetrationCount": 0,
+        "depthSummaryMeaning": "Detected candidate depths only; pairs filtered as within tolerance are not an exhaustive global microscopic penetration maximum. Ground depth is measured directly.",
+        "pairs": [
+          {
+            "partA": "part_56aadbf0-e8fa-43c2-9329-2a6c67e0c193",
+            "partB": "part_a0127401-4711-4fe3-aa8d-4a295d9728d3",
+            "codeA": "R02",
+            "codeB": "C04",
+            "nameA": "红褐后坡屋面",
+            "nameB": "烟囱后封片",
+            "moduleA": "module_8db3abac-a167-4ec4-a32f-e07f16329376",
+            "moduleB": "module_f0156c7a-445d-4386-ae77-619e4bf82d09",
+            "penetrationMm": 0.7933967232663441,
+            "axis": [
+              -0.0000010025224017926384,
+              0.6788396106007679,
+              0.7342865810284106
+            ]
+          }
+        ],
+        "groundPenetrations": []
+      },
+      "glueAssumptions": {
+        "jointCount": 8,
+        "glueOnlyParts": []
+      },
+      "fixedGlueCount": 8,
+      "failedParts": [
+        {
+          "code": "C04",
+          "rigidBodyId": "part_a0127401-4711-4fe3-aa8d-4a295d9728d3",
+          "displacementMm": 121.3888448627061,
+          "dropMm": 121.13365975495866,
+          "rotationDeg": 138.92419237418702,
+          "firstFailureTimeSec": 0.04791666666666666
+        }
+      ],
+      "relevantParts": [
+        {
+          "code": "C04",
+          "motionKind": "individual",
+          "failed": true,
+          "displacementMm": 121.3888448627061,
+          "dropMm": 121.13365975495866,
+          "rotationDeg": 138.92419237418702
+        },
+        {
+          "code": "C03",
+          "motionKind": "individual",
+          "failed": false,
+          "displacementMm": 0.14646145653750667,
+          "dropMm": 0.10854217581345438,
+          "rotationDeg": 0.22773577772839101
+        },
+        {
+          "code": "C05",
+          "motionKind": "individual",
+          "failed": false,
+          "displacementMm": 0.14105801264505785,
+          "dropMm": 0.07666520920460584,
+          "rotationDeg": 0.06006973369416003
+        },
+        {
+          "code": "C01",
+          "motionKind": "individual",
+          "failed": false,
+          "displacementMm": 0.1398232569236922,
+          "dropMm": 0.07529701842219083,
+          "rotationDeg": 0.07959508249649717
+        },
+        {
+          "code": "C02",
+          "motionKind": "individual",
+          "failed": false,
+          "displacementMm": 0.13400839607891157,
+          "dropMm": 0.07062113909373124,
+          "rotationDeg": 0.1289519167570277
+        },
+        {
+          "code": "P53",
+          "motionKind": "individual",
+          "failed": false,
+          "displacementMm": 0.031145867146915113,
+          "dropMm": 0.031118608589359553,
+          "rotationDeg": 0.01422072994059607
+        }
+      ],
+      "error": {
+        "code": "PHYSICS_CONTACT_QUALITY_ERROR",
+        "message": "模拟末态存在超出数值容差的穿模或接触检查未完成，本次位移结果不能直接解释为实物松脱。"
+      },
+      "interpretation": "Contact verification failed. Displacements are diagnostic solver output, not validated physical travel distances."
+    }
+  ],
+  "limitations": [
+    "Glue is modeled as an ideal cured bond; the model does not validate actual glue application or adhesive strength.",
+    "Rigid sheets exclude paper deformation, damage, manufacturing variation and handling loads. A numerical pass does not replace a physical production sample.",
+    "C03/C04 have no mechanical fixing. The recorded-glue scenario does not represent their actual unglued assembly.",
+    "A contact-quality error invalidates precise physical interpretation of reported travel distance.",
+    "Contact depth summaries cover tested candidates, not an exhaustive microscopic global penetration maximum; the tolerance pass/fail result checks all relevant candidate pairs."
+  ]
+}

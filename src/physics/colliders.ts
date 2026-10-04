@@ -37,4 +37,5 @@ export function convexPolygons(part:PhysicsPart):Vec2[][]{
  while(pending.length){const polygon=pending.pop()!;if(area(polygon)<=1e-10)continue;if(polygon.length<=24){cells.push(polygon);continue;}const mid=Math.floor(polygon.length/2);pending.push(polygon.slice(0,mid+1),[polygon[0],...polygon.slice(mid)]);}
  return cells;
 }
-export function convexPrisms(part:PhysicsPart):Float32Array[]{return convexPolygons(part).map(poly=>new Float32Array([-part.thickness/2,part.thickness/2].flatMap(z=>poly.flatMap(p=>[p[0]*.001,p[1]*.001,z*.001]))));}
+/** Preserve the caller's length scale; the production solver uses millimetres. */
+export function convexPrisms(part:PhysicsPart,unitsPerMm=.001):Float32Array[]{return convexPolygons(part).map(poly=>new Float32Array([-part.thickness/2,part.thickness/2].flatMap(z=>poly.flatMap(p=>[p[0]*unitsPerMm,p[1]*unitsPerMm,z*unitsPerMm]))));}

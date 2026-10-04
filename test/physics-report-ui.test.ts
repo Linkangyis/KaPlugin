@@ -26,6 +26,8 @@ test('an unfinished physics check shows no fabricated zero motion or empty recor
           passed:!!document.querySelector('.physics-result-title.passed'),
           passNote:!!document.querySelector('.physics-pass-note'),
           alert:document.querySelector('[role="alert"]')?.textContent,
+          verdicts:Array.from(document.querySelectorAll('.physics-table tbody tr'),row=>row.children[5]?.textContent),
+          unsafeMarkup:!!document.querySelector('script,img'),
         };
       };
       const error=read(physicsError(makePhysicsInput(project),new Error('attempted to take ownership of Rust value while it was borrowed')));
@@ -34,7 +36,8 @@ test('an unfinished physics check shows no fabricated zero motion or empty recor
       const failed=read(await checkPhysics(project,{settings:{durationSec:.5}}));
       // Even a stale result object with leftover movements must not present a partial run as completed.
       const interrupted=read({...complete,status:'error',error:{code:'PHYSICS_CANCELLED',message:'已取消'}});
-      return {error,passed,failed,interrupted};
+      const unreliable=read({...complete,status:'error',passed:false,error:{code:'PHYSICS_CONTACT_QUALITY_ERROR',message:'末态发生数值穿模'},contactQuality:{...complete.contactQuality,status:'error'},glueAssumptions:{jointCount:4,glueOnlyParts:[{partId:'c03',code:'C03',name:'左封片'},{partId:'c04',code:'C04',name:'<img src=x onerror=alert(1)>'}]}});
+      return {error,passed,failed,interrupted,unreliable};
     });
     for(const state of [states.error,states.interrupted]){
       assert.match(state.title||'',/物理模拟未完成.*待检查 1 片.*计划模拟/);
@@ -50,5 +53,16 @@ test('an unfinished physics check shows no fabricated zero motion or empty recor
     assert.ok(states.passed.details.includes('查看全部 1 片的位移记录'));assert.equal(states.passed.rows,1);
     assert.match(states.failed.title||'',/物理模拟不通过/);assert.equal(states.failed.passed,false);
     assert.match(states.failed.summary||'',/最大位移/);assert.ok(states.failed.focus>0);
+    assert.match(states.unreliable.title||'',/物理结果不可靠.*1 片/);
+    assert.match(states.unreliable.alert||'',/仅供排查计算问题.*不能据此判断实物松脱或结构稳定.*禁止导出生产包/);
+    assert.match(states.unreliable.summary||'',/仅供诊断的数值结果/);
+    assert.equal(states.unreliable.passed,false);assert.equal(states.unreliable.passNote,false);
+    assert.ok(states.unreliable.details.includes('查看全部 1 片的位移记录（仅供诊断）'));
+    assert.equal(states.unreliable.rows,1);assert.equal(states.unreliable.focus,1);
+    assert.deepEqual(states.unreliable.verdicts,['数值不可靠，暂不判定']);
+    assert.match(states.unreliable.text||'',/4 处按已涂胶并固化计算.*C03 左封片.*C04/);
+    assert.match(states.unreliable.text||'',/如果实物没有涂胶.*没有插槽的片件不会自动获得固定/);
+    assert.match(states.unreliable.text||'',/末态接触复核：结果不可靠.*内部步长 2\.08 ms.*不是刀线或插接加工公差/);
+    assert.equal(states.unreliable.unsafeMarkup,false);
   }finally{await browser.close();await server.close();}
 });

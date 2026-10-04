@@ -31,7 +31,7 @@ export const MANUFACTURING_TOOLS:ToolDefinition[]=[
  define('kap_assembly_check','独立检查所有片件真实穿模、连接与孔槽、连通性和连续直线装配路径，无需先拼板；返回零件对、步骤及修复定位信息。',{},[],true),
  define('kap_physics_settings_get','读取重力模拟时长、位移/掉落/转动阈值、地面和摩擦参数。',{},[],true),
  define('kap_physics_settings_set','设置工程物理检查参数，单位mm、秒与度；生产前检查始终包含物理模拟。',{changes:obj(physicsProperties)},['changes']),
- define('kap_physics_check','在隔离的真实刚体世界检查所有纸片（含隐藏/锁定项）掉落和全程最大位移；不改变工程姿态。',{settings:obj(physicsProperties)},[],true),
+ define('kap_physics_check','在隔离的真实刚体世界检查所有纸片（含隐藏/锁定项）掉落和全程最大位移；不改变工程姿态。真实孔槽靠接触摩擦，只有有效胶接记录按已涂胶并固化计算；glueAssumptions列明依赖胶水的片件，实物未涂胶时须纠正连接记录。contactQuality复核末态穿模和地面支承；PHYSICS_CONTACT_QUALITY_ERROR表示数值结果不可靠，位移仅供诊断，不能解释为实物松脱或放行生产。numerics返回实际积分步长。',{settings:obj(physicsProperties)},[],true),
  define('kap_export_production','导出完整生产ZIP。多板材按stock标识分文件夹，每组独立正反PDF、BOM、工艺和校准条；各sheets/NNN内有CUT.svg/CUT.dxf/CUT.ai（AI5兼容矢量）和全尺寸print-front.tif/print-back.tif（RGB无损，与PDF同像素/DPI/背翻/出血）。完全离线、不依赖外部软件；暂不提供原生CDR，不将其他文件改后缀冒充。顶层提供板材索引、完整工程与说明书；存在error拒绝导出。',{...file,includeTutorial:bool}),
  define('kap_export_calibration','导出指定stockId（省略/null为默认板）的名义槽宽试插条SVG，以实测板材和机器校准配合。',{...file,stockId}),
  define('kap_export_sheet','按板号导出生产切割SVG、DXF或AI（Adobe Illustrator 5兼容PostScript，独立CUT矢量路径）。真实毫米板幅，激光模式自动补偿刀缝；AI不含旁注编号/套准标记，暂不支持原生CDR。',{...file,sheet:{type:'integer',minimum:0},format:{type:'string',enum:['svg','dxf','ai']}},['sheet']),

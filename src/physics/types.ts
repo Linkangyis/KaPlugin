@@ -1,4 +1,5 @@
 import type {Diagnostic,Joint,Module,Part,PhysicsSettings,Project,Vec3} from '../core/types';
+import type {PhysicsContactQuality} from './contact-quality';
 export const DEFAULT_PHYSICS:PhysicsSettings={durationSec:3,displacementThresholdMm:5,dropThresholdMm:5,rotationThresholdDeg:15,groundYmm:0,friction:.6,densityKgM3:700};
 export const PHYSICS_STEP_SEC=1/120;
 export type PhysicsPart=Pick<Part,'id'|'code'|'name'|'moduleId'|'outline'|'holes'|'thickness'|'position'|'rotation'|'visible'|'locked'>;
@@ -19,6 +20,9 @@ export interface PhysicsReport {
   status:'passed'|'failed'|'error';passed:boolean;settings:PhysicsSettings;
   simulatedSeconds:number;stepSeconds:number;steps:number;bodyCount:number;colliderCount:number;
   convexCellCount?:number;
+  numerics?:{lengthUnit:'mm';integrationStepSeconds:number;integrationSteps:number;substeps:number;contactFrequencyHz:number;allowedLinearErrorMm:number};
+  contactQuality?:PhysicsContactQuality;
+  glueAssumptions?:{jointCount:number;glueOnlyParts:{partId:string;code:string;name:string}[]};
   fixedGlueCount:number;contactConnectionCount:number;checkedHiddenParts:number;checkedLockedParts:number;
   rigidBodyCount:number;assemblies:AssemblyMovement[];
   support?:{groundYmm:number;lowestPointYmm:number;initialClearanceMm:number};
@@ -28,7 +32,7 @@ export interface PhysicsReport {
   cache?:{hit:boolean;sourceRevision:number};
 }
 export interface AssemblyMovement {id:string;partIds:string[];partCodes:string[];moduleNames:string[];maxDisplacementMm:number;maxDropMm:number;maxRotationDeg:number;failed:boolean}
-export interface PhysicsProgress {phase:'initializing'|'building'|'simulating';ratio:number;message:string;colliderCount?:number;elapsedMs?:number}
+export interface PhysicsProgress {phase:'initializing'|'building'|'simulating'|'validating';ratio:number;message:string;colliderCount?:number;elapsedMs?:number}
 export interface PhysicsFailureContext {phase:'building'|'simulating';step:number;colliderCount:number;elapsedMs:number;partId?:string;partCode?:string}
 export function getPhysicsSettings(project:Pick<Project,'physics'>):PhysicsSettings{return {...DEFAULT_PHYSICS,...project.physics};}
 export function makePhysicsInput(project:Project,overrides:Partial<PhysicsSettings>={}):PhysicsInput {

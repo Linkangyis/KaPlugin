@@ -1,11 +1,11 @@
 {
-  "startedAt": "2026-09-30T08:59:19.282Z",
+  "startedAt": "2026-10-04T09:46:45.627Z",
   "executable": "D:/XListCom/KaPluginUserApp/KaPluginEditor.exe",
-  "runDir": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z",
+  "runDir": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-10-04T09-46-45-626Z",
   "passed": true,
   "checks": [
     {
-      "name": "Final native client and MCP expose all 103 tools"
+      "name": "Final native client and MCP expose all 126 tools"
     },
     {
       "name": "Real MCP runs packaged WASM offline; hidden and locked roof falls with module attribution"
@@ -32,19 +32,17 @@
       "name": "Physics parameters survive saving and reopening the native project package"
     },
     {
-      "name": "Original 31-piece demo is checked without modifying or artificially fixing any part",
+      "name": "Unsafe legacy 31-piece demo returns explicit unreliable-contact diagnostics instead of treating penetrating trajectories as physical evidence",
       "detail": {
-        "status": "failed",
-        "modules": [
-          "破损屋面",
-          "山墙与屋架",
-          "残墙与枯树",
-          "门板与街景",
-          "二层立面",
-          "铺石底座",
-          "楼板与内撑",
-          "一层墙体"
-        ]
+        "status": "error",
+        "pairs": 54
+      }
+    },
+    {
+      "name": "Real native/MCP millimetre slots hold the recorded glued assembly; unglued end-state penetration stays unreliable and its diagnostic records never claim production approval",
+      "detail": {
+        "gluedMaxMm": 0.156338324493402,
+        "ungluedStatus": "error"
       }
     },
     {
@@ -52,9 +50,10 @@
     }
   ],
   "screenshots": [
-    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\01-failed-modules.png",
-    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\02-passed.png",
-    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\03-export-progress.png"
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-10-04T09-46-45-626Z\\01-failed-modules.png",
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-10-04T09-46-45-626Z\\02-passed.png",
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-10-04T09-46-45-626Z\\03-export-progress.png",
+    "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-10-04T09-46-45-626Z\\04-contact-quality.png"
   ],
   "errors": [],
   "externalRequests": [],
@@ -69,6 +68,24 @@
     "checkedLockedParts": 1,
     "colliderCount": 1,
     "contactConnectionCount": 0,
+    "contactQuality": {
+      "affectedPartIds": [],
+      "checkedPartCount": 1,
+      "diagnostics": [],
+      "elapsedMs": 1.2000000178813934,
+      "groundPenetrationCount": 0,
+      "groundPenetrations": [],
+      "intersectionPairCount": 0,
+      "maxDepthMm": 0.007540137761758103,
+      "maxGroundPenetrationMm": 0.007540137761758103,
+      "maxPenetrationMm": 0,
+      "omittedGroundPenetrationCount": 0,
+      "omittedPairCount": 0,
+      "pairs": [],
+      "status": "passed",
+      "toleranceMm": 0.02
+    },
+    "convexCellCount": 1,
     "diagnostics": [
       {
         "code": "PHYSICS_INITIAL_FLOATING",
@@ -82,69 +99,81 @@
       },
       {
         "code": "PHYSICS_MODULE_MOVED",
-        "message": "悬空屋顶模块：最大位移 99.12 mm，下落 99.12 mm；异常零件 ROOF-01 缺少支撑的屋面。",
-        "moduleId": "module_d47c8d42-f7a9-4875-9d6c-e2f0a3c1b913",
+        "message": "悬空屋顶模块：最大位移 99.01 mm，下落 99.01 mm；异常零件 ROOF-01 缺少支撑的屋面。",
+        "moduleId": "module_6c055e5f-787a-4c10-b835-856ae25640a1",
         "severity": "error"
       }
     ],
-    "elapsedMs": 90.5,
+    "elapsedMs": 113.09999999403954,
     "engine": "Rapier 3D",
     "engineVersion": "0.21.0",
     "fixedGlueCount": 0,
-    "maxDisplacementMm": 99.12068397465292,
-    "maxDropMm": 99.12068391605908,
-    "maxRotationDeg": 0.008491998190271105,
+    "glueAssumptions": {
+      "glueOnlyParts": [],
+      "jointCount": 0
+    },
+    "maxDisplacementMm": 99.01050056911983,
+    "maxDropMm": 99.0105005688897,
+    "maxRotationDeg": 0.007858898440398962,
     "modules": [
       {
         "failed": true,
-        "maxDisplacementMm": 99.12068397465292,
-        "maxDropMm": 99.12068391605908,
-        "maxRotationDeg": 0.008491998190271105,
-        "moduleId": "module_d47c8d42-f7a9-4875-9d6c-e2f0a3c1b913",
+        "maxDisplacementMm": 99.01050056911983,
+        "maxDropMm": 99.0105005688897,
+        "maxRotationDeg": 0.007858898440398962,
+        "moduleId": "module_6c055e5f-787a-4c10-b835-856ae25640a1",
         "moduleName": "悬空屋顶模块",
         "movedPartIds": [
-          "part_a7deade8-edfa-423d-9ccb-c964f3075b22"
+          "part_fb669d8f-68dc-47d0-b514-d14dde761176"
         ],
         "partCount": 1
       }
     ],
+    "numerics": {
+      "allowedLinearErrorMm": 0.01,
+      "contactFrequencyHz": 240,
+      "integrationStepSeconds": 0.0020833333333333333,
+      "integrationSteps": 480,
+      "lengthUnit": "mm",
+      "substeps": 4
+    },
     "parts": [
       {
         "code": "ROOF-01",
         "failed": true,
-        "finalDisplacementMm": 99.12068387444056,
+        "finalDisplacementMm": 99.00754013787956,
         "finalPosition": [
-          -0.003276702045695856,
-          0.8793162414804101,
-          -0.000936634592108021
+          -0.0001279059797525406,
+          0.9924598932266235,
+          0.0000834408710943535
         ],
         "finalRotationQuaternion": [
-          -0.7071067811874979,
-          -3.948253176917249e-9,
-          -2.791283916990086e-9,
-          0.7071067811855971
+          -0.7071067811772535,
+          -2.1450428497751706e-9,
+          -1.5335880052809345e-9,
+          0.7071067811958416
         ],
         "firstFailureTimeSec": 0.03333333333333333,
-        "maxDisplacementMm": 99.12068397465292,
-        "maxDropMm": 99.12068391605908,
-        "maxRotationDeg": 0.008491998190271105,
-        "moduleId": "module_d47c8d42-f7a9-4875-9d6c-e2f0a3c1b913",
+        "maxDisplacementMm": 99.01050056911983,
+        "maxDropMm": 99.0105005688897,
+        "maxRotationDeg": 0.007858898440398962,
+        "moduleId": "module_6c055e5f-787a-4c10-b835-856ae25640a1",
         "moduleName": "悬空屋顶模块",
         "motionKind": "individual",
         "name": "缺少支撑的屋面",
-        "partId": "part_a7deade8-edfa-423d-9ccb-c964f3075b22",
+        "partId": "part_fb669d8f-68dc-47d0-b514-d14dde761176",
         "reasons": [
           "大幅位移",
           "掉落"
         ],
-        "rigidBodyId": "part_a7deade8-edfa-423d-9ccb-c964f3075b22"
+        "rigidBodyId": "part_fb669d8f-68dc-47d0-b514-d14dde761176"
       }
     ],
     "passed": false,
-    "projectId": "project_6efbdaf4-9328-440d-89d7-8b542933d9eb",
+    "projectId": "project_7789bbb5-0a84-4fb9-b4ab-ad9ec7fb49ac",
     "revision": 3,
     "rigidBodyCount": 1,
-    "scope": "所有纸片（含隐藏和编辑锁定项）均参与。贴合的胶接连通组构成同一个动态复合刚体，内部无自碰撞，不固定到世界；总装仍受重力和地面支承。插接仅按真实孔槽接触摩擦。记录全过程最大世界位移，并区分胶接整体运动与单片运动；不计算纸板弯曲或胶水破坏强度。",
+    "scope": "所有纸片（含隐藏和编辑锁定项）均参与。每片的全部凸形实体单元组成一个带空间索引的复合碰撞体，保留真实孔槽，不填孔或简化实体。贴合的胶接连通组构成同一个动态复合刚体，内部无自碰撞，不固定到世界；总装仍受重力和地面支承。插接仅按真实孔槽接触摩擦。记录全过程最大世界位移，并区分胶接整体运动与单片运动；不计算纸板弯曲或胶水破坏强度。",
     "settings": {
       "densityKgM3": 700,
       "displacementThresholdMm": 5,
@@ -169,12 +198,30 @@
     "bodyCount": 1,
     "cache": {
       "hit": false,
-      "sourceRevision": 10
+      "sourceRevision": 11
     },
     "checkedHiddenParts": 0,
     "checkedLockedParts": 0,
     "colliderCount": 1,
     "contactConnectionCount": 0,
+    "contactQuality": {
+      "affectedPartIds": [],
+      "checkedPartCount": 1,
+      "diagnostics": [],
+      "elapsedMs": 0.20000001788139343,
+      "groundPenetrationCount": 0,
+      "groundPenetrations": [],
+      "intersectionPairCount": 0,
+      "maxDepthMm": 0.00754007669086576,
+      "maxGroundPenetrationMm": 0.00754007669086576,
+      "maxPenetrationMm": 0,
+      "omittedGroundPenetrationCount": 0,
+      "omittedPairCount": 0,
+      "pairs": [],
+      "status": "passed",
+      "toleranceMm": 0.02
+    },
+    "convexCellCount": 1,
     "diagnostics": [
       {
         "code": "PHYSICS_PASSED",
@@ -182,59 +229,71 @@
         "severity": "info"
       }
     ],
-    "elapsedMs": 6.299999982118607,
+    "elapsedMs": 21,
     "engine": "Rapier 3D",
     "engineVersion": "0.21.0",
     "fixedGlueCount": 0,
-    "maxDisplacementMm": 0.12069040218547189,
-    "maxDropMm": 0.12068069111562475,
-    "maxRotationDeg": 0.0006349780422899672,
+    "glueAssumptions": {
+      "glueOnlyParts": [],
+      "jointCount": 0
+    },
+    "maxDisplacementMm": 0.0075407949510733685,
+    "maxDropMm": 0.007540190720194628,
+    "maxRotationDeg": 0.0000698217737404158,
     "modules": [
       {
         "failed": false,
-        "maxDisplacementMm": 0.12069040218547189,
-        "maxDropMm": 0.12068069111562475,
-        "maxRotationDeg": 0.0006349780422899672,
-        "moduleId": "module_d47c8d42-f7a9-4875-9d6c-e2f0a3c1b913",
+        "maxDisplacementMm": 0.0075407949510733685,
+        "maxDropMm": 0.007540190720194628,
+        "maxRotationDeg": 0.0000698217737404158,
+        "moduleId": "module_6c055e5f-787a-4c10-b835-856ae25640a1",
         "moduleName": "悬空屋顶模块",
         "movedPartIds": [],
         "partCount": 1
       }
     ],
+    "numerics": {
+      "allowedLinearErrorMm": 0.01,
+      "contactFrequencyHz": 240,
+      "integrationStepSeconds": 0.0020833333333333333,
+      "integrationSteps": 720,
+      "lengthUnit": "mm",
+      "substeps": 4
+    },
     "parts": [
       {
         "code": "ROOF-01",
         "failed": false,
-        "finalDisplacementMm": 0.12069027585992816,
+        "finalDisplacementMm": 0.007540717883444565,
         "finalPosition": [
-          -0.0014687036582472501,
-          0.8793195011094213,
-          -0.0004341636667959392
+          -0.00009435426181880757,
+          0.9924599528312683,
+          -0.000027690914066624828
         ],
         "finalRotationQuaternion": [
-          -0.7071067811912595,
-          6.05649427628253e-10,
-          1.7794246432146745e-9,
-          0.7071067811818356
+          -0.7071067811873569,
+          -2.9527992184310776e-10,
+          2.99885291896907e-10,
+          0.7071067811857381
         ],
         "firstFailureTimeSec": null,
-        "maxDisplacementMm": 0.12069040218547189,
-        "maxDropMm": 0.12068069111562475,
-        "maxRotationDeg": 0.0006349780422899672,
-        "moduleId": "module_d47c8d42-f7a9-4875-9d6c-e2f0a3c1b913",
+        "maxDisplacementMm": 0.0075407949510733685,
+        "maxDropMm": 0.007540190720194628,
+        "maxRotationDeg": 0.0000698217737404158,
+        "moduleId": "module_6c055e5f-787a-4c10-b835-856ae25640a1",
         "moduleName": "悬空屋顶模块",
         "motionKind": "individual",
-        "name": "缺少支撑的屋面",
-        "partId": "part_a7deade8-edfa-423d-9ccb-c964f3075b22",
+        "name": "缺少支撑的屋面 · 修改后",
+        "partId": "part_fb669d8f-68dc-47d0-b514-d14dde761176",
         "reasons": [],
-        "rigidBodyId": "part_a7deade8-edfa-423d-9ccb-c964f3075b22"
+        "rigidBodyId": "part_fb669d8f-68dc-47d0-b514-d14dde761176"
       }
     ],
     "passed": true,
-    "projectId": "project_6efbdaf4-9328-440d-89d7-8b542933d9eb",
-    "revision": 10,
+    "projectId": "project_7789bbb5-0a84-4fb9-b4ab-ad9ec7fb49ac",
+    "revision": 11,
     "rigidBodyCount": 1,
-    "scope": "所有纸片（含隐藏和编辑锁定项）均参与。贴合的胶接连通组构成同一个动态复合刚体，内部无自碰撞，不固定到世界；总装仍受重力和地面支承。插接仅按真实孔槽接触摩擦。记录全过程最大世界位移，并区分胶接整体运动与单片运动；不计算纸板弯曲或胶水破坏强度。",
+    "scope": "所有纸片（含隐藏和编辑锁定项）均参与。每片的全部凸形实体单元组成一个带空间索引的复合碰撞体，保留真实孔槽，不填孔或简化实体。贴合的胶接连通组构成同一个动态复合刚体，内部无自碰撞，不固定到世界；总装仍受重力和地面支承。插接仅按真实孔槽接触摩擦。记录全过程最大世界位移，并区分胶接整体运动与单片运动；不计算纸板弯曲或胶水破坏强度。",
     "settings": {
       "densityKgM3": 700,
       "displacementThresholdMm": 5,
@@ -262,63 +321,78 @@
       "检查制造、编号、说明书和印刷资源…",
       "生产前检查 · 准备结构与装配检查…",
       "生产前检查 · 检查所有纸片的实体穿插…",
-      "生产前检查 · 核对真实连接、孔槽和完整装配关系…",
-      "核对真实连接、孔槽和完整装配关系…",
+      "检查所有纸片的实体穿插…",
       "物理结构和参数未改变，复用完整检查结果",
       "准备可重开工程与制造参数",
       "整理工程图片资源 0/0",
       "压缩工程资源包 0%",
+      "压缩工程资源包 50%",
       "压缩工程资源包 100%",
       "准备制造参数与检查记录",
       "生成切割文件 0/1",
       "生成切割文件 1/1",
-      "正面印刷：准备 1 板",
-      "正面印刷：第 1/1 板，图块 1/12",
-      "正面印刷：第 1/1 板，图块 2/12",
-      "正面印刷：第 1/1 板，图块 3/12",
-      "正面印刷：第 1/1 板，图块 4/12",
-      "正面印刷：第 1/1 板，图块 5/12",
-      "正面印刷：第 1/1 板，图块 6/12",
-      "正面印刷：第 1/1 板，图块 7/12",
-      "正面印刷：第 1/1 板，图块 8/12",
-      "正面印刷：第 1/1 板，图块 9/12",
-      "正面印刷：第 1/1 板，图块 10/12",
-      "正面印刷：第 1/1 板，图块 11/12",
-      "正面印刷：第 1/1 板，图块 12/12",
-      "编码正面印刷 PDF",
-      "背面印刷：准备 1 板",
-      "背面印刷：第 1/1 板，图块 1/12",
-      "背面印刷：第 1/1 板，图块 2/12",
-      "背面印刷：第 1/1 板，图块 3/12",
-      "背面印刷：第 1/1 板，图块 4/12",
-      "背面印刷：第 1/1 板，图块 5/12",
-      "背面印刷：第 1/1 板，图块 6/12",
-      "背面印刷：第 1/1 板，图块 7/12",
-      "背面印刷：第 1/1 板，图块 8/12",
-      "背面印刷：第 1/1 板，图块 9/12",
-      "背面印刷：第 1/1 板，图块 10/12",
-      "背面印刷：第 1/1 板，图块 11/12",
-      "背面印刷：第 1/1 板，图块 12/12",
-      "编码背面印刷 PDF",
+      "准备板材「印刷裱灰板」独立生产文件",
+      "印刷裱灰板 · 正面印刷：准备 1 板",
+      "印刷裱灰板 · 正面印刷：本组第 1/1 板（全局 1），图块 1/12",
+      "印刷裱灰板 · 正面印刷：本组第 1/1 板（全局 1），图块 2/12",
+      "印刷裱灰板 · 正面印刷：本组第 1/1 板（全局 1），图块 3/12",
+      "印刷裱灰板 · 正面印刷：本组第 1/1 板（全局 1），图块 4/12",
+      "印刷裱灰板 · 正面印刷：本组第 1/1 板（全局 1），图块 5/12",
+      "印刷裱灰板 · 正面印刷：本组第 1/1 板（全局 1），图块 6/12",
+      "印刷裱灰板 · 正面印刷：本组第 1/1 板（全局 1），图块 7/12",
+      "印刷裱灰板 · 正面印刷：本组第 1/1 板（全局 1），图块 8/12",
+      "印刷裱灰板 · 正面印刷：本组第 1/1 板（全局 1），图块 9/12",
+      "印刷裱灰板 · 正面印刷：本组第 1/1 板（全局 1），图块 10/12",
+      "印刷裱灰板 · 正面印刷：本组第 1/1 板（全局 1），图块 11/12",
+      "印刷裱灰板 · 正面印刷：本组第 1/1 板（全局 1），图块 12/12",
+      "印刷裱灰板 · 编码正面印刷 TIFF：全局第 1 板",
+      "印刷裱灰板 · 编码正面印刷 PDF",
+      "印刷裱灰板 · 背面印刷：准备 1 板",
+      "印刷裱灰板 · 背面印刷：本组第 1/1 板（全局 1），图块 1/12",
+      "印刷裱灰板 · 背面印刷：本组第 1/1 板（全局 1），图块 2/12",
+      "印刷裱灰板 · 背面印刷：本组第 1/1 板（全局 1），图块 3/12",
+      "印刷裱灰板 · 背面印刷：本组第 1/1 板（全局 1），图块 4/12",
+      "印刷裱灰板 · 背面印刷：本组第 1/1 板（全局 1），图块 5/12",
+      "印刷裱灰板 · 背面印刷：本组第 1/1 板（全局 1），图块 6/12",
+      "印刷裱灰板 · 背面印刷：本组第 1/1 板（全局 1），图块 7/12",
+      "印刷裱灰板 · 背面印刷：本组第 1/1 板（全局 1），图块 8/12",
+      "印刷裱灰板 · 背面印刷：本组第 1/1 板（全局 1），图块 9/12",
+      "印刷裱灰板 · 背面印刷：本组第 1/1 板（全局 1），图块 10/12",
+      "印刷裱灰板 · 背面印刷：本组第 1/1 板（全局 1），图块 11/12",
+      "印刷裱灰板 · 背面印刷：本组第 1/1 板（全局 1），图块 12/12",
+      "印刷裱灰板 · 编码背面印刷 TIFF：全局第 1 板",
+      "印刷裱灰板 · 编码背面印刷 PDF",
       "生成生产资源包清单",
       "封装生产 ZIP 0%",
-      "封装生产 ZIP 5%",
-      "封装生产 ZIP 10%",
+      "封装生产 ZIP 3%",
+      "封装生产 ZIP 7%",
+      "封装生产 ZIP 11%",
       "封装生产 ZIP 15%",
-      "封装生产 ZIP 21%",
+      "封装生产 ZIP 19%",
+      "封装生产 ZIP 23%",
       "封装生产 ZIP 26%",
-      "封装生产 ZIP 31%",
-      "封装生产 ZIP 36%",
+      "封装生产 ZIP 30%",
+      "封装生产 ZIP 34%",
+      "封装生产 ZIP 38%",
       "封装生产 ZIP 42%",
-      "封装生产 ZIP 47%",
+      "封装生产 ZIP 46%",
+      "封装生产 ZIP 53%",
       "封装生产 ZIP 57%",
-      "封装生产 ZIP 63%",
-      "封装生产 ZIP 68%",
+      "封装生产 ZIP 61%",
+      "封装生产 ZIP 65%",
+      "封装生产 ZIP 69%",
+      "封装生产 ZIP 70%",
+      "封装生产 ZIP 72%",
       "封装生产 ZIP 73%",
+      "封装生产 ZIP 74%",
+      "封装生产 ZIP 76%",
+      "封装生产 ZIP 77%",
       "封装生产 ZIP 78%",
+      "封装生产 ZIP 80%",
       "封装生产 ZIP 84%",
-      "封装生产 ZIP 89%",
-      "封装生产 ZIP 94%",
+      "封装生产 ZIP 88%",
+      "封装生产 ZIP 92%",
+      "封装生产 ZIP 96%",
       "封装生产 ZIP 100%",
       "正在写入生产资源包，请稍候…"
     ]
@@ -332,76 +406,1886 @@
     },
     "checkedHiddenParts": 0,
     "checkedLockedParts": 0,
-    "colliderCount": 264,
+    "colliderCount": 31,
     "contactConnectionCount": 38,
+    "contactQuality": {
+      "affectedPartIds": [
+        "ruin_P02",
+        "ruin_P03",
+        "ruin_P04",
+        "ruin_P05",
+        "ruin_P01",
+        "ruin_P07",
+        "ruin_P09",
+        "ruin_P24",
+        "ruin_P25",
+        "ruin_P23",
+        "ruin_P08",
+        "ruin_P10",
+        "ruin_P06",
+        "ruin_P28",
+        "ruin_P26",
+        "ruin_P27",
+        "ruin_P31",
+        "ruin_P30",
+        "ruin_P11",
+        "ruin_P13",
+        "ruin_P12",
+        "ruin_P14",
+        "ruin_P15",
+        "ruin_P16",
+        "ruin_P20",
+        "ruin_P18",
+        "ruin_P19",
+        "ruin_P17"
+      ],
+      "checkedPartCount": 31,
+      "diagnostics": [
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P07「左侧残墙」的材料相互穿透 0.350 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P07",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P09「楼板内撑」的材料相互穿透 0.123 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P09",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P04「左围边」的材料相互穿透 0.094 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P04",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P24「路障斜撑」的材料相互穿透 0.718 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P24",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P25「路障斜撑」的材料相互穿透 1.187 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P25",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P23「木质路障横片」的材料相互穿透 0.037 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P23",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P02「前围边」的材料相互穿透 0.086 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P02",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P03「后围边」的材料相互穿透 0.095 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P03",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P08「右侧残墙」的材料相互穿透 0.211 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P08",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P10「楼板内撑」的材料相互穿透 0.215 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P10",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P05「右围边」的材料相互穿透 0.091 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P05",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P06「一层正立面」的材料相互穿透 0.442 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P06",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P28「右前矮残墙」的材料相互穿透 0.066 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P28",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P26「警示牌」的材料相互穿透 2.582 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P26",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P27「警示牌立柱」的材料相互穿透 1.228 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P27",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P31「枯树十字底脚」的材料相互穿透 0.399 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P31",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P01「铺石底板」与 P30「枯树主片」的材料相互穿透 0.776 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_A",
+          "partId": "ruin_P01",
+          "relatedPartId": "ruin_P30",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P06「一层正立面」与 P07「左侧残墙」的材料相互穿透 0.313 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_B",
+          "partId": "ruin_P06",
+          "relatedPartId": "ruin_P07",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P06「一层正立面」与 P11「二层楼板」的材料相互穿透 0.893 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_B",
+          "partId": "ruin_P06",
+          "relatedPartId": "ruin_P11",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P06「一层正立面」与 P09「楼板内撑」的材料相互穿透 0.367 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_B",
+          "partId": "ruin_P06",
+          "relatedPartId": "ruin_P09",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P06「一层正立面」与 P13「中央窗下墙」的材料相互穿透 0.415 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_B",
+          "partId": "ruin_P06",
+          "relatedPartId": "ruin_P13",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P06「一层正立面」与 P12「二层左立面」的材料相互穿透 0.526 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_B",
+          "partId": "ruin_P06",
+          "relatedPartId": "ruin_P12",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P06「一层正立面」与 P08「右侧残墙」的材料相互穿透 0.448 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_B",
+          "partId": "ruin_P06",
+          "relatedPartId": "ruin_P08",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P06「一层正立面」与 P10「楼板内撑」的材料相互穿透 0.475 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_B",
+          "partId": "ruin_P06",
+          "relatedPartId": "ruin_P10",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P06「一层正立面」与 P14「二层右立面」的材料相互穿透 0.328 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_B",
+          "partId": "ruin_P06",
+          "relatedPartId": "ruin_P14",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P07「左侧残墙」与 P15「左斜山墙」的材料相互穿透 1.342 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_B",
+          "partId": "ruin_P07",
+          "relatedPartId": "ruin_P15",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P07「左侧残墙」与 P11「二层楼板」的材料相互穿透 0.526 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_B",
+          "partId": "ruin_P07",
+          "relatedPartId": "ruin_P11",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P08「右侧残墙」与 P11「二层楼板」的材料相互穿透 0.524 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_B",
+          "partId": "ruin_P08",
+          "relatedPartId": "ruin_P11",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P08「右侧残墙」与 P16「右斜山墙」的材料相互穿透 0.805 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_B",
+          "partId": "ruin_P08",
+          "relatedPartId": "ruin_P16",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P09「楼板内撑」与 P11「二层楼板」的材料相互穿透 0.081 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_C",
+          "partId": "ruin_P09",
+          "relatedPartId": "ruin_P11",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P09「楼板内撑」与 P20「老虎窗左屋面」的材料相互穿透 0.031 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_C",
+          "partId": "ruin_P09",
+          "relatedPartId": "ruin_P20",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P10「楼板内撑」与 P11「二层楼板」的材料相互穿透 0.522 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_C",
+          "partId": "ruin_P10",
+          "relatedPartId": "ruin_P11",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P10「楼板内撑」与 P14「二层右立面」的材料相互穿透 0.785 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_C",
+          "partId": "ruin_P10",
+          "relatedPartId": "ruin_P14",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P11「二层楼板」与 P18「左镂空屋面」的材料相互穿透 4.009 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_C",
+          "partId": "ruin_P11",
+          "relatedPartId": "ruin_P18",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P11「二层楼板」与 P15「左斜山墙」的材料相互穿透 0.785 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_C",
+          "partId": "ruin_P11",
+          "relatedPartId": "ruin_P15",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P11「二层楼板」与 P13「中央窗下墙」的材料相互穿透 0.771 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_C",
+          "partId": "ruin_P11",
+          "relatedPartId": "ruin_P13",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P11「二层楼板」与 P12「二层左立面」的材料相互穿透 0.695 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_C",
+          "partId": "ruin_P11",
+          "relatedPartId": "ruin_P12",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P11「二层楼板」与 P19「右镂空屋面」的材料相互穿透 4.438 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_C",
+          "partId": "ruin_P11",
+          "relatedPartId": "ruin_P19",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P11「二层楼板」与 P16「右斜山墙」的材料相互穿透 0.553 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_C",
+          "partId": "ruin_P11",
+          "relatedPartId": "ruin_P16",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P11「二层楼板」与 P14「二层右立面」的材料相互穿透 0.427 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_C",
+          "partId": "ruin_P11",
+          "relatedPartId": "ruin_P14",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P12「二层左立面」与 P15「左斜山墙」的材料相互穿透 0.244 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_D",
+          "partId": "ruin_P12",
+          "relatedPartId": "ruin_P15",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P12「二层左立面」与 P13「中央窗下墙」的材料相互穿透 0.365 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_D",
+          "partId": "ruin_P12",
+          "relatedPartId": "ruin_P13",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P12「二层左立面」与 P17「中央老虎窗框」的材料相互穿透 0.278 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_D",
+          "partId": "ruin_P12",
+          "relatedPartId": "ruin_P17",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P13「中央窗下墙」与 P17「中央老虎窗框」的材料相互穿透 0.601 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_D",
+          "partId": "ruin_P13",
+          "relatedPartId": "ruin_P17",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P13「中央窗下墙」与 P14「二层右立面」的材料相互穿透 0.050 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_D",
+          "partId": "ruin_P13",
+          "relatedPartId": "ruin_P14",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P14「二层右立面」与 P17「中央老虎窗框」的材料相互穿透 0.335 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_D",
+          "partId": "ruin_P14",
+          "relatedPartId": "ruin_P17",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P14「二层右立面」与 P16「右斜山墙」的材料相互穿透 0.379 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_D",
+          "partId": "ruin_P14",
+          "relatedPartId": "ruin_P16",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P15「左斜山墙」与 P18「左镂空屋面」的材料相互穿透 1.324 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_E",
+          "partId": "ruin_P15",
+          "relatedPartId": "ruin_P18",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P18「左镂空屋面」与 P20「老虎窗左屋面」的材料相互穿透 0.081 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_F",
+          "partId": "ruin_P18",
+          "relatedPartId": "ruin_P20",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P23「木质路障横片」与 P24「路障斜撑」的材料相互穿透 1.621 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_G",
+          "partId": "ruin_P23",
+          "relatedPartId": "ruin_P24",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P23「木质路障横片」与 P25「路障斜撑」的材料相互穿透 1.191 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_G",
+          "partId": "ruin_P23",
+          "relatedPartId": "ruin_P25",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P26「警示牌」与 P27「警示牌立柱」的材料相互穿透 1.420 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_G",
+          "partId": "ruin_P26",
+          "relatedPartId": "ruin_P27",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P28「右前矮残墙」与 P30「枯树主片」的材料相互穿透 0.452 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_H",
+          "partId": "ruin_P28",
+          "relatedPartId": "ruin_P30",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 P30「枯树主片」与 P31「枯树十字底脚」的材料相互穿透 0.881 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_H",
+          "partId": "ruin_P30",
+          "relatedPartId": "ruin_P31",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_GROUND_INTERSECTION",
+          "message": "模拟末态 P02「前围边」穿入地面 0.085 mm，超过 0.02 mm 数值接触容差；该模拟结果无效。",
+          "partId": "ruin_P02",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_GROUND_INTERSECTION",
+          "message": "模拟末态 P03「后围边」穿入地面 0.093 mm，超过 0.02 mm 数值接触容差；该模拟结果无效。",
+          "partId": "ruin_P03",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_GROUND_INTERSECTION",
+          "message": "模拟末态 P04「左围边」穿入地面 0.095 mm，超过 0.02 mm 数值接触容差；该模拟结果无效。",
+          "partId": "ruin_P04",
+          "severity": "error"
+        },
+        {
+          "code": "PHYSICS_FINAL_GROUND_INTERSECTION",
+          "message": "模拟末态 P05「右围边」穿入地面 0.096 mm，超过 0.02 mm 数值接触容差；该模拟结果无效。",
+          "partId": "ruin_P05",
+          "severity": "error"
+        }
+      ],
+      "elapsedMs": 11.599999994039536,
+      "groundPenetrationCount": 4,
+      "groundPenetrations": [
+        {
+          "code": "P02",
+          "depthMm": 0.08528606247697212,
+          "name": "前围边",
+          "partId": "ruin_P02"
+        },
+        {
+          "code": "P03",
+          "depthMm": 0.09287477739579335,
+          "name": "后围边",
+          "partId": "ruin_P03"
+        },
+        {
+          "code": "P04",
+          "depthMm": 0.09500066744845216,
+          "name": "左围边",
+          "partId": "ruin_P04"
+        },
+        {
+          "code": "P05",
+          "depthMm": 0.09570038060682193,
+          "name": "右围边",
+          "partId": "ruin_P05"
+        }
+      ],
+      "intersectionPairCount": 54,
+      "maxDepthMm": 4.437684618804996,
+      "maxGroundPenetrationMm": 0.09570038060682193,
+      "maxPenetrationMm": 4.437684618804996,
+      "omittedGroundPenetrationCount": 0,
+      "omittedPairCount": 0,
+      "pairs": [
+        {
+          "axis": [
+            0.9999428401427894,
+            0.00282143106657487,
+            0.01031290327252199
+          ],
+          "codeA": "P01",
+          "codeB": "P07",
+          "moduleA": "module_A",
+          "moduleB": "module_B",
+          "nameA": "铺石底板",
+          "nameB": "左侧残墙",
+          "partA": "ruin_P01",
+          "partB": "ruin_P07",
+          "penetrationMm": 0.349956282949605
+        },
+        {
+          "axis": [
+            -0.000007090419269030856,
+            0.0013346969676319791,
+            -0.9999991092664686
+          ],
+          "codeA": "P01",
+          "codeB": "P09",
+          "moduleA": "module_A",
+          "moduleB": "module_C",
+          "nameA": "铺石底板",
+          "nameB": "楼板内撑",
+          "partA": "ruin_P01",
+          "partB": "ruin_P09",
+          "penetrationMm": 0.12337939483074045
+        },
+        {
+          "axis": [
+            0.00000231292446272583,
+            0.9999999933943552,
+            -0.00011491710083861597
+          ],
+          "codeA": "P01",
+          "codeB": "P04",
+          "moduleA": "module_A",
+          "moduleB": "module_A",
+          "nameA": "铺石底板",
+          "nameB": "左围边",
+          "partA": "ruin_P01",
+          "partB": "ruin_P04",
+          "penetrationMm": 0.0938990738937818
+        },
+        {
+          "axis": [
+            -0.9900683525370627,
+            -0.14058682999226246,
+            0.000023179155417389993
+          ],
+          "codeA": "P01",
+          "codeB": "P24",
+          "moduleA": "module_A",
+          "moduleB": "module_G",
+          "nameA": "铺石底板",
+          "nameB": "路障斜撑",
+          "partA": "ruin_P01",
+          "partB": "ruin_P24",
+          "penetrationMm": 0.7177290326390207
+        },
+        {
+          "axis": [
+            -0.9403113974002761,
+            0.3403152580577854,
+            -0.00003243767567499894
+          ],
+          "codeA": "P01",
+          "codeB": "P25",
+          "moduleA": "module_A",
+          "moduleB": "module_G",
+          "nameA": "铺石底板",
+          "nameB": "路障斜撑",
+          "partA": "ruin_P01",
+          "partB": "ruin_P25",
+          "penetrationMm": 1.186672388015983
+        },
+        {
+          "axis": [
+            0.9999883271512469,
+            0.004831718404932954,
+            -0.00000764894381063215
+          ],
+          "codeA": "P01",
+          "codeB": "P23",
+          "moduleA": "module_A",
+          "moduleB": "module_G",
+          "nameA": "铺石底板",
+          "nameB": "木质路障横片",
+          "partA": "ruin_P01",
+          "partB": "ruin_P23",
+          "penetrationMm": 0.03684742890229723
+        },
+        {
+          "axis": [
+            0.000007853647096064144,
+            0.9999999933661856,
+            -0.00011491714014022753
+          ],
+          "codeA": "P01",
+          "codeB": "P02",
+          "moduleA": "module_A",
+          "moduleB": "module_A",
+          "nameA": "铺石底板",
+          "nameB": "前围边",
+          "partA": "ruin_P01",
+          "partB": "ruin_P02",
+          "penetrationMm": 0.08605476643901891
+        },
+        {
+          "axis": [
+            0.00000231292446272583,
+            0.9999999933943552,
+            -0.00011491710083861597
+          ],
+          "codeA": "P01",
+          "codeB": "P03",
+          "moduleA": "module_A",
+          "moduleB": "module_A",
+          "nameA": "铺石底板",
+          "nameB": "后围边",
+          "partA": "ruin_P01",
+          "partB": "ruin_P03",
+          "penetrationMm": 0.0951818969164678
+        },
+        {
+          "axis": [
+            0.00000231292446272583,
+            0.9999999933943552,
+            -0.00011491710083861597
+          ],
+          "codeA": "P01",
+          "codeB": "P08",
+          "moduleA": "module_A",
+          "moduleB": "module_B",
+          "nameA": "铺石底板",
+          "nameB": "右侧残墙",
+          "partA": "ruin_P01",
+          "partB": "ruin_P08",
+          "penetrationMm": 0.2112729358568779
+        },
+        {
+          "axis": [
+            0.9999919615876313,
+            -0.0008978151490132684,
+            -0.003907772777376308
+          ],
+          "codeA": "P01",
+          "codeB": "P10",
+          "moduleA": "module_A",
+          "moduleB": "module_C",
+          "nameA": "铺石底板",
+          "nameB": "楼板内撑",
+          "partA": "ruin_P01",
+          "partB": "ruin_P10",
+          "penetrationMm": 0.2152100965141699
+        },
+        {
+          "axis": [
+            1.370397194042199e-8,
+            0.9999999933970317,
+            -0.00011491708453093702
+          ],
+          "codeA": "P01",
+          "codeB": "P05",
+          "moduleA": "module_A",
+          "moduleB": "module_A",
+          "nameA": "铺石底板",
+          "nameB": "右围边",
+          "partA": "ruin_P01",
+          "partB": "ruin_P05",
+          "penetrationMm": 0.09109328183243603
+        },
+        {
+          "axis": [
+            0.000007083131875288329,
+            -0.004456599005266054,
+            0.9999900692882582
+          ],
+          "codeA": "P01",
+          "codeB": "P06",
+          "moduleA": "module_A",
+          "moduleB": "module_B",
+          "nameA": "铺石底板",
+          "nameB": "一层正立面",
+          "partA": "ruin_P01",
+          "partB": "ruin_P06",
+          "penetrationMm": 0.44170801424297124
+        },
+        {
+          "axis": [
+            0.9999994805804558,
+            0.0010192089194011253,
+            -0.000007210900450126537
+          ],
+          "codeA": "P01",
+          "codeB": "P28",
+          "moduleA": "module_A",
+          "moduleB": "module_H",
+          "nameA": "铺石底板",
+          "nameB": "右前矮残墙",
+          "partA": "ruin_P01",
+          "partB": "ruin_P28",
+          "penetrationMm": 0.06585118703901627
+        },
+        {
+          "axis": [
+            -0.04417531492752807,
+            -0.2708831562791278,
+            -0.9615980746628559
+          ],
+          "codeA": "P01",
+          "codeB": "P26",
+          "moduleA": "module_A",
+          "moduleB": "module_G",
+          "nameA": "铺石底板",
+          "nameB": "警示牌",
+          "partA": "ruin_P01",
+          "partB": "ruin_P26",
+          "penetrationMm": 2.5824731852972374
+        },
+        {
+          "axis": [
+            -0.000005789847476285254,
+            0.3590322833252896,
+            -0.9333251413610942
+          ],
+          "codeA": "P01",
+          "codeB": "P27",
+          "moduleA": "module_A",
+          "moduleB": "module_G",
+          "nameA": "铺石底板",
+          "nameB": "警示牌立柱",
+          "partA": "ruin_P01",
+          "partB": "ruin_P27",
+          "penetrationMm": 1.2278057871854262
+        },
+        {
+          "axis": [
+            0.00000231292446272583,
+            0.9999999933943552,
+            -0.00011491710083861597
+          ],
+          "codeA": "P01",
+          "codeB": "P31",
+          "moduleA": "module_A",
+          "moduleB": "module_H",
+          "nameA": "铺石底板",
+          "nameB": "枯树十字底脚",
+          "partA": "ruin_P01",
+          "partB": "ruin_P31",
+          "penetrationMm": 0.3986969214350131
+        },
+        {
+          "axis": [
+            -0.970577456551613,
+            -0.2397883121626057,
+            -0.021930941247710462
+          ],
+          "codeA": "P01",
+          "codeB": "P30",
+          "moduleA": "module_A",
+          "moduleB": "module_H",
+          "nameA": "铺石底板",
+          "nameB": "枯树主片",
+          "partA": "ruin_P01",
+          "partB": "ruin_P30",
+          "penetrationMm": 0.77574322079181
+        },
+        {
+          "axis": [
+            0.0001454619814792439,
+            -0.005294949101549875,
+            0.9999859710790066
+          ],
+          "codeA": "P06",
+          "codeB": "P07",
+          "moduleA": "module_B",
+          "moduleB": "module_B",
+          "nameA": "一层正立面",
+          "nameB": "左侧残墙",
+          "partA": "ruin_P06",
+          "partB": "ruin_P07",
+          "penetrationMm": 0.3125067890140703
+        },
+        {
+          "axis": [
+            0.0022859762744228567,
+            -0.004380452030167449,
+            0.9999877929017355
+          ],
+          "codeA": "P06",
+          "codeB": "P11",
+          "moduleA": "module_B",
+          "moduleB": "module_C",
+          "nameA": "一层正立面",
+          "nameB": "二层楼板",
+          "partA": "ruin_P06",
+          "partB": "ruin_P11",
+          "penetrationMm": 0.8934317835297427
+        },
+        {
+          "axis": [
+            0.0007839320618290448,
+            -0.004381506911675977,
+            0.9999900938747871
+          ],
+          "codeA": "P06",
+          "codeB": "P09",
+          "moduleA": "module_B",
+          "moduleB": "module_C",
+          "nameA": "一层正立面",
+          "nameB": "楼板内撑",
+          "partA": "ruin_P06",
+          "partB": "ruin_P09",
+          "penetrationMm": 0.3672975910715055
+        },
+        {
+          "axis": [
+            0.0007839320618290448,
+            -0.004381506911675977,
+            0.9999900938747871
+          ],
+          "codeA": "P06",
+          "codeB": "P13",
+          "moduleA": "module_B",
+          "moduleB": "module_D",
+          "nameA": "一层正立面",
+          "nameB": "中央窗下墙",
+          "partA": "ruin_P06",
+          "partB": "ruin_P13",
+          "penetrationMm": 0.415041892883971
+        },
+        {
+          "axis": [
+            -0.0007001647257813055,
+            0.9999986525530224,
+            -0.0014848102560047832
+          ],
+          "codeA": "P06",
+          "codeB": "P12",
+          "moduleA": "module_B",
+          "moduleB": "module_D",
+          "nameA": "一层正立面",
+          "nameB": "二层左立面",
+          "partA": "ruin_P06",
+          "partB": "ruin_P12",
+          "penetrationMm": 0.5261487708426749
+        },
+        {
+          "axis": [
+            -0.0007805654214085418,
+            -0.0004454323457206611,
+            -0.9999995961537426
+          ],
+          "codeA": "P06",
+          "codeB": "P08",
+          "moduleA": "module_B",
+          "moduleB": "module_B",
+          "nameA": "一层正立面",
+          "nameB": "右侧残墙",
+          "partA": "ruin_P06",
+          "partB": "ruin_P08",
+          "penetrationMm": 0.4484257041561392
+        },
+        {
+          "axis": [
+            0.0007839320618290448,
+            -0.004381506911675977,
+            0.9999900938747871
+          ],
+          "codeA": "P06",
+          "codeB": "P10",
+          "moduleA": "module_B",
+          "moduleB": "module_C",
+          "nameA": "一层正立面",
+          "nameB": "楼板内撑",
+          "partA": "ruin_P06",
+          "partB": "ruin_P10",
+          "penetrationMm": 0.47483727562041006
+        },
+        {
+          "axis": [
+            -0.0006962996282103135,
+            0.9999937700111544,
+            0.003460506567871445
+          ],
+          "codeA": "P06",
+          "codeB": "P14",
+          "moduleA": "module_B",
+          "moduleB": "module_D",
+          "nameA": "一层正立面",
+          "nameB": "二层右立面",
+          "partA": "ruin_P06",
+          "partB": "ruin_P14",
+          "penetrationMm": 0.3275658788937225
+        },
+        {
+          "axis": [
+            0.9998554032879455,
+            -0.005790740238854959,
+            -0.015988741144500475
+          ],
+          "codeA": "P07",
+          "codeB": "P15",
+          "moduleA": "module_B",
+          "moduleB": "module_E",
+          "nameA": "左侧残墙",
+          "nameB": "左斜山墙",
+          "partA": "ruin_P07",
+          "partB": "ruin_P15",
+          "penetrationMm": 1.342040645312045
+        },
+        {
+          "axis": [
+            0.9999947912696993,
+            -0.0022685107927411506,
+            -0.0022959294967323856
+          ],
+          "codeA": "P07",
+          "codeB": "P11",
+          "moduleA": "module_B",
+          "moduleB": "module_C",
+          "nameA": "左侧残墙",
+          "nameB": "二层楼板",
+          "partA": "ruin_P07",
+          "partB": "ruin_P11",
+          "penetrationMm": 0.5260654230579647
+        },
+        {
+          "axis": [
+            -0.9999906068002122,
+            0.0036837825458431806,
+            0.0022838689757303907
+          ],
+          "codeA": "P08",
+          "codeB": "P11",
+          "moduleA": "module_B",
+          "moduleB": "module_C",
+          "nameA": "右侧残墙",
+          "nameB": "二层楼板",
+          "partA": "ruin_P08",
+          "partB": "ruin_P11",
+          "penetrationMm": 0.5244052731924174
+        },
+        {
+          "axis": [
+            0.9999306214393766,
+            -0.005546740882054325,
+            -0.010391629970775647
+          ],
+          "codeA": "P08",
+          "codeB": "P16",
+          "moduleA": "module_B",
+          "moduleB": "module_E",
+          "nameA": "右侧残墙",
+          "nameB": "右斜山墙",
+          "partA": "ruin_P08",
+          "partB": "ruin_P16",
+          "penetrationMm": 0.8045987421206203
+        },
+        {
+          "axis": [
+            0.0022929096444090674,
+            -0.0013329099371636815,
+            0.9999964829520462
+          ],
+          "codeA": "P09",
+          "codeB": "P11",
+          "moduleA": "module_C",
+          "moduleB": "module_C",
+          "nameA": "楼板内撑",
+          "nameB": "二层楼板",
+          "partA": "ruin_P09",
+          "partB": "ruin_P11",
+          "penetrationMm": 0.08063400620864564
+        },
+        {
+          "axis": [
+            -0.08972093043649491,
+            -0.99583314421357,
+            0.016324935752547627
+          ],
+          "codeA": "P09",
+          "codeB": "P20",
+          "moduleA": "module_C",
+          "moduleB": "module_F",
+          "nameA": "楼板内撑",
+          "nameB": "老虎窗左屋面",
+          "partA": "ruin_P09",
+          "partB": "ruin_P20",
+          "penetrationMm": 0.03070942747269445
+        },
+        {
+          "axis": [
+            0.002307865398521834,
+            0.005273025085409762,
+            0.9999834343446651
+          ],
+          "codeA": "P10",
+          "codeB": "P11",
+          "moduleA": "module_C",
+          "moduleB": "module_C",
+          "nameA": "楼板内撑",
+          "nameB": "二层楼板",
+          "partA": "ruin_P10",
+          "partB": "ruin_P11",
+          "penetrationMm": 0.5224002845852365
+        },
+        {
+          "axis": [
+            0.0030067901887581945,
+            -0.9999895528536258,
+            -0.00344287617648205
+          ],
+          "codeA": "P10",
+          "codeB": "P14",
+          "moduleA": "module_C",
+          "moduleB": "module_D",
+          "nameA": "楼板内撑",
+          "nameB": "二层右立面",
+          "partA": "ruin_P10",
+          "partB": "ruin_P14",
+          "penetrationMm": 0.7850090364263025
+        },
+        {
+          "axis": [
+            -0.0020853772661416923,
+            -0.9970408432543001,
+            0.07684535174239257
+          ],
+          "codeA": "P11",
+          "codeB": "P18",
+          "moduleA": "module_C",
+          "moduleB": "module_F",
+          "nameA": "二层楼板",
+          "nameB": "左镂空屋面",
+          "partA": "ruin_P11",
+          "partB": "ruin_P18",
+          "penetrationMm": 4.009019503570587
+        },
+        {
+          "axis": [
+            0.9949903672591179,
+            0.09992106067373764,
+            -0.003154472285662764
+          ],
+          "codeA": "P11",
+          "codeB": "P15",
+          "moduleA": "module_C",
+          "moduleB": "module_E",
+          "nameA": "二层楼板",
+          "nameB": "左斜山墙",
+          "partA": "ruin_P11",
+          "partB": "ruin_P15",
+          "penetrationMm": 0.7851576912862877
+        },
+        {
+          "axis": [
+            -0.0022872908002252628,
+            0.0038033755119107307,
+            -0.9999901512692565
+          ],
+          "codeA": "P11",
+          "codeB": "P13",
+          "moduleA": "module_C",
+          "moduleB": "module_D",
+          "nameA": "二层楼板",
+          "nameB": "中央窗下墙",
+          "partA": "ruin_P11",
+          "partB": "ruin_P13",
+          "penetrationMm": 0.7711969500745393
+        },
+        {
+          "axis": [
+            -0.0022994580682479436,
+            -0.0015540753278538537,
+            -0.9999961486638175
+          ],
+          "codeA": "P11",
+          "codeB": "P12",
+          "moduleA": "module_C",
+          "moduleB": "module_D",
+          "nameA": "二层楼板",
+          "nameB": "二层左立面",
+          "partA": "ruin_P11",
+          "partB": "ruin_P12",
+          "penetrationMm": 0.6948822148048872
+        },
+        {
+          "axis": [
+            0.0022488737369156524,
+            0.9999611776257206,
+            -0.008519730529643998
+          ],
+          "codeA": "P11",
+          "codeB": "P19",
+          "moduleA": "module_C",
+          "moduleB": "module_F",
+          "nameA": "二层楼板",
+          "nameB": "右镂空屋面",
+          "partA": "ruin_P11",
+          "partB": "ruin_P19",
+          "penetrationMm": 4.437684618804996
+        },
+        {
+          "axis": [
+            -0.9999429358537342,
+            0.0023376461050389776,
+            0.010424032180612941
+          ],
+          "codeA": "P11",
+          "codeB": "P16",
+          "moduleA": "module_C",
+          "moduleB": "module_E",
+          "nameA": "二层楼板",
+          "nameB": "右斜山墙",
+          "partA": "ruin_P11",
+          "partB": "ruin_P16",
+          "penetrationMm": 0.5534283989819073
+        },
+        {
+          "axis": [
+            -0.0022881272422071246,
+            0.003436002818108082,
+            -0.9999914791428762
+          ],
+          "codeA": "P11",
+          "codeB": "P14",
+          "moduleA": "module_C",
+          "moduleB": "module_D",
+          "nameA": "二层楼板",
+          "nameB": "二层右立面",
+          "partA": "ruin_P11",
+          "partB": "ruin_P14",
+          "penetrationMm": 0.426974331215254
+        },
+        {
+          "axis": [
+            0.016141918241446725,
+            0.010187113517065626,
+            0.9998178140009693
+          ],
+          "codeA": "P12",
+          "codeB": "P15",
+          "moduleA": "module_D",
+          "moduleB": "module_E",
+          "nameA": "二层左立面",
+          "nameB": "左斜山墙",
+          "partA": "ruin_P12",
+          "partB": "ruin_P15",
+          "penetrationMm": 0.24414741740568635
+        },
+        {
+          "axis": [
+            0.9999767951261023,
+            -0.004191090821859896,
+            0.005370657972004354
+          ],
+          "codeA": "P12",
+          "codeB": "P13",
+          "moduleA": "module_D",
+          "moduleB": "module_D",
+          "nameA": "二层左立面",
+          "nameB": "中央窗下墙",
+          "partA": "ruin_P12",
+          "partB": "ruin_P13",
+          "penetrationMm": 0.3654847348198267
+        },
+        {
+          "axis": [
+            0.9999667971407212,
+            -0.0014850460404666475,
+            0.008012443721214364
+          ],
+          "codeA": "P12",
+          "codeB": "P17",
+          "moduleA": "module_D",
+          "moduleB": "module_E",
+          "nameA": "二层左立面",
+          "nameB": "中央老虎窗框",
+          "partA": "ruin_P12",
+          "partB": "ruin_P17",
+          "penetrationMm": 0.2784397086310868
+        },
+        {
+          "axis": [
+            0.0014555162661561676,
+            0.9999921324247192,
+            0.003690062473970893
+          ],
+          "codeA": "P13",
+          "codeB": "P17",
+          "moduleA": "module_D",
+          "moduleB": "module_E",
+          "nameA": "中央窗下墙",
+          "nameB": "中央老虎窗框",
+          "partA": "ruin_P13",
+          "partB": "ruin_P17",
+          "penetrationMm": 0.6013822222720115
+        },
+        {
+          "axis": [
+            -0.999980961822488,
+            -0.0029881768425938475,
+            -0.005398776873452588
+          ],
+          "codeA": "P13",
+          "codeB": "P14",
+          "moduleA": "module_D",
+          "moduleB": "module_D",
+          "nameA": "中央窗下墙",
+          "nameB": "二层右立面",
+          "partA": "ruin_P13",
+          "partB": "ruin_P14",
+          "penetrationMm": 0.04983160584901292
+        },
+        {
+          "axis": [
+            0.9999698753016889,
+            -0.0014835982571633998,
+            0.007618886095493897
+          ],
+          "codeA": "P14",
+          "codeB": "P17",
+          "moduleA": "module_D",
+          "moduleB": "module_E",
+          "nameA": "二层右立面",
+          "nameB": "中央老虎窗框",
+          "partA": "ruin_P14",
+          "partB": "ruin_P17",
+          "penetrationMm": 0.3346179126156841
+        },
+        {
+          "axis": [
+            -0.007664057995348998,
+            0.010093279498700933,
+            0.9999196907372138
+          ],
+          "codeA": "P14",
+          "codeB": "P16",
+          "moduleA": "module_D",
+          "moduleB": "module_E",
+          "nameA": "二层右立面",
+          "nameB": "右斜山墙",
+          "partA": "ruin_P14",
+          "partB": "ruin_P16",
+          "penetrationMm": 0.3792861961060491
+        },
+        {
+          "axis": [
+            -0.9808785875901825,
+            -0.09708545786244618,
+            0.16867605128982532
+          ],
+          "codeA": "P15",
+          "codeB": "P18",
+          "moduleA": "module_E",
+          "moduleB": "module_F",
+          "nameA": "左斜山墙",
+          "nameB": "左镂空屋面",
+          "partA": "ruin_P15",
+          "partB": "ruin_P18",
+          "penetrationMm": 1.3240210030379664
+        },
+        {
+          "axis": [
+            -0.6867635577007032,
+            -0.7106648841032696,
+            0.15268018311738868
+          ],
+          "codeA": "P18",
+          "codeB": "P20",
+          "moduleA": "module_F",
+          "moduleB": "module_F",
+          "nameA": "左镂空屋面",
+          "nameB": "老虎窗左屋面",
+          "partA": "ruin_P18",
+          "partB": "ruin_P20",
+          "penetrationMm": 0.08088347278819619
+        },
+        {
+          "axis": [
+            0.9988151051006819,
+            0.004743062589569504,
+            -0.04843438014453275
+          ],
+          "codeA": "P23",
+          "codeB": "P24",
+          "moduleA": "module_G",
+          "moduleB": "module_G",
+          "nameA": "木质路障横片",
+          "nameB": "路障斜撑",
+          "partA": "ruin_P23",
+          "partB": "ruin_P24",
+          "penetrationMm": 1.6206002146008913
+        },
+        {
+          "axis": [
+            0.9964527583026168,
+            0.004958609401598774,
+            0.0840078131122882
+          ],
+          "codeA": "P23",
+          "codeB": "P25",
+          "moduleA": "module_G",
+          "moduleB": "module_G",
+          "nameA": "木质路障横片",
+          "nameB": "路障斜撑",
+          "partA": "ruin_P23",
+          "partB": "ruin_P25",
+          "penetrationMm": 1.1910116622557592
+        },
+        {
+          "axis": [
+            -0.19548609127323183,
+            0.3532276383155058,
+            -0.9148854702359001
+          ],
+          "codeA": "P26",
+          "codeB": "P27",
+          "moduleA": "module_G",
+          "moduleB": "module_G",
+          "nameA": "警示牌",
+          "nameB": "警示牌立柱",
+          "partA": "ruin_P26",
+          "partB": "ruin_P27",
+          "penetrationMm": 1.4203410415737858
+        },
+        {
+          "axis": [
+            -0.15473409305396296,
+            0.001860221750567982,
+            0.9879544017928188
+          ],
+          "codeA": "P28",
+          "codeB": "P30",
+          "moduleA": "module_H",
+          "moduleB": "module_H",
+          "nameA": "右前矮残墙",
+          "nameB": "枯树主片",
+          "partA": "ruin_P28",
+          "partB": "ruin_P30",
+          "penetrationMm": 0.45197500626408527
+        },
+        {
+          "axis": [
+            0.021432884685652506,
+            -0.17675093467688766,
+            0.9840222246193925
+          ],
+          "codeA": "P30",
+          "codeB": "P31",
+          "moduleA": "module_H",
+          "moduleB": "module_H",
+          "nameA": "枯树主片",
+          "nameB": "枯树十字底脚",
+          "partA": "ruin_P30",
+          "partB": "ruin_P31",
+          "penetrationMm": 0.8811230691077698
+        }
+      ],
+      "status": "error",
+      "toleranceMm": 0.02
+    },
+    "convexCellCount": 264,
     "diagnostics": [
       {
-        "code": "PHYSICS_FAILED",
-        "message": "物理模拟不通过：30 片、8 组存在掉落或大幅移动。",
-        "severity": "error"
-      },
-      {
-        "code": "PHYSICS_MODULE_MOVED",
-        "message": "破损屋面：最大位移 359.02 mm，下落 256.80 mm；异常零件 P21 老虎窗右屋面、P20 老虎窗左屋面、P18 左镂空屋面、P19 右镂空屋面。",
-        "moduleId": "module_F",
-        "severity": "error"
-      },
-      {
-        "code": "PHYSICS_MODULE_MOVED",
-        "message": "山墙与屋架：最大位移 308.25 mm，下落 267.19 mm；异常零件 P15 左斜山墙、P17 中央老虎窗框、P16 右斜山墙。",
-        "moduleId": "module_E",
-        "severity": "error"
-      },
-      {
-        "code": "PHYSICS_MODULE_MOVED",
-        "message": "残墙与枯树：最大位移 134.54 mm，下落 89.57 mm；异常零件 P30 枯树主片、P28 右前矮残墙、P31 枯树十字底脚、P29 左侧矮残墙。",
-        "moduleId": "module_H",
-        "severity": "error"
-      },
-      {
-        "code": "PHYSICS_MODULE_MOVED",
-        "message": "门板与街景：最大位移 46.75 mm，下落 46.51 mm；异常零件 P26 警示牌、P27 警示牌立柱、P22 破损木门、P23 木质路障横片、P24 路障斜撑、P25 路障斜撑。",
-        "moduleId": "module_G",
-        "severity": "error"
-      },
-      {
-        "code": "PHYSICS_MODULE_MOVED",
-        "message": "二层立面：最大位移 31.96 mm，下落 13.76 mm；异常零件 P12 二层左立面、P14 二层右立面、P13 中央窗下墙。",
-        "moduleId": "module_D",
-        "severity": "error"
-      },
-      {
-        "code": "PHYSICS_MODULE_MOVED",
-        "message": "铺石底座：最大位移 15.16 mm，下落 11.99 mm；异常零件 P03 后围边、P01 铺石底板、P05 右围边、P04 左围边。",
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P07「左侧残墙」的材料相互穿透 0.350 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
         "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P07",
         "severity": "error"
       },
       {
-        "code": "PHYSICS_MODULE_MOVED",
-        "message": "楼板与内撑：最大位移 11.63 mm，下落 10.29 mm；异常零件 P11 二层楼板、P09 楼板内撑、P10 楼板内撑。",
-        "moduleId": "module_C",
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P09「楼板内撑」的材料相互穿透 0.123 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P09",
         "severity": "error"
       },
       {
-        "code": "PHYSICS_MODULE_MOVED",
-        "message": "一层墙体：最大位移 11.31 mm，下落 10.11 mm；异常零件 P07 左侧残墙、P08 右侧残墙、P06 一层正立面。",
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P04「左围边」的材料相互穿透 0.094 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P04",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P24「路障斜撑」的材料相互穿透 0.718 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P24",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P25「路障斜撑」的材料相互穿透 1.187 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P25",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P23「木质路障横片」的材料相互穿透 0.037 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P23",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P02「前围边」的材料相互穿透 0.086 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P02",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P03「后围边」的材料相互穿透 0.095 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P03",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P08「右侧残墙」的材料相互穿透 0.211 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P08",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P10「楼板内撑」的材料相互穿透 0.215 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P10",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P05「右围边」的材料相互穿透 0.091 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P05",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P06「一层正立面」的材料相互穿透 0.442 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P06",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P28「右前矮残墙」的材料相互穿透 0.066 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P28",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P26「警示牌」的材料相互穿透 2.582 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P26",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P27「警示牌立柱」的材料相互穿透 1.228 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P27",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P31「枯树十字底脚」的材料相互穿透 0.399 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P31",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P01「铺石底板」与 P30「枯树主片」的材料相互穿透 0.776 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_A",
+        "partId": "ruin_P01",
+        "relatedPartId": "ruin_P30",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P06「一层正立面」与 P07「左侧残墙」的材料相互穿透 0.313 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
         "moduleId": "module_B",
+        "partId": "ruin_P06",
+        "relatedPartId": "ruin_P07",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P06「一层正立面」与 P11「二层楼板」的材料相互穿透 0.893 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_B",
+        "partId": "ruin_P06",
+        "relatedPartId": "ruin_P11",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P06「一层正立面」与 P09「楼板内撑」的材料相互穿透 0.367 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_B",
+        "partId": "ruin_P06",
+        "relatedPartId": "ruin_P09",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P06「一层正立面」与 P13「中央窗下墙」的材料相互穿透 0.415 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_B",
+        "partId": "ruin_P06",
+        "relatedPartId": "ruin_P13",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P06「一层正立面」与 P12「二层左立面」的材料相互穿透 0.526 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_B",
+        "partId": "ruin_P06",
+        "relatedPartId": "ruin_P12",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P06「一层正立面」与 P08「右侧残墙」的材料相互穿透 0.448 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_B",
+        "partId": "ruin_P06",
+        "relatedPartId": "ruin_P08",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P06「一层正立面」与 P10「楼板内撑」的材料相互穿透 0.475 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_B",
+        "partId": "ruin_P06",
+        "relatedPartId": "ruin_P10",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P06「一层正立面」与 P14「二层右立面」的材料相互穿透 0.328 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_B",
+        "partId": "ruin_P06",
+        "relatedPartId": "ruin_P14",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P07「左侧残墙」与 P15「左斜山墙」的材料相互穿透 1.342 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_B",
+        "partId": "ruin_P07",
+        "relatedPartId": "ruin_P15",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P07「左侧残墙」与 P11「二层楼板」的材料相互穿透 0.526 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_B",
+        "partId": "ruin_P07",
+        "relatedPartId": "ruin_P11",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P08「右侧残墙」与 P11「二层楼板」的材料相互穿透 0.524 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_B",
+        "partId": "ruin_P08",
+        "relatedPartId": "ruin_P11",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P08「右侧残墙」与 P16「右斜山墙」的材料相互穿透 0.805 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_B",
+        "partId": "ruin_P08",
+        "relatedPartId": "ruin_P16",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P09「楼板内撑」与 P11「二层楼板」的材料相互穿透 0.081 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_C",
+        "partId": "ruin_P09",
+        "relatedPartId": "ruin_P11",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P09「楼板内撑」与 P20「老虎窗左屋面」的材料相互穿透 0.031 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_C",
+        "partId": "ruin_P09",
+        "relatedPartId": "ruin_P20",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P10「楼板内撑」与 P11「二层楼板」的材料相互穿透 0.522 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_C",
+        "partId": "ruin_P10",
+        "relatedPartId": "ruin_P11",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P10「楼板内撑」与 P14「二层右立面」的材料相互穿透 0.785 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_C",
+        "partId": "ruin_P10",
+        "relatedPartId": "ruin_P14",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P11「二层楼板」与 P18「左镂空屋面」的材料相互穿透 4.009 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_C",
+        "partId": "ruin_P11",
+        "relatedPartId": "ruin_P18",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P11「二层楼板」与 P15「左斜山墙」的材料相互穿透 0.785 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_C",
+        "partId": "ruin_P11",
+        "relatedPartId": "ruin_P15",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P11「二层楼板」与 P13「中央窗下墙」的材料相互穿透 0.771 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_C",
+        "partId": "ruin_P11",
+        "relatedPartId": "ruin_P13",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P11「二层楼板」与 P12「二层左立面」的材料相互穿透 0.695 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_C",
+        "partId": "ruin_P11",
+        "relatedPartId": "ruin_P12",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P11「二层楼板」与 P19「右镂空屋面」的材料相互穿透 4.438 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_C",
+        "partId": "ruin_P11",
+        "relatedPartId": "ruin_P19",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P11「二层楼板」与 P16「右斜山墙」的材料相互穿透 0.553 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_C",
+        "partId": "ruin_P11",
+        "relatedPartId": "ruin_P16",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P11「二层楼板」与 P14「二层右立面」的材料相互穿透 0.427 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_C",
+        "partId": "ruin_P11",
+        "relatedPartId": "ruin_P14",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P12「二层左立面」与 P15「左斜山墙」的材料相互穿透 0.244 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_D",
+        "partId": "ruin_P12",
+        "relatedPartId": "ruin_P15",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P12「二层左立面」与 P13「中央窗下墙」的材料相互穿透 0.365 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_D",
+        "partId": "ruin_P12",
+        "relatedPartId": "ruin_P13",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P12「二层左立面」与 P17「中央老虎窗框」的材料相互穿透 0.278 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_D",
+        "partId": "ruin_P12",
+        "relatedPartId": "ruin_P17",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P13「中央窗下墙」与 P17「中央老虎窗框」的材料相互穿透 0.601 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_D",
+        "partId": "ruin_P13",
+        "relatedPartId": "ruin_P17",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P13「中央窗下墙」与 P14「二层右立面」的材料相互穿透 0.050 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_D",
+        "partId": "ruin_P13",
+        "relatedPartId": "ruin_P14",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P14「二层右立面」与 P17「中央老虎窗框」的材料相互穿透 0.335 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_D",
+        "partId": "ruin_P14",
+        "relatedPartId": "ruin_P17",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P14「二层右立面」与 P16「右斜山墙」的材料相互穿透 0.379 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_D",
+        "partId": "ruin_P14",
+        "relatedPartId": "ruin_P16",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P15「左斜山墙」与 P18「左镂空屋面」的材料相互穿透 1.324 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_E",
+        "partId": "ruin_P15",
+        "relatedPartId": "ruin_P18",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P18「左镂空屋面」与 P20「老虎窗左屋面」的材料相互穿透 0.081 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_F",
+        "partId": "ruin_P18",
+        "relatedPartId": "ruin_P20",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P23「木质路障横片」与 P24「路障斜撑」的材料相互穿透 1.621 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_G",
+        "partId": "ruin_P23",
+        "relatedPartId": "ruin_P24",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P23「木质路障横片」与 P25「路障斜撑」的材料相互穿透 1.191 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_G",
+        "partId": "ruin_P23",
+        "relatedPartId": "ruin_P25",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P26「警示牌」与 P27「警示牌立柱」的材料相互穿透 1.420 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_G",
+        "partId": "ruin_P26",
+        "relatedPartId": "ruin_P27",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P28「右前矮残墙」与 P30「枯树主片」的材料相互穿透 0.452 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_H",
+        "partId": "ruin_P28",
+        "relatedPartId": "ruin_P30",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_INTERSECTION",
+        "message": "模拟末态 P30「枯树主片」与 P31「枯树十字底脚」的材料相互穿透 0.881 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+        "moduleId": "module_H",
+        "partId": "ruin_P30",
+        "relatedPartId": "ruin_P31",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_GROUND_INTERSECTION",
+        "message": "模拟末态 P02「前围边」穿入地面 0.085 mm，超过 0.02 mm 数值接触容差；该模拟结果无效。",
+        "partId": "ruin_P02",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_GROUND_INTERSECTION",
+        "message": "模拟末态 P03「后围边」穿入地面 0.093 mm，超过 0.02 mm 数值接触容差；该模拟结果无效。",
+        "partId": "ruin_P03",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_GROUND_INTERSECTION",
+        "message": "模拟末态 P04「左围边」穿入地面 0.095 mm，超过 0.02 mm 数值接触容差；该模拟结果无效。",
+        "partId": "ruin_P04",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_FINAL_GROUND_INTERSECTION",
+        "message": "模拟末态 P05「右围边」穿入地面 0.096 mm，超过 0.02 mm 数值接触容差；该模拟结果无效。",
+        "partId": "ruin_P05",
+        "severity": "error"
+      },
+      {
+        "code": "PHYSICS_CONTACT_QUALITY_ERROR",
+        "message": "模拟末态存在超出数值容差的穿模或接触检查未完成，本次位移结果不能直接解释为实物松脱。",
         "severity": "error"
       }
     ],
-    "elapsedMs": 5547.100000023842,
+    "elapsedMs": 3527.0999999940395,
     "engine": "Rapier 3D",
     "engineVersion": "0.21.0",
+    "error": {
+      "code": "PHYSICS_CONTACT_QUALITY_ERROR",
+      "message": "模拟末态存在超出数值容差的穿模或接触检查未完成，本次位移结果不能直接解释为实物松脱。"
+    },
     "fixedGlueCount": 0,
-    "maxDisplacementMm": 359.01875728414825,
-    "maxDropMm": 267.190581091612,
-    "maxRotationDeg": 179.61613308241553,
+    "glueAssumptions": {
+      "glueOnlyParts": [],
+      "jointCount": 0
+    },
+    "maxDisplacementMm": 191.5328321236784,
+    "maxDropMm": 176.87147373257721,
+    "maxRotationDeg": 179.95341058830343,
     "modules": [
       {
         "failed": true,
-        "maxDisplacementMm": 359.01875728414825,
-        "maxDropMm": 256.80198560767633,
-        "maxRotationDeg": 179.61613308241553,
+        "maxDisplacementMm": 191.5328321236784,
+        "maxDropMm": 176.87147373257721,
+        "maxRotationDeg": 179.95341058830343,
         "moduleId": "module_F",
         "moduleName": "破损屋面",
         "movedPartIds": [
@@ -414,44 +2298,12 @@
       },
       {
         "failed": true,
-        "maxDisplacementMm": 308.252623853781,
-        "maxDropMm": 267.190581091612,
-        "maxRotationDeg": 145.87105533699892,
-        "moduleId": "module_E",
-        "moduleName": "山墙与屋架",
-        "movedPartIds": [
-          "ruin_P15",
-          "ruin_P16",
-          "ruin_P17"
-        ],
-        "partCount": 3
-      },
-      {
-        "failed": true,
-        "maxDisplacementMm": 134.54019915919457,
-        "maxDropMm": 89.57342703929802,
-        "maxRotationDeg": 99.9590657511485,
-        "moduleId": "module_H",
-        "moduleName": "残墙与枯树",
-        "movedPartIds": [
-          "ruin_P28",
-          "ruin_P29",
-          "ruin_P30",
-          "ruin_P31"
-        ],
-        "partCount": 4
-      },
-      {
-        "failed": true,
-        "maxDisplacementMm": 46.752310028498634,
-        "maxDropMm": 46.510579942743796,
-        "maxRotationDeg": 44.36189731692578,
+        "maxDisplacementMm": 44.23970199020552,
+        "maxDropMm": 43.684468062434604,
+        "maxRotationDeg": 26.331294887567864,
         "moduleId": "module_G",
         "moduleName": "门板与街景",
         "movedPartIds": [
-          "ruin_P22",
-          "ruin_P23",
-          "ruin_P24",
           "ruin_P25",
           "ruin_P26",
           "ruin_P27"
@@ -460,206 +2312,97 @@
       },
       {
         "failed": true,
-        "maxDisplacementMm": 31.956972815661427,
-        "maxDropMm": 13.756872964559296,
-        "maxRotationDeg": 21.72420363214272,
+        "maxDisplacementMm": 18.030685168259186,
+        "maxDropMm": 1.0898433852476046,
+        "maxRotationDeg": 10.256082780546173,
+        "moduleId": "module_H",
+        "moduleName": "残墙与枯树",
+        "movedPartIds": [
+          "ruin_P30"
+        ],
+        "partCount": 4
+      },
+      {
+        "failed": true,
+        "maxDisplacementMm": 16.794832502442677,
+        "maxDropMm": 0.766001291748637,
+        "maxRotationDeg": 5.834458734005862,
+        "moduleId": "module_E",
+        "moduleName": "山墙与屋架",
+        "movedPartIds": [
+          "ruin_P15"
+        ],
+        "partCount": 3
+      },
+      {
+        "failed": false,
+        "maxDisplacementMm": 1.9197342565586246,
+        "maxDropMm": 0,
+        "maxRotationDeg": 1.191316960684461,
         "moduleId": "module_D",
         "moduleName": "二层立面",
-        "movedPartIds": [
-          "ruin_P12",
-          "ruin_P13",
-          "ruin_P14"
-        ],
+        "movedPartIds": [],
         "partCount": 3
       },
       {
-        "failed": true,
-        "maxDisplacementMm": 15.1555415355508,
-        "maxDropMm": 11.988607344199886,
-        "maxRotationDeg": 89.66413697164934,
-        "moduleId": "module_A",
-        "moduleName": "铺石底座",
-        "movedPartIds": [
-          "ruin_P01",
-          "ruin_P03",
-          "ruin_P04",
-          "ruin_P05"
-        ],
-        "partCount": 5
-      },
-      {
-        "failed": true,
-        "maxDisplacementMm": 11.628675103855965,
-        "maxDropMm": 10.28563568181419,
-        "maxRotationDeg": 2.7927041277095563,
-        "moduleId": "module_C",
-        "moduleName": "楼板与内撑",
-        "movedPartIds": [
-          "ruin_P09",
-          "ruin_P10",
-          "ruin_P11"
-        ],
-        "partCount": 3
-      },
-      {
-        "failed": true,
-        "maxDisplacementMm": 11.310340107273085,
-        "maxDropMm": 10.110108204236258,
-        "maxRotationDeg": 2.8685860794929474,
+        "failed": false,
+        "maxDisplacementMm": 1.0174653948987968,
+        "maxDropMm": 0.45827051633523297,
+        "maxRotationDeg": 0.6928195231481868,
         "moduleId": "module_B",
         "moduleName": "一层墙体",
-        "movedPartIds": [
-          "ruin_P06",
-          "ruin_P07",
-          "ruin_P08"
-        ],
+        "movedPartIds": [],
         "partCount": 3
+      },
+      {
+        "failed": false,
+        "maxDisplacementMm": 0.9910104071459227,
+        "maxDropMm": 0.6885584391419144,
+        "maxRotationDeg": 0.5661111408352633,
+        "moduleId": "module_C",
+        "moduleName": "楼板与内撑",
+        "movedPartIds": [],
+        "partCount": 3
+      },
+      {
+        "failed": false,
+        "maxDisplacementMm": 0.26196770856904505,
+        "maxDropMm": 0.25204598634126363,
+        "maxRotationDeg": 0.5570859332367003,
+        "moduleId": "module_A",
+        "moduleName": "铺石底座",
+        "movedPartIds": [],
+        "partCount": 5
       }
     ],
+    "numerics": {
+      "allowedLinearErrorMm": 0.01,
+      "contactFrequencyHz": 240,
+      "integrationStepSeconds": 0.0020833333333333333,
+      "integrationSteps": 1440,
+      "lengthUnit": "mm",
+      "substeps": 4
+    },
     "parts": [
-      {
-        "code": "P21",
-        "failed": true,
-        "finalDisplacementMm": 358.30066608637856,
-        "finalPosition": [
-          -8.185400266037856,
-          0.8791572402135558,
-          173.7738095703402
-        ],
-        "finalRotationQuaternion": [
-          0.30728373721526897,
-          -0.6368462686447525,
-          0.6368519004318876,
-          0.3072835691548868
-        ],
-        "firstFailureTimeSec": 0.05,
-        "maxDisplacementMm": 359.01875728414825,
-        "maxDropMm": 256.80198560767633,
-        "maxRotationDeg": 179.61613308241553,
-        "moduleId": "module_F",
-        "moduleName": "破损屋面",
-        "motionKind": "individual",
-        "name": "老虎窗右屋面",
-        "partId": "ruin_P21",
-        "reasons": [
-          "大幅位移",
-          "掉落",
-          "转动/倾倒"
-        ],
-        "rigidBodyId": "ruin_P21"
-      },
-      {
-        "code": "P15",
-        "failed": true,
-        "finalDisplacementMm": 308.252623853781,
-        "finalPosition": [
-          -150.56672525838033,
-          21.381331215680053,
-          27.95934563931026
-        ],
-        "finalRotationQuaternion": [
-          -0.536559555567735,
-          0.37628716815569535,
-          0.5755041217894282,
-          0.48918995923230163
-        ],
-        "firstFailureTimeSec": 0.08333333333333333,
-        "maxDisplacementMm": 308.252623853781,
-        "maxDropMm": 267.190581091612,
-        "maxRotationDeg": 126.78057874924436,
-        "moduleId": "module_E",
-        "moduleName": "山墙与屋架",
-        "motionKind": "individual",
-        "name": "左斜山墙",
-        "partId": "ruin_P15",
-        "reasons": [
-          "大幅位移",
-          "掉落",
-          "转动/倾倒"
-        ],
-        "rigidBodyId": "ruin_P15"
-      },
-      {
-        "code": "P17",
-        "failed": true,
-        "finalDisplacementMm": 284.68119813479683,
-        "finalPosition": [
-          29.626949817139238,
-          3.366380396246384,
-          89.7922308934927
-        ],
-        "finalRotationQuaternion": [
-          0.5856721691453511,
-          -0.2870245128012355,
-          0.3097621934796842,
-          0.691847109432747
-        ],
-        "firstFailureTimeSec": 0.10833333333333334,
-        "maxDisplacementMm": 299.13158147985706,
-        "maxDropMm": 255.06853221643854,
-        "maxRotationDeg": 145.87105533699892,
-        "moduleId": "module_E",
-        "moduleName": "山墙与屋架",
-        "motionKind": "individual",
-        "name": "中央老虎窗框",
-        "partId": "ruin_P17",
-        "reasons": [
-          "大幅位移",
-          "掉落",
-          "转动/倾倒"
-        ],
-        "rigidBodyId": "ruin_P17"
-      },
-      {
-        "code": "P20",
-        "failed": true,
-        "finalDisplacementMm": 264.92910194098516,
-        "finalPosition": [
-          48.86740883010499,
-          24.061014508554717,
-          23.842452822131587
-        ],
-        "finalRotationQuaternion": [
-          -0.6032140073357126,
-          0.5351630628440952,
-          -0.45808610596496924,
-          -0.3740193538350236
-        ],
-        "firstFailureTimeSec": 0.05,
-        "maxDisplacementMm": 264.95153925424233,
-        "maxDropMm": 252.3809443685791,
-        "maxRotationDeg": 178.70467149873525,
-        "moduleId": "module_F",
-        "moduleName": "破损屋面",
-        "motionKind": "individual",
-        "name": "老虎窗左屋面",
-        "partId": "ruin_P20",
-        "reasons": [
-          "大幅位移",
-          "掉落",
-          "转动/倾倒"
-        ],
-        "rigidBodyId": "ruin_P20"
-      },
       {
         "code": "P18",
         "failed": true,
-        "finalDisplacementMm": 166.95932757086686,
+        "finalDisplacementMm": 190.3388382330142,
         "finalPosition": [
-          -90.11532642250052,
-          111.21809050630662,
-          15.026008562392855
+          -94.99119892694071,
+          158.95135599268733,
+          -23.930490490308188
         ],
         "finalRotationQuaternion": [
-          -0.7263423425533079,
-          -0.009990317531876656,
-          0.01889453242601068,
-          0.6870007216984477
+          -0.7413826582001791,
+          0.28097620150024516,
+          -0.24366774239161657,
+          0.5585965982963941
         ],
-        "firstFailureTimeSec": 0.09166666666666666,
-        "maxDisplacementMm": 166.95932757086686,
-        "maxDropMm": 165.10112305884695,
-        "maxRotationDeg": 60.91969505762681,
+        "firstFailureTimeSec": 0.027083333333333334,
+        "maxDisplacementMm": 191.5328321236784,
+        "maxDropMm": 176.87147373257721,
+        "maxRotationDeg": 69.99315949492963,
         "moduleId": "module_F",
         "moduleName": "破损屋面",
         "motionKind": "individual",
@@ -673,55 +2416,117 @@
         "rigidBodyId": "ruin_P18"
       },
       {
-        "code": "P30",
+        "code": "P19",
         "failed": true,
-        "finalDisplacementMm": 134.54019915919457,
+        "finalDisplacementMm": 190.60595174132297,
         "finalPosition": [
-          147.14871013096536,
-          9.112209203696809,
-          81.45205051986747
+          87.1426027653699,
+          162.71193439308436,
+          -22.488596827753767
         ],
         "finalRotationQuaternion": [
-          -0.417309607772716,
-          0.3939266462615546,
-          0.5070964046174141,
-          0.6430612140766987
+          -0.7160059882137982,
+          -0.34896142141611225,
+          0.28076194394342113,
+          0.5354755662384043
         ],
-        "firstFailureTimeSec": 0.10833333333333334,
-        "maxDisplacementMm": 134.54019915919457,
-        "maxDropMm": 89.57342703929802,
-        "maxRotationDeg": 99.9590657511485,
-        "moduleId": "module_H",
-        "moduleName": "残墙与枯树",
+        "firstFailureTimeSec": 0.03125,
+        "maxDisplacementMm": 190.96154337835145,
+        "maxDropMm": 175.07777911846978,
+        "maxRotationDeg": 72.47616378360684,
+        "moduleId": "module_F",
+        "moduleName": "破损屋面",
         "motionKind": "individual",
-        "name": "枯树主片",
-        "partId": "ruin_P30",
+        "name": "右镂空屋面",
+        "partId": "ruin_P19",
         "reasons": [
           "大幅位移",
           "掉落",
           "转动/倾倒"
         ],
-        "rigidBodyId": "ruin_P30"
+        "rigidBodyId": "ruin_P19"
+      },
+      {
+        "code": "P20",
+        "failed": true,
+        "finalDisplacementMm": 161.57852562703724,
+        "finalPosition": [
+          -55.70336269637213,
+          119.50824321134512,
+          -41.84110461964554
+        ],
+        "finalRotationQuaternion": [
+          -0.699777381445528,
+          -0.046358910049375826,
+          0.11075854301729388,
+          -0.7041981347781036
+        ],
+        "firstFailureTimeSec": 0.03958333333333333,
+        "maxDisplacementMm": 162.0811425703453,
+        "maxDropMm": 146.2261861857998,
+        "maxRotationDeg": 179.95341058830343,
+        "moduleId": "module_F",
+        "moduleName": "破损屋面",
+        "motionKind": "individual",
+        "name": "老虎窗左屋面",
+        "partId": "ruin_P20",
+        "reasons": [
+          "大幅位移",
+          "掉落",
+          "转动/倾倒"
+        ],
+        "rigidBodyId": "ruin_P20"
+      },
+      {
+        "code": "P21",
+        "failed": true,
+        "finalDisplacementMm": 143.82381134748493,
+        "finalPosition": [
+          76.98344901074734,
+          138.87846918439095,
+          -11.928481746213192
+        ],
+        "finalRotationQuaternion": [
+          -0.17129972178925662,
+          -0.8184990649445767,
+          0.4371666357654227,
+          -0.33106044549797703
+        ],
+        "firstFailureTimeSec": 0.03958333333333333,
+        "maxDisplacementMm": 148.07020065980217,
+        "maxDropMm": 146.34716207992767,
+        "maxRotationDeg": 135.4194939876132,
+        "moduleId": "module_F",
+        "moduleName": "破损屋面",
+        "motionKind": "individual",
+        "name": "老虎窗右屋面",
+        "partId": "ruin_P21",
+        "reasons": [
+          "大幅位移",
+          "掉落",
+          "转动/倾倒"
+        ],
+        "rigidBodyId": "ruin_P21"
       },
       {
         "code": "P26",
         "failed": true,
-        "finalDisplacementMm": 44.92957173586662,
+        "finalDisplacementMm": 43.33948004366561,
         "finalPosition": [
-          119.12162816313362,
-          7.75689209234723,
-          61.81988408343877
+          116.43931986498023,
+          12.24170556371723,
+          61.52849615174873
         ],
         "finalRotationQuaternion": [
-          -0.1332513083701203,
-          -0.10831077644013966,
-          -0.12099452234856733,
-          0.9776876751223916
+          -0.1379176055400969,
+          0.07735574734006082,
+          0.06289691656837701,
+          0.9854130100225679
         ],
         "firstFailureTimeSec": 0.03333333333333333,
-        "maxDisplacementMm": 46.752310028498634,
-        "maxDropMm": 46.510579942743796,
-        "maxRotationDeg": 27.402250689969566,
+        "maxDisplacementMm": 44.23970199020552,
+        "maxDropMm": 43.684468062434604,
+        "maxRotationDeg": 26.331294887567864,
         "moduleId": "module_G",
         "moduleName": "门板与街景",
         "motionKind": "individual",
@@ -735,55 +2540,24 @@
         "rigidBodyId": "ruin_P26"
       },
       {
-        "code": "P28",
-        "failed": true,
-        "finalDisplacementMm": 40.05145896044803,
-        "finalPosition": [
-          157.48142737119292,
-          7.71434714124592,
-          43.64664420779479
-        ],
-        "finalRotationQuaternion": [
-          -0.4959556176581049,
-          0.5245366415007578,
-          0.4174569492588662,
-          0.5519230313657453
-        ],
-        "firstFailureTimeSec": 0.058333333333333334,
-        "maxDisplacementMm": 40.05145896044803,
-        "maxDropMm": 28.888544145151542,
-        "maxRotationDeg": 80.86475552185473,
-        "moduleId": "module_H",
-        "moduleName": "残墙与枯树",
-        "motionKind": "individual",
-        "name": "右前矮残墙",
-        "partId": "ruin_P28",
-        "reasons": [
-          "大幅位移",
-          "掉落",
-          "转动/倾倒"
-        ],
-        "rigidBodyId": "ruin_P28"
-      },
-      {
         "code": "P27",
         "failed": true,
-        "finalDisplacementMm": 37.05455373687094,
+        "finalDisplacementMm": 18.41001289609151,
         "finalPosition": [
-          119.14981444004827,
-          4.945498380585661,
-          63.02370015641688
+          118.98783692335199,
+          5.757706043533904,
+          59.18466316241219
         ],
         "finalRotationQuaternion": [
-          -0.3769071337485165,
-          -0.015644697212278746,
-          -0.015078165317658513,
-          0.9259961689495627
+          0.18248913055915866,
+          0.052534544025240854,
+          0.0066312930006199484,
+          0.981780965829427
         ],
-        "firstFailureTimeSec": 0.058333333333333334,
-        "maxDisplacementMm": 37.05455373687094,
-        "maxDropMm": 21.891738957805615,
-        "maxRotationDeg": 44.36189731692578,
+        "firstFailureTimeSec": 0.03125,
+        "maxDisplacementMm": 20.731691421950632,
+        "maxDropMm": 12.604127008520003,
+        "maxRotationDeg": 24.841017293926015,
         "moduleId": "module_G",
         "moduleName": "门板与街景",
         "motionKind": "individual",
@@ -797,657 +2571,679 @@
         "rigidBodyId": "ruin_P27"
       },
       {
-        "code": "P12",
+        "code": "P30",
         "failed": true,
-        "finalDisplacementMm": 30.535544721871734,
+        "finalDisplacementMm": 18.030650928451504,
         "finalPosition": [
-          -84.75417323550037,
-          106.75115641587904,
-          15.719333303804184
+          146.93829827516223,
+          13.660894336216003,
+          85.54592314540696
         ],
         "finalRotationQuaternion": [
-          0.18458019669671216,
-          -0.003659132433524349,
-          0.0029118178204267076,
-          0.982806330389776
+          0.08872620003757076,
+          0.010795791642891713,
+          -0.00040730635533589945,
+          0.9959974630546149
         ],
-        "firstFailureTimeSec": 0.125,
-        "maxDisplacementMm": 31.956972815661427,
-        "maxDropMm": 13.756872964559296,
-        "maxRotationDeg": 21.72420363214272,
-        "moduleId": "module_D",
-        "moduleName": "二层立面",
-        "motionKind": "individual",
-        "name": "二层左立面",
-        "partId": "ruin_P12",
-        "reasons": [
-          "大幅位移",
-          "掉落",
-          "转动/倾倒"
-        ],
-        "rigidBodyId": "ruin_P12"
-      },
-      {
-        "code": "P31",
-        "failed": true,
-        "finalDisplacementMm": 27.412562484051925,
-        "finalPosition": [
-          151.22357771697023,
-          8.487676408698158,
-          82.41615501441866
-        ],
-        "finalRotationQuaternion": [
-          -0.5292988227185339,
-          0.4466963638638421,
-          0.354115744753373,
-          0.6284163859236648
-        ],
-        "firstFailureTimeSec": 0.15833333333333333,
-        "maxDisplacementMm": 27.412562484051925,
-        "maxDropMm": 21.746028887359714,
-        "maxRotationDeg": 81.03289250119985,
+        "firstFailureTimeSec": 0.0125,
+        "maxDisplacementMm": 18.030685168259186,
+        "maxDropMm": 1.0898433852476046,
+        "maxRotationDeg": 10.256082780546173,
         "moduleId": "module_H",
         "moduleName": "残墙与枯树",
         "motionKind": "individual",
-        "name": "枯树十字底脚",
-        "partId": "ruin_P31",
-        "reasons": [
-          "大幅位移",
-          "掉落",
-          "转动/倾倒"
-        ],
-        "rigidBodyId": "ruin_P31"
-      },
-      {
-        "code": "P29",
-        "failed": true,
-        "finalDisplacementMm": 22.126466295249134,
-        "finalPosition": [
-          -157.01215323606445,
-          5.0386448835724496,
-          -23.339544949752717
-        ],
-        "finalRotationQuaternion": [
-          0.15438516481846268,
-          0.6746361188894116,
-          -0.17360462859699446,
-          0.7006373961640269
-        ],
-        "firstFailureTimeSec": 0.075,
-        "maxDisplacementMm": 23.170655556887354,
-        "maxDropMm": 12.48310111810931,
-        "maxRotationDeg": 28.515338863247496,
-        "moduleId": "module_H",
-        "moduleName": "残墙与枯树",
-        "motionKind": "individual",
-        "name": "左侧矮残墙",
-        "partId": "ruin_P29",
-        "reasons": [
-          "大幅位移",
-          "掉落",
-          "转动/倾倒"
-        ],
-        "rigidBodyId": "ruin_P29"
-      },
-      {
-        "code": "P19",
-        "failed": true,
-        "finalDisplacementMm": 21.46895334098771,
-        "finalPosition": [
-          81.1248664534763,
-          193.71345200133726,
-          30.013729965062318
-        ],
-        "finalRotationQuaternion": [
-          -0.528156700883796,
-          -0.013720788686533647,
-          0.00354144197318488,
-          0.849028678819576
-        ],
-        "firstFailureTimeSec": 0.15,
-        "maxDisplacementMm": 21.46895334098771,
-        "maxDropMm": 21.370142488909977,
-        "maxRotationDeg": 7.762725041345461,
-        "moduleId": "module_F",
-        "moduleName": "破损屋面",
-        "motionKind": "individual",
-        "name": "右镂空屋面",
-        "partId": "ruin_P19",
-        "reasons": [
-          "大幅位移",
-          "掉落"
-        ],
-        "rigidBodyId": "ruin_P19"
-      },
-      {
-        "code": "P16",
-        "failed": true,
-        "finalDisplacementMm": 18.738790550492126,
-        "finalPosition": [
-          138.24415718734258,
-          108.89148990862496,
-          17.62404900115863
-        ],
-        "finalRotationQuaternion": [
-          -0.040763052981473896,
-          0.7142849910078429,
-          0.005496829835824979,
-          0.6986451960718769
-        ],
-        "firstFailureTimeSec": 0.30833333333333335,
-        "maxDisplacementMm": 18.738790550492126,
-        "maxDropMm": 10.746226325863251,
-        "maxRotationDeg": 4.882247734074749,
-        "moduleId": "module_E",
-        "moduleName": "山墙与屋架",
-        "motionKind": "individual",
-        "name": "右斜山墙",
-        "partId": "ruin_P16",
-        "reasons": [
-          "大幅位移",
-          "掉落"
-        ],
-        "rigidBodyId": "ruin_P16"
-      },
-      {
-        "code": "P03",
-        "failed": true,
-        "finalDisplacementMm": 14.819906401630933,
-        "finalPosition": [
-          -0.43377061004704437,
-          0.20472196418210925,
-          -123.39567489481918
-        ],
-        "finalRotationQuaternion": [
-          -0.687377150346815,
-          -0.0003744025282838387,
-          0.0010006905002487372,
-          0.7262998772011197
-        ],
-        "firstFailureTimeSec": 0.225,
-        "maxDisplacementMm": 15.1555415355508,
-        "maxDropMm": 11.988607344199886,
-        "maxRotationDeg": 89.66413697164934,
-        "moduleId": "module_A",
-        "moduleName": "铺石底座",
-        "motionKind": "individual",
-        "name": "后围边",
-        "partId": "ruin_P03",
-        "reasons": [
-          "大幅位移",
-          "掉落",
-          "转动/倾倒"
-        ],
-        "rigidBodyId": "ruin_P03"
-      },
-      {
-        "code": "P14",
-        "failed": true,
-        "finalDisplacementMm": 12.800730844756767,
-        "finalPosition": [
-          81.26321032162461,
-          107.86348210098838,
-          17.614802719646374
-        ],
-        "finalRotationQuaternion": [
-          0.07150455711237842,
-          -0.008424247788199458,
-          0.006928183280779072,
-          0.9973806347818237
-        ],
-        "firstFailureTimeSec": 0.15,
-        "maxDisplacementMm": 14.664918843984518,
-        "maxDropMm": 7.873405994328286,
-        "maxRotationDeg": 8.906734971243884,
-        "moduleId": "module_D",
-        "moduleName": "二层立面",
-        "motionKind": "individual",
-        "name": "二层右立面",
-        "partId": "ruin_P14",
-        "reasons": [
-          "大幅位移",
-          "掉落"
-        ],
-        "rigidBodyId": "ruin_P14"
-      },
-      {
-        "code": "P11",
-        "failed": true,
-        "finalDisplacementMm": 11.54465348084681,
-        "finalPosition": [
-          -3.303976305036249,
-          105.79435729866074,
-          -3.7207959384585214
-        ],
-        "finalRotationQuaternion": [
-          -0.7192474693303368,
-          -0.003324533032318715,
-          -0.0041094176563459765,
-          0.6947338612940562
-        ],
-        "firstFailureTimeSec": 1.7166666666666666,
-        "maxDisplacementMm": 11.628675103855965,
-        "maxDropMm": 10.28563568181419,
-        "maxRotationDeg": 2.0788922529887857,
-        "moduleId": "module_C",
-        "moduleName": "楼板与内撑",
-        "motionKind": "individual",
-        "name": "二层楼板",
-        "partId": "ruin_P11",
-        "reasons": [
-          "大幅位移",
-          "掉落"
-        ],
-        "rigidBodyId": "ruin_P11"
-      },
-      {
-        "code": "P07",
-        "failed": true,
-        "finalDisplacementMm": 11.27323434185862,
-        "finalPosition": [
-          -137.89784867377028,
-          7.285963269243703,
-          19.99713047118881
-        ],
-        "finalRotationQuaternion": [
-          -0.023878313864360484,
-          0.7088603465004202,
-          -0.006037125538250424,
-          0.7049187104918796
-        ],
-        "firstFailureTimeSec": 1.7833333333333332,
-        "maxDisplacementMm": 11.310340107273085,
-        "maxDropMm": 10.110108204236258,
-        "maxRotationDeg": 2.8685860794929474,
-        "moduleId": "module_B",
-        "moduleName": "一层墙体",
-        "motionKind": "individual",
-        "name": "左侧残墙",
-        "partId": "ruin_P07",
-        "reasons": [
-          "大幅位移",
-          "掉落"
-        ],
-        "rigidBodyId": "ruin_P07"
-      },
-      {
-        "code": "P01",
-        "failed": true,
-        "finalDisplacementMm": 11.07837045203939,
-        "finalPosition": [
-          0.13602356193587184,
-          5.281306337565184,
-          0.5022849072702229
-        ],
-        "finalRotationQuaternion": [
-          -0.7189101023834391,
-          0.0007552735114441211,
-          0.0001970271961109654,
-          0.6951026222315955
-        ],
-        "firstFailureTimeSec": 1.9666666666666666,
-        "maxDisplacementMm": 11.07837045203939,
-        "maxDropMm": 11.07337200961941,
-        "maxRotationDeg": 1.9312475647467322,
-        "moduleId": "module_A",
-        "moduleName": "铺石底座",
-        "motionKind": "individual",
-        "name": "铺石底板",
-        "partId": "ruin_P01",
-        "reasons": [
-          "大幅位移",
-          "掉落"
-        ],
-        "rigidBodyId": "ruin_P01"
-      },
-      {
-        "code": "P05",
-        "failed": true,
-        "finalDisplacementMm": 10.197865169407462,
-        "finalPosition": [
-          187.5318780748809,
-          0.803385534887297,
-          0.45159232938367844
-        ],
-        "finalRotationQuaternion": [
-          -0.45971232566410497,
-          0.5367525650454329,
-          0.4567116290604964,
-          0.5403478041322606
-        ],
-        "firstFailureTimeSec": 1.7583333333333333,
-        "maxDisplacementMm": 10.197865169407462,
-        "maxDropMm": 9.429679789781302,
-        "maxRotationDeg": 80.78467544750568,
-        "moduleId": "module_A",
-        "moduleName": "铺石底座",
-        "motionKind": "individual",
-        "name": "右围边",
-        "partId": "ruin_P05",
-        "reasons": [
-          "大幅位移",
-          "掉落",
-          "转动/倾倒"
-        ],
-        "rigidBodyId": "ruin_P05"
-      },
-      {
-        "code": "P08",
-        "failed": true,
-        "finalDisplacementMm": 10.113504537257436,
-        "finalPosition": [
-          138.41772205983224,
-          6.774019246982767,
-          20.197679607100607
-        ],
-        "finalRotationQuaternion": [
-          -0.012472412977603415,
-          0.7106195544271309,
-          -0.011070028949584068,
-          0.7033788042295259
-        ],
-        "firstFailureTimeSec": 1.9833333333333334,
-        "maxDisplacementMm": 10.113504537257436,
-        "maxDropMm": 9.61277096642056,
-        "maxRotationDeg": 1.999127613260696,
-        "moduleId": "module_B",
-        "moduleName": "一层墙体",
-        "motionKind": "individual",
-        "name": "右侧残墙",
-        "partId": "ruin_P08",
-        "reasons": [
-          "大幅位移",
-          "掉落"
-        ],
-        "rigidBodyId": "ruin_P08"
-      },
-      {
-        "code": "P09",
-        "failed": true,
-        "finalDisplacementMm": 9.788461814634069,
-        "finalPosition": [
-          -27.84674110030891,
-          5.775220602466893,
-          -14.11879193748182
-        ],
-        "finalRotationQuaternion": [
-          -0.020528203994483504,
-          0.7097981267779894,
-          -0.0021443058631774306,
-          0.7041027013267193
-        ],
-        "firstFailureTimeSec": 1.95,
-        "maxDisplacementMm": 9.910812051943473,
-        "maxDropMm": 8.474712415100797,
-        "maxRotationDeg": 2.4785180728792295,
-        "moduleId": "module_C",
-        "moduleName": "楼板与内撑",
-        "motionKind": "individual",
-        "name": "楼板内撑",
-        "partId": "ruin_P09",
-        "reasons": [
-          "大幅位移",
-          "掉落"
-        ],
-        "rigidBodyId": "ruin_P09"
-      },
-      {
-        "code": "P10",
-        "failed": true,
-        "finalDisplacementMm": 9.69992240792735,
-        "finalPosition": [
-          42.20104150565012,
-          5.948162305640069,
-          -14.40102254332181
-        ],
-        "finalRotationQuaternion": [
-          -0.02309852655486837,
-          0.7023234650610599,
-          0.002461726182764401,
-          0.7114788460662911
-        ],
-        "firstFailureTimeSec": 1.7916666666666667,
-        "maxDisplacementMm": 9.813068204035034,
-        "maxDropMm": 8.210894024002352,
-        "maxRotationDeg": 2.7927041277095563,
-        "moduleId": "module_C",
-        "moduleName": "楼板与内撑",
-        "motionKind": "individual",
-        "name": "楼板内撑",
-        "partId": "ruin_P10",
-        "reasons": [
-          "大幅位移",
-          "掉落"
-        ],
-        "rigidBodyId": "ruin_P10"
-      },
-      {
-        "code": "P22",
-        "failed": true,
-        "finalDisplacementMm": 8.139002375204115,
-        "finalPosition": [
-          82.21192871378672,
-          6.851737203165467,
-          20.778152251310054
-        ],
-        "finalRotationQuaternion": [
-          -0.028717789699672855,
-          0.02627870074687263,
-          -0.0011035420876447705,
-          0.9992414626288695
-        ],
-        "firstFailureTimeSec": 0.9833333333333333,
-        "maxDisplacementMm": 8.329879264370978,
-        "maxDropMm": 7.803622901292773,
-        "maxRotationDeg": 4.474674002884261,
-        "moduleId": "module_G",
-        "moduleName": "门板与街景",
-        "motionKind": "individual",
-        "name": "破损木门",
-        "partId": "ruin_P22",
-        "reasons": [
-          "大幅位移",
-          "掉落"
-        ],
-        "rigidBodyId": "ruin_P22"
-      },
-      {
-        "code": "P13",
-        "failed": true,
-        "finalDisplacementMm": 8.268132426421966,
-        "finalPosition": [
-          -2.2724015235709465,
-          107.84009326794266,
-          16.4614993451646
-        ],
-        "finalRotationQuaternion": [
-          0.020006842876495623,
-          -0.02676629084170267,
-          0.0010797847043595658,
-          0.9994409066961814
-        ],
-        "firstFailureTimeSec": 0.275,
-        "maxDisplacementMm": 8.268132426421966,
-        "maxDropMm": 6.248597609582629,
-        "maxRotationDeg": 10.787077178782894,
-        "moduleId": "module_D",
-        "moduleName": "二层立面",
-        "motionKind": "individual",
-        "name": "中央窗下墙",
-        "partId": "ruin_P13",
-        "reasons": [
-          "大幅位移",
-          "掉落"
-        ],
-        "rigidBodyId": "ruin_P13"
-      },
-      {
-        "code": "P23",
-        "failed": true,
-        "finalDisplacementMm": 7.456663253879316,
-        "finalPosition": [
-          -116.08302933553584,
-          8.848308159206905,
-          76.24921613738964
-        ],
-        "finalRotationQuaternion": [
-          0.06606004690994252,
-          0.01613927152249723,
-          0.0006756119095250503,
-          0.9976848889632072
-        ],
-        "firstFailureTimeSec": 1.7333333333333334,
-        "maxDisplacementMm": 7.456663253879316,
-        "maxDropMm": 4.633291905204555,
-        "maxRotationDeg": 7.798971994784108,
-        "moduleId": "module_G",
-        "moduleName": "门板与街景",
-        "motionKind": "individual",
-        "name": "木质路障横片",
-        "partId": "ruin_P23",
+        "name": "枯树主片",
+        "partId": "ruin_P30",
         "reasons": [
           "大幅位移"
         ],
-        "rigidBodyId": "ruin_P23"
+        "rigidBodyId": "ruin_P30"
       },
       {
-        "code": "P06",
+        "code": "P15",
         "failed": true,
-        "finalDisplacementMm": 7.061837632707176,
+        "finalDisplacementMm": 16.794832502442677,
         "finalPosition": [
-          0.6897090166075563,
-          7.264399601642088,
-          20.58536621732069
+          -137.84157928247046,
+          115.16290008853602,
+          20.093894610682277
         ],
         "finalRotationQuaternion": [
-          -0.02137477705725353,
-          0.0008180367332141232,
-          0.0007928332815845206,
-          0.9997708843215247
+          -0.038664521669006774,
+          0.7120370367527725,
+          0.03204393057847889,
+          0.7003438438149646
         ],
-        "firstFailureTimeSec": 2.075,
-        "maxDisplacementMm": 7.068971698818859,
-        "maxDropMm": 6.082875167309445,
-        "maxRotationDeg": 2.4530326165148706,
-        "moduleId": "module_B",
-        "moduleName": "一层墙体",
+        "firstFailureTimeSec": 0.2791666666666667,
+        "maxDisplacementMm": 16.794832502442677,
+        "maxDropMm": 0.7263151107264889,
+        "maxRotationDeg": 5.834458734005862,
+        "moduleId": "module_E",
+        "moduleName": "山墙与屋架",
         "motionKind": "individual",
-        "name": "一层正立面",
-        "partId": "ruin_P06",
+        "name": "左斜山墙",
+        "partId": "ruin_P15",
         "reasons": [
-          "大幅位移",
-          "掉落"
+          "大幅位移"
         ],
-        "rigidBodyId": "ruin_P06"
-      },
-      {
-        "code": "P24",
-        "failed": true,
-        "finalDisplacementMm": 6.864056350372122,
-        "finalPosition": [
-          -147.89229558181302,
-          9.198110055971972,
-          87.84172824959454
-        ],
-        "finalRotationQuaternion": [
-          -0.0654414362175115,
-          0.720466258561098,
-          0.03702085202409594,
-          0.6894020925527949
-        ],
-        "firstFailureTimeSec": 0.9416666666666667,
-        "maxDisplacementMm": 6.864056350372122,
-        "maxDropMm": 5.156526913822564,
-        "maxRotationDeg": 8.985181128391735,
-        "moduleId": "module_G",
-        "moduleName": "门板与街景",
-        "motionKind": "individual",
-        "name": "路障斜撑",
-        "partId": "ruin_P24",
-        "reasons": [
-          "大幅位移",
-          "掉落"
-        ],
-        "rigidBodyId": "ruin_P24"
-      },
-      {
-        "code": "P04",
-        "failed": true,
-        "finalDisplacementMm": 6.241200218673292,
-        "finalPosition": [
-          -183.02901814663775,
-          -1.503697922409241,
-          0.4085140891066325
-        ],
-        "finalRotationQuaternion": [
-          0.11163514104836292,
-          0.704066628150548,
-          -0.11118019661379042,
-          0.6924353704778153
-        ],
-        "firstFailureTimeSec": 1.9583333333333333,
-        "maxDisplacementMm": 6.241200218673292,
-        "maxDropMm": 4.4433512074668915,
-        "maxRotationDeg": 23.476211942899084,
-        "moduleId": "module_A",
-        "moduleName": "铺石底座",
-        "motionKind": "individual",
-        "name": "左围边",
-        "partId": "ruin_P04",
-        "reasons": [
-          "大幅位移",
-          "转动/倾倒"
-        ],
-        "rigidBodyId": "ruin_P04"
+        "rigidBodyId": "ruin_P15"
       },
       {
         "code": "P25",
         "failed": true,
-        "finalDisplacementMm": 6.031388916024887,
+        "finalDisplacementMm": 10.294288618192537,
         "finalPosition": [
-          -84.82017358794846,
-          9.180569130405631,
-          88.34426173170304
+          -84.66180682396993,
+          13.679865348367764,
+          87.98606494996915
         ],
         "finalRotationQuaternion": [
-          0.05065789252144828,
-          0.6792748830615531,
-          -0.045618832420300764,
-          0.7307108410962625
+          0.11892668056376447,
+          0.6650104790528655,
+          -0.12533756721644995,
+          0.726572777940534
         ],
-        "firstFailureTimeSec": 1.1166666666666667,
-        "maxDisplacementMm": 6.039810180856014,
-        "maxDropMm": 4.22708765691468,
-        "maxRotationDeg": 9.181608870809043,
+        "firstFailureTimeSec": 0.04583333333333333,
+        "maxDisplacementMm": 10.296854054771547,
+        "maxDropMm": 1.4283203643515137,
+        "maxRotationDeg": 20.534326298985373,
         "moduleId": "module_G",
         "moduleName": "门板与街景",
         "motionKind": "individual",
         "name": "路障斜撑",
         "partId": "ruin_P25",
         "reasons": [
-          "大幅位移"
+          "大幅位移",
+          "转动/倾倒"
         ],
         "rigidBodyId": "ruin_P25"
       },
       {
-        "code": "P02",
+        "code": "P24",
         "failed": false,
-        "finalDisplacementMm": 2.6048062913624537,
+        "finalDisplacementMm": 4.322778726152387,
         "finalPosition": [
-          0.0701908186003772,
-          -1.519729892129503,
-          125.6429854230617
+          -147.1799199674182,
+          13.284649699171052,
+          88.02272668030814
         ],
         "finalRotationQuaternion": [
-          -0.09854984482325722,
-          0.0001946211015278283,
-          0.0006027847660045603,
-          0.9951319143000413
+          -0.05107314840454794,
+          0.72238697981698,
+          0.048552659358292706,
+          0.6878889620950365
         ],
         "firstFailureTimeSec": null,
-        "maxDisplacementMm": 2.6048062913624537,
-        "maxDropMm": 2.5186500347017144,
-        "maxRotationDeg": 11.311574828946647,
+        "maxDisplacementMm": 4.325388551125662,
+        "maxDropMm": 0.16637436086234203,
+        "maxRotationDeg": 8.555642346701635,
+        "moduleId": "module_G",
+        "moduleName": "门板与街景",
+        "motionKind": "individual",
+        "name": "路障斜撑",
+        "partId": "ruin_P24",
+        "reasons": [],
+        "rigidBodyId": "ruin_P24"
+      },
+      {
+        "code": "P31",
+        "failed": false,
+        "finalDisplacementMm": 3.196966369823354,
+        "finalPosition": [
+          146.97892299595202,
+          13.481513973389738,
+          86.66962657041738
+        ],
+        "finalRotationQuaternion": [
+          0.02511338256500061,
+          0.7067117935759231,
+          0.027339788045740606,
+          0.7065269243464537
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 3.2787518455432,
+        "maxDropMm": 0.6213967345986298,
+        "maxRotationDeg": 4.3028948459285425,
+        "moduleId": "module_H",
+        "moduleName": "残墙与枯树",
+        "motionKind": "individual",
+        "name": "枯树十字底脚",
+        "partId": "ruin_P31",
+        "reasons": [],
+        "rigidBodyId": "ruin_P31"
+      },
+      {
+        "code": "P16",
+        "failed": false,
+        "finalDisplacementMm": 2.2959677659736175,
+        "finalPosition": [
+          137.95997149439134,
+          114.31717654937974,
+          19.495018265823468
+        ],
+        "finalRotationQuaternion": [
+          -0.002814780438686294,
+          0.7107777413219954,
+          -0.004303735463881623,
+          0.7033978655877068
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 2.4010151083079667,
+        "maxDropMm": 0.766001291748637,
+        "maxRotationDeg": 0.8552158785131394,
+        "moduleId": "module_E",
+        "moduleName": "山墙与屋架",
+        "motionKind": "individual",
+        "name": "右斜山墙",
+        "partId": "ruin_P16",
+        "reasons": [],
+        "rigidBodyId": "ruin_P16"
+      },
+      {
+        "code": "P12",
+        "failed": false,
+        "finalDisplacementMm": 1.8172520784473383,
+        "finalPosition": [
+          -82.21334192382848,
+          115.35492971114863,
+          19.949875794950394
+        ],
+        "finalRotationQuaternion": [
+          -0.0007649310429358983,
+          0.00805168366821877,
+          -0.0021060047404470664,
+          0.9999650743974211
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 1.9197342565586246,
+        "maxDropMm": 0,
+        "maxRotationDeg": 0.9946793980951427,
+        "moduleId": "module_D",
+        "moduleName": "二层立面",
+        "motionKind": "individual",
+        "name": "二层左立面",
+        "partId": "ruin_P12",
+        "reasons": [],
+        "rigidBodyId": "ruin_P12"
+      },
+      {
+        "code": "P14",
+        "failed": false,
+        "finalDisplacementMm": 1.832105772003927,
+        "finalPosition": [
+          81.80509449711701,
+          115.55804608464636,
+          19.69086760666064
+        ],
+        "finalRotationQuaternion": [
+          0.0017271649676924158,
+          -0.0038146181294503073,
+          0.0014968214193893188,
+          0.9999901125087883
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 1.8638380230750873,
+        "maxDropMm": 0,
+        "maxRotationDeg": 0.5910012593012751,
+        "moduleId": "module_D",
+        "moduleName": "二层立面",
+        "motionKind": "individual",
+        "name": "二层右立面",
+        "partId": "ruin_P14",
+        "reasons": [],
+        "rigidBodyId": "ruin_P14"
+      },
+      {
+        "code": "P13",
+        "failed": false,
+        "finalDisplacementMm": 1.7342288968211035,
+        "finalPosition": [
+          -0.1438190116561729,
+          115.22063591641556,
+          19.277751557257123
+        ],
+        "finalRotationQuaternion": [
+          0.0019373815475905187,
+          -0.002707508425929737,
+          0.007169994462871788,
+          0.9999687530769474
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 1.8054216412093596,
+        "maxDropMm": 0,
+        "maxRotationDeg": 1.191316960684461,
+        "moduleId": "module_D",
+        "moduleName": "二层立面",
+        "motionKind": "individual",
+        "name": "中央窗下墙",
+        "partId": "ruin_P13",
+        "reasons": [],
+        "rigidBodyId": "ruin_P13"
+      },
+      {
+        "code": "P17",
+        "failed": false,
+        "finalDisplacementMm": 1.4365506424980867,
+        "finalPosition": [
+          -0.20996687352800328,
+          138.02782510060214,
+          19.271216069600023
+        ],
+        "finalRotationQuaternion": [
+          0.0018421034626012224,
+          -0.0040076161450390965,
+          -0.0007351479262511315,
+          0.9999900025626225
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 1.54681051324486,
+        "maxDropMm": 0,
+        "maxRotationDeg": 0.5654441871309542,
+        "moduleId": "module_E",
+        "moduleName": "山墙与屋架",
+        "motionKind": "individual",
+        "name": "中央老虎窗框",
+        "partId": "ruin_P17",
+        "reasons": [],
+        "rigidBodyId": "ruin_P17"
+      },
+      {
+        "code": "P22",
+        "failed": false,
+        "finalDisplacementMm": 1.1776321687238556,
+        "finalPosition": [
+          82.02560304376527,
+          12.828100125460765,
+          16.894457116835916
+        ],
+        "finalRotationQuaternion": [
+          -0.00004562841780690165,
+          -0.00002191499876891786,
+          -8.512770921702724e-7,
+          0.999999998718528
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 1.1981734307672698,
+        "maxDropMm": 1.1907961535077618,
+        "maxRotationDeg": 0.09189265464165267,
+        "moduleId": "module_G",
+        "moduleName": "门板与街景",
+        "motionKind": "individual",
+        "name": "破损木门",
+        "partId": "ruin_P22",
+        "reasons": [],
+        "rigidBodyId": "ruin_P22"
+      },
+      {
+        "code": "P06",
+        "failed": false,
+        "finalDisplacementMm": 0.9567912640955569,
+        "finalPosition": [
+          0.06540333447569355,
+          12.726746745908045,
+          20.338639890673964
+        ],
+        "finalRotationQuaternion": [
+          0.0021908954065242535,
+          0.00039120317503450736,
+          0.0003486467141095359,
+          0.9999974626882122
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 1.0174653948987968,
+        "maxDropMm": 0.45827051633523297,
+        "maxRotationDeg": 0.26656169328766,
+        "moduleId": "module_B",
+        "moduleName": "一层墙体",
+        "motionKind": "individual",
+        "name": "一层正立面",
+        "partId": "ruin_P06",
+        "reasons": [],
+        "rigidBodyId": "ruin_P06"
+      },
+      {
+        "code": "P11",
+        "failed": false,
+        "finalDisplacementMm": 0.949002501630453,
+        "finalPosition": [
+          -0.10526049518590531,
+          113.36917470002201,
+          -0.05923908188413307
+        ],
+        "finalRotationQuaternion": [
+          -0.7101107386697623,
+          0.0016137195253815755,
+          0.000016566345661083497,
+          0.704088158159711
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.9910104071459227,
+        "maxDropMm": 0.6885584391419144,
+        "maxRotationDeg": 0.5661111408352633,
+        "moduleId": "module_C",
+        "moduleName": "楼板与内撑",
+        "motionKind": "individual",
+        "name": "二层楼板",
+        "partId": "ruin_P11",
+        "reasons": [],
+        "rigidBodyId": "ruin_P11"
+      },
+      {
+        "code": "P08",
+        "failed": false,
+        "finalDisplacementMm": 0.9116611750942236,
+        "finalPosition": [
+          138.38934110477967,
+          12.65394623269188,
+          19.67510341618226
+        ],
+        "finalRotationQuaternion": [
+          0.00114707048938157,
+          0.7088058215913128,
+          -0.0014577997674483265,
+          0.7054012094740086
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.9370651969265666,
+        "maxDropMm": 0.4491919657774872,
+        "maxRotationDeg": 0.3542617366007811,
+        "moduleId": "module_B",
+        "moduleName": "一层墙体",
+        "motionKind": "individual",
+        "name": "右侧残墙",
+        "partId": "ruin_P08",
+        "reasons": [],
+        "rigidBodyId": "ruin_P08"
+      },
+      {
+        "code": "P10",
+        "failed": false,
+        "finalDisplacementMm": 0.7991401643773132,
+        "finalPosition": [
+          41.82612379429354,
+          13.048488361110309,
+          -13.219603988618166
+        ],
+        "finalRotationQuaternion": [
+          -0.001550630390842397,
+          0.7084853434857221,
+          -0.0021781949097000428,
+          0.7057204610029701
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.8371007113069139,
+        "maxDropMm": 0.19348622823929418,
+        "maxRotationDeg": 0.40896536101923087,
+        "moduleId": "module_C",
+        "moduleName": "楼板与内撑",
+        "motionKind": "individual",
+        "name": "楼板内撑",
+        "partId": "ruin_P10",
+        "reasons": [],
+        "rigidBodyId": "ruin_P10"
+      },
+      {
+        "code": "P07",
+        "failed": false,
+        "finalDisplacementMm": 0.7706699606056282,
+        "finalPosition": [
+          -138.3914400178172,
+          12.729979779352028,
+          19.6586605967523
+        ],
+        "finalRotationQuaternion": [
+          0.0008701924871286747,
+          0.7034506316215612,
+          0.0028846291139386472,
+          0.7107377368278238
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.7918845153498536,
+        "maxDropMm": 0.30738923364785364,
+        "maxRotationDeg": 0.6928195231481868,
+        "moduleId": "module_B",
+        "moduleName": "一层墙体",
+        "motionKind": "individual",
+        "name": "左侧残墙",
+        "partId": "ruin_P07",
+        "reasons": [],
+        "rigidBodyId": "ruin_P07"
+      },
+      {
+        "code": "P28",
+        "failed": false,
+        "finalDisplacementMm": 0.33934967645010145,
+        "finalPosition": [
+          156.0331504575787,
+          12.845690999635151,
+          47.81157394207657
+        ],
+        "finalRotationQuaternion": [
+          -0.0010818097710636801,
+          0.7084364117574302,
+          -0.00036383144226381374,
+          0.7057737228110422
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.35600801583284436,
+        "maxDropMm": 0.2519845309508959,
+        "maxRotationDeg": 0.2578781327862133,
+        "moduleId": "module_H",
+        "moduleName": "残墙与枯树",
+        "motionKind": "individual",
+        "name": "右前矮残墙",
+        "partId": "ruin_P28",
+        "reasons": [],
+        "rigidBodyId": "ruin_P28"
+      },
+      {
+        "code": "P23",
+        "failed": false,
+        "finalDisplacementMm": 0.3452096080791009,
+        "finalPosition": [
+          -115.8928146827514,
+          13.165201000284767,
+          74.9831544273776
+        ],
+        "finalRotationQuaternion": [
+          -0.0008580987688917993,
+          0.0005282838102194462,
+          0.0024154171617843906,
+          0.9999965751654619
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.3545317819852938,
+        "maxDropMm": 0.10815454461320684,
+        "maxRotationDeg": 0.30393369213333005,
+        "moduleId": "module_G",
+        "moduleName": "门板与街景",
+        "motionKind": "individual",
+        "name": "木质路障横片",
+        "partId": "ruin_P23",
+        "reasons": [],
+        "rigidBodyId": "ruin_P23"
+      },
+      {
+        "code": "P09",
+        "failed": false,
+        "finalDisplacementMm": 0.3078075228762916,
+        "finalPosition": [
+          -28.009093495554016,
+          12.906886783845941,
+          -13.271799143398297
+        ],
+        "finalRotationQuaternion": [
+          0.0001956010987300115,
+          0.7075087393817829,
+          0.000747862047395566,
+          0.7067041715887691
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.331603945203124,
+        "maxDropMm": 0.18194170861244174,
+        "maxRotationDeg": 0.1163296847428979,
+        "moduleId": "module_C",
+        "moduleName": "楼板与内撑",
+        "motionKind": "individual",
+        "name": "楼板内撑",
+        "partId": "ruin_P09",
+        "reasons": [],
+        "rigidBodyId": "ruin_P09"
+      },
+      {
+        "code": "P01",
+        "failed": false,
+        "finalDisplacementMm": 0.20290372879618426,
+        "finalPosition": [
+          0.007416203618049622,
+          11.828021049499512,
+          -0.07765251398086548
+        ],
+        "finalRotationQuaternion": [
+          -0.7071474093421809,
+          0.00000332586922104294,
+          0.0000016900964362701092,
+          0.7070661506865707
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.26196770856904505,
+        "maxDropMm": 0.25204598634126363,
+        "maxRotationDeg": 0.02572960494292395,
+        "moduleId": "module_A",
+        "moduleName": "铺石底座",
+        "motionKind": "individual",
+        "name": "铺石底板",
+        "partId": "ruin_P01",
+        "reasons": [],
+        "rigidBodyId": "ruin_P01"
+      },
+      {
+        "code": "P29",
+        "failed": false,
+        "finalDisplacementMm": 0.19682498607926377,
+        "finalPosition": [
+          -157.0082467958398,
+          12.82221037508209,
+          -27.06833940115461
+        ],
+        "finalRotationQuaternion": [
+          -0.0002758713031726963,
+          0.7071648186593922,
+          0.00019276227611400912,
+          0.7070486588546492
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.21448868507917263,
+        "maxDropMm": 0.2069471298597314,
+        "maxRotationDeg": 0.04151052397069855,
+        "moduleId": "module_H",
+        "moduleName": "残墙与枯树",
+        "motionKind": "individual",
+        "name": "左侧矮残墙",
+        "partId": "ruin_P29",
+        "reasons": [],
+        "rigidBodyId": "ruin_P29"
+      },
+      {
+        "code": "P03",
+        "failed": false,
+        "finalDisplacementMm": 0.12066431756098293,
+        "finalPosition": [
+          0.000010116354247747189,
+          -0.09206119188846085,
+          -124.06837884863391
+        ],
+        "finalRotationQuaternion": [
+          -0.00038247369342637804,
+          6.622225412163967e-7,
+          -1.3485277329881014e-7,
+          0.9999999268567059
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.17049773413263553,
+        "maxDropMm": 0.14175034817897725,
+        "maxRotationDeg": 0.5570859332367003,
+        "moduleId": "module_A",
+        "moduleName": "铺石底座",
+        "motionKind": "individual",
+        "name": "后围边",
+        "partId": "ruin_P03",
+        "reasons": [],
+        "rigidBodyId": "ruin_P03"
+      },
+      {
+        "code": "P05",
+        "failed": false,
+        "finalDisplacementMm": 0.12128816620638373,
+        "finalPosition": [
+          179.01452235029578,
+          -0.08767880779912662,
+          -0.07182719801327053
+        ],
+        "finalRotationQuaternion": [
+          0.00007114330083089884,
+          0.7071077328818927,
+          -0.00011573889008946974,
+          0.7071058164389329
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.15050597780272543,
+        "maxDropMm": 0.13491507449010243,
+        "maxRotationDeg": 0.06225211247709262,
+        "moduleId": "module_A",
+        "moduleName": "铺石底座",
+        "motionKind": "individual",
+        "name": "右围边",
+        "partId": "ruin_P05",
+        "reasons": [],
+        "rigidBodyId": "ruin_P05"
+      },
+      {
+        "code": "P04",
+        "failed": false,
+        "finalDisplacementMm": 0.1195508048418837,
+        "finalPosition": [
+          -178.98805100470614,
+          -0.08706094232548534,
+          -0.06657149841649049
+        ],
+        "finalRotationQuaternion": [
+          0.0005506157558338881,
+          0.7071129163295832,
+          -0.0005870211015185118,
+          0.7071001879425486
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.1358629794384142,
+        "maxDropMm": 0.11459147830926852,
+        "maxRotationDeg": 0.1462594827315482,
+        "moduleId": "module_A",
+        "moduleName": "铺石底座",
+        "motionKind": "individual",
+        "name": "左围边",
+        "partId": "ruin_P04",
+        "reasons": [],
+        "rigidBodyId": "ruin_P04"
+      },
+      {
+        "code": "P02",
+        "failed": false,
+        "finalDisplacementMm": 0.11671918407961634,
+        "finalPosition": [
+          -0.0006058944484175012,
+          -0.0781236689014575,
+          123.9852227662637
+        ],
+        "finalRotationQuaternion": [
+          -0.0028742945382531897,
+          0.0000041638128498606416,
+          -0.000003915348921082126,
+          0.9999958691905881
+        ],
+        "firstFailureTimeSec": null,
+        "maxDisplacementMm": 0.11671918407961634,
+        "maxDropMm": 0.09707224594818342,
+        "maxRotationDeg": 0.34817795724885814,
         "moduleId": "module_A",
         "moduleName": "铺石底座",
         "motionKind": "individual",
@@ -1458,10 +3254,10 @@
       }
     ],
     "passed": false,
-    "projectId": "project_297b40497f6b",
+    "projectId": "project_64fbe031194e",
     "revision": 0,
     "rigidBodyCount": 31,
-    "scope": "所有纸片（含隐藏和编辑锁定项）均参与。贴合的胶接连通组构成同一个动态复合刚体，内部无自碰撞，不固定到世界；总装仍受重力和地面支承。插接仅按真实孔槽接触摩擦。记录全过程最大世界位移，并区分胶接整体运动与单片运动；不计算纸板弯曲或胶水破坏强度。",
+    "scope": "所有纸片（含隐藏和编辑锁定项）均参与。每片的全部凸形实体单元组成一个带空间索引的复合碰撞体，保留真实孔槽，不填孔或简化实体。贴合的胶接连通组构成同一个动态复合刚体，内部无自碰撞，不固定到世界；总装仍受重力和地面支承。插接仅按真实孔槽接触摩擦。记录全过程最大世界位移，并区分胶接整体运动与单片运动；不计算纸板弯曲或胶水破坏强度。",
     "settings": {
       "densityKgM3": 700,
       "displacementThresholdMm": 5,
@@ -1472,7 +3268,7 @@
       "rotationThresholdDeg": 15
     },
     "simulatedSeconds": 3,
-    "status": "failed",
+    "status": "error",
     "stepSeconds": 0.008333333333333333,
     "steps": 360,
     "support": {
@@ -1481,49 +3277,103 @@
       "lowestPointYmm": 0
     }
   },
-  "productionDemo": {
-    "passed": true,
-    "output": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\production-demo",
-    "artifacts": [
-      {
-        "process": "die-cut",
-        "zipPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\production-demo\\glued-house-die-cut-production.zip",
-        "projectPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\production-demo\\glued-house-die-cut.kaproj",
-        "sheets": 1,
-        "maxDisplacementMm": 0.07860533850153119,
-        "rigidBodies": 1,
-        "glues": 8,
-        "externalPrintLabels": 6,
-        "validatedFiles": 18
-      },
-      {
-        "process": "laser",
-        "zipPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\production-demo\\glued-house-laser-production.zip",
-        "projectPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\production-demo\\glued-house-laser.kaproj",
-        "sheets": 1,
-        "maxDisplacementMm": 0.07860533850153119,
-        "rigidBodies": 1,
-        "glues": 8,
-        "externalPrintLabels": 6,
-        "validatedFiles": 18
-      }
-    ],
-    "overviewPath": "D:\\XListCom\\KaPluginEditor\\tmp\\native-physics\\2026-09-30T08-59-19-281Z\\production-demo\\glued-house-overview.png",
-    "negative": {
-      "initialFloating": true,
-      "exportBlocked": true,
-      "raisedGroundPassed": true,
-      "glueCannotHideInterference": true,
-      "standaloneCutBlocked": true,
-      "wrongOrderBlocked": true
+  "tightFitPhysics": {
+    "status": "passed",
+    "parts": 39,
+    "maxDisplacementMm": 0.156338324493402,
+    "contactQuality": {
+      "affectedPartIds": [],
+      "checkedPartCount": 39,
+      "diagnostics": [],
+      "elapsedMs": 14.200000017881393,
+      "groundPenetrationCount": 0,
+      "groundPenetrations": [],
+      "intersectionPairCount": 0,
+      "maxDepthMm": 0.009838291182498793,
+      "maxGroundPenetrationMm": 0.009838291182498793,
+      "maxPenetrationMm": 0.005306805496275047,
+      "omittedGroundPenetrationCount": 0,
+      "omittedPairCount": 0,
+      "pairs": [],
+      "status": "passed",
+      "toleranceMm": 0.02
     },
-    "legacyScene": {
-      "parts": 147,
-      "productionReady": false,
-      "intersections": 77,
-      "invalidConnections": 27,
-      "exportBlocked": true
+    "numerics": {
+      "allowedLinearErrorMm": 0.01,
+      "contactFrequencyHz": 240,
+      "integrationStepSeconds": 0.0020833333333333333,
+      "integrationSteps": 1440,
+      "lengthUnit": "mm",
+      "substeps": 4
+    },
+    "glueAssumptions": {
+      "glueOnlyParts": [
+        {
+          "code": "C03",
+          "name": "烟囱前封片",
+          "partId": "part_b40466a4-e352-44b0-9447-31b26b94f34f"
+        },
+        {
+          "code": "C04",
+          "name": "烟囱后封片",
+          "partId": "part_a0127401-4711-4fe3-aa8d-4a295d9728d3"
+        }
+      ],
+      "jointCount": 12
     }
   },
-  "finishedAt": "2026-09-30T08:59:50.157Z"
+  "ungluedPhysics": {
+    "status": "error",
+    "error": {
+      "code": "PHYSICS_CONTACT_QUALITY_ERROR",
+      "message": "模拟末态存在超出数值容差的穿模或接触检查未完成，本次位移结果不能直接解释为实物松脱。"
+    },
+    "contactQuality": {
+      "affectedPartIds": [
+        "part_56aadbf0-e8fa-43c2-9329-2a6c67e0c193",
+        "part_a0127401-4711-4fe3-aa8d-4a295d9728d3"
+      ],
+      "checkedPartCount": 39,
+      "diagnostics": [
+        {
+          "code": "PHYSICS_FINAL_INTERSECTION",
+          "message": "模拟末态 R02「红褐后坡屋面」与 C04「烟囱后封片」的材料相互穿透 0.793 mm，超过 0.02 mm 数值接触容差；该模拟结果无效，不能据此判断结构稳定。",
+          "moduleId": "module_8db3abac-a167-4ec4-a32f-e07f16329376",
+          "partId": "part_56aadbf0-e8fa-43c2-9329-2a6c67e0c193",
+          "relatedPartId": "part_a0127401-4711-4fe3-aa8d-4a295d9728d3",
+          "severity": "error"
+        }
+      ],
+      "elapsedMs": 10.299999982118607,
+      "groundPenetrationCount": 0,
+      "groundPenetrations": [],
+      "intersectionPairCount": 1,
+      "maxDepthMm": 0.7933967232663335,
+      "maxGroundPenetrationMm": 0.007797759343495914,
+      "maxPenetrationMm": 0.7933967232663335,
+      "omittedGroundPenetrationCount": 0,
+      "omittedPairCount": 0,
+      "pairs": [
+        {
+          "axis": [
+            -0.0000010025224017926367,
+            0.6788396106007678,
+            0.7342865810284107
+          ],
+          "codeA": "R02",
+          "codeB": "C04",
+          "moduleA": "module_8db3abac-a167-4ec4-a32f-e07f16329376",
+          "moduleB": "module_f0156c7a-445d-4386-ae77-619e4bf82d09",
+          "nameA": "红褐后坡屋面",
+          "nameB": "烟囱后封片",
+          "partA": "part_56aadbf0-e8fa-43c2-9329-2a6c67e0c193",
+          "partB": "part_a0127401-4711-4fe3-aa8d-4a295d9728d3",
+          "penetrationMm": 0.7933967232663335
+        }
+      ],
+      "status": "error",
+      "toleranceMm": 0.02
+    }
+  },
+  "finishedAt": "2026-10-04T09:47:14.324Z"
 }
