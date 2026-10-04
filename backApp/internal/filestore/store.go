@@ -32,7 +32,7 @@ var mimeTypes = map[string]string{
 	".webp": "image/webp", ".glb": "model/gltf-binary", ".csv": "text/csv; charset=utf-8",
 	".html": "text/html; charset=utf-8", ".pdf": "application/pdf",
 	".dxf": "image/vnd.dxf", ".mp4": "video/mp4",
-	".ai": "application/postscript", ".tif": "image/tiff", ".tiff": "image/tiff",
+	".ai": "application/postscript", ".cdr": "application/vnd.corel-draw", ".tif": "image/tiff", ".tiff": "image/tiff",
 }
 
 func id() string {

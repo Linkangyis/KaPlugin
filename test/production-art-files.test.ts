@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
 import JSZip from 'jszip';
 import {startBrowserTestServer} from './render-browser-harness';
+import {sheetCorelSVG} from '../src/manufacturing/coreldraw';
 
 // Independent decoders are development-only. The application uses browser APIs.
 const bundledPython = path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe');
@@ -25,6 +26,7 @@ test('real production ZIP has board-specific AI and lossless TIFF matching PDF p
   try {
     await page.goto(server.url);
     const downloaded = page.waitForEvent('download', {timeout: 120000});
+    void downloaded.catch(()=>{}); // Preserve the original export error if it fails before starting a download.
     const result = await page.evaluate(async () => {
       const fixturePath = '/test/fixtures/mixed-stock.ts', exportPath = '/src/manufacturing/export-production.ts';
       const {mixedStockFixture} = await import(fixturePath), {exportProduction} = await import(exportPath);
@@ -60,7 +62,7 @@ test('real production ZIP has board-specific AI and lossless TIFF matching PDF p
     const index = JSON.parse(await zip.file('stock-index.json')!.async('string'));
     assert.equal(manifest.sheets.length, 2); assert.deepEqual(index.sheets, manifest.sheets);
     assert.equal(zip.file('print-front.pdf'), null, 'mixed stocks must not produce ambiguous combined root PDFs');
-    assert.ok(Object.keys(zip.files).every(filename => !filename.toLowerCase().endsWith('.cdr')), 'never rename an unrelated vector format to .cdr');
+    assert.equal(Object.keys(zip.files).filter(filename => filename.toLowerCase().endsWith('.cdr')).length,manifest.sheets.length);
     const savedProject = JSON.parse(await zip.file('project.json')!.async('string'));
     assert.deepEqual(savedProject, result.source, 'export must not edit the project, packing, thickness or material settings');
     for (const file of manifest.files) {
@@ -70,12 +72,17 @@ test('real production ZIP has board-specific AI and lossless TIFF matching PDF p
       assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256, file.path);
     }
     assert.equal(new Set(manifest.files.map((file: any) => file.path)).size, manifest.files.length);
+    const cdrReports:any[]=[];
     for (const sheet of manifest.sheets) {
       assert.match(sheet.directory, /^stocks\/stock-[^/]+\/sheets\/\d{3}$/);
       assert.equal(sheet.cutAI, `${sheet.directory}/CUT.ai`);
       assert.equal(sheet.frontTIFF, `${sheet.directory}/print-front.tif`);
       assert.equal(sheet.backTIFF, `${sheet.directory}/print-back.tif`);
-      assert.equal(sheet.formats.cdr.supported, false);
+      assert.equal(sheet.cutCDR,`${sheet.directory}/CUT.cdr`);assert.equal(sheet.formats.cdr.supported,true);assert.equal(sheet.formats.cdr.native,false);assert.equal(sheet.formats.cdr.container,'RIFF/CDRX');
+      const cdr=await zip.file(sheet.cutCDR)!.async('nodebuffer'),cdrPath=path.join(directory,`sheet-${sheet.sheet}.cdr`),svgPath=path.join(directory,`sheet-${sheet.sheet}.svg`),auditPath=path.join(directory,`sheet-${sheet.sheet}.json`);
+      await fs.writeFile(cdrPath,cdr);await fs.writeFile(svgPath,sheetCorelSVG(result.source,result.source.layout,sheet.sheet));
+      const cdrAudit=spawnSync(process.execPath,['test/helpers/corel-cut-audit.mjs',svgPath,cdrPath,auditPath,'--require-preserved'],{encoding:'utf8',windowsHide:true});assert.equal(cdrAudit.status,0,cdrAudit.stdout+cdrAudit.stderr);
+      cdrReports.push({stockId:sheet.stockId,path:sheet.cutCDR,bytes:cdr.length,sha256:createHash('sha256').update(cdr).digest('hex'),decoded:JSON.parse(await fs.readFile(auditPath,'utf8'))});
       const ai = await zip.file(sheet.cutAI)!.async('string');
       assert.ok(ai.startsWith('%!PS-Adobe-3.0 EPSF-3.0\n'));
       assert.match(ai, /%AI5_FileFormat 1\.1/); assert.match(ai, /\(CUT\) Ln/);
@@ -188,6 +195,10 @@ print(json.dumps(reports))
     assert.ok(reports.filter((report: any) => report.stock === 'wood-A3').every((report: any) => report.tiles === 2 && report.seamPixels > 200));
     assert.ok(reports.every((report: any) => report.comparedPDFPixels > 500_000));
     console.log(JSON.stringify({productionArtFiles: reports}));
+    if(process.env.KAPLUGIN_CDR_EVIDENCE==='1'){
+      await fs.mkdir('release/examples',{recursive:true});await fs.copyFile(outputPath,'release/examples/cdr-production.zip');
+      await fs.writeFile('docs/cdr-export-validation.json',JSON.stringify({checkedAt:new Date().toISOString(),passed:true,format:'CorelDRAW compatible RIFF/CDRX; 32-bit CMX/CCX exchange',nativeModernCDR:false,externalConverter:false,corelDrawApplicationOpened:false,projectUnchanged:result.unchanged,mixedStocks:true,allFileHashesVerified:true,cdrReports,tiffRegression:reports,productionExample:'examples/cdr-production.zip'},null,2));
+    }
   } finally {
     await browser.close(); await server.close();
     await fs.rm(directory, {recursive: true, force: true});

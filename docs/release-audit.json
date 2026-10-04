@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-10-04T09:53:53.679Z",
+  "checkedAt": "2026-10-04T10:17:38.753Z",
   "destination": "D:/XListCom/KaPluginUserApp",
   "passed": true,
   "toolCount": 126,
@@ -11,6 +11,7 @@
     "Large-image snapshot reuse and zero-idle-RAF frontend passed the isolated 300-second memory soak",
     "Compound physics worker and 496-part/360-step error-recovery validation are packaged; actual instability remains a failure",
     "Exactly 126 unique current tools are packaged, including full production and independent assembly checks",
+    "Compatible CDRX export, decoded per-stock sheets, native CDR save support, complete converter notices and application build source are packaged",
     "Normal-map tools, plain-versus-baked print validation, GLB normals and real production examples are packaged",
     "Six stock tools and the verified mixed-paper/wood sample with separate stock folders and four PDFs are packaged",
     "Native diagnostics tools and documented PNG/JPEG/WebP image export are packaged",

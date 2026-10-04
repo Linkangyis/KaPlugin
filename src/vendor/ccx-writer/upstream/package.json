@@ -1,0 +1,43 @@
+{
+  "name": "ccx-writer-ts",
+  "version": "0.2.0",
+  "description": "Native TypeScript port of ccx-writer: SVG to byte-compatible CorelDRAW CMX / CCX",
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./svgprep": "./dist/svgprep.js"
+  },
+  "bin": {
+    "ccx-writer": "./dist/cli.js",
+    "ccx-svgprep": "./dist/svgprep-cli.js"
+  },
+  "files": [
+    "dist",
+    "src",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:parity": "npm run build && node test/geometry-parity.mjs && node test/frontend-parity.mjs && node test/writer-parity.mjs && node test/parity.mjs",
+    "prepack": "npm run build",
+    "test:cut": "node test/cut-audit.mjs test/fixtures/CUT.svg outputs/CUT.cdr outputs/CUT.audit.json --require-preserved"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "0.8.11",
+    "pako": "2.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pako": "^2.0.4",
+    "typescript": "^5.9.0"
+  }
+}

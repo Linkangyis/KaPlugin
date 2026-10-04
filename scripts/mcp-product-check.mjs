@@ -96,6 +96,7 @@ async function inspectArtifact(result,extension){
   if(extension==='.svg'){const text=bytes.toString();assert.match(text,/<svg\b/);assert.match(text,/mm/);assert.ok(text.includes('OBS-B01')&&text.includes('OBS-U01'),'SVG must label both user-created panels');}
   if(extension==='.csv'){const text=bytes.toString('utf8');assert.ok(text.includes('OBS-B01')&&text.includes('OBS-U01'),'BOM must contain both panel codes');}
   if(extension==='.dxf'){assert.match(bytes.toString(),/SECTION/);assert.match(bytes.toString(),/LWPOLYLINE/);assert.match(bytes.toString(),/\$INSUNITS/);}
+  if(extension==='.cdr'){assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'CDRX');assert.equal(bytes.readUInt32LE(4)+8,bytes.length);}
   if(extension==='.kaproj'||extension==='.zip'){
     assert.equal(bytes.subarray(0,2).toString(),'PK');const zip=await JSZip.loadAsync(bytes,{checkCRC32:true});record.entries=Object.keys(zip.files).filter(name=>!zip.files[name].dir);
     if(extension==='.kaproj'){assert.ok(zip.file('project.json'));record.project=JSON.parse(await zip.file('project.json').async('string'));assert.equal(record.project.parts.length,2);for(const asset of record.project.assets){assert.ok(asset.dataUrl.startsWith('zip:'));const entry=zip.file(asset.dataUrl.slice(4));assert.ok(entry,'Embedded asset missing from saved package');asset.dataUrl='data:'+asset.mime+';base64,'+await entry.async('base64');}}
@@ -214,6 +215,8 @@ try{
   check('Explicit preview returns PNG MCP ImageContent without embedding base64 in text or structured JSON',{bytes:previewBytes.length,sha256:hash(previewBytes)});
   await inspectArtifact(await invoke('kap_export_cut_svg',{sheetWidth:320,outputPath:out('observatory-cut.svg')}),'.svg');
   await inspectArtifact(await invoke('kap_export_sheet',{sheet:0,format:'dxf',outputPath:out('observatory-sheet.dxf')}),'.dxf');
+  const cdrOutput=await invoke('kap_export_sheet',{sheet:0,format:'cdr',outputPath:out('observatory-sheet.cdr')});assert.equal(cdrOutput.formatInfo.container,'RIFF/CDRX');assert.equal(cdrOutput.formatInfo.native,false);await inspectArtifact(cdrOutput,'.cdr');
+  check('MCP exports a real offline CDRX file through the native .cdr save path and declares its CMX/CCX compatibility format');
   await inspectArtifact(await invoke('kap_export_bom',{outputPath:out('observatory-bom.csv')}),'.csv');
   await inspectArtifact(await invoke('kap_export_glb',{outputPath:out('observatory.glb')}),'.glb');
   await inspectArtifact(await invoke('kap_export_tutorial',{format:'pdf',outputPath:out('observatory-guide.pdf')}),'.pdf');

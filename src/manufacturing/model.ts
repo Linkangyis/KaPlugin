@@ -69,7 +69,7 @@ export function getPrintLabels(project:Project,layout:CutLayout):{labels:PrintLa
   return {labels,diagnostics};
 }
 /** A direct cutting/preview export must not silently use another board's kerf or dimensions. */
-function checkedSheetManufacturing(project:Project,layout:CutLayout,sheet:number):ManufacturingSettings{
+export function checkedSheetManufacturing(project:Project,layout:CutLayout,sheet:number):ManufacturingSettings{
   const stockId=getSheetStockId(layout,sheet),m=getSheetManufacturing(project,layout,sheet);
   for(const placement of layout.placements.filter(pl=>pl.sheet===sheet)){
     const part=project.parts.find(p=>p.id===placement.partId);

@@ -1,0 +1,86 @@
+{
+  "source": "D:/XListCom/CcxWriterTs/TypeScript",
+  "upstreamPackage": "ccx-writer-ts",
+  "version": "0.2.0",
+  "copiedOn": "2026-10-04",
+  "license": "AGPL-3.0-or-later",
+  "originDirectoryModified": false,
+  "files": [
+    {
+      "path": "upstream/src/binary.ts",
+      "sha256": "c2845d6cdf44bef240ed0812f5a9a996ae2733ee09dc08eacc7bca6124d3e1b3"
+    },
+    {
+      "path": "upstream/src/cli.ts",
+      "sha256": "324e6a4ca44461b5693de05be6e79e242f0403d57d9734265eadc492fe702b86"
+    },
+    {
+      "path": "upstream/src/cmx.ts",
+      "sha256": "106ea737b457530d817a616b57fdf0993d3a3229f633be78552a878d8034bc13"
+    },
+    {
+      "path": "upstream/src/errors.ts",
+      "sha256": "617fce1ac8ef2ffd354dc5ec01dbe1dfa49d793d5f1f17b0e1527c8fad509948"
+    },
+    {
+      "path": "upstream/src/geometry.ts",
+      "sha256": "18158654f5f4603488e5dd9646f0572c101a8a64a35480693f22d2502a708285"
+    },
+    {
+      "path": "upstream/src/index.ts",
+      "sha256": "ace001a282c75596269a92f99cd8aed5aeb5e616e74c94ded8c4d01027522bea"
+    },
+    {
+      "path": "upstream/src/page-size.ts",
+      "sha256": "c7a29f00852918c715f259804005d9f9a18e1854b3d9efd17e07399f72d17fb5"
+    },
+    {
+      "path": "upstream/src/py2dash.ts",
+      "sha256": "fe04e5e7b85b88cbd251801bce251a61a0da28b0284c87416670c4f929a25eb1"
+    },
+    {
+      "path": "upstream/src/py2names.ts",
+      "sha256": "fec27eeef50f5ef8e4e65c8f7d3620d7f57c91f457dd84573ea92b91f761edc2"
+    },
+    {
+      "path": "upstream/src/svg-colors.ts",
+      "sha256": "0c08ed64dcfb05a89b50b810ae74d5185368ef63862bd685540d314f21144d51"
+    },
+    {
+      "path": "upstream/src/svg-encoding.ts",
+      "sha256": "84e3be199d5008686c6f46189968ab34fd105929c27d20c303cf25c9cd153e5d"
+    },
+    {
+      "path": "upstream/src/svg-utils.ts",
+      "sha256": "0b283ae519e6ccd5d46c560f2f689565b5417e621ab0e0c47e5dea5a2dce33fe"
+    },
+    {
+      "path": "upstream/src/svg.ts",
+      "sha256": "946d7eadb897a4df4940043f1006c0688d0c8309f291d5ae76fff2a5e665cc96"
+    },
+    {
+      "path": "upstream/src/svgprep-cli.ts",
+      "sha256": "7b572430b9051e5f8b87f6fc63449f33f0415ab262a02377958e43ffc68cfded"
+    },
+    {
+      "path": "upstream/src/svgprep.ts",
+      "sha256": "41d59ba96c42f9ea855ca5ba0b8ec9c37db2fd895c177a65b153b3761b860f51"
+    },
+    {
+      "path": "upstream/src/types.ts",
+      "sha256": "9ee9762e3dcbeff998877a5c388398742cbe957bf02d7e0d5e56672c3efd2879"
+    },
+    {
+      "path": "upstream/src/xml-error.ts",
+      "sha256": "bf5acc952120718d1f956605e316182d7c77aebbb835146fce7c372d71a96c9d"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+    },
+    {
+      "path": "NOTICE",
+      "sha256": "505d0d64c479a01a393569a212fb0d6c4d1eff5665ccc05d9e9b44e5de64578a"
+    }
+  ]
+}

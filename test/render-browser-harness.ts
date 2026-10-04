@@ -15,7 +15,7 @@ export async function startBrowserTestServer(name: string, route: string, html: 
     // ws:false matters as well as hmr:false: in middleware mode Vite otherwise
     // creates its transport on the shared fallback port 24678 even without HMR.
     appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false },
-    optimizeDeps: { noDiscovery: true, entries: [], include: ['three', 'jszip', 'jspdf', 'clipper-lib', 'polygon-clipping', 'ajv'] },
+    optimizeDeps: { noDiscovery: true, entries: [], include: ['three', 'jszip', 'jspdf', 'clipper-lib', 'polygon-clipping', 'ajv', '@xmldom/xmldom', 'pako', 'buffer/index.js'] },
     plugins: [{ name: `test-host-${name}`, configureServer(server) {
       server.middlewares.use(route, (_request, response) => { response.setHeader('content-type', 'text/html'); response.end(html); });
     } }]

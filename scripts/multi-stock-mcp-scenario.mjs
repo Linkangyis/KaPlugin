@@ -41,7 +41,7 @@ export async function verifyMultiStock({call,page,check,runDir}){
     const cut=await zip.file(sheet.directory+'/CUT.svg').async('string');assert.ok(cut.includes(`width="${expected[0]}mm"`));assert.ok(cut.includes(isWood?base.id:wall.id));assert.ok(!cut.includes(isWood?wall.id:base.id));assert.ok(zip.file(sheet.directory+'/CUT.dxf'));
     const ai=await zip.file(sheet.cutAI).async('string');assert.ok(ai.startsWith('%!PS-Adobe-3.0 EPSF-3.0'));assert.ok(ai.includes('(CUT) Ln'));assert.ok(ai.includes(`%%KaPluginSheetMM: ${expected[0]} ${expected[1]}`));
     for(const tiff of [sheet.frontTIFF,sheet.backTIFF]){const bytes=await zip.file(tiff).async('nodebuffer');assert.equal(bytes.subarray(0,4).toString('hex'),'49492a00');assert.ok(bytes.length>200);}
-    assert.equal(sheet.formats.cdr.supported,false);assert.equal(zip.file(sheet.directory+'/CUT.cdr'),null);
+    assert.equal(sheet.formats.cdr.supported,true);assert.equal(sheet.formats.cdr.native,false);const cdr=await zip.file(sheet.cutCDR).async('nodebuffer');assert.equal(cdr.toString('ascii',0,4),'RIFF');assert.equal(cdr.toString('ascii',8,12),'CDRX');assert.equal(cdr.readUInt32LE(4)+8,cdr.length);
     assert.ok((await zip.file(stock.calibration).async('string')).includes(`t=${isWood?3:2}`));
   }
   assert.ok(zip.file('BOM.csv'));assert.ok(zip.file('stock-BOM.csv'));assert.ok(zip.file('tutorial/assembly.pdf'));

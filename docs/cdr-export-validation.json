@@ -1,0 +1,317 @@
+{
+  "checkedAt": "2026-10-04T10:10:51.648Z",
+  "passed": true,
+  "softwareChecks": {"testsPassed":304,"testsFailed":0,"mcpScenariosPassed":29,"nativeGoTestsPassed":true,"typescriptBuildPassed":true},
+  "format": "CorelDRAW compatible RIFF/CDRX; 32-bit CMX/CCX exchange",
+  "nativeModernCDR": false,
+  "externalConverter": false,
+  "corelDrawApplicationOpened": false,
+  "projectUnchanged": true,
+  "mixedStocks": true,
+  "allFileHashesVerified": true,
+  "cdrReports": [
+    {
+      "stockId": "wood-A3",
+      "path": "stocks/stock-wood-A3/sheets/001/CUT.cdr",
+      "bytes": 656,
+      "sha256": "e44464b8de8fbee48979ffe2cc5f5b15b7df1eaa810a52a6c9cd5dd089403f9c",
+      "decoded": {
+        "passed": true,
+        "source": {
+          "path": "C:\\Users\\Aa196\\AppData\\Local\\Temp\\kap-production-art-r3n455\\sheet-0.svg",
+          "sha256": "5da1df435f8870b0fb664bbc7f8e351b3a53f88f13d491dc99271627d80ca34f",
+          "pageMm": [
+            420,
+            297
+          ],
+          "shapeCount": 1,
+          "subpathCount": 1,
+          "closedSubpathCount": 1,
+          "internalCutoutContourCount": 0,
+          "registrationCircleCount": 0,
+          "centerlineBoundsMm": [
+            299.9,
+            39.9,
+            400.1,
+            120.1
+          ],
+          "centerlineSizeMm": [
+            100.20000000000005,
+            80.19999999999999
+          ]
+        },
+        "output": {
+          "path": "C:\\Users\\Aa196\\AppData\\Local\\Temp\\kap-production-art-r3n455\\sheet-0.cdr",
+          "sha256": "e44464b8de8fbee48979ffe2cc5f5b15b7df1eaa810a52a6c9cd5dd089403f9c",
+          "container": "CDRX",
+          "bytes": 656,
+          "coordinateBits": 32,
+          "coordinateStepMm": 0.0001,
+          "polycurveCount": 1,
+          "nativeEllipseCount": 0,
+          "instructionCount": 5,
+          "centerlineBoundsMm": [
+            299.9,
+            39.900000000000006,
+            400.1,
+            120.1
+          ],
+          "strokeColors": [
+            "#ff0000"
+          ],
+          "strokeWidthsMm": [
+            0.01
+          ],
+          "pageSizeStored": true,
+          "pageMm": [
+            420,
+            297
+          ],
+          "paperSpecificationTag": 4,
+          "artworkFrameMm": [
+            100.2,
+            80.2
+          ],
+          "pageOriginRelativeToSourceMm": [
+            0,
+            0
+          ]
+        },
+        "comparison": {
+          "everyPointCompared": true,
+          "everyNodeCompared": true,
+          "everyStrokeCompared": true,
+          "allSourceGeometryExactlyRepresented": true,
+          "maxLineCoordinateErrorMm": 7.105427357601002e-15,
+          "maxCircleControlCoordinateErrorMm": 0,
+          "maxNativeCircleParameterErrorMm": 0,
+          "maxCircleRadialErrorMm": 0,
+          "approximatedCircleCount": 0,
+          "circleRepresentation": "native ellipse",
+          "sampledMaxCircleRadialErrorMm": 0,
+          "circleSamplesPerQuarter": 0,
+          "maximumCoordinateRoundingMm": 0.00005,
+          "sourcePageSizePreservedAsMetadata": true
+        },
+        "limitations": [
+          "This audit decodes the file bytes independently; it does not open the output in CorelDRAW or certify that application’s import behaviour."
+        ],
+        "objects": [
+          {
+            "index": 1,
+            "kind": "path",
+            "partId": null,
+            "subpaths": 1,
+            "representation": "polycurve",
+            "points": 5,
+            "strokeColor": "#ff0000",
+            "strokeWidthMm": 0.01,
+            "sourceGeometryExactlyRepresented": true,
+            "sourceBoundsMm": [
+              299.9,
+              39.9,
+              400.1,
+              120.1
+            ],
+            "outputBoundsMm": [
+              299.9,
+              39.900000000000006,
+              400.1,
+              120.1
+            ],
+            "sizeMm": [
+              100.20000000000005,
+              80.19999999999999
+            ],
+            "maxCoordinateErrorMm": 7.105427357601002e-15
+          }
+        ]
+      }
+    },
+    {
+      "stockId": "paper-A4",
+      "path": "stocks/stock-paper-A4/sheets/002/CUT.cdr",
+      "bytes": 658,
+      "sha256": "9a70464295e14b3d70eedd7adc64797996baf1d018b6f5478eac4f223a15f450",
+      "decoded": {
+        "passed": true,
+        "source": {
+          "path": "C:\\Users\\Aa196\\AppData\\Local\\Temp\\kap-production-art-r3n455\\sheet-1.svg",
+          "sha256": "a4741afb30c38a011590ffbb67bf0b6e446a6ee7fdd1dac131d9950a25ee45c7",
+          "pageMm": [
+            210,
+            297
+          ],
+          "shapeCount": 1,
+          "subpathCount": 1,
+          "closedSubpathCount": 1,
+          "internalCutoutContourCount": 0,
+          "registrationCircleCount": 0,
+          "centerlineBoundsMm": [
+            10,
+            15,
+            70,
+            55
+          ],
+          "centerlineSizeMm": [
+            60,
+            40
+          ]
+        },
+        "output": {
+          "path": "C:\\Users\\Aa196\\AppData\\Local\\Temp\\kap-production-art-r3n455\\sheet-1.cdr",
+          "sha256": "9a70464295e14b3d70eedd7adc64797996baf1d018b6f5478eac4f223a15f450",
+          "container": "CDRX",
+          "bytes": 658,
+          "coordinateBits": 32,
+          "coordinateStepMm": 0.0001,
+          "polycurveCount": 1,
+          "nativeEllipseCount": 0,
+          "instructionCount": 5,
+          "centerlineBoundsMm": [
+            10,
+            15,
+            70,
+            55
+          ],
+          "strokeColors": [
+            "#ff0000"
+          ],
+          "strokeWidthsMm": [
+            0.01
+          ],
+          "pageSizeStored": true,
+          "pageMm": [
+            210,
+            297
+          ],
+          "paperSpecificationTag": 4,
+          "artworkFrameMm": [
+            60,
+            40
+          ],
+          "pageOriginRelativeToSourceMm": [
+            0,
+            0
+          ]
+        },
+        "comparison": {
+          "everyPointCompared": true,
+          "everyNodeCompared": true,
+          "everyStrokeCompared": true,
+          "allSourceGeometryExactlyRepresented": true,
+          "maxLineCoordinateErrorMm": 0,
+          "maxCircleControlCoordinateErrorMm": 0,
+          "maxNativeCircleParameterErrorMm": 0,
+          "maxCircleRadialErrorMm": 0,
+          "approximatedCircleCount": 0,
+          "circleRepresentation": "native ellipse",
+          "sampledMaxCircleRadialErrorMm": 0,
+          "circleSamplesPerQuarter": 0,
+          "maximumCoordinateRoundingMm": 0.00005,
+          "sourcePageSizePreservedAsMetadata": true
+        },
+        "limitations": [
+          "This audit decodes the file bytes independently; it does not open the output in CorelDRAW or certify that application’s import behaviour."
+        ],
+        "objects": [
+          {
+            "index": 1,
+            "kind": "path",
+            "partId": null,
+            "subpaths": 1,
+            "representation": "polycurve",
+            "points": 5,
+            "strokeColor": "#ff0000",
+            "strokeWidthMm": 0.01,
+            "sourceGeometryExactlyRepresented": true,
+            "sourceBoundsMm": [
+              10,
+              15,
+              70,
+              55
+            ],
+            "outputBoundsMm": [
+              10,
+              15,
+              70,
+              55
+            ],
+            "sizeMm": [
+              60,
+              40
+            ],
+            "maxCoordinateErrorMm": 0
+          }
+        ]
+      }
+    }
+  ],
+  "tiffRegression": [
+    {
+      "stock": "wood-A3",
+      "side": "front",
+      "pixels": [
+        2481,
+        1754
+      ],
+      "dpi": [
+        150.041429,
+        150.005387
+      ],
+      "tiles": 2,
+      "labelInkPixels": 152,
+      "comparedPDFPixels": 4351674,
+      "seamPixels": 217
+    },
+    {
+      "stock": "wood-A3",
+      "side": "back",
+      "pixels": [
+        2481,
+        1754
+      ],
+      "dpi": [
+        150.041429,
+        150.005387
+      ],
+      "tiles": 2,
+      "labelInkPixels": 152,
+      "comparedPDFPixels": 4351674,
+      "seamPixels": 217
+    },
+    {
+      "stock": "paper-A4",
+      "side": "front",
+      "pixels": [
+        827,
+        1170
+      ],
+      "dpi": [
+        100.027619,
+        100.060606
+      ],
+      "tiles": 1,
+      "labelInkPixels": 19,
+      "comparedPDFPixels": 967590,
+      "seamPixels": 0
+    },
+    {
+      "stock": "paper-A4",
+      "side": "back",
+      "pixels": [
+        827,
+        1170
+      ],
+      "dpi": [
+        100.027619,
+        100.060606
+      ],
+      "tiles": 1,
+      "labelInkPixels": 25,
+      "comparedPDFPixels": 967590,
+      "seamPixels": 0
+    }
+  ],
+  "productionExample": "examples/cdr-production.zip"
+}

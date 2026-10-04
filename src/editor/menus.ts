@@ -6,7 +6,7 @@ interface MenuDefinition { id: string; label: string; items: MenuItem[] }
 export interface MenuController { closeAll(): void; dispose(): void }
 const command = (action: string, label: string, shortcut = ''): MenuCommand => ({ action, label, shortcut });
 const exportItems: MenuItem[] = [
-  command('save-json', '工程 JSON…'), 'separator', command('export-svg', '刀线 SVG…'), command('export-bom', '物料清单 CSV…'),
+  command('save-json', '工程 JSON…'), 'separator', command('export-sheet', '导出单板刀线…'), command('export-svg', '刀线 SVG…'), command('export-bom', '物料清单 CSV…'),
   command('export-glb', '三维模型 GLB…'), command('export-png', '图片 PNG / JPEG / WebP…'), command('export-video', '装配视频 MP4…'), 'separator', command('tutorial', '装配教程…'), command('production-export', '整套生产包…')
 ];
 const definitions: MenuDefinition[] = [

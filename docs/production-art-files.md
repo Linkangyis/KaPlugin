@@ -1,10 +1,11 @@
-# 每板 AI 刀线与 TIFF 印刷
+# 每板 AI / CDR 刀线与 TIFF 印刷
 
 生产 ZIP 现在自动为每块板材增加三个文件，不需要安装 Illustrator、CorelDRAW、Python 或外部转换器。MCP `kap_export_production` 与界面「导出生产包」使用同一流程。
 
 ```text
 stocks/<板材标识>/sheets/001/
   CUT.ai
+  CUT.cdr
   CUT.svg
   CUT.dxf
   print-front.tif
@@ -43,16 +44,16 @@ TIFF 采用 2048 像素分块与浏览器原生 Deflate 无损压缩，不建立
 
 目前为 RGB 输出，不含专用印厂 ICC 或 CMYK 分色；需要这些处理时由印前流程按实际纸材、油墨和设备处理。经典 TIFF 单文件使用 32 位偏移，超过 4 GiB 时明确拒绝，不会写出损坏文件。
 
-## CDR 状态
+## CorelDRAW 兼容 CDR
 
-**本次没有输出原生 `.cdr`。** 在不依赖外部软件的约束下，目前没有找到可直接采用并完成生产验证的纯 JS/WASM 原生 CDR 写出库。
+现已内置用户提供的 ccx-writer-ts 0.2.0。每板新增 `CUT.cdr`，支持界面单板导出及 MCP `kap_export_sheet format:"cdr"`，无需外部转换软件。
 
-一些项目虽提供 `cdr_saver`，实际创建的是 CMX/CCX 交换容器。例如 [UniConvertor 的保存入口](https://github.com/sk1-project/uniconvertor/blob/master/src/uc2/formats/cdr/__init__.py) 使用 CMX Presenter，[原生 CDR 转换入口](https://github.com/sk1-project/uniconvertor/blob/master/src/uc2/formats/cdr/cdr_presenter.py) 没有实现从新模型生成对象的逻辑。这与本功能需要的可靠刀线文件不同。
+输出为 CorelDRAW 兼容 RIFF/CDRX（32 位 CMX/CCX 交换格式），不是现代原生 CDR 文档。每板独立写入实际纸张尺寸与已补偿的闭合 CUT 刀线，无填充、编号或套准标记。转换失败会拒绝交付，不能将其他格式改名代替。
 
-工程包不会把 AI、SVG 或 CMX 换成 `.cdr` 后缀。`manifest.json` 和 `stock-index.json` 的逐板记录明确给出 `formats.cdr.supported:false`；可用的刀线文件是 AI/SVG/DXF。
+`manifest.json` 和 `stock-index.json` 的逐板记录包含 `cutCDR` 路径及 `formats.cdr` 的容器、编码、转换器版本和 `native:false` 语义；兼容输出 `supported:true`。[完整说明及验证](cdr-export.md)。
 
 ## 验证
 
 AI 使用独立 PostScript 解释器转换后核验页面尺寸、路径数量、线宽、颜色和孔洞；TIFF 使用独立图像解码器核验像素、物理尺寸、DPI、背翻及分块接缝。验证工具仅用于开发测试，不随客户端运行，也不是客户安装要求。本机未安装 Illustrator/CorelDRAW，因此不声称已在这两款软件中实机打开验证。
 
-验证记录：[实际解码结果](production-art-files-validation.json)。[下载示例生产包](../examples/ai-tiff-production.zip)。
+原 AI/TIFF 验证记录：[实际解码结果](production-art-files-validation.json)。当前包含 CDR 的双板材包：[示例生产包](../examples/cdr-production.zip)。

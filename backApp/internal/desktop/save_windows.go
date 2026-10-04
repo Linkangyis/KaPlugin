@@ -49,7 +49,7 @@ func validateSaveName(name string) error {
 		}
 	}
 	switch strings.ToLower(filepath.Ext(name)) {
-	case ".zip", ".json", ".png", ".jpg", ".jpeg", ".webp", ".kaproj", ".svg", ".glb", ".csv", ".html", ".pdf", ".dxf", ".mp4":
+	case ".zip", ".json", ".png", ".jpg", ".jpeg", ".webp", ".kaproj", ".svg", ".glb", ".csv", ".html", ".pdf", ".dxf", ".ai", ".cdr", ".tif", ".tiff", ".mp4":
 		return nil
 	}
 	return errors.New("不支持的导出类型")
@@ -62,7 +62,7 @@ func chooseNativeSavePath(owner uintptr, name, directory string) (string, error)
 	file := make([]uint16, 32768)
 	copy(file, utf16.Encode([]rune(name)))
 	extension := strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), ".")
-	filter := utf16.Encode([]rune(strings.ToUpper(extension) + " 文件\x00*." + extension + "\x00\x00"))
+	filter := utf16.Encode([]rune(saveFileFilter(extension)))
 	initialDir, err := syscall.UTF16PtrFromString(directory)
 	if err != nil {
 		return "", err
@@ -88,4 +88,14 @@ func chooseNativeSavePath(owner uintptr, name, directory string) (string, error)
 		return "", err
 	}
 	return path, nil
+}
+
+func saveFileFilter(extension string) string {
+	label := strings.ToUpper(extension) + " 文件"
+	if extension == "cdr" {
+		label = "CorelDRAW 兼容文件（CMX/CCX）"
+	} else if extension == "ai" {
+		label = "Adobe Illustrator 兼容矢量文件"
+	}
+	return label + "\x00*." + extension + "\x00\x00"
 }

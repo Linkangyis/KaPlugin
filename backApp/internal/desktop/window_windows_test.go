@@ -31,7 +31,7 @@ func TestCloseNeedsExplicitApproval(t *testing.T) {
 	}
 }
 func TestNativeSaveSupportsEditorArtifacts(t *testing.T) {
-	for _, name := range []string{"工程.kaproj", "project.zip", "project.json", "cut.svg", "cut.dxf", "image.png", "model.glb", "parts.csv", "guide.html", "guide.pdf"} {
+	for _, name := range []string{"工程.kaproj", "project.zip", "project.json", "cut.svg", "cut.dxf", "cut.ai", "cut.cdr", "CUT.CDR", "print.tif", "print.tiff", "image.png", "model.glb", "parts.csv", "guide.html", "guide.pdf"} {
 		if err := validateSaveName(name); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
