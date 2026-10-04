@@ -39,9 +39,13 @@ export async function verifyMultiStock({call,page,check,runDir}){
     const bom=await zip.file(stock.bom).async('string');assert.ok(bom.includes(ownCode));assert.ok(!bom.includes(otherCode));
     const sheet=manifest.sheets.find(sheet=>sheet.stockId===stock.stockId);assert.equal(sheet.localPage,1);assert.equal(sheet.backFlipAxis,isWood?'y':'x');assert.equal(sheet.dpi,isWood?100:150);
     const cut=await zip.file(sheet.directory+'/CUT.svg').async('string');assert.ok(cut.includes(`width="${expected[0]}mm"`));assert.ok(cut.includes(isWood?base.id:wall.id));assert.ok(!cut.includes(isWood?wall.id:base.id));assert.ok(zip.file(sheet.directory+'/CUT.dxf'));
+    const ai=await zip.file(sheet.cutAI).async('string');assert.ok(ai.startsWith('%!PS-Adobe-3.0 EPSF-3.0'));assert.ok(ai.includes('(CUT) Ln'));assert.ok(ai.includes(`%%KaPluginSheetMM: ${expected[0]} ${expected[1]}`));
+    for(const tiff of [sheet.frontTIFF,sheet.backTIFF]){const bytes=await zip.file(tiff).async('nodebuffer');assert.equal(bytes.subarray(0,4).toString('hex'),'49492a00');assert.ok(bytes.length>200);}
+    assert.equal(sheet.formats.cdr.supported,false);assert.equal(zip.file(sheet.directory+'/CUT.cdr'),null);
     assert.ok((await zip.file(stock.calibration).async('string')).includes(`t=${isWood?3:2}`));
   }
   assert.ok(zip.file('BOM.csv'));assert.ok(zip.file('stock-BOM.csv'));assert.ok(zip.file('tutorial/assembly.pdf'));
+  const standaloneAI=path.join(runDir,'standalone-laser-sheet.ai');const aiOutput=await invoke('kap_export_sheet',{sheet:layout.sheetStockIds.indexOf(wood.id),format:'ai',outputPath:standaloneAI});assert.equal(aiOutput.path,standaloneAI);assert.ok((await fs.readFile(standaloneAI,'utf8')).startsWith('%!PS-Adobe-3.0 EPSF-3.0'));
   // Artwork edits keep placements but make their revision stale. The actual UI
   // export refresh must retain the stock mapping when revalidating that layout.
   await invoke('kap_part_update',{partId:wall.id,changes:{notes:'在各自板材文件夹中生产'}});

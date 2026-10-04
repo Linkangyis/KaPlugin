@@ -27,7 +27,8 @@ stocks/
     manufacturing.json
     calibration.svg
     sheets/NNN/
-      CUT.svg / CUT.dxf
+      CUT.ai / CUT.svg / CUT.dxf
+      print-front.tif / print-back.tif
       print-front-preview.png
       print-back-preview.png
   stock-<板材ID>/                   ← 另一种板材，具有同样的一套独立文件
@@ -63,3 +64,5 @@ production-checks.json / physics-report.json / manifest.json
 
 
 交付示例：[可编辑工程](../examples/multi-stock-demo.kaproj)、[实际分类生产包](../examples/multi-stock-production.zip)、[界面预览](../examples/multi-stock-preview.png)。
+
+新增每板AI与TIFF的详细规格及CDR状态见[生产文件说明](production-art-files.md)。

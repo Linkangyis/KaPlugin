@@ -1,0 +1,182 @@
+{
+  "checkedAt": "2026-10-04T08:38:23.468644+00:00",
+  "implementedFormats": [
+    "AI5-compatible PostScript",
+    "RGB8 lossless TIFF"
+  ],
+  "nativeCDR": {
+    "implemented": false,
+    "externalConversion": false,
+    "reason": "No verified embeddable native CDR writer; no renamed CMX/CCX/AI placeholders."
+  },
+  "runtimeExternalDependencies": [],
+  "passed": true,
+  "tests": {
+    "passed": 284,
+    "failed": 0
+  },
+  "nativeMCP": {
+    "passed": true,
+    "checks": 28,
+    "standaloneAI": true
+  },
+  "aiIndependentDecoder": {
+    "tool": "Ghostscript 10.08.0 / pdfplumber 0.11.9",
+    "runtimeDependency": false,
+    "pages": 1,
+    "widthMM": 419.9995833333333,
+    "heightMM": 297.0000833333333,
+    "paths": 3,
+    "drawings": [
+      {
+        "kind": "rect",
+        "fill": false,
+        "color": [
+          0.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        "widthMM": 0.009999838888888888
+      },
+      {
+        "kind": "rect",
+        "fill": false,
+        "color": [
+          0.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        "widthMM": 0.009999838888888888
+      },
+      {
+        "kind": "rect",
+        "fill": false,
+        "color": [
+          0.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        "widthMM": 0.009999838888888888
+      }
+    ]
+  },
+  "tiffIndependentDecoder": {
+    "tools": "Pillow / pypdf",
+    "runtimeDependency": false,
+    "pages": [
+      {
+        "stock": "wood-A3",
+        "side": "front",
+        "pixels": [
+          2481,
+          1754
+        ],
+        "dpi": [
+          150.041429,
+          150.005387
+        ],
+        "tiles": 2,
+        "labelInkPixels": 152,
+        "comparedPDFPixels": 4351674,
+        "seamPixels": 217
+      },
+      {
+        "stock": "wood-A3",
+        "side": "back",
+        "pixels": [
+          2481,
+          1754
+        ],
+        "dpi": [
+          150.041429,
+          150.005387
+        ],
+        "tiles": 2,
+        "labelInkPixels": 152,
+        "comparedPDFPixels": 4351674,
+        "seamPixels": 217
+      },
+      {
+        "stock": "paper-A4",
+        "side": "front",
+        "pixels": [
+          827,
+          1170
+        ],
+        "dpi": [
+          100.027619,
+          100.060606
+        ],
+        "tiles": 1,
+        "labelInkPixels": 19,
+        "comparedPDFPixels": 967590,
+        "seamPixels": 0
+      },
+      {
+        "stock": "paper-A4",
+        "side": "back",
+        "pixels": [
+          827,
+          1170
+        ],
+        "dpi": [
+          100.027619,
+          100.060606
+        ],
+        "tiles": 1,
+        "labelInkPixels": 25,
+        "comparedPDFPixels": 967590,
+        "seamPixels": 0
+      }
+    ],
+    "comparedPixels": 10638528
+  },
+  "sampleSheets": [
+    {
+      "sheetWidth": 420,
+      "sheetHeight": 297,
+      "dpi": 100,
+      "directory": "stocks/stock-stock_321d7083-417d-4962-8598-ce34170fa6a7/sheets/001",
+      "cutAI": "stocks/stock-stock_321d7083-417d-4962-8598-ce34170fa6a7/sheets/001/CUT.ai",
+      "frontTIFF": "stocks/stock-stock_321d7083-417d-4962-8598-ce34170fa6a7/sheets/001/print-front.tif",
+      "backTIFF": "stocks/stock-stock_321d7083-417d-4962-8598-ce34170fa6a7/sheets/001/print-back.tif",
+      "rasterPixels": {
+        "width": 1654,
+        "height": 1170
+      },
+      "formats": {
+        "cutAI": "Adobe Illustrator 5 compatible PostScript; CUT paths only",
+        "printTIFF": "RGB 8-bit; lossless; physical page resolution",
+        "cdr": {
+          "supported": false,
+          "reason": "Native CDR generation is not available without external software; no substitute file is renamed to .cdr."
+        }
+      }
+    },
+    {
+      "sheetWidth": 210,
+      "sheetHeight": 297,
+      "dpi": 150,
+      "directory": "stocks/default/sheets/002",
+      "cutAI": "stocks/default/sheets/002/CUT.ai",
+      "frontTIFF": "stocks/default/sheets/002/print-front.tif",
+      "backTIFF": "stocks/default/sheets/002/print-back.tif",
+      "rasterPixels": {
+        "width": 1241,
+        "height": 1754
+      },
+      "formats": {
+        "cutAI": "Adobe Illustrator 5 compatible PostScript; CUT paths only",
+        "printTIFF": "RGB 8-bit; lossless; physical page resolution",
+        "cdr": {
+          "supported": false,
+          "reason": "Native CDR generation is not available without external software; no substitute file is renamed to .cdr."
+        }
+      }
+    }
+  ],
+  "nativeApplicationOpeningTested": false
+}

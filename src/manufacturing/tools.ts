@@ -12,6 +12,7 @@ import {checkPhysics} from '../physics/check';
 import {checkAssembly} from './assembly-check';
 import {inspectProduction} from './preflight';
 import {getPartManufacturing,getStockManufacturing} from './stocks';
+import {sheetAI} from './illustrator';
 const str={type:'string'},num={type:'number'},pos={type:'number',exclusiveMinimum:0},nonneg={type:'number',minimum:0},bool={type:'boolean'},projectId={type:'string'},expectedRevision={type:'integer',minimum:0};
 const v2={type:'array',items:num,minItems:2,maxItems:2};
 const file={outputPath:str,overwrite:bool};
@@ -31,9 +32,9 @@ export const MANUFACTURING_TOOLS:ToolDefinition[]=[
  define('kap_physics_settings_get','读取重力模拟时长、位移/掉落/转动阈值、地面和摩擦参数。',{},[],true),
  define('kap_physics_settings_set','设置工程物理检查参数，单位mm、秒与度；生产前检查始终包含物理模拟。',{changes:obj(physicsProperties)},['changes']),
  define('kap_physics_check','在隔离的真实刚体世界检查所有纸片（含隐藏/锁定项）掉落和全程最大位移；不改变工程姿态。',{settings:obj(physicsProperties)},[],true),
- define('kap_export_production','导出完整生产ZIP。多板材按stock标识分文件夹，每组独立正反PDF、SVG/DXF、BOM、工艺和校准条；顶层提供板材索引、完整工程与说明书。每页按自己的板材参数生产，存在error时拒绝导出。',{...file,includeTutorial:bool}),
+ define('kap_export_production','导出完整生产ZIP。多板材按stock标识分文件夹，每组独立正反PDF、BOM、工艺和校准条；各sheets/NNN内有CUT.svg/CUT.dxf/CUT.ai（AI5兼容矢量）和全尺寸print-front.tif/print-back.tif（RGB无损，与PDF同像素/DPI/背翻/出血）。完全离线、不依赖外部软件；暂不提供原生CDR，不将其他文件改后缀冒充。顶层提供板材索引、完整工程与说明书；存在error拒绝导出。',{...file,includeTutorial:bool}),
  define('kap_export_calibration','导出指定stockId（省略/null为默认板）的名义槽宽试插条SVG，以实测板材和机器校准配合。',{...file,stockId}),
- define('kap_export_sheet','按板号导出生产切割SVG或DXF。单位mm，激光模式自动补偿刀缝。',{...file,sheet:{type:'integer',minimum:0},format:{type:'string',enum:['svg','dxf']}},['sheet']),
+ define('kap_export_sheet','按板号导出生产切割SVG、DXF或AI（Adobe Illustrator 5兼容PostScript，独立CUT矢量路径）。真实毫米板幅，激光模式自动补偿刀缝；AI不含旁注编号/套准标记，暂不支持原生CDR。',{...file,sheet:{type:'integer',minimum:0},format:{type:'string',enum:['svg','dxf','ai']}},['sheet']),
 ];
 export async function manufacturingExecute(engine:EditorEngine,name:string,args:Record<string,any>,progress:(message:string,ratio?:number)=>void){
  const p=engine.getProject(args.projectId);if(args.expectedRevision!==undefined&&args.expectedRevision!==p.revision)throw new EditorError('REVISION_CONFLICT','工程版本已经改变');
@@ -50,7 +51,7 @@ export async function manufacturingExecute(engine:EditorEngine,name:string,args:
  if(name==='kap_connector_create'){const receiver=p.parts.find(part=>part.id===args.partB);const proposal=createConnectorCommands(p,{partA:args.partA,partB:args.partB,name:args.name,edgeCenter:args.edgeCenter,width:args.width,depth:args.depth,angle:args.angle,clearance:args.clearance??(receiver?getPartManufacturing(p,receiver):getManufacturing(p)).fitClearance});const result=await engine.execute('kap_batch',{projectId:p.id,expectedRevision:p.revision,commands:proposal.commands});return {...result,summary:proposal.summary};}
  if(name==='kap_production_preflight')return inspectProduction(p,progress);
  if(name==='kap_export_calibration')return writeOutput(new Blob([calibrationSVG(p,args.stockId)],{type:'image/svg+xml'}),safeName(p.name)+(args.stockId?'-'+safeName(args.stockId):'')+'-calibration.svg',args);
- if(name==='kap_export_sheet'){if(!p.layout)throw new EditorError('MISSING_LAYOUT','请先生成拼板');if(args.sheet>=p.layout.sheetCount)throw new EditorError('INVALID_ARGUMENT','板号超出范围');const preflight=await inspectProduction(p,progress);if(!preflight.valid)throw new EditorError('PRODUCTION_PREFLIGHT_FAILED','生产板材未通过完整预检',{preflight});const format=args.format||'svg',data=format==='dxf'?sheetDXF(p,p.layout,args.sheet):sheetSVG(p,p.layout,args.sheet);return writeOutput(new Blob([data],{type:format==='dxf'?'application/dxf':'image/svg+xml'}),`${safeName(p.name)}-sheet-${args.sheet+1}.${format}`,args);}
+ if(name==='kap_export_sheet'){if(!p.layout)throw new EditorError('MISSING_LAYOUT','请先生成拼板');if(args.sheet>=p.layout.sheetCount)throw new EditorError('INVALID_ARGUMENT','板号超出范围');const preflight=await inspectProduction(p,progress);if(!preflight.valid)throw new EditorError('PRODUCTION_PREFLIGHT_FAILED','生产板材未通过完整预检',{preflight});const format=args.format||'svg',data=format==='dxf'?sheetDXF(p,p.layout,args.sheet):format==='ai'?sheetAI(p,p.layout,args.sheet):sheetSVG(p,p.layout,args.sheet);return writeOutput(new Blob([data],{type:format==='dxf'?'application/dxf':format==='ai'?'application/postscript':'image/svg+xml'}),`${safeName(p.name)}-sheet-${args.sheet+1}.${format}`,args);}
  if(name==='kap_export_production'){const output=await exportProduction(p,{includeTutorial:args.includeTutorial!==false},progress);progress(nativeHost()?'正在写入生产资源包，请稍候…':'正在交给浏览器下载生产资源包…');const saved=await writeOutput(output.blob,safeName(p.name)+'-production.zip',args);return {...saved,projectId:p.id,revision:p.revision,manifest:output.manifest,diagnostics:output.diagnostics};}
  throw new EditorError('UNKNOWN_TOOL',name);
 }

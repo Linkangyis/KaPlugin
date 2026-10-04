@@ -8222,7 +8222,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_export_production
 
-导出完整生产ZIP。多板材按stock标识分文件夹，每组独立正反PDF、SVG/DXF、BOM、工艺和校准条；顶层提供板材索引、完整工程与说明书。每页按自己的板材参数生产，存在error时拒绝导出。
+导出完整生产ZIP。多板材按stock标识分文件夹，每组独立正反PDF、BOM、工艺和校准条；各sheets/NNN内有CUT.svg/CUT.dxf/CUT.ai（AI5兼容矢量）和全尺寸print-front.tif/print-back.tif（RGB无损，与PDF同像素/DPI/背翻/出血）。完全离线、不依赖外部软件；暂不提供原生CDR，不将其他文件改后缀冒充。顶层提供板材索引、完整工程与说明书；存在error拒绝导出。
 
 ```json
 {
@@ -8293,7 +8293,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_export_sheet
 
-按板号导出生产切割SVG或DXF。单位mm，激光模式自动补偿刀缝。
+按板号导出生产切割SVG、DXF或AI（Adobe Illustrator 5兼容PostScript，独立CUT矢量路径）。真实毫米板幅，激光模式自动补偿刀缝；AI不含旁注编号/套准标记，暂不支持原生CDR。
 
 ```json
 {
@@ -8320,7 +8320,8 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
       "type": "string",
       "enum": [
         "svg",
-        "dxf"
+        "dxf",
+        "ai"
       ]
     }
   },

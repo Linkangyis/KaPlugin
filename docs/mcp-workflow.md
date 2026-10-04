@@ -211,3 +211,6 @@ node scripts/mcp-product-check.mjs --executable D:\XListCom\KaPluginUserApp\KaPl
 
 
 法线凹凸、灰度高度图和可选印刷明暗请见[法线系统](normal-maps.md)。
+
+
+每板目录现包含AI切割路径与正反TIFF印刷文件；`kap_export_sheet`支持`format:ai`。无外部转换依赖，原生CDR暂未提供。详见[生产文件格式](production-art-files.md)。

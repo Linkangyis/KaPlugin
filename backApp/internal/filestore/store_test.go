@@ -13,6 +13,38 @@ import (
 // allocate an in-memory 280 MiB file merely to exercise streaming.
 type repeatedExportBytes struct{}
 
+func TestProductionArtworkFormatsWriteActualFiles(t *testing.T) {
+	s, err := New(t.TempDir(), "http://127.0.0.1:1", t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	for _, sample := range []struct {
+		name, mime string
+		data       []byte
+	}{
+		{"CUT.ai", "application/postscript", []byte("%!PS-Adobe-3.0 EPSF-3.0\n%%EOF\n")},
+		{"print-front.tif", "image/tiff", []byte{'I', 'I', 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
+		{"print-back.TIFF", "image/tiff", []byte{'I', 'I', 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
+	} {
+		mime, err := Mime(sample.name)
+		if err != nil || mime != sample.mime {
+			t.Fatalf("mime %s: %s %v", sample.name, mime, err)
+		}
+		saved, err := s.Export(bytes.NewReader(sample.data), sample.name, "", false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		actual, err := os.ReadFile(saved.Path)
+		if err != nil || !bytes.Equal(actual, sample.data) || saved.Size != int64(len(sample.data)) {
+			t.Fatalf("write %s: %v", sample.name, err)
+		}
+	}
+	if _, err := Mime("CUT.cdr"); err == nil {
+		t.Fatal("native CDR is not advertised as supported")
+	}
+}
+
 func TestVideoMP4ExportIsAtomicAndKeepsOverwriteProtection(t *testing.T) {
 	s, err := New(t.TempDir(), "http://127.0.0.1:1", t.TempDir())
 	if err != nil {

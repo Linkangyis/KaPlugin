@@ -109,3 +109,6 @@ ZIP 压缩结果按约 1 MiB 的块转存为 Blob，最后组合为输出文件�
 
 正反页缩略图已人工查看，本次检查材料位于本机临时目录 `kap-production-check`。所有内容保持本机处理。
 
+
+
+每板目录现包含AI切割路径与正反TIFF印刷文件；`kap_export_sheet`支持`format:ai`。无外部转换依赖，原生CDR暂未提供。详见[生产文件格式](production-art-files.md)。

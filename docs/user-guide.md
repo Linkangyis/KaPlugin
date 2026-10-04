@@ -192,3 +192,6 @@ AI 默认按底座、墙体、屋顶等层逐步制作：每层用 `kap_edit_sta
 
 
 空闲与大图片编辑的内存修复及实测范围见[内存说明](idle-memory.md)。
+
+
+每板目录现包含AI切割路径与正反TIFF印刷文件；`kap_export_sheet`支持`format:ai`。无外部转换依赖，原生CDR暂未提供。详见[生产文件格式](production-art-files.md)。

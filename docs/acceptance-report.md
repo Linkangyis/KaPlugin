@@ -1,11 +1,12 @@
 # KaPlugin Editor 交付验收
 
-验收日期：2026-10-02（香港时间）。源码 `D:\XListCom\KaPluginEditor`；最终客户端 `D:\XListCom\KaPluginUserApp`。
+验收日期：2026-10-04（香港时间）。源码 `D:\XListCom\KaPluginEditor`；最终客户端 `D:\XListCom\KaPluginUserApp`。
 
 ## 完成范围与实际证据
 
 | 用户要求 | 已实现与验证 | 证据 |
 |---|---|---|
+| 每板 AI 与 TIFF 生产文件 | 每个板材sheets目录新增CUT.ai及正反无损TIFF；独立解码验证真实板幅、DPI、背翻、出血、编号及分块接缝；无外部运行依赖；原生CDR明确未提供 | `production-art-files.md`、`production-art-files-validation.json`、`test/production-art-files.test.ts` |
 | 空闲与大图历史内存 | 100步撤销共享不可变图片与提交快照；静止视口/暂停时钟零RAF；58片13MB图像工程20编辑新增保留堆521→5.5MiB，随后5分钟自然idle与终点GC稳定 | `idle-memory.md`、`idle-memory-validation.json`、`test/engine-memory.test.ts`、`scripts/idle-memory-check.mjs` |
 | 法线与可选印刷明暗 | 独立正背normal/height/auto/off、OpenGL/DirectX、原子导入和共享材质隔离；默认印刷不变，开启后真实PDF/PNG烘焙；3个MCP工具、实际GLB法线和工程往返 | `normal-maps.md`、`test/normal-maps-domain.test.ts`、`test/normal-map-renderer.test.ts`、`scripts/normal-mcp-scenario.mjs` |
 | 复杂物理模拟的 Rust 借用错误 | 每片一个复合碰撞体，保留全部实体分块/孔槽/连续碰撞；原异常不被释放错误遮蔽，日志保留原因，未完成报告不显示伪零位移；496片工程完成计算并保留真实不稳定判定 | `physics-check.md`、`physics-compound-validation.json`、`test/physics-compound.test.ts`、`test/physics-failure.test.ts`、`test/physics-report-ui.test.ts` |
@@ -42,7 +43,7 @@
 ## 测试结果
 
 - `npm run build`：TypeScript与Vite通过。
-- `npm test`：276项全量通过，0失败；浏览器各用独立端口和依赖缓存。
+- `npm test`：284项全量通过，0失败；浏览器各用独立端口和依赖缓存。
 - Go包测试和队列/代理race测试通过。
 - 实际MCP端到端：126工具、28项通过；图像资源的常规读取为摘要，只有明确预览工具返回图片。
 - 实际原生窗口：11项通过；测试实例正常退出，未关闭用户进程。

@@ -8,6 +8,8 @@ import { appendBundledMaterialSources } from '../io/builtin-material-package';
 import { exportFlatPart, generateTutorial } from '../io/render-exports';
 import { getManufacturing, getPrintLabels, box, placementPoint, offsetArtworkProfile, sheetSVG, sheetDXF, calibrationSVG } from './model';
 import type { PrintLabel } from './print-labels';
+import {sheetAI} from './illustrator';
+import {TiffRgbTileWriter} from '../io/tiff';
 import { getBoardStock, getPartManufacturing, getPartStockId, getSheetManufacturing, getSheetStockId, getStockManufacturing } from './stocks';
 
 export interface ProductionOptions { includeTutorial?: boolean }
@@ -127,10 +129,14 @@ async function renderPrintPDF(project: Project, labels: PrintLabel[], side: Prin
   const cache = new ArtworkCache(project), profiles = new Map(project.parts.map(part => [part.id, offsetArtworkProfile(part, getPartManufacturing(project, part).bleed)]));
   const parts = new Map(project.parts.map(part => [part.id, part]));
   const canvas = document.createElement('canvas'), preview = document.createElement('canvas');
+  let tiff:TiffRgbTileWriter|undefined;
   try {
     for (let localIndex = 0; localIndex < sheetIndices.length; localIndex++) {
       const sheet = sheetIndices[localIndex], settings = sheetSettings[localIndex], totalTiles = tileCounts[localIndex], orientation = settings.sheetWidth > settings.sheetHeight ? 'landscape' : 'portrait';
       const pixelsX = Math.ceil(settings.sheetWidth / 25.4 * settings.printDpi), pixelsY = Math.ceil(settings.sheetHeight / 25.4 * settings.printDpi), ppmX = pixelsX / settings.sheetWidth, ppmY = pixelsY / settings.sheetHeight;
+      // Encode the very same production pixels, including bleed/labels/duplex,
+      // without allocating a sheet-sized canvas or a sheet-sized RGBA buffer.
+      tiff=new TiffRgbTileWriter({width:pixelsX,height:pixelsY,dpiX:ppmX*25.4,dpiY:ppmY*25.4,tileWidth:TILE_PIXELS,tileHeight:TILE_PIXELS,compression:'deflate'});
       if (localIndex > 0) pdf.addPage([settings.sheetWidth, settings.sheetHeight], orientation);
       const scale = Math.min(1, 1600 / Math.max(pixelsX, pixelsY)); preview.width = Math.max(1, Math.round(pixelsX * scale)); preview.height = Math.max(1, Math.round(pixelsY * scale));
       const previewContext = preview.getContext('2d')!; previewContext.fillStyle = '#ffffff'; previewContext.fillRect(0, 0, preview.width, preview.height);
@@ -155,6 +161,8 @@ async function renderPrintPDF(project: Project, labels: PrintLabel[], side: Prin
         }
         drawPrintLabels(ctx, sheetLabels, settings, side);
         drawRegistration(ctx, settings, side);
+        const tilePixels=ctx.getImageData(x-left,y-top,coreWidth,coreHeight);
+        await tiff.appendTile({x,y,width:coreWidth,height:coreHeight,rgba:tilePixels.data});
         pdf.addImage(canvas, 'PNG', tile.x, tile.y, tile.w, tile.h, `${side}-${sheet}-${x}-${y}`, 'FAST');
         // All adjacent rectangles share the *same integer boundary*. Fractional
         // drawImage edges blend separately with white and form pale grid lines.
@@ -164,13 +172,15 @@ async function renderPrintPDF(project: Project, labels: PrintLabel[], side: Prin
         previewContext.drawImage(canvas, x - left, y - top, coreWidth, coreHeight, previewLeft, previewTop, previewRight - previewLeft, previewBottom - previewTop);
         onProgress(`${sideName}印刷：本组第 ${localIndex + 1}/${sheetIndices.length} 板（全局 ${sheet + 1}），图块 ${++tileIndex}/${totalTiles}`, ++completedTiles / totalSideTiles); await yieldTask();
       }
+      onProgress(`编码${sideName}印刷 TIFF：全局第 ${sheet+1} 板`);await yieldTask();
+      await addFile(`${sheetManifest[sheet].directory}/print-${side}.tif`,tiff.finish());tiff.dispose();tiff=undefined;
       await addFile(`${sheetManifest[sheet].directory}/print-${side}-preview.png`, await canvasBlob(preview));
       preview.width = preview.height = 1;
     }
     onProgress(`编码${sideName}印刷 PDF`); await yieldTask();
     pdf.setProperties({ title: `${project.name} · ${sideName}生产印刷`, subject: sheetSettings.map((settings, i) => `${i + 1}: ${settings.sheetWidth} × ${settings.sheetHeight} mm / ${settings.printDpi} dpi / ${settings.duplexFlip}`).join('; '), creator: 'KaPlugin Editor' });
     return pdf.output('blob');
-  } finally { cache.dispose(); canvas.width = canvas.height = preview.width = preview.height = 1; }
+  } finally { tiff?.dispose();cache.dispose(); canvas.width = canvas.height = preview.width = preview.height = 1; }
 }
 
 function memoryDiagnostics(project: Project): Diagnostic[] {
@@ -219,6 +229,10 @@ export function productionSheetManifest(project: Project) {
       kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0,
       settings, placements: layout.placements.filter(item => item.sheet === sheet),
       directory: stockFile(project, stockId, `sheets/${String(sheet + 1).padStart(3, '0')}`), calibration: calibrationPath(project, stockId),
+      cutAI:stockFile(project,stockId,`sheets/${String(sheet+1).padStart(3,'0')}/CUT.ai`),
+      frontTIFF:stockFile(project,stockId,`sheets/${String(sheet+1).padStart(3,'0')}/print-front.tif`),backTIFF:stockFile(project,stockId,`sheets/${String(sheet+1).padStart(3,'0')}/print-back.tif`),
+      rasterPixels:{width:Math.ceil(settings.sheetWidth/25.4*settings.printDpi),height:Math.ceil(settings.sheetHeight/25.4*settings.printDpi)},
+      formats:{cutAI:'Adobe Illustrator 5 compatible PostScript; CUT paths only',printTIFF:'RGB 8-bit; lossless; physical page resolution',cdr:{supported:false,reason:'Native CDR generation is not available without external software; no substitute file is renamed to .cdr.'}},
       frontPDF: stockFile(project, stockId, 'print-front.pdf'), backPDF: stockFile(project, stockId, 'print-back.pdf')
     };
   });
@@ -252,7 +266,7 @@ export function stockBOM(project: Project) {
 export function productionReadme(project: Project) {
   const grouped = productionUsesStockFolders(project), stocks = productionStockUsage(project);
   const guide = stocks.map(stock => `板材「${stock.stockName}」${stock.stockId ? `（ID: ${stock.stockId}）` : '（默认板材）'}：${stock.materialName} ${stock.materialThickness} mm；${stock.sheetWidth} × ${stock.sheetHeight} mm；${stock.sheetCount} 板 / ${stock.partCount} 片。\n文件夹：${stock.folder || '根目录'}；正面 ${stock.frontPDF}；背面 ${stock.backPDF}；PDF 页 1–${stock.sheetCount} 顺序对应全局板号 ${stock.sheetNumbers.join('、')}。\n工艺：${stock.process === 'laser' ? `激光，刀缝 ${stock.settings.kerf} mm，外轮廓外扩/孔内缩 ${stock.settings.kerf / 2} mm` : '模切，刀缝补偿 0 mm'}；印刷 ${stock.settings.printDpi} dpi，出血 ${stock.settings.bleed} mm；${stock.settings.partLabels !== false ? `旁注字号 ${stock.settings.labelFontSizeMm ?? 2.5} mm` : '不印旁注编号'}；${stock.settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸，背面${duplexAxis(stock.settings) === 'x' ? '左右' : '上下'}翻面；校准条 ${stock.calibration}。`).join('\n\n');
-  return `${project.name} — 生产文件\n\n${guide}\n\n${grouped ? '每种板材已放入独立文件夹，含各自的正反面PDF、刀线、预览图、BOM、参数及校准条。根目录不另生成混合板材PDF。' : '本工程仅使用默认板材，生产文件保留在根目录。'}stock-index.json / stock-index.csv 按板材 ID 列出名称、厚度、工艺、文件夹与页数；stock-BOM.csv 汇总用量。\n每组 print-front.pdf / print-back.pdf 正反面页序一一对应，页面为该板材的真实毫米尺寸。按100%实际大小打印，关闭“适应纸张”；使用该板材的dpi、出血、套准与翻纸方式。文件已处理背面方向，不要在打印驱动中再次镜像。正式印刷不含红色刀线。\n零件编号印于外侧留白，与说明书及 BOM 同码，不覆盖图案或出血。print-labels.json 记录逐片正反面毫米位置、板材 ID 与背翻轴；旁注不是刀线，也不写入单件贴图。\n\n各组 sheets/NNN/CUT.svg、CUT.dxf 的 NNN 是全工程板号，可由 manifest.json 的 sheets 查到该组PDF localPage。仅将 CUT 图层用于切割；SVG 的 REGISTRATION 图层是套准标记。DXF为毫米、Y向上；SVG/印刷为左上原点、Y向下。print-*-preview.png 是缩略检查图，不能代替正式PDF。\n各组 calibration.svg 仅适用于所属板材，不能混用；校准文件说明了是否需要施加激光刀缝补偿。\nproject.kaproj 是可重开工程；project.json 含完整工程和排版。builtin-materials.json 记录扫描材质的来源、许可与文件摘要；materials/polyhaven/ 保存原始图与许可，法线和粗糙度仅用于三维显示。\nBOM.csv 区分每片的实体板材与外观材质；stock-BOM.csv 是板材用量。manufacturing.json / manifest.json 的顶层 settingsScope 指明默认参数，生产以每组制造参数及 sheets 记录为准。physics-report.json 与 production-checks.json 保存本次预检；manifest.json 记录文件摘要。\n\n每种板材的首板均需按100%打印并实测尺寸、套准和试插配合后再批量复制。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`;
+  return `${project.name} — 生产文件\n\n${guide}\n\n${grouped ? '每种板材已放入独立文件夹，含各自的正反面PDF、刀线、预览图、BOM、参数及校准条。根目录不另生成混合板材PDF。' : '本工程仅使用默认板材，生产文件保留在根目录。'}stock-index.json / stock-index.csv 按板材 ID 列出名称、厚度、工艺、文件夹与页数；stock-BOM.csv 汇总用量。\n每组 print-front.pdf / print-back.pdf 正反面页序一一对应，页面为该板材的真实毫米尺寸。按100%实际大小打印，关闭“适应纸张”；使用该板材的dpi、出血、套准与翻纸方式。文件已处理背面方向，不要在打印驱动中再次镜像。正式印刷不含红色刀线。\n零件编号印于外侧留白，与说明书及 BOM 同码，不覆盖图案或出血。print-labels.json 记录逐片正反面毫米位置、板材 ID 与背翻轴；旁注不是刀线，也不写入单件贴图。\n\n各组 sheets/NNN/CUT.svg、CUT.dxf、CUT.ai 的 NNN 是全工程板号，可由 manifest.json 的 sheets 查到该组PDF localPage。仅将 CUT 图层用于切割；SVG 的 REGISTRATION 图层是套准标记。DXF为毫米、Y向上；SVG/印刷为左上原点、Y向下。CUT.ai 为 Adobe Illustrator 5 兼容 PostScript 可编辑矢量文件，1:1板幅、0.01mm红色闭合CUT刀线，不含旁注、套准线或板框。激光模式已补偿刀缝，不要再次补偿。\n每板 print-front.tif / print-back.tif 是与正式PDF使用同一生产像素的RGB 8位无损TIFF，包含该板材DPI、真实物理板幅、出血、旁注与套准；背面已经翻面，不要再次镜像。TIF按块无损压缩，无需外部转换程序。print-*-preview.png 仍是缩略检查图，不能代替正式PDF/TIF。\n原生CDR当前不提供：尚无经验证的内置写出器；本包不依赖CorelDRAW或外部转换，也不将AI/CMX等改后缀作为CDR。需要CorelDRAW工作流时可使用其支持的AI、SVG或DXF导入。\n各组 calibration.svg 仅适用于所属板材，不能混用；校准文件说明了是否需要施加激光刀缝补偿。\nproject.kaproj 是可重开工程；project.json 含完整工程和排版。builtin-materials.json 记录扫描材质的来源、许可与文件摘要；materials/polyhaven/ 保存原始图与许可，粗糙度仅用于三维显示；法线默认只用于三维，明确开启印刷明暗后才烘焙进PDF/TIF。\nBOM.csv 区分每片的实体板材与外观材质；stock-BOM.csv 是板材用量。manufacturing.json / manifest.json 的顶层 settingsScope 指明默认参数，生产以每组制造参数及 sheets 记录为准。physics-report.json 与 production-checks.json 保存本次预检；manifest.json 记录文件摘要。\n\n每种板材的首板均需按100%打印并实测尺寸、套准和试插配合后再批量复制。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`;
 }
 /** Text label locations must use the flip and typography of their own sheet. */
 export function productionPrintLabels(project: Project, labels: PrintLabel[]) {
@@ -303,6 +317,7 @@ export async function exportProduction(source: Project, options: ProductionOptio
   for (let sheet = 0; sheet < layout.sheetCount; sheet++) {
     const prefix = sheets[sheet].directory;
     await addFile(`${prefix}/CUT.svg`, sheetSVG(project, layout, sheet)); await addFile(`${prefix}/CUT.dxf`, sheetDXF(project, layout, sheet));
+    await addFile(`${prefix}/CUT.ai`,sheetAI(project,layout,sheet));
     onProgress(`生成切割文件 ${sheet + 1}/${layout.sheetCount}`, (sheet + 1) / layout.sheetCount); await yieldTask();
   }
   for (const stock of stocks) {
@@ -329,8 +344,8 @@ export async function exportProduction(source: Project, options: ProductionOptio
     format: 'kaplugin-production', version: 1, createdAt: new Date().toISOString(), projectId: project.id, projectRevision: project.revision,
     units: 'mm', process: new Set(stocks.map(stock => stock.process)).size > 1 ? 'mixed' : stocks[0]?.process ?? settings.process, settings, settingsScope: 'default-stock', stocks, sheets, layout, sheetCount: layout.sheetCount, partCount: project.parts.length,productionChecks:preflight.checks,
     physics:{engine:physics.engine,engineVersion:physics.engineVersion,status:physics.status,settings:physics.settings,rigidBodyCount:physics.rigidBodyCount,gluedAssemblies:physics.assemblies.length,support:physics.support,maxDisplacementMm:physics.maxDisplacementMm,maxDropMm:physics.maxDropMm,maxRotationDeg:physics.maxRotationDeg,report:'physics-report.json'},
-    printing: { settingsScope: 'default-stock; use sheets for page parameters', perSheet: true, widthMm: settings.sheetWidth, heightMm: settings.sheetHeight, dpi: settings.printDpi, colorSpace: 'RGB', origin: 'top-left', yAxis: 'down', duplexFlip: settings.duplexFlip, backFlipAxis: axis, backArtworkOrientation: 'physical-negative-Z-outward-view', clipping: 'outer+bleed, holes-bleed', containsCutLines: false, partLabels: { enabled: printLabels.enabled, fontSizeMm: printLabels.fontSizeMm, placement: printLabels.placement, textOrientation: printLabels.textOrientation, count: printLabels.labels.length, report: 'print-labels.json' }, registrationMarks: settings.registrationMarks, registrationPointsMm: settings.registrationMarks ? markPositions(settings) : [], tilePixels: TILE_PIXELS, tileOverlapPixels: TILE_OVERLAP_PIXELS, previewIsProduction: false },
-    cutting: { settingsScope: 'default-stock; use sheets for cutting parameters', perSheet: true, units: 'mm', cutLayer: 'CUT', kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0, outerDirection: 'outward', holeDirection: 'inward' },
+    printing: { settingsScope: 'default-stock; use sheets for page parameters', perSheet: true, widthMm: settings.sheetWidth, heightMm: settings.sheetHeight, dpi: settings.printDpi, colorSpace: 'RGB', tiff:{perSheet:true,bitsPerSample:8,lossless:true,compression:'Deflate when available',dpiMetadata:'actual pixel count divided by physical sheet size'}, origin: 'top-left', yAxis: 'down', duplexFlip: settings.duplexFlip, backFlipAxis: axis, backArtworkOrientation: 'physical-negative-Z-outward-view', clipping: 'outer+bleed, holes-bleed', containsCutLines: false, partLabels: { enabled: printLabels.enabled, fontSizeMm: printLabels.fontSizeMm, placement: printLabels.placement, textOrientation: printLabels.textOrientation, count: printLabels.labels.length, report: 'print-labels.json' }, registrationMarks: settings.registrationMarks, registrationPointsMm: settings.registrationMarks ? markPositions(settings) : [], tilePixels: TILE_PIXELS, tileOverlapPixels: TILE_OVERLAP_PIXELS, previewIsProduction: false },
+    cutting: { formats:['svg','dxf','ai'], aiFormat:'Adobe Illustrator 5 compatible PostScript', nativeCDR:false, settingsScope: 'default-stock; use sheets for cutting parameters', perSheet: true, units: 'mm', cutLayer: 'CUT', kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0, outerDirection: 'outward', holeDirection: 'inward' },
     diagnostics, files
   };
   zip.file('manifest.json', JSON.stringify(manifest, null, 2)); onProgress('封装生产 ZIP 0%', 0); await yieldTask();
