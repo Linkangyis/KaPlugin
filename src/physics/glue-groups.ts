@@ -2,6 +2,7 @@ import {localToWorld,pointInRing} from '../core/geometry';
 import type {Diagnostic,Vec3} from '../core/types';
 import type {PhysicsInput,PhysicsPart} from './types';
 function anchorInside(part:PhysicsPart,anchor:Vec3){return Math.abs(anchor[2])<=part.thickness/2+.15&&pointInRing([anchor[0],anchor[1]],part.outline)>=0&&!part.holes.some(h=>pointInRing([anchor[0],anchor[1]],h)>0);}
+function anchorOnProfile(part:PhysicsPart,anchor:Vec3){return Math.abs(anchor[2])<=part.thickness/2+.15&&pointInRing([anchor[0],anchor[1]],part.outline)>=0;}
 /** An ideal glued assembly has exactly one rigid transform, including cyclic glue graphs. */
 export function glueGroups(input:PhysicsInput){
  const parts=new Map(input.parts.map(p=>[p.id,p])),parent=new Map(input.parts.map(p=>[p.id,p.id])),diagnostics:Diagnostic[]=[];
@@ -16,7 +17,11 @@ export function glueGroups(input:PhysicsInput){
    if(joint.type==='tab-slot'&&/贯穿/.test(`${joint.name} ${joint.notes||''}`)){
     const a=parts.get(joint.partA),b=parts.get(joint.partB);
     if(!a||!b){diagnostics.push({severity:'warning',code:'PHYSICS_MECHANICAL_LOCK_NOT_APPLIED',jointId:joint.id,message:`贯穿连接“${joint.name}”引用了不存在的片件，未作为刚体约束。`});continue;}
-    const inA=anchorInside(a,joint.anchorA),inB=anchorInside(b,joint.anchorB);
+    // The receiver anchor is normally inside the authored slot/hole. A glue
+    // anchor must be on material; a mechanical tab-slot anchor only needs to
+    // be inside the outer profile and is checked against the slot geometry by
+    // the assembly validator.
+    const inA=anchorOnProfile(a,joint.anchorA),inB=anchorOnProfile(b,joint.anchorB);
     // Unlike cured glue, the two authored anchors represent the two ends of
     // the through-tab/slot path and are expected to be separated along it.
     if(!inA||!inB){diagnostics.push({severity:'warning',code:'PHYSICS_MECHANICAL_LOCK_NOT_APPLIED',jointId:joint.id,message:`贯穿连接“${joint.name}”未锁定：一侧锚点不在材料实体内。`});continue;}
