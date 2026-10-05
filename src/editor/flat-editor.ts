@@ -4,16 +4,24 @@ const path=(p:Vec2[])=>'M'+p.map(v=>`${v[0]},${-v[1]}`).join('L')+'Z';
 const el=(tag:string,attrs:Record<string,string|number>)=>{const n=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
 export class FlatEditor {
   private svg:SVGSVGElement;private part:Part|null=null;private project:Project|null=null;private drawPoints:Vec2[]|null=null;private onDraw?: (outline:Vec2[])=>void;
+  private viewBox:{minX:number;minY:number;width:number;height:number}|null=null;
   private drag:{ring:number;index:number;points:Vec2[]} | null=null;
   constructor(private host:HTMLElement,private execute:(name:string,args:Record<string,any>)=>Promise<any>){
     this.svg=el('svg',{class:'flat-svg',role:'img','aria-label':'二维卡纸刀模编辑器',tabindex:0}) as SVGSVGElement;host.append(this.svg);
     this.svg.addEventListener('pointerdown',e=>this.pointerDown(e));this.svg.addEventListener('pointermove',e=>this.pointerMove(e));this.svg.addEventListener('pointerup',()=>this.pointerUp());this.svg.addEventListener('dblclick',e=>this.addPoint(e));
-    this.svg.addEventListener('keydown',e=>{if(e.key==='Enter'&&this.drawPoints){e.preventDefault();this.finishDrawing();}if(e.key==='Escape'){this.drawPoints=null;this.render();}});
+    this.svg.addEventListener('wheel',e=>this.zoomAt(e),{passive:false});
+    this.svg.addEventListener('keydown',e=>{if(e.key==='Enter'&&this.drawPoints){e.preventDefault();this.finishDrawing();}if(e.key==='Escape'){this.drawPoints=null;this.render();}if(e.key==='0'){e.preventDefault();this.viewBox=null;this.render();}});
   }
-  setPart(part:Part|null,project:Project|null){this.part=part;this.project=project;this.render();}
+  setPart(part:Part|null,project:Project|null){const changed=this.part?.id!==part?.id||this.project?.id!==project?.id;this.part=part;this.project=project;if(changed)this.viewBox=null;this.render();}
   beginPolygon(onDone:(outline:Vec2[])=>void){this.drawPoints=[];this.onDraw=onDone;this.render();this.svg.focus();}
   finishDrawing(){if(this.drawPoints&&this.drawPoints.length>=3){const points=this.drawPoints;this.drawPoints=null;this.onDraw?.(points);}this.render();}
   private point(e:PointerEvent|MouseEvent):Vec2{const p=this.svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const local=p.matrixTransform(this.svg.getScreenCTM()!.inverse());const snap=this.project?.settings.snap?this.project.settings.gridSize:0;return [snap?Math.round(local.x/snap)*snap:+local.x.toFixed(3),snap?Math.round(-local.y/snap)*snap:+(-local.y).toFixed(3)];}
+  private zoomAt(e:WheelEvent){
+    e.preventDefault();const matrix=this.svg.getScreenCTM();if(!matrix)return;const cursor=this.svg.createSVGPoint();cursor.x=e.clientX;cursor.y=e.clientY;const before=cursor.matrixTransform(matrix.inverse());
+    const current=this.viewBox;if(!current)return;
+    const factor=e.deltaY<0?1.15:1/1.15,nextWidth=Math.max(current.width/8,Math.min(current.width*8,current.width/factor)),nextHeight=current.height*nextWidth/current.width;
+    this.viewBox={minX:before.x-(before.x-current.minX)*nextWidth/current.width,minY:before.y-(before.y-current.minY)*nextHeight/current.height,width:nextWidth,height:nextHeight};this.render();
+  }
   private async pointerDown(e:PointerEvent){
     if(e.button!==0)return;
     if(this.drawPoints){this.drawPoints.push(this.point(e));this.render();return;}
@@ -27,6 +35,7 @@ export class FlatEditor {
   private render(){
     const p=this.part,draw=this.drawPoints;this.svg.replaceChildren();let minX=-100,minY=-100,w=200,h=200;
     if(p&&!draw){const xs=p.outline.map(v=>v[0]),ys=p.outline.map(v=>v[1]);minX=Math.min(...xs);minY=-Math.max(...ys);w=Math.max(...xs)-minX;h=Math.max(...ys)-Math.min(...ys);const pad=Math.max(w,h)*.16+5;minX-=pad;minY-=pad;w+=2*pad;h+=2*pad;}
+    if(this.viewBox){minX=this.viewBox.minX;minY=this.viewBox.minY;w=this.viewBox.width;h=this.viewBox.height;}else this.viewBox={minX,minY,width:w,height:h};
     this.svg.setAttribute('viewBox',`${minX} ${minY} ${w} ${h}`);const grid=this.project?.settings.gridSize||10;
     const defs=el('defs',{}),pattern=el('pattern',{id:'flat-grid',width:grid,height:grid,patternUnits:'userSpaceOnUse'});pattern.append(el('path',{d:`M ${grid} 0 L 0 0 0 ${grid}`,fill:'none',stroke:'#31414a','stroke-width':.15}));defs.append(pattern);this.svg.append(defs,el('rect',{x:minX,y:minY,width:w,height:h,fill:'#101820'}),el('rect',{x:minX,y:minY,width:w,height:h,fill:'url(#flat-grid)'}));
     this.svg.append(el('line',{x1:minX,x2:minX+w,y1:0,y2:0,stroke:'#764a49','stroke-width':.25}),el('line',{x1:0,x2:0,y1:minY,y2:minY+h,stroke:'#4f7655','stroke-width':.25}));

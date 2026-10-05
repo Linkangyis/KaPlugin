@@ -16,7 +16,7 @@ test('reports expose physical millimetre integration and only actual glue-depend
  assert.equal(report.status,'passed');assert.equal(report.passed,true);
  assert.equal(report.contactQuality?.status,'passed');assert.equal(report.contactQuality?.checkedPartCount,5);
  assert.equal(report.contactQuality?.toleranceMm,.02);
- assert.deepEqual(report.numerics,{lengthUnit:'mm',integrationStepSeconds:PHYSICS_STEP_SEC/4,integrationSteps:240,substeps:4,contactFrequencyHz:240,allowedLinearErrorMm:.01});
+ assert.deepEqual(report.numerics,{lengthUnit:'mm',integrationStepSeconds:PHYSICS_STEP_SEC/4,integrationSteps:240,substeps:4,contactFrequencyHz:240,allowedLinearErrorMm:.01,precisionLevel:'standard',solverIterations:12,maxCcdSubsteps:8});
  assert.equal(report.simulatedSeconds,report.numerics!.integrationSteps*report.numerics!.integrationStepSeconds);
  assert.equal(report.glueAssumptions?.jointCount,3);
  assert.deepEqual(report.glueAssumptions?.glueOnlyParts.map(p=>p.partId),['base'],'posts have genuine slots; the free beam must never be described as glued');
@@ -42,6 +42,10 @@ test('unreliable contacts block production even when displacement thresholds pas
   assert.equal(report.contactQuality?.status,'error');assert.ok(report.contactQuality!.maxGroundPenetrationMm>.49);
   assert.ok(report.diagnostics.some(d=>d.code==='PHYSICS_FINAL_GROUND_INTERSECTION'));
   assert.equal(report.cache?.hit,false);
+  assert.ok(report.adaptivePrecision&&report.adaptivePrecision.attempts.length>=2,'a contact-quality error should trigger an automatic higher-precision retry');
+  assert.ok(report.adaptivePrecision.attempts.some(attempt=>attempt.level==='refined'));
+  assert.equal(report.adaptivePrecision?.outcome,'exhausted');
+  assert.equal(report.adaptivePrecision?.comparison,undefined,'an invalid contact result cannot be declared converged');
   const preflight=await inspectProduction(project);
   assert.equal(preflight.valid,false);assert.equal(preflight.physics?.error?.code,'PHYSICS_CONTACT_QUALITY_ERROR');
   assert.equal(preflight.checks.find(c=>c.id==='physics')?.status,'failed');

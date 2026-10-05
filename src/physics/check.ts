@@ -1,5 +1,6 @@
 import type {PhysicsSettings,Project} from '../core/types';
 import {makePhysicsInput,physicsError,validatePhysicsSettings,type PhysicsInput,type PhysicsReport,type PhysicsProgress} from './types';
+import {runAdaptivePhysics} from './adaptive';
 import {logDiagnostic} from '../diagnostics/client-log';
 export interface PhysicsCheckOptions {settings?:Partial<PhysicsSettings>;onProgress?:(progress:PhysicsProgress)=>void;signal?:AbortSignal}
 export interface PhysicsActivity {id:number;projectId:string;projectName:string;startedAt:number;progress:PhysicsProgress}
@@ -43,7 +44,8 @@ export async function checkPhysics(project:Project,options:PhysicsCheckOptions={
  const activity:PhysicsActivity={id,projectId:input.projectId,projectName:project.name,startedAt:performance.now(),progress:{phase:'initializing',ratio:0,message:'正在初始化本机物理引擎…'}};
  active.set(id,{activity,cancel:forwardAbort});notify();
  const progress=(p:PhysicsProgress)=>{activity.progress=p;notify();try{options.onProgress?.(p);}catch{/* Progress callbacks cannot invalidate a complete check. */}};
- try{const report=await runWorker(input,controller.signal,progress);report.cache={hit:false,sourceRevision:input.revision};
+ try{
+   let report=await runAdaptivePhysics(input,runWorker,controller.signal,progress);report.cache={hit:false,sourceRevision:input.revision};
    if(report.status==='error'){
      logDiagnostic({level:report.error?.code==='PHYSICS_CANCELLED'?'info':'error',category:'physics',event:'check-incomplete',message:report.diagnostics[0]?.message,context:{projectId:input.projectId,revision:input.revision,partCount:input.parts.length,durationMs:report.elapsedMs,errorCode:report.error?.code,phase:report.error?.context?.phase,stack:report.error?.stack,success:false}});
      if(report.error?.cleanupMessage)logDiagnostic({level:'warn',category:'physics',event:'cleanup-failed',message:report.error.cleanupMessage,context:{projectId:input.projectId,reasonCode:report.error.code}});

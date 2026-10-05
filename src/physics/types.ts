@@ -3,7 +3,12 @@ import type {PhysicsContactQuality} from './contact-quality';
 export const DEFAULT_PHYSICS:PhysicsSettings={durationSec:3,displacementThresholdMm:5,dropThresholdMm:5,rotationThresholdDeg:15,groundYmm:0,friction:.6,densityKgM3:700};
 export const PHYSICS_STEP_SEC=1/120;
 export type PhysicsPart=Pick<Part,'id'|'code'|'name'|'moduleId'|'outline'|'holes'|'thickness'|'position'|'rotation'|'visible'|'locked'>;
-export interface PhysicsInput {projectId:string;revision:number;parts:PhysicsPart[];modules:Module[];joints:Joint[];settings:PhysicsSettings}
+export type PhysicsPrecisionLevel='standard'|'refined'|'high';
+export interface PhysicsPrecisionProfile {level:PhysicsPrecisionLevel;substeps:number;solverIterations:number;internalPgsIterations:number;maxCcdSubsteps:number;contactFrequencyHz:number}
+export interface PhysicsInput {projectId:string;revision:number;parts:PhysicsPart[];modules:Module[];joints:Joint[];settings:PhysicsSettings;precision?:PhysicsPrecisionLevel}
+export interface PhysicsPrecisionMetrics {sceneSpanMm:number;minThicknessMm:number;minEdgeMm:number;minDeclaredClearanceMm:number|null;conditionRatio:number;initialLevel:PhysicsPrecisionLevel;reasons:string[]}
+export interface PhysicsPrecisionAttempt {level:PhysicsPrecisionLevel;status:PhysicsReport['status'];contactQuality:'passed'|'error'|'not-checked';elapsedMs:number;errorCode?:string;maxDisplacementMm:number;maxDropMm:number;maxRotationDeg:number;contactDepthMm:number|null;failedParts:{partId:string;code:string}[]}
+export interface PhysicsConvergence {consistent:boolean;classificationMatches:boolean;maxDisplacementDeltaMm:number;maxDropDeltaMm:number;maxRotationDeltaDeg:number;displacementToleranceMm:number;dropToleranceMm:number;rotationToleranceDeg:number}
 export interface PartMovement {
   partId:string;code:string;name:string;moduleId:string|null;moduleName:string;
   rigidBodyId:string;motionKind:'individual'|'rigid-assembly';
@@ -20,7 +25,7 @@ export interface PhysicsReport {
   status:'passed'|'failed'|'error';passed:boolean;settings:PhysicsSettings;
   simulatedSeconds:number;stepSeconds:number;steps:number;bodyCount:number;colliderCount:number;
   convexCellCount?:number;
-  numerics?:{lengthUnit:'mm';integrationStepSeconds:number;integrationSteps:number;substeps:number;contactFrequencyHz:number;allowedLinearErrorMm:number};
+  numerics?:{lengthUnit:'mm';integrationStepSeconds:number;integrationSteps:number;substeps:number;contactFrequencyHz:number;allowedLinearErrorMm:number;precisionLevel?:PhysicsPrecisionProfile['level'];solverIterations?:number;maxCcdSubsteps?:number};
   contactQuality?:PhysicsContactQuality;
   glueAssumptions?:{jointCount:number;glueOnlyParts:{partId:string;code:string;name:string}[]};
   fixedGlueCount:number;contactConnectionCount:number;checkedHiddenParts:number;checkedLockedParts:number;
@@ -30,6 +35,7 @@ export interface PhysicsReport {
   parts:PartMovement[];modules:ModuleMovement[];diagnostics:Diagnostic[];
   elapsedMs:number;scope:string;error?:{code:string;message:string;stack?:string;cleanupMessage?:string;context?:PhysicsFailureContext};
   cache?:{hit:boolean;sourceRevision:number};
+  adaptivePrecision?:{policy:'auto-v1';metrics:PhysicsPrecisionMetrics;attempts:PhysicsPrecisionAttempt[];trigger:'none'|'contact-quality'|'movement'|'near-threshold';outcome:'single-pass'|'confirmed'|'exhausted'|'interrupted';comparison?:PhysicsConvergence};
 }
 export interface AssemblyMovement {id:string;partIds:string[];partCodes:string[];moduleNames:string[];maxDisplacementMm:number;maxDropMm:number;maxRotationDeg:number;failed:boolean}
 export interface PhysicsProgress {phase:'initializing'|'building'|'simulating'|'validating';ratio:number;message:string;colliderCount?:number;elapsedMs?:number}
