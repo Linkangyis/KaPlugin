@@ -6,9 +6,23 @@ function anchorInside(part:PhysicsPart,anchor:Vec3){return Math.abs(anchor[2])<=
 export function glueGroups(input:PhysicsInput){
  const parts=new Map(input.parts.map(p=>[p.id,p])),parent=new Map(input.parts.map(p=>[p.id,p.id])),diagnostics:Diagnostic[]=[];
  const root=(id:string):string=>{let r=id;while(parent.get(r)!==r)r=parent.get(r)!;while(id!==r){const next=parent.get(id)!;parent.set(id,r);id=next;}return r;};
- let fixedGlueCount=0,contactConnectionCount=0;
+ let fixedGlueCount=0,mechanicalLockCount=0,contactConnectionCount=0;
  for(const joint of input.joints){
-  if(joint.type!=='glue'){contactConnectionCount++;continue;}
+  if(joint.type!=='glue'){
+   contactConnectionCount++;
+   // An authored through-tab is a finished mechanical lock after assembly.
+   // Ordinary tab-slot joints remain contact/friction connections so removable
+   // parts (for example a beam in an open-ended slot) are still allowed to move.
+   if(joint.type==='tab-slot'&&/贯穿/.test(`${joint.name} ${joint.notes||''}`)){
+    const a=parts.get(joint.partA),b=parts.get(joint.partB);
+    if(!a||!b){diagnostics.push({severity:'warning',code:'PHYSICS_MECHANICAL_LOCK_NOT_APPLIED',jointId:joint.id,message:`贯穿连接“${joint.name}”引用了不存在的片件，未作为刚体约束。`});continue;}
+    const wa=localToWorld(a,joint.anchorA),wb=localToWorld(b,joint.anchorB),distance=Math.hypot(...wa.map((v,i)=>v-wb[i]));
+    const inA=anchorInside(a,joint.anchorA),inB=anchorInside(b,joint.anchorB);
+    if(distance>.25||!inA||!inB){diagnostics.push({severity:'warning',code:'PHYSICS_MECHANICAL_LOCK_NOT_APPLIED',jointId:joint.id,message:`贯穿连接“${joint.name}”未锁定：锚点距离或实体位置不满足装配约束。`});continue;}
+    const ra=root(a.id),rb=root(b.id);if(ra!==rb)parent.set(rb,ra);mechanicalLockCount++;
+   }
+   continue;
+  }
   const a=parts.get(joint.partA),b=parts.get(joint.partB);
   if(!a||!b){diagnostics.push({severity:'warning',code:'PHYSICS_GLUE_NOT_APPLIED',jointId:joint.id,message:`胶接“${joint.name}”引用了不存在的片件，未固定。`});continue;}
   const wa=localToWorld(a,joint.anchorA),wb=localToWorld(b,joint.anchorB),distance=Math.hypot(...wa.map((v,i)=>v-wb[i]));
@@ -22,5 +36,5 @@ export function glueGroups(input:PhysicsInput){
  }
  const grouped=new Map<string,PhysicsPart[]>();for(const p of input.parts){const key=root(p.id);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key)!.push(p);}
  const groups=[...grouped.values()].map(parts=>{parts.sort((a,b)=>a.id.localeCompare(b.id));return {id:parts[0].id,parts};}).sort((a,b)=>a.id.localeCompare(b.id));
- return {groups,fixedGlueCount,contactConnectionCount,diagnostics};
+ return {groups,fixedGlueCount,mechanicalLockCount,contactConnectionCount,diagnostics};
 }

@@ -23,7 +23,7 @@ export interface PhysicsReport {
   numerics?:{lengthUnit:'mm';integrationStepSeconds:number;integrationSteps:number;substeps:number;contactFrequencyHz:number;allowedLinearErrorMm:number};
   contactQuality?:PhysicsContactQuality;
   glueAssumptions?:{jointCount:number;glueOnlyParts:{partId:string;code:string;name:string}[]};
-  fixedGlueCount:number;contactConnectionCount:number;checkedHiddenParts:number;checkedLockedParts:number;
+  fixedGlueCount:number;mechanicalLockCount?:number;contactConnectionCount:number;checkedHiddenParts:number;checkedLockedParts:number;
   rigidBodyCount:number;assemblies:AssemblyMovement[];
   support?:{groundYmm:number;lowestPointYmm:number;initialClearanceMm:number};
   maxDisplacementMm:number;maxDropMm:number;maxRotationDeg:number;
