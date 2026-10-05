@@ -26,7 +26,7 @@ async function runWorker(input:PhysicsInput,signal:AbortSignal,progress:(p:Physi
    const cancel=()=>finish(physicsError(input,{code:'PHYSICS_CANCELLED',message:'物理检查已取消，计算资源已释放'}),false);
    function finish(result:PhysicsReport,reuse=true){if(done)return;done=true;signal.removeEventListener('abort',cancel);if(reuse&&result.status!=='error')releaseWorker(worker);else worker.terminate();resolve(result);}
    signal.addEventListener('abort',cancel,{once:true});
-   worker.onmessage=event=>{if(event.data.type==='progress')progress(event.data.progress);else if(event.data.type==='result')finish(event.data.result);};
+   worker.onmessage=event=>{if(event.data.type==='progress')progress(event.data.progress);else if(event.data.type==='result')finish(event.data.result);else finish(physicsError(input,{code:'PHYSICS_WORKER_PROTOCOL_ERROR',message:'物理Worker返回了未知消息'}),false);};
    worker.onerror=event=>{event.preventDefault();finish(physicsError(input,{code:'PHYSICS_WORKER_ERROR',message:event.message||'物理引擎载入失败'}),false);};
    worker.onmessageerror=()=>finish(physicsError(input,{code:'PHYSICS_WORKER_ERROR',message:'物理引擎返回的数据无法读取'}),false);
    if(signal.aborted){cancel();return;}

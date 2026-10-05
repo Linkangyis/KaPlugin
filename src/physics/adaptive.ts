@@ -1,4 +1,4 @@
-import {physicsError,type PhysicsInput,type PhysicsReport,type PhysicsProgress,type PhysicsConvergence,type PhysicsPrecisionAttempt} from './types';
+import {physicsError,type PhysicsInput,type PhysicsReport,type PhysicsProgress,type PhysicsConvergence,type PhysicsPrecisionAttempt,type PhysicsPrecisionLevel} from './types';
 import {PRECISION_LEVELS,precisionLabel,precisionMetrics} from './precision';
 
 type Runner=(input:PhysicsInput,signal:AbortSignal,progress:(value:PhysicsProgress)=>void)=>Promise<PhysicsReport>;
@@ -21,7 +21,7 @@ function trigger(report:PhysicsReport):NonNullable<PhysicsReport['adaptivePrecis
 }
 /** Every attempt starts from the same authored scene. No best-of-N selection or relaxed thresholds. */
 export async function runAdaptivePhysics(input:PhysicsInput,run:Runner,signal:AbortSignal,progress:(p:PhysicsProgress)=>void):Promise<PhysicsReport>{
- const start=performance.now(),metrics=precisionMetrics(input),levels=PRECISION_LEVELS.slice(PRECISION_LEVELS.indexOf(metrics.initialLevel)),attempts:PhysicsPrecisionAttempt[]=[];
+ const start=performance.now(),metrics=precisionMetrics(input),levels:PhysicsPrecisionLevel[]=PRECISION_LEVELS.slice(0,Math.max(2,PRECISION_LEVELS.indexOf(metrics.recommendedLevel)+1)),attempts:PhysicsPrecisionAttempt[]=[];
  let report:PhysicsReport|undefined,previous:PhysicsReport|undefined,reason:NonNullable<PhysicsReport['adaptivePrecision']>['trigger']='none',outcome:NonNullable<PhysicsReport['adaptivePrecision']>['outcome']='interrupted',comparison:PhysicsConvergence|undefined;
  for(let index=0;index<levels.length;index++){
   if(signal.aborted){report=physicsError(input,{code:'PHYSICS_CANCELLED',message:'物理检查已取消，未完成精度复核'});break;}
@@ -33,7 +33,7 @@ export async function runAdaptivePhysics(input:PhysicsInput,run:Runner,signal:Ab
   if(signal.aborted){report=physicsError(input,{code:'PHYSICS_CANCELLED',message:'物理检查已取消，未完成精度复核'});break;}
   // Engine failures, invalid geometry, malformed results and cancellation are not precision retries.
   if(report.status==='error'&&(report.error?.code!=='PHYSICS_CONTACT_QUALITY_ERROR'||report.contactQuality?.checkedPartCount!==input.parts.length))break;
-  if(index===0){reason=trigger(report);if(reason==='none'){outcome='single-pass';break;}}
+  if(index===0){reason=trigger(report);if(reason==='none'){outcome='single-pass';break;}if(reason==='contact-quality'&&levels.length<3&&input.parts.length<=250)levels.push('high');}
   if(previous&&reliable(previous)&&reliable(report)){comparison=comparePrecisionResults(previous,report);if(comparison.consistent){outcome='confirmed';break;}}
   previous=report;outcome='exhausted';
  }

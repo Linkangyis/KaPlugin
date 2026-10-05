@@ -32,5 +32,6 @@ export function precisionMetrics(input:PhysicsInput):PhysicsPrecisionMetrics{
  if(minEdgeMm>0&&minEdgeMm<.1)reasons.push('轮廓含小于 0.1 mm 的短边');
  if(clearance<.04)reasons.push('连接记录含小于 0.04 mm 的正间隙');
  if(conditionRatio>2000)reasons.push('整体跨度超过最薄板厚的 2000 倍');
- return {sceneSpanMm:span,minThicknessMm,minEdgeMm,minDeclaredClearanceMm:Number.isFinite(clearance)?clearance:null,conditionRatio,initialLevel:reasons.length?'refined':'standard',reasons};
+ const recommendedLevel=conditionRatio>=2000||minThicknessMm>0&&minThicknessMm<1?'high':reasons.length?'refined':'standard';
+ return {sceneSpanMm:span,minThicknessMm,minEdgeMm,minDeclaredClearanceMm:Number.isFinite(clearance)?clearance:null,conditionRatio,initialLevel:'standard',recommendedLevel,reasons};
 }

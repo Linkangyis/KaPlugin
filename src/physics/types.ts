@@ -6,7 +6,7 @@ export type PhysicsPart=Pick<Part,'id'|'code'|'name'|'moduleId'|'outline'|'holes
 export type PhysicsPrecisionLevel='standard'|'refined'|'high';
 export interface PhysicsPrecisionProfile {level:PhysicsPrecisionLevel;substeps:number;solverIterations:number;internalPgsIterations:number;maxCcdSubsteps:number;contactFrequencyHz:number}
 export interface PhysicsInput {projectId:string;revision:number;parts:PhysicsPart[];modules:Module[];joints:Joint[];settings:PhysicsSettings;precision?:PhysicsPrecisionLevel}
-export interface PhysicsPrecisionMetrics {sceneSpanMm:number;minThicknessMm:number;minEdgeMm:number;minDeclaredClearanceMm:number|null;conditionRatio:number;initialLevel:PhysicsPrecisionLevel;reasons:string[]}
+export interface PhysicsPrecisionMetrics {sceneSpanMm:number;minThicknessMm:number;minEdgeMm:number;minDeclaredClearanceMm:number|null;conditionRatio:number;initialLevel:PhysicsPrecisionLevel;recommendedLevel:PhysicsPrecisionLevel;reasons:string[]}
 export interface PhysicsPrecisionAttempt {level:PhysicsPrecisionLevel;status:PhysicsReport['status'];contactQuality:'passed'|'error'|'not-checked';elapsedMs:number;errorCode?:string;maxDisplacementMm:number;maxDropMm:number;maxRotationDeg:number;contactDepthMm:number|null;failedParts:{partId:string;code:string}[]}
 export interface PhysicsConvergence {consistent:boolean;classificationMatches:boolean;maxDisplacementDeltaMm:number;maxDropDeltaMm:number;maxRotationDeltaDeg:number;displacementToleranceMm:number;dropToleranceMm:number;rotationToleranceDeg:number}
 export interface PartMovement {
