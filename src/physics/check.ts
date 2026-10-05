@@ -1,6 +1,5 @@
 import type {PhysicsSettings,Project} from '../core/types';
 import {makePhysicsInput,physicsError,validatePhysicsSettings,type PhysicsInput,type PhysicsReport,type PhysicsProgress} from './types';
-import {runAdaptivePhysics} from './adaptive';
 import {logDiagnostic} from '../diagnostics/client-log';
 export interface PhysicsCheckOptions {settings?:Partial<PhysicsSettings>;onProgress?:(progress:PhysicsProgress)=>void;signal?:AbortSignal}
 export interface PhysicsActivity {id:number;projectId:string;projectName:string;startedAt:number;progress:PhysicsProgress}
@@ -26,7 +25,7 @@ async function runWorker(input:PhysicsInput,signal:AbortSignal,progress:(p:Physi
    const cancel=()=>finish(physicsError(input,{code:'PHYSICS_CANCELLED',message:'物理检查已取消，计算资源已释放'}),false);
    function finish(result:PhysicsReport,reuse=true){if(done)return;done=true;signal.removeEventListener('abort',cancel);if(reuse&&result.status!=='error')releaseWorker(worker);else worker.terminate();resolve(result);}
    signal.addEventListener('abort',cancel,{once:true});
-   worker.onmessage=event=>{if(event.data.type==='progress')progress(event.data.progress);else if(event.data.type==='result')finish(event.data.result);else finish(physicsError(input,{code:'PHYSICS_WORKER_PROTOCOL_ERROR',message:'物理Worker返回了未知消息'}),false);};
+   worker.onmessage=event=>{if(event.data.type==='progress')progress(event.data.progress);else if(event.data.type==='result')finish(event.data.result);};
    worker.onerror=event=>{event.preventDefault();finish(physicsError(input,{code:'PHYSICS_WORKER_ERROR',message:event.message||'物理引擎载入失败'}),false);};
    worker.onmessageerror=()=>finish(physicsError(input,{code:'PHYSICS_WORKER_ERROR',message:'物理引擎返回的数据无法读取'}),false);
    if(signal.aborted){cancel();return;}
@@ -44,8 +43,7 @@ export async function checkPhysics(project:Project,options:PhysicsCheckOptions={
  const activity:PhysicsActivity={id,projectId:input.projectId,projectName:project.name,startedAt:performance.now(),progress:{phase:'initializing',ratio:0,message:'正在初始化本机物理引擎…'}};
  active.set(id,{activity,cancel:forwardAbort});notify();
  const progress=(p:PhysicsProgress)=>{activity.progress=p;notify();try{options.onProgress?.(p);}catch{/* Progress callbacks cannot invalidate a complete check. */}};
- try{
-   let report=await runAdaptivePhysics(input,runWorker,controller.signal,progress);report.cache={hit:false,sourceRevision:input.revision};
+ try{const report=await runWorker(input,controller.signal,progress);report.cache={hit:false,sourceRevision:input.revision};
    if(report.status==='error'){
      logDiagnostic({level:report.error?.code==='PHYSICS_CANCELLED'?'info':'error',category:'physics',event:'check-incomplete',message:report.diagnostics[0]?.message,context:{projectId:input.projectId,revision:input.revision,partCount:input.parts.length,durationMs:report.elapsedMs,errorCode:report.error?.code,phase:report.error?.context?.phase,stack:report.error?.stack,success:false}});
      if(report.error?.cleanupMessage)logDiagnostic({level:'warn',category:'physics',event:'cleanup-failed',message:report.error.cleanupMessage,context:{projectId:input.projectId,reasonCode:report.error.code}});

@@ -15,8 +15,9 @@ test('二维刀模画布滚轮按光标位置缩放并可用0键恢复',async()=
    const part:any={id:'p1',code:'P01',name:'测试片',outline:[[-50,-30],[50,-30],[50,30],[-50,30]],holes:[],thickness:2,position:[0,0,0],rotation:[0,0,0],locked:false};project.parts=[part];editor.setPart(part,project);
    const svg=host.querySelector('svg')!;const initial=svg.getAttribute('viewBox')!;
    svg.dispatchEvent(new WheelEvent('wheel',{deltaY:-120,clientX:450,clientY:300,bubbles:true,cancelable:true}));const zoomed=svg.getAttribute('viewBox')!;
-   svg.dispatchEvent(new KeyboardEvent('keydown',{key:'0',bubbles:true}));const reset=svg.getAttribute('viewBox')!;editor.dispose();return {initial,zoomed,reset};
+   const beforePan=svg.getAttribute('viewBox')!;svg.dispatchEvent(new PointerEvent('pointerdown',{button:2,pointerId:7,clientX:450,clientY:300,bubbles:true}));svg.dispatchEvent(new PointerEvent('pointermove',{button:2,pointerId:7,clientX:510,clientY:330,bubbles:true}));svg.dispatchEvent(new PointerEvent('pointerup',{button:2,pointerId:7,clientX:510,clientY:330,bubbles:true}));const panned=svg.getAttribute('viewBox')!;
+   svg.dispatchEvent(new KeyboardEvent('keydown',{key:'0',bubbles:true}));const reset=svg.getAttribute('viewBox')!;const hint=host.querySelector('.flat-hint')?.textContent;editor.dispose();return {initial,zoomed,beforePan,panned,reset,hint};
   });
-  assert.notEqual(result.zoomed,result.initial);assert.equal(result.reset,result.initial);
+  assert.notEqual(result.zoomed,result.initial);assert.notEqual(result.panned,result.beforePan);assert.match(result.hint||'',/右键拖拽平移/);assert.equal(result.reset,result.initial);
  }finally{await browser.close();await server.close();}
 });

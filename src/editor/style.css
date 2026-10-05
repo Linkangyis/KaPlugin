@@ -43,6 +43,8 @@
 .document-tab-close svg{width:9px;height:9px;display:block;pointer-events:none}
 @media(max-width:650px){.native-controls button{width:35px}}
 
+.flat-hint{position:absolute;left:10px;right:10px;bottom:8px;z-index:2;text-align:center;color:#a2b0b9;font-size:11px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;text-shadow:0 1px 3px #071018}
+
 
 .options-bar .options-label{font-size:10px;color:#919191;margin-left:5px;margin-right:3px}.options-bar .option-chip{border:1px solid transparent;background:none;border-radius:2px;padding:3px 7px;font-size:10px;color:#c4c4c4}.options-bar .option-chip.active{background:#284453;border-color:#4d8cab;color:#e2f4ff}.options-bar .option-check{display:inline-flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap}.options-bar .snap-option{margin-left:5px}.save-confirmation{width:540px;max-width:calc(100vw - 24px)}.save-confirmation header{padding:10px 14px}.save-confirmation header b{font-size:13px;font-weight:600}.save-confirmation header button{display:grid;place-items:center;width:22px;height:22px;padding:0}.save-confirmation header svg{width:10px;height:10px}.save-confirmation-body{padding:16px}.save-confirmation-body p{margin:0 0 14px;color:#a4a4a4;font-size:12px;line-height:1.6;white-space:pre-line}.save-confirmation-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.save-confirmation-actions button{font-size:11px;padding:6px 10px}.close-pending .workspace,.close-pending .options-bar,.close-pending .timeline,.close-pending .document-tabs,.close-pending .document-bar>button{pointer-events:none}.close-pending .menu-bar .kap-menu-entry{pointer-events:none}
 

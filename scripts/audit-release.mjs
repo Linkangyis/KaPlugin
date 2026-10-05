@@ -4,7 +4,7 @@ const destination='D:/XListCom/KaPluginUserApp',root=process.cwd(),checks=[];
 const hash=async file=>crypto.createHash('sha256').update(await fs.readFile(file)).digest('hex');
 const contact=JSON.parse(await fs.readFile(path.join(destination,'docs/physics-contact-validation.json'),'utf8'));
 assert.equal(contact.source.liveProjectWasModified,false);assert.equal(contact.scenarios[0].status,'passed');assert.ok(contact.scenarios[0].maxDisplacementMm<.5);assert.equal(contact.scenarios[0].numerics.substeps,4);assert.equal(contact.scenarios[1].error.code,'PHYSICS_CONTACT_QUALITY_ERROR');assert.deepEqual(contact.noGlueConnectionCheck.unconnectedPartCodes,['C03','C04']);
-for(const name of ['physics-contact-fix.md','physics-contact-validation.json','physics-adaptive-precision.md'])assert.equal(await hash(path.join(root,'docs',name)),await hash(path.join(destination,'docs',name)));
+for(const name of ['physics-contact-fix.md','physics-contact-validation.json'])assert.equal(await hash(path.join(root,'docs',name)),await hash(path.join(destination,'docs',name)));
 checks.push('Millimetre contacts, explicit cured-glue assumptions and unreliable-result gate are packaged; the unglued user model is not falsely approved');
 const frontend=JSON.parse(await fs.readFile(path.join(destination,'frontend-manifest.json'),'utf8')),runtime=JSON.parse(await fs.readFile(path.join(destination,'runtime-manifest.json'),'utf8'));
 for(const entry of frontend.files)assert.equal(await hash(path.join(destination,entry.path)),entry.sha256);
