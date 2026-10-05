@@ -16,9 +16,10 @@ export function glueGroups(input:PhysicsInput){
    if(joint.type==='tab-slot'&&/贯穿/.test(`${joint.name} ${joint.notes||''}`)){
     const a=parts.get(joint.partA),b=parts.get(joint.partB);
     if(!a||!b){diagnostics.push({severity:'warning',code:'PHYSICS_MECHANICAL_LOCK_NOT_APPLIED',jointId:joint.id,message:`贯穿连接“${joint.name}”引用了不存在的片件，未作为刚体约束。`});continue;}
-    const wa=localToWorld(a,joint.anchorA),wb=localToWorld(b,joint.anchorB),distance=Math.hypot(...wa.map((v,i)=>v-wb[i]));
     const inA=anchorInside(a,joint.anchorA),inB=anchorInside(b,joint.anchorB);
-    if(distance>.25||!inA||!inB){diagnostics.push({severity:'warning',code:'PHYSICS_MECHANICAL_LOCK_NOT_APPLIED',jointId:joint.id,message:`贯穿连接“${joint.name}”未锁定：锚点距离或实体位置不满足装配约束。`});continue;}
+    // Unlike cured glue, the two authored anchors represent the two ends of
+    // the through-tab/slot path and are expected to be separated along it.
+    if(!inA||!inB){diagnostics.push({severity:'warning',code:'PHYSICS_MECHANICAL_LOCK_NOT_APPLIED',jointId:joint.id,message:`贯穿连接“${joint.name}”未锁定：一侧锚点不在材料实体内。`});continue;}
     const ra=root(a.id),rb=root(b.id);if(ra!==rb)parent.set(rb,ra);mechanicalLockCount++;
    }
    continue;
