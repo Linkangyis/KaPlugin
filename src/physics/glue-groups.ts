@@ -6,11 +6,20 @@ function anchorInside(part:PhysicsPart,anchor:Vec3){return Math.abs(anchor[2])<=
 export function glueGroups(input:PhysicsInput){
  const parts=new Map(input.parts.map(p=>[p.id,p])),parent=new Map(input.parts.map(p=>[p.id,p.id])),diagnostics:Diagnostic[]=[];
  const root=(id:string):string=>{let r=id;while(parent.get(r)!==r)r=parent.get(r)!;while(id!==r){const next=parent.get(id)!;parent.set(id,r);id=next;}return r;};
- let fixedGlueCount=0,contactConnectionCount=0;
+ let fixedGlueCount=0,mechanicalLockCount=0,contactConnectionCount=0;
  for(const joint of input.joints){
-  // Names and notes are descriptive only. A through-tab can slide out and is
-  // never a cured bond; all non-glue joints retain their real contact degrees of freedom.
-  if(joint.type!=='glue'){contactConnectionCount++;continue;}
+  if(joint.type!=='glue'){
+   contactConnectionCount++;
+   // Only an explicitly authored through-tab is promoted to a rigid assembled
+   // connection. Ordinary tab-slot joints retain their removal/contact freedom.
+   // Geometric validity is independently enforced by assembly_check before
+   // production; physics does not invent a lock for malformed records.
+   if(joint.type==='tab-slot'&&/(贯穿|承力插接)/.test(`${joint.name} ${joint.notes||''}`)){
+    const a=parts.get(joint.partA),b=parts.get(joint.partB);
+    if(a&&b){const ra=root(a.id),rb=root(b.id);if(ra!==rb)parent.set(rb,ra);mechanicalLockCount++;}
+   }
+   continue;
+  }
   const a=parts.get(joint.partA),b=parts.get(joint.partB);
   if(!a||!b){diagnostics.push({severity:'warning',code:'PHYSICS_GLUE_NOT_APPLIED',jointId:joint.id,message:`胶接“${joint.name}”引用了不存在的片件，未固定。`});continue;}
   const wa=localToWorld(a,joint.anchorA),wb=localToWorld(b,joint.anchorB),distance=Math.hypot(...wa.map((v,i)=>v-wb[i]));
@@ -24,5 +33,5 @@ export function glueGroups(input:PhysicsInput){
  }
  const grouped=new Map<string,PhysicsPart[]>();for(const p of input.parts){const key=root(p.id);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key)!.push(p);}
  const groups=[...grouped.values()].map(parts=>{parts.sort((a,b)=>a.id.localeCompare(b.id));return {id:parts[0].id,parts};}).sort((a,b)=>a.id.localeCompare(b.id));
- return {groups,fixedGlueCount,contactConnectionCount,diagnostics};
+ return {groups,fixedGlueCount,mechanicalLockCount,contactConnectionCount,diagnostics};
 }
