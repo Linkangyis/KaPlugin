@@ -15,6 +15,10 @@ export async function createGearMechanismDemo(engine: EditorEngine, progress: (m
   const stage = async (label: string, commands: Command[]) => {
     progress(label);
     const result = await engine.execute('kap_edit_stage', {projectId, expectedRevision: project().revision, label, commands});
+    // Paint each committed board stage before building the next one. The same
+    // domain workflow runs in Node/hidden views without requiring a visible RAF.
+    if(typeof document!=='undefined'&&document.visibilityState==='visible')await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+    else await new Promise<void>(resolve=>setTimeout(resolve,0));
     const replies: Record<string, Reply> = {};
     for (const entry of result.results) if (entry.as) replies[entry.as] = entry;
     return replies;

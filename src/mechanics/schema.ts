@@ -37,7 +37,9 @@ export const revoluteMotionJointSchema = object({...motionBase, type: {const: 'r
 export const prismaticMotionJointSchema = object({...motionBase, type: {const: 'prismatic'}, axisAUnit: vec3, axisBUnit: vec3,
   limitsMm: pair, guidePartIds: ids(), movingPartIds: ids(), runningClearanceMm: nonnegative});
 export const motionJointSchema: MechanicsSchema = {oneOf: [fixedMotionJointSchema, revoluteMotionJointSchema, prismaticMotionJointSchema]};
-export const driveSchema = object({...entity, type: {const: 'revolute-velocity'}, shaftId: id, jointId: id, angularVelocityRadPerSec: num, torqueLimitNmm: positive});
+export const driveSchema = object({...entity, type: {const: 'revolute-velocity'}, shaftId: id, jointId: id, angularVelocityRadPerSec: num, torqueLimitNmm: positive,
+  velocityGainPerSec:{...positive,description:'P速度控制响应 s^-1；省略沿用40且不改写旧工程。响应更高会更积极追踪目标速度，但实际扭矩仍受torqueLimitNmm约束，不能保证实际rpm。'}},
+  ['id','name','type','shaftId','jointId','angularVelocityRadPerSec','torqueLimitNmm']);
 export const sliderCrankSchema = object({...entity, crankShaftId: id, rodBodyId: id, sliderBodyId: id, crankPinJointId: id,
   sliderPinJointId: id, sliderGuideJointId: id, crankRadiusMm: positive, rodLengthMm: positive, offsetMm: num, branch: choices('positive', 'negative')});
 export const mechanismSchema = object({...entity, bodyIds: ids(), shaftIds: ids(), gearIds: ids(), meshIds: ids(), motionJointIds: ids(),

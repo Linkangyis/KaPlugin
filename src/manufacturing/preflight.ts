@@ -9,9 +9,10 @@ import type {PhysicsReport} from '../physics/types';
 import {getMaterialPreset} from '../materials/presets';
 import {loadPresetImage} from '../render/preset-images';
 import {solidInspectionSummary} from './solid-inspection';
+import {checkMechanismProduction,type MechanismProductionReport} from '../mechanics/production-check';
 export interface ProductionCheck {id:string;name:string;status:'passed'|'warning'|'failed'|'skipped';detail?:string}
 export interface BuiltInMaterialDecoding {presetId:string;sourcePath:string;sourceSha256:string;status:'passed'|'failed'|'skipped';decodePassed:boolean;width?:number;height?:number}
-export interface ProductionReport {projectId:string;revision:number;valid:boolean;checks:ProductionCheck[];diagnostics:Diagnostic[];assembly:AssemblyReport|null;readiness:ReadinessReport|null;imageDecoding:Array<{assetId:string;status:'passed'|'failed'|'skipped'}>;builtInMaterialDecoding:BuiltInMaterialDecoding[];physics:PhysicsReport|null;elapsedMs:number;physicsSkippedReason?:string}
+export interface ProductionReport {projectId:string;revision:number;valid:boolean;checks:ProductionCheck[];diagnostics:Diagnostic[];assembly:AssemblyReport|null;readiness:ReadinessReport|null;imageDecoding:Array<{assetId:string;status:'passed'|'failed'|'skipped'}>;builtInMaterialDecoding:BuiltInMaterialDecoding[];physics:PhysicsReport|null;mechanismPhysics?:MechanismProductionReport;elapsedMs:number;physicsSkippedReason?:string}
 const grade=(issues:Diagnostic[]):ProductionCheck['status']=>issues.some(d=>d.severity==='error')?'failed':issues.some(d=>d.severity==='warning')?'warning':'passed';
 const unique=(issues:Diagnostic[])=>{const seen=new Set<string>();return issues.filter(d=>{const key=JSON.stringify([d.code,d.partId,d.relatedPartId,d.jointId,d.stepId,d.message]);if(seen.has(key))return false;seen.add(key);return true;});};
 async function decodePrintAssets(project:Project,readiness:ReadinessReport){
@@ -49,7 +50,8 @@ export async function decodeBuiltInPrintMaterials(readiness:ReadinessReport,onPr
  }
  return {issues,results};
 }
-export async function inspectProduction(project:Project,onProgress:(text:string)=>void=()=>{},extraDiagnostics:Diagnostic[]=[]):Promise<ProductionReport>{
+export async function inspectProduction(project:Project,onProgress:(text:string)=>void=()=>{},extraDiagnostics:Diagnostic[]=[],signal?:AbortSignal):Promise<ProductionReport>{
+ const observer=onProgress;onProgress=text=>{signal?.throwIfAborted();observer(text);};signal?.throwIfAborted();
  const started=performance.now(),report:ProductionReport={projectId:project.id,revision:project.revision,valid:false,checks:[],diagnostics:[],assembly:null,readiness:null,imageDecoding:[],builtInMaterialDecoding:[],physics:null,elapsedMs:0};
  const domain=validateProject(project).filter(d=>d.code!=='JOINT_ALIGNMENT');report.checks.push({id:'domain',name:'工程数据与轮廓',status:grade(domain)});report.diagnostics.push(...domain);
  if(domain.some(d=>d.severity==='error')){report.physicsSkippedReason='工程数据无效，后续检查未执行';report.elapsedMs=performance.now()-started;return report;}
@@ -62,7 +64,8 @@ export async function inspectProduction(project:Project,onProgress:(text:string)
  report.assembly=await checkAssembly(project,onProgress);const a=report.assembly;report.diagnostics.push(...a.diagnostics);
  report.checks.push({id:'solids',name:'全部片件实体穿模',status:a.solids?.status==='passed'?'passed':a.solids?'failed':'skipped',detail:a.solids?solidInspectionSummary(a.solids):'未完成'},{id:'connections',name:'真实连接与孔槽匹配',status:a.connections?grade(a.connections.diagnostics):'skipped',detail:a.connections?`${a.connections.validJoints.length} 个有效连接 / ${a.connections.connectedComponents.length} 个连通组件`:'未完成'},{id:'paths',name:'装配顺序与连续装入路径',status:a.paths?.status==='passed'?'passed':a.paths?.status==='skipped'||!a.paths?'skipped':'failed',detail:a.paths?.scope});
  if(report.diagnostics.some(d=>d.severity==='error')){report.physicsSkippedReason='先修复结构、制造或装配错误，再进行重力检查；未用胶接掩盖穿模。';report.checks.push({id:'physics',name:'重力稳定性',status:'skipped',detail:report.physicsSkippedReason});}
- else if(project.mechanics?.mechanisms.length){report.physicsSkippedReason='当前机构必须完成专用完整运动周期及受载物理验证，不能套用静态片件大位移判据。';report.diagnostics.push({severity:'error',code:'MECHANISM_LOAD_CHECK_UNAVAILABLE',message:report.physicsSkippedReason});report.checks.push({id:'physics',name:'机构受载与稳定性',status:'skipped',detail:report.physicsSkippedReason});}
- else{report.physics=await checkPhysics(project,{onProgress:p=>onProgress(p.message)});report.diagnostics.push(...report.physics.diagnostics);report.checks.push({id:'physics',name:'重力稳定性',status:report.physics.passed?'passed':'failed'});}
- report.diagnostics=unique(report.diagnostics);report.valid=!report.diagnostics.some(d=>d.severity==='error')&&!!report.physics?.passed;report.elapsedMs=performance.now()-started;return report;
+ else if(project.mechanics?.mechanisms.length){report.mechanismPhysics=await checkMechanismProduction(project,onProgress,signal);report.diagnostics.push(...report.mechanismPhysics.diagnostics);report.checks.push({id:'physics',name:'机构完整周期、受载与稳定性',status:report.mechanismPhysics.status==='passed'?'passed':report.mechanismPhysics.status==='failed'?'failed':'skipped',detail:report.mechanismPhysics.scope});}
+ else{report.physics=await checkPhysics(project,{signal,onProgress:p=>onProgress(p.message)});report.diagnostics.push(...report.physics.diagnostics);report.checks.push({id:'physics',name:'重力稳定性',status:report.physics.passed?'passed':'failed'});}
+ signal?.throwIfAborted();
+ report.diagnostics=unique(report.diagnostics);report.valid=!report.diagnostics.some(d=>d.severity==='error')&&(!!report.physics?.passed||report.mechanismPhysics?.status==='passed');report.elapsedMs=performance.now()-started;return report;
 }

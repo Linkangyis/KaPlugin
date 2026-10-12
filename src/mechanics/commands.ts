@@ -5,7 +5,7 @@ import {EditorError, type Part, type Project, type Vec3} from '../core/types';
 import {normalizeProfile, partBounds, partQuaternion} from '../core/geometry';
 import {getStockManufacturing} from '../manufacturing/stocks';
 import {inspectConnections} from '../manufacturing/connection-inspection';
-import {createEmptyMechanics, requiredMechanicsFeatures, type MechanicsData, type BoardBody, type ExternalSpurGear, type LocalAxisFrame, type GeneratedBoardModule} from './model';
+import {createEmptyMechanics, requiredMechanicsFeatures, getDriveVelocityGainPerSec, type MechanicsData, type BoardBody, type ExternalSpurGear, type LocalAxisFrame, type GeneratedBoardModule} from './model';
 import {generateBoardMechanismModule, type GeneratedBoardModuleGeometry, type BoardModuleContext, type BoardModuleRecipeInput} from './board-modules';
 import {generateSpurGear} from './gear-profile';
 import {geometryDigest, stampGeneratedGear, assertGearGeneration, sameGearOutline, stableGenerationJSON} from './generation-stamp';
@@ -185,6 +185,7 @@ function validateRefs(p: Project, kind: Kind, entity: any) {
     }
     if (entity.type === 'prismatic') partIds([...entity.guidePartIds, ...entity.movingPartIds]);
   } else if (kind === 'drive') {
+    try {getDriveVelocityGainPerSec(entity);} catch {throw new EditorError('INVALID_DRIVE_RESPONSE', '驱动响应 velocityGainPerSec 必须为有限正数（s⁻¹），省略时使用40。');}
     const s = find(m.shafts, entity.shaftId, '转轴'), j = find(m.motionJoints, entity.jointId, '运动副');
     if (j.type !== 'revolute' || ![j.bodyAId, j.bodyBId].includes(s.bodyId)) throw new EditorError('INVALID_DRIVE', '驱动须引用该轴的真实转动副');
   } else if (kind === 'mechanism') {

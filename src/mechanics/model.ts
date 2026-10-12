@@ -78,6 +78,15 @@ export type MotionJointRecord = FixedMotionJoint | RevoluteMotionJoint | Prismat
 export interface RevoluteDrive {
   id: string; name: string; type: 'revolute-velocity'; shaftId: string; jointId: string;
   angularVelocityRadPerSec: number; torqueLimitNmm: number;
+  /** P-speed response in s^-1. Omitted legacy records use 40 without migration.
+   * A target speed is not imposed: actual torque remains finite and bounded. */
+  velocityGainPerSec?: number;
+}
+export const DEFAULT_DRIVE_VELOCITY_GAIN_PER_SEC=40;
+export function getDriveVelocityGainPerSec(drive:Pick<RevoluteDrive,'velocityGainPerSec'>):number{
+  const value=drive.velocityGainPerSec===undefined?DEFAULT_DRIVE_VELOCITY_GAIN_PER_SEC:drive.velocityGainPerSec;
+  if(!Number.isFinite(value)||value<=0)throw new RangeError('驱动响应必须为有限正数，单位 s⁻¹。');
+  return value;
 }
 export interface SliderCrankRecord {
   id: string; name: string; crankShaftId: string; rodBodyId: string; sliderBodyId: string;

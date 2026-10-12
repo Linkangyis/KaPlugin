@@ -32,6 +32,13 @@ test('rack limits cover every intermediate position analytically and reject unre
   assert.throws(() => compileRackPinion({pinion: g('p', 20), rackId: 'r', initialRackPositionMm: 0, guideLimitsMm: [-10, 10], rotationToTranslationSign: 1, pitchPhaseRad: 1}), {code: 'phase_conflict'});
 });
 
+test('returning a normal phased input to zero tolerates a sub-ULP pointer residue without hiding a lost meaningful large-angle increment',()=>{
+  const rack=compileRackPinion({pinion:g('phased-input',20,Math.PI/6),rackId:'actual-rack',initialRackPositionMm:0,guideLimitsMm:[-10,10],rotationToTranslationSign:1});
+  for(const delta of [-1e-18,0,1e-18]){const sample=sampleRackPinion(rack,delta);near(sample.pinion.angleRad,Math.PI/6,Number.EPSILON);near(sample.rackDisplacementMm,0,1e-15);}
+  const huge=compileRackPinion({pinion:g('huge-phase',20,1e30),rackId:'actual-rack',initialRackPositionMm:0,guideLimitsMm:[-10,10],rotationToTranslationSign:1});
+  assert.throws(()=>sampleRackPinion(huge,.01),{code:'numeric_range'});
+});
+
 test('internal pair turns in the same direction, keeps truly fixed centres and exact labelled repeat ratios', () => {
   for (const drive of ['pinion', 'ring'] as const) {
     const compiled = compileInternalGearPair({pinion: g('pinion', 20, Math.PI / 20), ring: g('ring', 80), drive});

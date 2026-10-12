@@ -51,7 +51,7 @@ export async function fourBarProject():Promise<Project>{
   p.parts.push(...frameParts.filter(part=>part!==globalBase),rod);p.joints.push(...frameBonds);
   m.bodies.push({id:'FOUR-FRAME',name:'一体真实底座与孔架',role:'frame',partIds:frameParts.map(p=>p.id),referencePartId:globalBase.id,fixedSourceJointIds:frameBonds.map(j=>j.id)},
     {id:'FOUR-COUPLER-BODY',name:'自由连杆板件',role:'link',partIds:[rod.id],referencePartId:rod.id,fixedSourceJointIds:[]});
-  m.drives.push({id:'FOUR-HAND-DRIVE',name:'手摇输入',type:'revolute-velocity',shaftId:'FOUR-INPUT-SHAFT',jointId:'FOUR-INPUT-FRAME-JOINT',angularVelocityRadPerSec:2*Math.PI,torqueLimitNmm:2});
+  m.drives.push({id:'FOUR-HAND-DRIVE',name:'手摇输入',type:'revolute-velocity',shaftId:'FOUR-INPUT-SHAFT',jointId:'FOUR-INPUT-FRAME-JOINT',angularVelocityRadPerSec:2*Math.PI,torqueLimitNmm:2,velocityGainPerSec:400});
   g2.fourBars=[{id:'FOUR-REAL-LINKAGE',name:'全板件四杆',type:'four-bar',frameBodyId:'FOUR-FRAME',inputShaftId:'FOUR-INPUT-SHAFT',couplerBodyId:'FOUR-COUPLER-BODY',outputShaftId:'FOUR-OUTPUT-SHAFT',inputFrameJointId:'FOUR-INPUT-FRAME-JOINT',inputCouplerJointId:'FOUR-INPUT-PIN-JOINT',couplerOutputJointId:'FOUR-OUTPUT-PIN-JOINT',outputFrameJointId:'FOUR-OUTPUT-FRAME-JOINT',groundLengthMm:40,inputLengthMm:10,couplerLengthMm:40,outputLengthMm:30,branch:'positive',inputAngleRangeRad:[theta,theta+2*Math.PI]}];
   m.requiredFeatures=['board-shaft','linkage'];m.mechanisms.push({id:'actual-fourbar',name:'全板件四杆样件',bodyIds:m.bodies.map(b=>b.id),shaftIds:m.shafts.map(s=>s.id),gearIds:[],meshIds:[],motionJointIds:m.motionJoints.map(j=>j.id),driveIds:['FOUR-HAND-DRIVE'],sliderCrankIds:[],generatedModuleIds:[],frameBodyIds:['FOUR-FRAME'],fourBarIds:['FOUR-REAL-LINKAGE']});
   return p;

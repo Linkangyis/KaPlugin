@@ -44,9 +44,9 @@ export const manufacturingChangesSchema:Schema=objectSchema(manufacturingPropert
 export const stockSchema:Schema=objectSchema({id:idSchema,name,manufacturing:manufacturingSchema});
 export const layoutSchema:Schema=objectSchema({placements:arr(objectSchema({partId:idSchema,sheet:{type:'integer',minimum:0},x:num,y:num,rotation:{enum:[0,90]}})),sheetCount:{type:'integer',minimum:0},sourceRevision:{type:'integer',minimum:0},sheetStockIds:arr(nullable(idSchema))},['placements','sheetCount','sourceRevision']);
 export const projectSchema:Schema=objectSchema({schemaVersion:{const:1},id:idSchema,name,revision:{type:'integer',minimum:0},createdAt:str,updatedAt:str,settings:objectSchema(settingsProperties),parts:arr(objectSchema({id:idSchema,...partProperties},['id',...partRequired])),modules:arr(objectSchema({id:idSchema,...moduleProperties})),joints:arr(objectSchema({id:idSchema,...jointProperties},['id',...Object.keys(jointProperties).filter(k=>k!=='tab')])),materials:arr(objectSchema({id:idSchema,...materialProperties},['id',...Object.keys(materialProperties).filter(k=>!optionalMaterialFields.has(k))])),assets:arr(objectSchema({id:idSchema,...assetProperties})),steps:arr(objectSchema({id:idSchema,...stepProperties})),cameras:arr(objectSchema({id:idSchema,...cameraProperties})),manufacturing:manufacturingSchema,stocks:arr(stockSchema),layout:layoutSchema,physics:physicsSettingsSchema,mechanics:mechanicsSchema},['schemaVersion','id','name','revision','createdAt','updatedAt','settings','parts','modules','joints','materials','assets','steps','cameras']);
-export const viewProperties={mode:choices('3d','2d','split'),tool:choices('select','translate','rotate','scale'),space:choices('world','local'),materialMode:choices('printed','paper','modules'),explosion:{type:'number',minimum:0,maximum:1},labels:bool,grid:bool,cameraId:nullable(idSchema),autoSelect:bool,showTransform:bool};
+export const viewProperties={mode:choices('3d','2d','split'),tool:choices('select','translate','rotate','scale'),space:choices('world','local'),materialMode:choices('printed','paper','modules'),explosion:{type:'number',minimum:0,maximum:1},labels:bool,grid:bool,cameraId:nullable(idSchema),autoSelect:bool,showTransform:bool,mechanismGuides:bool};
 export const playbackProperties={playing:bool,time:nonnegative,stepId:nullable(idSchema)};
-export const workspaceSchema=objectSchema({projects:arr(projectSchema),activeProjectId:nullable(idSchema),selection:ids,view:objectSchema(viewProperties,Object.keys(viewProperties).filter(k=>k!=='autoSelect'&&k!=='showTransform')),playback:objectSchema(playbackProperties)});
+export const workspaceSchema=objectSchema({projects:arr(projectSchema),activeProjectId:nullable(idSchema),selection:ids,view:objectSchema(viewProperties,Object.keys(viewProperties).filter(k=>k!=='autoSelect'&&k!=='showTransform'&&k!=='mechanismGuides')),playback:objectSchema(playbackProperties)});
 
 export const DOMAIN_TOOLS:ToolDefinition[]=[];
 function tool(suffix:string,description:string,properties:Record<string,Schema>={},required:string[]=[],readOnly=false,project=true){
@@ -116,7 +116,7 @@ tool('texture_layer_reorder','按从底到顶的顺序重排图片图层；layer
 tool('asset_create','创建本地内嵌PNG/JPEG/WebP图像资源。',assetProperties,['name','mime','dataUrl']);
 tool('step_reorder','以全部步骤ID重排顺序，不改变步骤ID。',{stepIds:ids},['stepIds']);
 tool('selection_set','设置当前工程的选择。',{partIds:ids},['partIds']);
-tool('view_set','更新显示模式、操作柄与视图设置。',{changes:objectSchema(viewProperties,[])},['changes']);
+tool('view_set','更新显示模式、操作柄与视图设置。mechanismGuides显示当前预览机构（或首个机构）的名义分度/基/顶/根圆、实际轴线、中心距及名义啮合区；是瞬态辅助显示，不改变板件、制造坐标或编辑历史。',{changes:objectSchema(viewProperties,[])},['changes']);
 tool('playback_set','更新装配播放状态；time单位为秒。',{changes:objectSchema(playbackProperties,[])},['changes']);
 tool('measure','测量零件尺寸、净面积、体积或两世界坐标点距离。',{partIds:ids,pointA:vec3,pointB:vec3},[],true);
 tool('history_get','读取可撤销和重做记录。',{},[],true);

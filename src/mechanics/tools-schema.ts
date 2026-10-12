@@ -44,6 +44,7 @@ const entities = [
 ] as const;
 for (const entity of entities) {
   const creation = withoutId(entity.schema);
+  const controlNote=entity.kind==='drive'?' velocityGainPerSec可配置P速度响应（s^-1，有限正数）；省略使用40。实际速度由载荷和有限扭矩决定，不强制rpm。':'';
   const creationRequired: Record<string, string[]> = {
     body: ['partIds'], shaft: ['bodyId', 'axis'], gear_mesh: ['gearAId', 'gearBId'],
     drive: ['shaftId', 'jointId', 'angularVelocityRadPerSec', 'torqueLimitNmm'], mechanism: [],
@@ -54,13 +55,13 @@ for (const entity of entities) {
     const branches=creation.oneOf.map((branch: MechanicsSchema) => object({...common, ...branch.properties}, ['projectId', 'type', 'bodyAId', 'bodyBId', ...(branch.properties.type.const === 'fixed' ? ['sourceJointIds'] : branch.properties.type.const === 'prismatic' ? ['limitsMm'] : [])]));
     const properties=Object.assign({},...branches.map((branch: MechanicsSchema)=>branch.properties),{type:{enum:['fixed','revolute','prismatic']}});
     MECHANICS_TOOLS.at(-1)!.inputSchema = {...object(properties,['projectId','type','bodyAId','bodyBId']),oneOf:branches};
-  } else tool(`${entity.kind}_create`, `建立${entity.label}，只引用真实板件和明确约束，名称不构成固定证据。`, creation.properties, creationRequired[entity.kind]);
+  } else tool(`${entity.kind}_create`, `建立${entity.label}，只引用真实板件和明确约束，名称不构成固定证据。${controlNote}`, creation.properties, creationRequired[entity.kind]);
   const changes = withoutId(entity.schema, true);
   // name-only updates apply to all discriminants; final merged record is strictly validated.
   if (changes.oneOf) {changes.anyOf = changes.oneOf; delete changes.oneOf;}
-  tool(`${entity.kind}_update`, `修改${entity.label}；检查全部实际引用和受影响板件锁定状态，不自动移动实体或固定到世界。`, {[entity.key]: id, changes}, [entity.key, 'changes']);
+  tool(`${entity.kind}_update`, `修改${entity.label}；检查全部实际引用和受影响板件锁定状态，不自动移动实体或固定到世界。${controlNote}`, {[entity.key]: id, changes}, [entity.key, 'changes']);
   tool(`${entity.kind}_delete`, `删除${entity.label}逻辑，依赖默认拒绝；cascade=true 明确清理逻辑依赖，实体板件保持不变。`, {[entity.key]: id, cascade: bool}, [entity.key]);
-  tool(`${entity.kind}_get`, `读取${entity.label}；默认紧凑结果，includeGeometry=true 才读取关联实际板件刀模。`, {[entity.key]: id, includeGeometry: bool}, [entity.key], true);
+  tool(`${entity.kind}_get`, `读取${entity.label}；默认紧凑结果，includeGeometry=true 才读取关联实际板件刀模。${controlNote}`, {[entity.key]: id, includeGeometry: bool}, [entity.key], true);
   tool(`${entity.kind}_list`, `分页读取${entity.label}，默认不含轮廓/图片。`, page, [], true);
   MECHANICS_CREATORS[`kap_${entity.kind}_create`] = {primary: 'id', outputs: [...entity.outputs]};
 }

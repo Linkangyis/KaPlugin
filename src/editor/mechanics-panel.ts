@@ -1,6 +1,6 @@
 import './mechanics-panel.css';
 import {G2_COLLECTIONS,G2_MEMBER_FIELDS} from '../mechanics/g2-model';
-import type {MechanismRecord} from '../mechanics/model';
+import {getDriveVelocityGainPerSec,type MechanismRecord} from '../mechanics/model';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import type {Part, Project, Vec2, Vec3} from '../core/types';
@@ -206,6 +206,7 @@ export function mountMechanicsPanel(container: HTMLElement, options: MechanicsPa
       const window = dialog(`${entity ? '编辑' : '建立'}${titles[kind]}`, p), selected = entity?.partIds ?? options.getSelection().filter(id => p.parts.some(part => part.id === id));
       const fields: Field[] = [{key: 'name', label: '名称', value: entity?.name ?? titles[kind], wide: true}];
       let bodyEvidence: string[] = [];
+      let displayedRPM=60;
       if (kind === 'body') {
         const defaultEvidence = p.joints.filter(j => j.type === 'glue' && selected.includes(j.partA) && selected.includes(j.partB)).map(j => j.id);
         bodyEvidence = entity?.fixedSourceJointIds ?? defaultEvidence;
@@ -225,12 +226,14 @@ export function mountMechanicsPanel(container: HTMLElement, options: MechanicsPa
           {key: 'gearBId', label: '另一侧齿轮', type: 'select', value: entity?.gearBId ?? gears[1]?.id, options: gears, wide: true},
           {key: 'phaseSumRad', label: '初始齿相位和 rad · 留空从现有轴相位推导', type: 'number', value: entity?.phaseSumRad ?? '', step: .001, wide: true});
       } else {
+        displayedRPM=entity?Number((entity.angularVelocityRadPerSec*60/(2*Math.PI)).toPrecision(12)):60;
         fields.push({key: 'shaftId', label: '输入轴', type: 'select', value: entity?.shaftId, options: entityOptions(m?.shafts ?? []), wide: true},
           {key: 'jointId', label: '该轴的明确转动副', type: 'select', value: entity?.jointId, options: entityOptions(m?.motionJoints.filter(j => j.type === 'revolute') ?? []), wide: true},
-          {key: 'rpm', label: '输入转速 rpm · 负值反转', type: 'number', value: entity ? entity.angularVelocityRadPerSec * 60 / (2 * Math.PI) : 60, step: 1},
-          {key: 'torqueLimitNmm', label: '输入扭矩上限 N·mm', type: 'number', value: entity?.torqueLimitNmm ?? 30, min: .01, step: 1});
+          {key: 'rpm', label: '输入转速 rpm · 负值反转', type: 'number', value: displayedRPM, step: .1},
+          {key: 'torqueLimitNmm', label: '输入扭矩上限 N·mm', type: 'number', value: entity?.torqueLimitNmm ?? 30, min: .01, step: .01},
+          {key: 'velocityGainPerSec', label: '速度响应 s⁻¹ · 默认40', type: 'number', value: entity?.velocityGainPerSec ?? 40, min: 0, wide: true});
       }
-      const notes = {body: '多片成员必须由有效实体胶接连通。成员列表和名称不会形成实物固定。', shaft: '轴心及方向相对基准板件；轴必须由真实叠片、孔座与挡圈实现。请选择生成轴模块对应的实际板片。', gear_mesh: '配对关系不会移动或焊接两轮。中心距、真实齿宽和相位须在模型中对准，再进行运行检查。', drive: '仅驱动输入轴。有限扭矩不代表已验证木料强度或承载能力。'};
+      const notes = {body: '多片成员必须由有效实体胶接连通。成员列表和名称不会形成实物固定。', shaft: '轴心及方向相对基准板件；轴必须由真实叠片、孔座与挡圈实现。请选择生成轴模块对应的实际板片。', gear_mesh: '配对关系不会移动或焊接两轮。中心距、真实齿宽和相位须在模型中对准，再进行运行检查。', drive: '仅驱动输入轴。速度响应越高，追踪目标转速越积极；实际扭矩始终受上限限制，载荷可导致降速或反转。此设置不代表木料强度或承载能力已验证。'};
       window.body.innerHTML = `<form><div class="mc-fields">${fieldsHTML(fields)}</div><p class="mc-note">${notes[kind]}</p>${footer(entity ? '应用关系' : '建立关系草稿')}</form>`;
       if (kind === 'body') {
         const chosen = new Set(bodyEvidence), evidenceHost = document.createElement('section'); evidenceHost.className = 'mc-membership';
@@ -271,14 +274,16 @@ export function mountMechanicsPanel(container: HTMLElement, options: MechanicsPa
           window.body.querySelector<HTMLButtonElement>('[type=submit]')!.disabled = !joints.length;
         }; window.body.querySelector('[name=shaftId]')!.addEventListener('change', restrictJoints, {signal: window.signal}); restrictJoints();
       }
-      bindSubmit(window, () => {
+      bindSubmit(window, async () => {
         const data: Args = {name: readField(window.body, 'name')};
         if (kind === 'body') Object.assign(data, {partIds: resolveParts(p, readField(window.body, 'partCodes')), referencePartId: resolveParts(p, readField(window.body, 'referenceCode'))[0], role: readField(window.body, 'role'), fixedSourceJointIds: [...window.body.querySelectorAll<HTMLInputElement>('[data-fixed-evidence]:checked')].map(input => input.value)});
         else if (kind === 'shaft') Object.assign(data, {bodyId: readField(window.body, 'bodyId'), initialAngleRad: numeric(window.body, 'initialAngleRad'),
           axis: Object.fromEntries(['originMm', 'axisUnit', 'zeroDirectionUnit'].map(key => [key, [0, 1, 2].map(i => numeric(window.body, `${key}_${i}`))])),
           ...Object.fromEntries(['journalPartIds', 'corePartIds', 'hubPartIds', 'collarPartIds'].map(key => [key, resolveParts(p, readField(window.body, key))]))});
         else if (kind === 'gear_mesh') {Object.assign(data, {gearAId: readField(window.body, 'gearAId'), gearBId: readField(window.body, 'gearBId')}); if (readField(window.body, 'phaseSumRad').trim()) data.phaseSumRad = numeric(window.body, 'phaseSumRad');}
-        else Object.assign(data, {shaftId: readField(window.body, 'shaftId'), jointId: readField(window.body, 'jointId'), angularVelocityRadPerSec: numeric(window.body, 'rpm') * 2 * Math.PI / 60, torqueLimitNmm: numeric(window.body, 'torqueLimitNmm')});
+        else {const rpm=numeric(window.body,'rpm');Object.assign(data, {shaftId: readField(window.body, 'shaftId'), jointId: readField(window.body, 'jointId'), angularVelocityRadPerSec: entity&&rpm===displayedRPM?entity.angularVelocityRadPerSec:rpm*2*Math.PI/60, torqueLimitNmm: numeric(window.body, 'torqueLimitNmm')});
+          const gain=numeric(window.body,'velocityGainPerSec');getDriveVelocityGainPerSec({velocityGainPerSec:gain});
+          if(entity?.velocityGainPerSec!==undefined||gain!==40)data.velocityGainPerSec=gain;}
         const keys = {body: 'bodyId', shaft: 'shaftId', gear_mesh: 'meshId', drive: 'driveId'};
         return entity ? window.write(`kap_${kind}_update`, {[keys[kind]]: entity.id, changes: data}) : window.write(`kap_${kind}_create`, data);
       });
@@ -316,7 +321,7 @@ export function mountMechanicsPanel(container: HTMLElement, options: MechanicsPa
       ${section('参数齿轮', (m?.gears ?? []).map(g => item(g.name, `${p.parts.find(part => part.id === g.partId)?.code ?? ''} · ${g.parameters.teeth}齿 / 模数 ${g.parameters.moduleMm} · ${g.shaftId ? '已绑定轴（待验收）' : '草稿：尚未绑定轴'}`, action('edit-gear', '参数', g.id) + action('focus-gear', '定位', g.id) + action('check-gear', '核验关联', g.id) + action('detach-gear', '解除配方', g.id), g.generation.attachment === 'detached' ? '已解除' : '参数关联')).join(''))}
       ${section('全板件构件', (m?.generatedModules ?? []).map(mod => item(mod.name, `${recipeLabels[mod.recipe.type] ?? mod.recipe.type} · ${mod.partIds.length} 片 · ${mod.attachment === 'detached' ? '来源配方，允许手改' : '关联尚需核验'}`, action('edit-board', '参数', mod.id) + action('focus-board', '定位', mod.id) + action('check-board', '核验关联', mod.id) + action('detach-board', '解除配方', mod.id))).join(''))}
       ${section('刚体与轴系', (m?.bodies ?? []).map(b => item(b.name, `${({frame: '机架', rotor: '旋转构件', link: '连杆', slider: '滑块'} as Args)[b.role]} · ${b.partIds.length} 片 · ${b.fixedSourceJointIds.length} 处明确胶接`, action('edit-body', '成员', b.id) + action('focus-body', '定位', b.id))).join('') + (m?.shafts ?? []).map(s => item(s.name, `${s.journalPartIds.length} 片轴表面 · ${s.collarPartIds.length} 片挡圈 · 局部初角 ${fmt(s.initialAngleRad, 3)} rad`, action('edit-shaft', '轴参数', s.id))).join(''), `<span>${action('new-body', '刚体')}${action('new-shaft', '轴系', '', !m?.bodies.length)}</span>`)}
-      ${section('传动与输入', (m?.meshes ?? []).map(mesh => item(mesh.name, `${m?.gears.find(g => g.id === mesh.gearAId)?.name ?? '—'} ↔ ${m?.gears.find(g => g.id === mesh.gearBId)?.name ?? '—'}`, action('edit-mesh', '配对', mesh.id))).join('') + (m?.drives ?? []).map(d => item(d.name, `${fmt(d.angularVelocityRadPerSec * 60 / (2 * Math.PI), 1)} rpm · 扭矩上限 ${fmt(d.torqueLimitNmm)} N·mm`, action('edit-drive', '驱动', d.id))).join(''), `<span>${action('new-mesh', '配对', '', (m?.gears.length ?? 0) < 2)}${action('new-drive', '输入', '', !m?.shafts.length)}</span>`)}
+      ${section('传动与输入', (m?.meshes ?? []).map(mesh => item(mesh.name, `${m?.gears.find(g => g.id === mesh.gearAId)?.name ?? '—'} ↔ ${m?.gears.find(g => g.id === mesh.gearBId)?.name ?? '—'}`, action('edit-mesh', '配对', mesh.id))).join('') + (m?.drives ?? []).map(d => item(d.name, `${fmt(d.angularVelocityRadPerSec * 60 / (2 * Math.PI), 1)} rpm · 扭矩上限 ${fmt(d.torqueLimitNmm)} N·mm · 响应 ${fmt(getDriveVelocityGainPerSec(d),1)} s⁻¹`, action('edit-drive', '驱动', d.id))).join(''), `<span>${action('new-mesh', '配对', '', (m?.gears.length ?? 0) < 2)}${action('new-drive', '输入', '', !m?.shafts.length)}</span>`)}
       ${section('明确运动副', (m?.motionJoints ?? []).map(j => item(j.name, `${({fixed: '固定副：真实胶接证据', revolute: '转动副：保留旋转自由度', prismatic: '滑动副：保留平移自由度'} as Args)[j.type]}`, '')).join(''))}
       ${section('机构成员', (m?.mechanisms ?? []).map(mechanism => item(mechanism.name, `${mechanism.bodyIds.length} 刚体 · ${mechanism.shaftIds.length} 轴 · ${mechanism.gearIds.length} 齿轮 · ${mechanism.driveIds.length} 输入`, action('edit-mechanism', '成员', mechanism.id) + action('graph', '关系与缺项', mechanism.id) + (options.onPlaybackAction ? action('play', '理想运转', mechanism.id) + action('pause', '暂停', mechanism.id) + action('reset', '复位', mechanism.id) : ''))).join(''), action('new-mechanism', '建立'))}
       <details class="mc-details"><summary>装配顺序与运行前提</summary><p>轴段、轮毂与挡圈只在明确胶面处固接。孔座需要真实承轴孔与轴向限位；连杆销孔和滑轨保持需要的自由度。高级连接在模型中按实际孔/槽及现有连接工具配置。</p><p>参数关联、保存或理想运转均不代表生产通过。材料穿透、孔配合、支撑、完整周期及物理条件需分别检查。</p></details>`;

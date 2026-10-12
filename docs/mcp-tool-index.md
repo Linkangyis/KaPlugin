@@ -1,6 +1,6 @@
 # KaPlugin Editor MCP 工具目录
 
-共 247 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
+共 251 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
 
 ## kap_scene_query
 
@@ -2630,6 +2630,11 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
                   "torqueLimitNmm": {
                     "type": "number",
                     "exclusiveMinimum": 0
+                  },
+                  "velocityGainPerSec": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "P速度控制响应 s^-1；省略沿用40且不改写旧工程。响应更高会更积极追踪目标速度，但实际扭矩仍受torqueLimitNmm约束，不能保证实际rpm。"
                   }
                 },
                 "required": [
@@ -9231,7 +9236,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_view_set
 
-更新显示模式、操作柄与视图设置。
+更新显示模式、操作柄与视图设置。mechanismGuides显示当前预览机构（或首个机构）的名义分度/基/顶/根圆、实际轴线、中心距及名义啮合区；是瞬态辅助显示，不改变板件、制造坐标或编辑历史。
 
 ```json
 {
@@ -9306,6 +9311,9 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
           "type": "boolean"
         },
         "showTransform": {
+          "type": "boolean"
+        },
+        "mechanismGuides": {
           "type": "boolean"
         }
       },
@@ -11936,7 +11944,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_drive_create
 
-建立有限输入驱动，只引用真实板件和明确约束，名称不构成固定证据。
+建立有限输入驱动，只引用真实板件和明确约束，名称不构成固定证据。 velocityGainPerSec可配置P速度响应（s^-1，有限正数）；省略使用40。实际速度由载荷和有限扭矩决定，不强制rpm。
 
 ```json
 {
@@ -11976,6 +11984,11 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     "torqueLimitNmm": {
       "type": "number",
       "exclusiveMinimum": 0
+    },
+    "velocityGainPerSec": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "P速度控制响应 s^-1；省略沿用40且不改写旧工程。响应更高会更积极追踪目标速度，但实际扭矩仍受torqueLimitNmm约束，不能保证实际rpm。"
     }
   },
   "required": [
@@ -11990,7 +12003,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_drive_update
 
-修改有限输入驱动；检查全部实际引用和受影响板件锁定状态，不自动移动实体或固定到世界。
+修改有限输入驱动；检查全部实际引用和受影响板件锁定状态，不自动移动实体或固定到世界。 velocityGainPerSec可配置P速度响应（s^-1，有限正数）；省略使用40。实际速度由载荷和有限扭矩决定，不强制rpm。
 
 ```json
 {
@@ -12039,6 +12052,11 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
         "torqueLimitNmm": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "velocityGainPerSec": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "P速度控制响应 s^-1；省略沿用40且不改写旧工程。响应更高会更积极追踪目标速度，但实际扭矩仍受torqueLimitNmm约束，不能保证实际rpm。"
         }
       },
       "required": []
@@ -12088,7 +12106,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_drive_get
 
-读取有限输入驱动；默认紧凑结果，includeGeometry=true 才读取关联实际板件刀模。
+读取有限输入驱动；默认紧凑结果，includeGeometry=true 才读取关联实际板件刀模。 velocityGainPerSec可配置P速度响应（s^-1，有限正数）；省略使用40。实际速度由载荷和有限扭矩决定，不强制rpm。
 
 ```json
 {
@@ -19587,18 +19605,23 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_production_preflight
 
-完整生产门禁：实体穿模（含胶接组）、真实孔槽和全件连接、逐片装入路径、编号/步骤/印刷/刀线/拼板及重力稳定性；结构失败时不会用物理通过代替。
+完整生产门禁：实体穿模（含胶接组）、真实孔槽和全件连接、逐片装入路径、编号/步骤/印刷/刀线/拼板；静态产品检查重力稳定性，机构产品检查完整材料周期及正反完整输入周期的自由机架受载。机构全部真实板件必须纳入同一受载模型；尚无完整后端、取消或覆盖不足会明确阻止生产。
 
 ```json
 {
   "type": "object",
   "properties": {
     "projectId": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "expectedRevision": {
       "type": "integer",
       "minimum": 0
+    },
+    "background": {
+      "type": "boolean",
+      "description": "默认false保留同步结果；true在捕获真实工程快照后立即返回jobId，后续查询status或cancel。"
     }
   },
   "required": [
@@ -19808,17 +19831,25 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
   "type": "object",
   "properties": {
     "projectId": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "expectedRevision": {
       "type": "integer",
       "minimum": 0
     },
+    "background": {
+      "type": "boolean",
+      "description": "默认false保留同步结果；true在捕获真实工程快照后立即返回jobId，后续查询status或cancel。"
+    },
     "outputPath": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1,
+      "description": "可选保存路径，原样交给现有文件保存服务；省略时沿用现有保存位置策略。"
     },
     "overwrite": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "只有显式true才允许现有文件服务覆盖同名文件；任务失败或通信中断不会自动重写。"
     },
     "includeTutorial": {
       "type": "boolean"
@@ -19908,6 +19939,128 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
   "required": [
     "projectId",
     "sheet"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_production_preflight_status
+
+查询指定或当前工程最新生产预检任务的源版本、stale、阶段进度及耗时。includeResult:true仅在completed时返回完整检查结果；completed不代表valid:true。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "jobId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "匹配任务捕获的sourceRevision；当前工程改变时仍可查询旧任务并读取stale。"
+    },
+    "includeResult": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_production_preflight_cancel
+
+立即请求取消指定或当前工程最新生产预检，不排队等待普通编辑命令。cancelling表示计算尚未确认退出，cancelled不会返回成功结果。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "jobId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "匹配任务捕获的sourceRevision；当前工程改变时仍可查询旧任务并读取stale。"
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_export_production_status
+
+查询指定或当前工程最新生产包任务；includeResult:true仅在完成且写出返回后提供结果。writing不可取消；failed且writeStarted:true时须检查目标文件，禁止自动重试写入。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "jobId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "匹配任务捕获的sourceRevision；当前工程改变时仍可查询旧任务并读取stale。"
+    },
+    "includeResult": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_export_production_cancel
+
+立即取消尚未写出的生产包任务。返回cancelling时保留任务占用直到计算退出，防止再次导出双写；已开始写出则保持writing且cancellable:false，不谎报撤销文件。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "jobId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "匹配任务捕获的sourceRevision；当前工程改变时仍可查询旧任务并读取stale。"
+    }
+  },
+  "required": [
+    "projectId"
   ],
   "additionalProperties": false
 }
@@ -20218,7 +20371,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_mechanism_physics_check
 
-独立Worker执行真实板件受载接触，当前mode=supported-frame：仅理想支撑机架与轴副，全部真实转子及连杆/滑块质量、惯量和重力参与；只驱动输入，输出由真实齿面传力，无强迫齿比或自动精度重算。每接受步检查材料、连续轨迹和能量。默认正反完整重复周期，durationSec无60s上限；minimumInputTurns可明确覆盖圈数。此模式不证明自由机架/地面摩擦或材料强度，passed不能作为生产放行。默认background=true返回jobId，用status/cancel；report不返回整套轮廓或贴图。
+独立Worker执行真实板件受载。mode=supported-frame（默认）为理想外部机架支撑；mode=free-ground为6自由度机架、实际齿面与地面联合接触，摩擦/密度/稳定性门槛取project.physics。只驱动输入，无强迫齿比或自动精度重算；每接受步核验材料、连续轨迹和能量。当前free-ground后端覆盖平行轴外齿/曲柄滑块、双转轴内齿对与四个真实板销闭合的四杆；实际结果以本次完整报告为准，机架需实际胶接，其他结构明确未完成。默认正反完整周期，durationSec无60s上限；minimumInputTurns可明确覆盖圈数。driveReaction仅free-ground使用，frame是输入与机架的内部反力，external-world是外部手摇力矩；不生成额外硬件。所有passed均限声明的理想孔轴/导轨与未经实物标定的材料条件，不代表木料胶水强度或自动生产放行。默认background=true返回jobId，用status/cancel；report省略轮廓/贴图。
 
 ```json
 {
@@ -20239,7 +20392,15 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     "mode": {
       "type": "string",
       "enum": [
-        "supported-frame"
+        "supported-frame",
+        "free-ground"
+      ]
+    },
+    "driveReaction": {
+      "type": "string",
+      "enum": [
+        "frame",
+        "external-world"
       ]
     },
     "direction": {

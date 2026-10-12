@@ -1,7 +1,7 @@
 import Ajv from 'ajv';
 import type {Diagnostic, Project, Vec3} from '../core/types';
 import {mechanicsSchema} from './schema';
-import {mechanicsEntities, requiredMechanicsFeatures, SUPPORTED_MECHANICS_FEATURES, type MechanicsData, type MotionJointRecord, type BearingSeat} from './model';
+import {mechanicsEntities, requiredMechanicsFeatures, SUPPORTED_MECHANICS_FEATURES, getDriveVelocityGainPerSec, type MechanicsData, type MotionJointRecord, type BearingSeat} from './model';
 import {sliderCrankRange} from './kinematics';
 import {requiredG2Features,G2_MEMBER_FIELDS,type MechanicsG2Data} from './g2-model';
 import {getPartManufacturing} from '../manufacturing/stocks';
@@ -177,6 +177,7 @@ export function validateMechanics(project: Project): Diagnostic[] {
   const drivenComponents = new Map<string, string>();
   for (const drive of data.drives) {
     const shaft = shafts.get(drive.shaftId), joint = motionJoints.get(drive.jointId), extra = {driveId: drive.id, shaftId: drive.shaftId, motionJointId: drive.jointId};
+    try {getDriveVelocityGainPerSec(drive);} catch {add('MECHANICS_INVALID_DRIVE_RESPONSE', '驱动响应须为有限正数（s⁻¹）；读取旧工程的省略字段不会写入默认值。', {...extra,field:`mechanics.drives.${drive.id}.velocityGainPerSec`});}
     if (!shaft || !joint) {add('MECHANICS_INVALID_REFERENCE', '驱动引用的轴或运动副不存在。', extra); continue;}
     if (joint.type !== 'revolute' || joint.bodyBId !== shaft.bodyId) add('MECHANICS_DRIVE_DOF_MISMATCH', '旋转驱动必须对应所声明轴的转动副 bodyB。', extra);
     else if (Math.abs(dot(joint.axisBUnit, shaft.axis.axisUnit)) < 1 - UNIT_TOLERANCE) add('MECHANICS_DRIVE_DOF_MISMATCH', '驱动转动副与同一刚体局部轴的方向不一致。', extra);

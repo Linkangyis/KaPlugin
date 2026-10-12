@@ -65,7 +65,10 @@ const phase = (z: number, a: number) => wrapped(z * wrapped(a));
 function phaseEqual(value: number, wanted: number, label: string, ids: string[]) {if (Math.abs(wrapped(value - wanted)) > 1e-9) fail('phase_conflict', label, ids);}
 function angle(initial: number, delta: number): number {
   const value = result(initial + delta, 'Unwrapped angle');
-  if (delta !== 0 && value === initial) fail('numeric_range', 'The initial angle is too large to preserve this angle increment.'); return value;
+  // Returning a pointer/slider to zero can leave an absolute sub-ULP residue.
+  // Such a microscopic delta legitimately rounds to the stored phase. Keep
+  // rejecting a meaningful increment lost against an enormous initial angle.
+  if (Math.abs(delta) > 4 * Number.EPSILON && value === initial) fail('numeric_range', 'The initial angle is too large to preserve this angle increment.'); return value;
 }
 function angular(g: {id: string; initialAngleRad: number}, ratio: G2ExactRatio, input: number, omega: number): G2AngularState {
   const k = numeric(parse(ratio)), delta = result(k * input, 'Angle increment'), velocity = result(k * omega, 'Angular velocity');

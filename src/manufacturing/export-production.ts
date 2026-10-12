@@ -12,8 +12,9 @@ import {sheetAI} from './illustrator';
 import {TiffRgbTileWriter} from '../io/tiff';
 import {sheetCDR,CDR_FORMAT} from './coreldraw';
 import { getBoardStock, getPartManufacturing, getPartStockId, getSheetManufacturing, getSheetStockId, getStockManufacturing } from './stocks';
+import {mechanismProductionDocuments} from '../io/mechanism-production-documents';
 
-export interface ProductionOptions { includeTutorial?: boolean }
+export interface ProductionOptions { includeTutorial?: boolean; signal?:AbortSignal }
 export type PrintSide = 'front' | 'back';
 export type FlipAxis = 'x' | 'y';
 const TILE_PIXELS = 2048;
@@ -288,11 +289,13 @@ export function productionPrintLabels(project: Project, labels: PrintLabel[]) {
 }
 
 export async function exportProduction(source: Project, options: ProductionOptions = {}, onProgress: (text: string, ratio?: number) => void = () => {}): Promise<{ blob: Blob; manifest: Record<string, unknown>; diagnostics: Diagnostic[] }> {
+  const observer=onProgress;onProgress=(message,ratio)=>{options.signal?.throwIfAborted();observer(message,ratio);};options.signal?.throwIfAborted();
   const project=structuredClone(source);
   onProgress('准备生产资源包'); await yieldTask();
-  const preflight=await inspectProduction(project,message=>onProgress(message),memoryDiagnostics(project)),diagnostics=preflight.diagnostics;
+  const preflight=await inspectProduction(project,message=>onProgress(message),memoryDiagnostics(project),options.signal),diagnostics=preflight.diagnostics;
   if(!preflight.valid)throw new EditorError(preflight.physics&&!preflight.physics.passed?'PHYSICS_FAILED':'PRODUCTION_PREFLIGHT_FAILED','完整生产预检未通过，未生成生产包',{preflight,physics:preflight.physics,diagnostics});
-  const physics=preflight.physics!;
+  const physics=preflight.physics,mechanismPhysics=preflight.mechanismPhysics;
+  const mechanismDirectory=(id:string)=>{const index=mechanismPhysics?.checks.findIndex(item=>item.mechanismId===id)??-1;if(index<0)throw new EditorError('MECHANISM_REPORT_MISMATCH','生产报告缺少实际机构');return `mechanisms/${String(index+1).padStart(3,'0')}`;};
   const layout = project.layout!; if (!layout || !Number.isInteger(layout.sheetCount) || layout.sheetCount < 1) throw new EditorError('PRODUCTION_PREFLIGHT_FAILED', '必须先生成有效生产拼板', { diagnostics });
   const settings = getManufacturing(project), zip = new JSZip(), files: { path: string; bytes: number; sha256: string }[] = [];
   const labelPlan = getPrintLabels(project, layout);
@@ -312,7 +315,19 @@ export async function exportProduction(source: Project, options: ProductionOptio
   await addFile('stock-index.csv', stockBOM(project));
   await addFile('stock-index.json', JSON.stringify({format: 'kaplugin-stock-index', version: 1, units: 'mm', grouped, stocks, sheets}, null, 2));
   await addFile('manufacturing.json', JSON.stringify({ ...settings, settingsScope: 'default-stock', stocks, sheets, layout }, null, 2)); await addFile('diagnostics.json', JSON.stringify(diagnostics, null, 2));
-  await addFile('physics-report.json',JSON.stringify(physics,null,2));
+  await addFile('physics-report.json',JSON.stringify(mechanismPhysics??physics,null,2));
+  if(mechanismPhysics)for(const item of mechanismPhysics.checks){
+    const prefix=mechanismDirectory(item.mechanismId);
+    await addFile(`${prefix}/construction-report.json`,JSON.stringify(item.construction,null,2));
+    await addFile(`${prefix}/loaded-physics-report.json`,JSON.stringify(item.physics,null,2));
+  }
+  if(mechanismPhysics){
+    onProgress('生成同源机构运转、胶接和实物标定资料');
+    const documents=await mechanismProductionDocuments(project,mechanismPhysics);
+    await addFile('mechanisms/operating.html',documents.html);
+    await addFile('mechanisms/operating.json',JSON.stringify(documents.data,null,2));
+    await addFile('mechanisms/physical-calibration-record.csv',documents.calibrationCSV);
+  }
   await addFile('production-checks.json',JSON.stringify(preflight,null,2));
   await addFile('print-labels.json', JSON.stringify(printLabels, null, 2));
   onProgress(`生成切割文件 0/${layout.sheetCount}`, 0); await yieldTask();
@@ -347,7 +362,7 @@ export async function exportProduction(source: Project, options: ProductionOptio
   const manifest: Record<string, unknown> = {
     format: 'kaplugin-production', version: 1, createdAt: new Date().toISOString(), projectId: project.id, projectRevision: project.revision,
     units: 'mm', process: new Set(stocks.map(stock => stock.process)).size > 1 ? 'mixed' : stocks[0]?.process ?? settings.process, settings, settingsScope: 'default-stock', stocks, sheets, layout, sheetCount: layout.sheetCount, partCount: project.parts.length,productionChecks:preflight.checks,
-    physics:{engine:physics.engine,engineVersion:physics.engineVersion,status:physics.status,settings:physics.settings,rigidBodyCount:physics.rigidBodyCount,gluedAssemblies:physics.assemblies.length,support:physics.support,maxDisplacementMm:physics.maxDisplacementMm,maxDropMm:physics.maxDropMm,maxRotationDeg:physics.maxRotationDeg,report:'physics-report.json'},
+    physics:mechanismPhysics?{engine:'Board contact dynamics',mode:'free-ground',status:mechanismPhysics.status,sourceDigest:mechanismPhysics.sourceDigest,sourcePartIds:mechanismPhysics.sourcePartIds,scope:mechanismPhysics.scope,mechanisms:mechanismPhysics.checks.map(item=>({mechanismId:item.mechanismId,requiredInputTurns:item.requiredInputTurns,status:item.physics?.status,materialStrength:item.physics?.materialStrength,constructionReport:`${mechanismDirectory(item.mechanismId)}/construction-report.json`,physicsReport:`${mechanismDirectory(item.mechanismId)}/loaded-physics-report.json`})),report:'physics-report.json'}:{engine:physics!.engine,engineVersion:physics!.engineVersion,status:physics!.status,settings:physics!.settings,rigidBodyCount:physics!.rigidBodyCount,gluedAssemblies:physics!.assemblies.length,support:physics!.support,maxDisplacementMm:physics!.maxDisplacementMm,maxDropMm:physics!.maxDropMm,maxRotationDeg:physics!.maxRotationDeg,report:'physics-report.json'},
     printing: { settingsScope: 'default-stock; use sheets for page parameters', perSheet: true, widthMm: settings.sheetWidth, heightMm: settings.sheetHeight, dpi: settings.printDpi, colorSpace: 'RGB', tiff:{perSheet:true,bitsPerSample:8,lossless:true,compression:'Deflate when available',dpiMetadata:'actual pixel count divided by physical sheet size'}, origin: 'top-left', yAxis: 'down', duplexFlip: settings.duplexFlip, backFlipAxis: axis, backArtworkOrientation: 'physical-negative-Z-outward-view', clipping: 'outer+bleed, holes-bleed', containsCutLines: false, partLabels: { enabled: printLabels.enabled, fontSizeMm: printLabels.fontSizeMm, placement: printLabels.placement, textOrientation: printLabels.textOrientation, count: printLabels.labels.length, report: 'print-labels.json' }, registrationMarks: settings.registrationMarks, registrationPointsMm: settings.registrationMarks ? markPositions(settings) : [], tilePixels: TILE_PIXELS, tileOverlapPixels: TILE_OVERLAP_PIXELS, previewIsProduction: false },
     cutting: { formats:['svg','dxf','ai','cdr'], aiFormat:'Adobe Illustrator 5 compatible PostScript', cdr:CDR_FORMAT, nativeCDR:false, settingsScope: 'default-stock; use sheets for cutting parameters', perSheet: true, units: 'mm', cutLayer: 'CUT', kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0, outerDirection: 'outward', holeDirection: 'inward' },
     diagnostics, files

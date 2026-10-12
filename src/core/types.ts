@@ -105,6 +105,7 @@ export interface ViewState {
   space: 'world' | 'local'; materialMode: 'printed' | 'paper' | 'modules';
   explosion: number; labels: boolean; grid: boolean; cameraId: string | null;
   autoSelect?: boolean; showTransform?: boolean;
+  mechanismGuides?: boolean;
 }
 export interface PlaybackState { playing: boolean; time: number; stepId: string | null }
 export interface WorkspaceState {

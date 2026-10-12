@@ -8,11 +8,14 @@ import { logDiagnostic } from '../diagnostics/client-log';
 import type {MechanismPartPose} from '../mechanics/runtime';
 import type {UnifiedMechanismSample as MechanismRuntimeSample} from '../mechanics/unified-runtime';
 import {createLabelPlacement} from '../editor/label-placement';
+import {MechanismGuides} from './mechanism-guides';
 
 export interface ViewportCallbacks {
   onSelect: (ids: string[]) => void;
   onTransform: (id: string, position: Vec3, rotation: Vec3, scale?: Vec3) => void;
   onCameraChange?: (camera: CameraPreset) => void;
+  onMechanismInputStart?:()=>void;
+  onMechanismInput?:(angleRad:number)=>number|void;
 }
 const initialCamera: CameraPreset = { id: 'viewport', name: '工作视角', position: [420, 300, 550], target: [0, 0, 0], projection: 'perspective', zoom: 1 };
 
@@ -24,6 +27,7 @@ export class EditorViewport {
   private readonly transform: TransformControls;
   private readonly resizeObserver: ResizeObserver;
   private readonly labels: HTMLDivElement;
+  private readonly mechanismGuides:MechanismGuides;
   private readonly events = new AbortController();
   private assembly: RenderAssembly | null = null;
   private project: Project | null = null;
@@ -48,6 +52,7 @@ export class EditorViewport {
   private beforeFlat: CameraPreset | null = null;
   private labelNodes = new Map<string, HTMLButtonElement>();
   private boundsKey = '';
+  private inputDrag:{pointerId:number;plane:THREE.Plane;center:THREE.Vector3;axis:THREE.Vector3;last:THREE.Vector3;angle:number;orbitEnabled:boolean}|null=null;
   constructor(private readonly host: HTMLElement, private readonly callbacks: ViewportCallbacks) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -58,6 +63,7 @@ export class EditorViewport {
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     host.appendChild(this.renderer.domElement);
     this.labels = document.createElement('div'); this.labels.className = 'kap-part-label-layer'; this.labels.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; host.appendChild(this.labels);
+    this.mechanismGuides=new MechanismGuides(host);this.stage.scene.add(this.mechanismGuides.root);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement); this.controls.enableDamping = true; this.controls.dampingFactor = .09; this.controls.target.set(0, 0, 0);
     this.controls.addEventListener('change', this.invalidate);
     this.controls.addEventListener('end', () => this.callbacks.onCameraChange?.(this.getCamera()));
@@ -74,6 +80,10 @@ export class EditorViewport {
       this.transformChanged = false;
     });
     const signal = this.events.signal;
+    this.renderer.domElement.addEventListener('pointerdown',e=>this.beginInputDrag(e),{signal,capture:true});
+    this.renderer.domElement.addEventListener('pointermove',e=>this.moveInputDrag(e),{signal,capture:true});
+    this.renderer.domElement.addEventListener('pointerup',e=>this.endInputDrag(e),{signal,capture:true});
+    this.renderer.domElement.addEventListener('pointercancel',e=>this.endInputDrag(e),{signal,capture:true});
     this.renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 0) this.pointer = [e.clientX, e.clientY]; }, { signal });
     this.renderer.domElement.addEventListener('pointerup', e => this.pick(e), { signal });
     this.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.contextLost = true; this.cancelFrame(); this.host.dataset.renderError = '显卡上下文已中断，正在等待恢复'; logDiagnostic({ level: 'error', category: 'webgl', event: 'context-lost', context: { projectId: this.project?.id, revision: this.revision, partCount: this.project?.parts.length, ...this.renderer.info.memory } }); }, { signal });
@@ -90,6 +100,7 @@ export class EditorViewport {
     this.transform.detach();
     if (this.assembly && (changedProject || !project)) { this.stage.scene.remove(this.assembly.root); this.assembly.dispose(); this.assembly = null; }
     this.project = project; this.revision = project?.revision ?? -1;
+    this.stopInputDrag();this.mechanismGuides.setProject(project);
     this.mechanismPreview = false;
     this.currentMechanism = null;
     const wanted = new Set(project?.parts.map(part => part.id) || []);
@@ -120,6 +131,7 @@ export class EditorViewport {
   setSelection(ids: string[]) { this.selection = [...ids]; this.assembly?.select(ids); this.attachTransform(); this.updateLabels(); this.invalidate(); }
   setViewState(view: ViewState) {
     const wasFlat = this.view.mode === '2d', cameraChanged = this.view.cameraId !== view.cameraId; this.view = { ...view };
+    this.mechanismGuides.setVisible(view.mechanismGuides===true);
     if (!wasFlat && view.mode === '2d') { this.beforeFlat = this.getCamera(); this.setCamera({ id: 'flat', name: '平面排布', position: [0, 0, 1000], target: [0, 0, 0], projection: 'orthographic', zoom: 1 }); }
     if (wasFlat && view.mode !== '2d' && this.beforeFlat) this.setCamera(this.beforeFlat);
     this.controls.enableRotate = view.mode !== '2d'; this.update();
@@ -138,9 +150,11 @@ export class EditorViewport {
   setMechanismSample(sample:MechanismRuntimeSample|null){
     if(sample&&(sample.projectId!==this.project?.id||sample.sourceRevision!==this.revision))throw new Error('机构预览版本与当前视口不同');
     this.setMechanismPoses(sample?.poses??null);
-    if(sample)this.currentMechanism={projectId:sample.projectId,sourceRevision:sample.sourceRevision,mechanismId:sample.mechanismId,timeSec:sample.timeSec,inputAngleDeltaRad:sample.inputAngleDeltaRad};
+    if(sample){this.currentMechanism={projectId:sample.projectId,sourceRevision:sample.sourceRevision,mechanismId:sample.mechanismId,timeSec:sample.timeSec,inputAngleDeltaRad:sample.inputAngleDeltaRad};this.mechanismGuides.setProject(this.project,sample.mechanismId);}else this.stopInputDrag();
   }
   getMechanismPreview(){return this.currentMechanism?{...this.currentMechanism}:null;}
+  setMechanismGuidesVisible(visible:boolean,mechanismId?:string){this.mechanismGuides.setProject(this.project,mechanismId??this.currentMechanism?.mechanismId);this.mechanismGuides.setVisible(visible);this.invalidate();}
+  getMechanismGuides(){return{visible:this.mechanismGuides.visible,...this.mechanismGuides.getSummary()};}
   private update() {
     this.invalidate();
     if (this.transform.dragging) return;
@@ -217,6 +231,23 @@ export class EditorViewport {
     if (!id) { if (!event.shiftKey) this.callbacks.onSelect([]); return; }
     this.callbacks.onSelect(event.shiftKey ? this.selection.includes(id) ? this.selection.filter(x => x !== id) : [...this.selection, id] : [id]);
   }
+  private pointerRay(event:PointerEvent){const rect=this.renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1),this.camera);return ray;}
+  private beginInputDrag(event:PointerEvent){
+    if(event.button!==0||event.altKey||event.ctrlKey||event.metaKey||!this.currentMechanism||!this.callbacks.onMechanismInput||!this.assembly||!this.project?.mechanics||this.view.mode==='2d')return;
+    const data=this.project.mechanics,mechanism=data.mechanisms.find(m=>m.id===this.currentMechanism!.mechanismId),drives=data.drives.filter(d=>mechanism?.driveIds.includes(d.id));if(drives.length!==1)return;
+    const shaft=data.shafts.find(s=>s.id===drives[0].shaftId),body=data.bodies.find(b=>b.id===shaft?.bodyId),reference=body&&this.assembly.parts.get(body.referencePartId);if(!shaft||!body||!reference)return;
+    const ray=this.pointerRay(event),hit=ray.intersectObjects([...this.assembly.parts.values()].filter(r=>r.group.visible).map(r=>r.mesh),false)[0];if(!hit||!body.partIds.includes(hit.object.userData.partId))return;
+    const center=new THREE.Vector3(...shaft.axis.originMm).applyMatrix4(reference.group.matrixWorld),axis=new THREE.Vector3(...shaft.axis.axisUnit).transformDirection(reference.group.matrixWorld),plane=new THREE.Plane().setFromNormalAndCoplanarPoint(axis,center),point=ray.ray.intersectPlane(plane,new THREE.Vector3());if(!point||point.distanceToSquared(center)<1e-10)return;
+    this.callbacks.onMechanismInputStart?.();this.inputDrag={pointerId:event.pointerId,plane,center,axis,last:point.sub(center).normalize(),angle:this.currentMechanism.inputAngleDeltaRad,orbitEnabled:this.controls.enabled};this.controls.enabled=false;this.pointer=null;this.renderer.domElement.setPointerCapture(event.pointerId);event.preventDefault();event.stopImmediatePropagation();
+  }
+  private moveInputDrag(event:PointerEvent){
+    const drag=this.inputDrag;if(!drag||drag.pointerId!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();
+    const point=this.pointerRay(event).ray.intersectPlane(drag.plane,new THREE.Vector3());if(!point||point.distanceToSquared(drag.center)<1e-10)return;
+    const next=point.sub(drag.center).normalize(),delta=Math.atan2(drag.axis.dot(drag.last.clone().cross(next)),THREE.MathUtils.clamp(drag.last.dot(next),-1,1)),angle=drag.angle+delta;
+    const accepted=this.callbacks.onMechanismInput?.(angle);drag.angle=typeof accepted==='number'&&Number.isFinite(accepted)?accepted:angle;drag.last.copy(next);
+  }
+  private stopInputDrag(){const drag=this.inputDrag;if(!drag)return;this.inputDrag=null;this.controls.enabled=drag.orbitEnabled;this.pointer=null;if(this.renderer.domElement.hasPointerCapture(drag.pointerId))this.renderer.domElement.releasePointerCapture(drag.pointerId);}
+  private endInputDrag(event:PointerEvent){if(!this.inputDrag||this.inputDrag.pointerId!==event.pointerId)return;if(event.type==='pointerup')this.moveInputDrag(event);event.preventDefault();event.stopImmediatePropagation();this.stopInputDrag();}
   private updateLabels() {
     if (!this.assembly || this.disposed) return;
     this.camera.updateMatrixWorld(); const w = this.host.clientWidth, h = this.host.clientHeight, placement=createLabelPlacement();
@@ -250,7 +281,7 @@ export class EditorViewport {
       || 8 * (1 - Math.abs(this.controlsQuaternion.dot(this.camera.quaternion))) > 1e-12;
     if (changed || settling) { this.dirty = true; this.scheduleFrame(); }
     if (!this.dirty) return;
-    this.dirty = false; this.updateLabels(); this.renderer.render(this.stage.scene, this.camera);
+    this.dirty = false; this.updateLabels();this.mechanismGuides.update(this.assembly,this.camera,this.host.clientWidth,this.host.clientHeight); this.renderer.render(this.stage.scene, this.camera);
   };
   async capture(options: SnapshotOptions = {}): Promise<string> {
     if (!this.project) throw new Error('没有可导出的工程');
@@ -261,6 +292,7 @@ export class EditorViewport {
   }
   dispose() {
     if (this.disposed) return; this.disposed = true; this.cancelFrame(); this.events.abort(); this.resizeObserver.disconnect(); this.controls.dispose(); this.transform.dispose();
+    this.stopInputDrag();this.stage.scene.remove(this.mechanismGuides.root);this.mechanismGuides.dispose();
     if (this.assembly) { this.stage.scene.remove(this.assembly.root); this.assembly.dispose(); }
     this.stage.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.remove(); this.labels.remove();
   }

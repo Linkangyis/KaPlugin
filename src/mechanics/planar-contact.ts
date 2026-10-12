@@ -255,6 +255,31 @@ function worldShapes(rotor: Rotor, angle: number): WorldShape[] {
     return {...shape, rings, edges, box: box(rings)};
   });
 }
+/** A positive surface distance is a physical gap only if its open connector
+ * lies outside the material. After penetration, closestEdges still returns a
+ * positive length but with the opposite normal to the signed material contact.
+ * Keeping both would require separation in mutually exclusive directions.
+ * Check every real outer/hole boundary, not an entire overlapping shape pair:
+ * other teeth on that same pair can still have legitimate exterior contacts. */
+function openConnectorOutsideMaterial(pa: Vec2, pb: Vec2, shape: WorldShape): boolean {
+  const delta = sub(pb, pa), distance = length(delta), norm = dot(delta, delta), parameterTolerance = EPS / distance;
+  const middle: Vec2 = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2];
+  if (inMaterial(middle, shape)) return false;
+  const connector = {xmin: Math.min(pa[0], pb[0]), xmax: Math.max(pa[0], pb[0]), ymin: Math.min(pa[1], pb[1]), ymax: Math.max(pa[1], pb[1])};
+  for (const edge of shape.edges) {
+    if (boxDistance(connector, edgeBox(edge)) > EPS) continue;
+    const direction = sub(edge.b, edge.a), separation = sub(edge.a, pa), denominator = cross(delta, direction);
+    if (denominator === 0) {
+      if (Math.abs(cross(separation, delta)) > EPS * distance) continue;
+      const a = dot(separation, delta) / norm, b = dot(sub(edge.b, pa), delta) / norm;
+      if (Math.max(Math.min(a,b), parameterTolerance) < Math.min(Math.max(a,b), 1-parameterTolerance)) return false;
+    } else {
+      const t = cross(separation, direction) / denominator, u = cross(separation, delta) / denominator, edgeTolerance = EPS / length(direction);
+      if (t > parameterTolerance && t < 1-parameterTolerance && u >= -edgeTolerance && u <= 1+edgeTolerance) return false;
+    }
+  }
+  return true;
+}
 function queryPair(a: WorldShape, b: WorldShape, searchDistance: number): Query {
   const contacts: Contact[] = [], penetrating: Contact[] = [];
   let overlap = false;
@@ -279,19 +304,18 @@ function queryPair(a: WorldShape, b: WorldShape, searchDistance: number): Query 
       const crossing = crossingParameter(ea, eb);
       if (crossing !== null) {overlap = true; crossings.push(crossing);}
       const closest = closestEdges(ea, eb);
-      if (closest.distance > EPS && closest.distance <= searchDistance) {
+      if (closest.distance > EPS && closest.distance <= searchDistance
+        && openConnectorOutsideMaterial(closest.pa, closest.pb, a) && openConnectorOutsideMaterial(closest.pa, closest.pb, b)) {
         const delta = sub(closest.pb, closest.pa);
         contacts.push({pa: closest.pa, pb: closest.pb, normal: [delta[0] / closest.distance, delta[1] / closest.distance], gap: closest.distance});
       }
     }
-    // Crossing edges may intersect without either endpoint being inside. Check
-    // their actual in-material subintervals; no convex decomposition face enters.
-    if (crossings.length) {
-      const cuts = [0, ...crossings.sort((x, y) => x - y), 1];
-      for (let i = 1; i < cuts.length; i++) {
-        const t = (cuts[i - 1] + cuts[i]) / 2;
-        addPenetration([ea.a[0] + (ea.b[0] - ea.a[0]) * t, ea.a[1] + (ea.b[1] - ea.a[1]) * t], b, true);
-      }
+    // Also check an edge interior when there are no strict crossings: aligned
+    // rectangular faces can overlap while every endpoint lies on a boundary.
+    const cuts = [0, ...crossings.sort((x, y) => x - y), 1];
+    for (let i = 1; i < cuts.length; i++) {
+      const t = (cuts[i - 1] + cuts[i]) / 2;
+      addPenetration([ea.a[0] + (ea.b[0] - ea.a[0]) * t, ea.a[1] + (ea.b[1] - ea.a[1]) * t], b, true);
     }
   }
   return {contacts, penetrating, overlap};

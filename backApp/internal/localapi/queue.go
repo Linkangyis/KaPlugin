@@ -134,8 +134,25 @@ func (b *Bridge) Poll(ctx context.Context, id string) (*Command, error) {
 	return b.poll(ctx, id, false)
 }
 
-// Only video cancellation and status queries can enter this lane; project
-// mutations retain the original serial queue throughout a long export.
+// Only the explicitly listed lifecycle controls can enter this lane. Names,
+// suffixes or client-provided arguments cannot promote ordinary edits to it.
+// Both lanes retain the same authenticated frontend session and acknowledgments.
+func isControlCommand(name string) bool {
+	switch name {
+	case "kap_export_video_status", "kap_export_video_cancel",
+		"kap_production_preflight_status", "kap_production_preflight_cancel",
+		"kap_export_production_status", "kap_export_production_cancel",
+		"kap_mechanism_check_status", "kap_mechanism_check_cancel",
+		"kap_mechanism_physics_status", "kap_mechanism_physics_cancel",
+		"kap_mechanism_playback_status", "kap_mechanism_playback_pause", "kap_mechanism_playback_reset":
+		return true
+	default:
+		return false
+	}
+}
+
+// Project mutations retain the original serial queue throughout long checks,
+// rendering and exports; small lifecycle controls can still be acknowledged.
 func (b *Bridge) PollControl(ctx context.Context, id string) (*Command, error) {
 	return b.poll(ctx, id, true)
 }
@@ -211,7 +228,7 @@ func (b *Bridge) Call(ctx context.Context, name string, args map[string]any) Cal
 	c := &call{Command: Command{ID: randomID(), Name: name, Arguments: copyArgs}, done: make(chan CallResult, 1)}
 	b.mu.Lock()
 	b.expire()
-	control := name == "kap_export_video_cancel" || name == "kap_export_video_status"
+	control := isControlCommand(name)
 	if b.closed || b.session == "" {
 		b.mu.Unlock()
 		return CallResult{Error: Failure("EDITOR_OFFLINE", "编辑器页面尚未连接")}

@@ -21,6 +21,9 @@ import {applyTextureFileToPart,renderClippedTexture} from '../editor/texture-pan
 import {applyTextureFilesAsLayers} from '../editor/texture-layer-import';
 import {applyNormalMapFileToPart} from './normal-map-import';
 import {MECHANISM_CHECK_TOOLS,createMechanismCheckService} from '../mechanics/check-tools';
+import {createManufacturingJobService,MANUFACTURING_JOB_TOOLS} from './manufacturing-jobs';
+import {inspectProduction} from '../manufacturing/preflight';
+import {exportProduction} from '../manufacturing/export-production';
 import {MECHANISM_PLAYBACK_TOOLS,executeMechanismPlayback,type MechanismPlaybackController} from '../mechanics/playback-tools';
 import {MECHANISM_PHYSICS_TOOLS,createMechanismPhysicsService} from '../mechanics/physics-tools';
 import {createGearMechanismDemo} from './gear-demo';
@@ -30,6 +33,13 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
  const mechanismChecks=createMechanismCheckService(engine,hooks.progress),mechanismCheckNames=new Set(MECHANISM_CHECK_TOOLS.map(t=>t.name));
  const mechanismPhysics=createMechanismPhysicsService(engine,hooks.progress),mechanismPhysicsNames=new Set(MECHANISM_PHYSICS_TOOLS.map(t=>t.name));
  const ioNames=new Set(IO_TOOLS.map(t=>t.name)),manufacturingNames=new Set(MANUFACTURING_TOOLS.map(t=>t.name));
+ const manufacturingJobs=createManufacturingJobService<Record<string,unknown>&{projectId:string;revision:number}>(engine,async(project,operation,args,signal,onProgress,control)=>{
+   if(operation==='preflight')return {...await inspectProduction(project,onProgress,[],signal)};
+   const output=await exportProduction(project,{includeTutorial:args.includeTutorial!==false,signal},onProgress);signal.throwIfAborted();
+   control.beginWrite();const saved=await writeOutput(output.blob,safeName(project.name)+'-production.zip',args);
+   return {...saved,projectId:project.id,revision:project.revision,manifest:output.manifest,diagnostics:output.diagnostics};
+ },{progress:hooks.progress});
+ const manufacturingJobNames=new Set(['kap_production_preflight','kap_export_production',...MANUFACTURING_JOB_TOOLS.map(tool=>tool.name)]);
  const active=()=>{const p=engine.activeProject;if(!p)throw new EditorError('NOT_FOUND','没有活动工程');return p;};
  type VideoJob={jobId:string;projectId:string;revision:number;status:'running'|'writing'|'completed'|'failed'|'cancelled';message:string;progress?:number;startedAt:number;endedAt?:number;result?:unknown;error?:{code:string;message:string}};
  const videoJobs=new Map<string,VideoJob>();
@@ -53,6 +63,7 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    const validate=validators.get(name);if(!validate)throw new EditorError('UNKNOWN_TOOL',`不存在工具 ${name}`);if(!validate(clean))throw new EditorError('INVALID_ARGUMENT',ajv.errorsText(validate.errors,{separator:'; '}));args=clean;
    if(mechanismCheckNames.has(name))return mechanismChecks.execute(name,args);
    if(mechanismPhysicsNames.has(name))return mechanismPhysics.execute(name,args);
+   if(manufacturingJobNames.has(name))return manufacturingJobs.execute(name,args);
    if(MECHANISM_PLAYBACK_TOOLS.some(tool=>tool.name===name))return executeMechanismPlayback(engine,hooks.getMechanismPlayback??(()=>undefined),name,args);
    if(name==='kap_diagnostics_read')return hostRequest('/__kap/diagnostics?limit='+(args.limit||100));
    if(name==='kap_diagnostics_export'){const host=nativeHost();if(!host)throw new EditorError('DESKTOP_REQUIRED','诊断日志导出需要桌面客户端');const response=await fetch(new URL('/__kap/diagnostics/export',host.baseUrl),{headers:{Authorization:`Bearer ${host.token}`}});if(!response.ok)throw new EditorError('LOG_EXPORT_FAILED','日志打包失败');return writeOutput(await response.blob(),'KaPluginEditor-logs.zip',args);}
@@ -116,6 +127,7 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    throw new EditorError('UNKNOWN_TOOL',name);
  }
  async function execute(name:string,args:Record<string,any>={}){
+   if(manufacturingJobNames.has(name))return executeCommand(name,args);
    const titles:Record<string,string>={kap_project_save:args.format==='json'?'导出工程 JSON':'导出工程资源包',kap_export_production:'导出生产资源包',kap_export_tutorial:'导出装配说明书',kap_export_image:'导出图片',kap_preview_image:'渲染预览图',kap_export_video:'导出装配视频',kap_export_glb:'导出三维模型',kap_export_cut_svg:'导出刀线',kap_export_bom:'导出物料清单',kap_export_sheet:'导出生产刀线',kap_export_calibration:'导出试插校准条'};
    if(!titles[name])return executeCommand(name,args);
    // Validate before creating a progress task, preserving the public protocol's error contract.
@@ -150,5 +162,5 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
      return await executeCommand(name,args,(message,ratio)=>{task.update(message,ratio);hooks.progress(message);},task.signal,task.disableCancel);
    }finally{task.finish();}
  }
- return {catalog,execute,openFile,dispose:()=>{mechanismChecks.dispose();mechanismPhysics.dispose();},isExternal:(name:string)=>ioNames.has(name)||mechanismCheckNames.has(name)||mechanismPhysicsNames.has(name)||name.startsWith('kap_export_')||name==='kap_production_preflight'||name==='kap_physics_check'||name==='kap_assembly_check'};
+ return {catalog,execute,openFile,dispose:()=>{mechanismChecks.dispose();mechanismPhysics.dispose();manufacturingJobs.dispose();},isExternal:(name:string)=>ioNames.has(name)||mechanismCheckNames.has(name)||mechanismPhysicsNames.has(name)||manufacturingJobNames.has(name)||name.startsWith('kap_export_')||name==='kap_production_preflight'||name==='kap_physics_check'||name==='kap_assembly_check'};
 }

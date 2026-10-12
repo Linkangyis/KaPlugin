@@ -6,6 +6,7 @@ import type {MechanismConstructionReport} from './inspection-types';
 import {inspectMechanismMotion, type MechanismMotionInspection} from './motion-inspection';
 import {inspectFixedAxisFrameEnvelopes, type FrameEnvelopeReport} from './rotation-envelope';
 import {planarBoundaryGeometry, planarNormalImpulse, planarPartMassProperties, type PlanarMotorInput, type PlanarRotorInput, type PlanarWorldShape} from './planar-contact';
+import {getDriveVelocityGainPerSec} from './model';
 
 export interface PlanarRigidBoardMass {partIds: string[]; massKg: number; centerWorldMm: Vec2; inertiaAtCenterKgMm2: number}
 /** Actual polygon area/first and second moments, subtracting every real hole. */
@@ -454,7 +455,7 @@ export async function prepareMechanismTrainPhysics(project: Project, mechanismId
   }
   result.unsupportedBodyIds = mechanism.bodyIds.filter(id => !mechanism.frameBodyIds.includes(id) && !represented.has(id));
   const inputShaft = shafts.find(shaft => shaft.id === drive[0].shaftId)!;
-  result.motor = {rotorId: inputShaft.bodyId, targetAngularVelocityRadPerSec: drive[0].angularVelocityRadPerSec, velocityGainPerSec: 40, torqueLimitNmm: drive[0].torqueLimitNmm};
+  result.motor = {rotorId: inputShaft.bodyId, targetAngularVelocityRadPerSec: drive[0].angularVelocityRadPerSec, velocityGainPerSec: getDriveVelocityGainPerSec(drive[0]), torqueLimitNmm: drive[0].torqueLimitNmm};
   const basisQuaternion = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)).invert();
   const frameIds = data.bodies.filter(body => mechanism.frameBodyIds.includes(body.id)).flatMap(body => body.partIds);
   const frameParts = frameIds.map(id => {const part = project.parts.find(part => part.id === id)!, q = basisQuaternion.clone().multiply(partQuaternion(part)), euler = new THREE.Euler().setFromQuaternion(q);

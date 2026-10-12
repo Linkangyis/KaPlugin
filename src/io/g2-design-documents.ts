@@ -11,7 +11,8 @@ function boardImage(part:Part,point?:number[]):string {
 
 /** A standalone offline document. The marked points are declared glue anchors,
  * not inferred adhesive coverage or a physical acceptance certificate. */
-export function g2DemoDocumentationHTML(project:Project,document:G2DemoDocumentation):string {
+export type BoardMechanismDocumentation=Pick<G2DemoDocumentation,'projectId'|'sourceRevision'|'partCount'|'softwareScope'|'operatingConditions'|'calibration'|'glueFaces'>;
+export function boardMechanismDocumentationHTML(project:Project,document:BoardMechanismDocumentation):string {
   if(project.id!==document.projectId||project.revision!==document.sourceRevision)throw new Error('资料必须对应同一实际工程版本，请重新生成');
   const byId=new Map(project.parts.map(part=>[part.id,part])),list=(entries:string[])=>`<ul>${entries.map(item=>`<li>${escape(item)}</li>`).join('')}</ul>`;
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${escape(project.name)} - 设计与装配资料</title><style>
@@ -23,3 +24,4 @@ export function g2DemoDocumentationHTML(project:Project,document:G2DemoDocumenta
     <h2>真实胶接位置核对</h2><p>红点对应各板件局部声明锚点。局部坐标的第三值标明板面或板边位置；它不是胶水覆盖面积。请在实际接触区域涂胶并固定，运动孔、导轨接触面和齿面保持无胶。</p><div class="glue">${document.glueFaces.map((glue,index)=>`<article><strong>${index+1} · ${escape(glue.codeA)} ↔ ${escape(glue.codeB)}</strong><div class="pair"><div>${boardImage(byId.get(glue.partA)!,glue.faceA)}<small>A [${glue.faceA.map(number).join(', ')}]</small></div><div>${boardImage(byId.get(glue.partB)!,glue.faceB)}<small>B [${glue.faceB.map(number).join(', ')}]</small></div></div><code>${escape(glue.jointId)}</code></article>`).join('')}</div>
     <h2>实物记录栏</h2><p>实测板厚：______　激光刀缝：______　木料 / 胶水批次：______</p><p>正反工作域试摇、机架落地与抗倾覆、输入力矩、摩擦及耐久记录：________________________________</p></main></body></html>`;
 }
+export const g2DemoDocumentationHTML=boardMechanismDocumentationHTML;

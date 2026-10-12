@@ -1,3 +1,4 @@
+import {isImmediateControlTool} from './control-tools';
 type Failure = {code:string;message:string;details?:unknown};
 export interface HostInfo {baseUrl:string;token:string;instanceId:string;appName:string;appVersion:string;protocolVersion:number;exportDir:string;maxExportBytes?:number;logDir?:string}
 declare global {interface Window {__KAP_HOST__?:HostInfo;kapHostWindowCommand?:(command:string)=>Promise<unknown>;kapHostCloseApproved?:()=>Promise<void>;kapHostCloseHandled?:()=>Promise<void>;kapHostChooseSave?:(filename:string,requestId:string)=>Promise<void>}}
@@ -52,13 +53,13 @@ export class DesktopBridge {
     // A lost acknowledgement is never interpreted as permission to replay a mutation.
     try{await post('/__kap/result',{sessionId:this.sessionId,id:command.id,...(error?{error}:{result})});}catch(e){this.sessionId=crypto.randomUUID().replaceAll('-','');throw e;}this.status('本地工具 · 已连接',false);
   }catch(e:any){this.status('本地工具 · 已断开，正在重连',false);await new Promise(r=>setTimeout(r,this.backoff));this.backoff=Math.min(this.backoff*2,10000);try{await this.connect();}catch{}}}}
-  // A separate authenticated lane carries video cancellation/status only. Ordinary writes
+  // A separate authenticated lane carries explicit transient task controls. Ordinary writes
   // continue to await their acknowledgement in loop(), preserving serial edits.
   private async controlLoop(signal:AbortSignal){while(this.running&&!signal.aborted){try{
     const sessionId=this.sessionId,data=await hostRequest('/__kap/control-poll?sessionId='+sessionId,{signal});
     if(!data.command||sessionId!==this.sessionId||signal.aborted)continue;
     const command=data.command;let result:unknown,error:Failure|undefined;
-    try{if(command.name!=='kap_export_video_cancel'&&command.name!=='kap_export_video_status')throw Object.assign(new Error('控制通道仅允许取消或查询视频导出'),{code:'INVALID_CONTROL_COMMAND'});result=await this.execute(command.name,command.arguments||{},'mcp');}
+    try{if(!isImmediateControlTool(command.name))throw Object.assign(new Error('控制通道仅允许已声明的任务状态、取消和瞬态播放控制'),{code:'INVALID_CONTROL_COMMAND'});result=await this.execute(command.name,command.arguments||{},'mcp');}
     catch(e:any){error={code:e.code||'EXECUTION_ERROR',message:e.message||String(e),details:e.details};}
     await post('/__kap/result',{sessionId,id:command.id,...(error?{error}:{result})});
   }catch{if(!signal.aborted)await new Promise(resolve=>setTimeout(resolve,800));}}}
