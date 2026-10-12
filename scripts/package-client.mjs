@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {packageSource} from './package-source.mjs';
 const root=process.cwd(),destination=path.resolve(process.argv[2]||'D:/XListCom/KaPluginUserApp');
 const allowed=['D:/XListCom/KaPluginUserApp',path.join(root,'release')].map(p=>path.resolve(p).toLowerCase());
@@ -8,6 +9,7 @@ if(!allowed.includes(destination.toLowerCase()))throw new Error('Publish destina
 await fs.access(path.join(root,'dist','index.html'));await fs.access(path.join(root,'public','tool-catalog.json'));
 await fs.mkdir(destination,{recursive:true});await fs.cp(path.join(root,'dist'),path.join(destination,'static'),{recursive:true,force:true});
 await fs.mkdir(path.join(destination,'docs'),{recursive:true});
+for(const name of ['gear-mechanism-design.md','gear-mechanism-acceptance.md','gear-mechanism-g1-progress.md','floating-physics-energy-audit.md','gear-release-status.md'])await fs.copyFile(path.join(root,'docs',name),path.join(destination,'docs',name));
 for(const name of ['cdr-export.md','cdr-export-validation.json'])await fs.copyFile(path.join(root,'docs',name),path.join(destination,'docs',name));
 for(const name of ['physics-contact-fix.md','physics-contact-validation.json','physics-numerical-probes.md'])await fs.copyFile(path.join(root,'docs',name),path.join(destination,'docs',name));
 for(const name of ['production-art-files.md','production-art-files-validation.json','idle-memory.md','idle-memory-validation.json','normal-maps.md','multiple-stocks.md','image-export.md','diagnostic-logs.md','large-geometry-validation.md','webview-crash-diagnostics.json','real-materials.md','battlefield-materials.md','video-export.md','video-native-acceptance.json','user-guide.md','production-workflow.md','mcp-workflow.md','mcp-tool-index.md','desktop.md','production-exports.md','export-save-acceptance.json','production-preflight.md','production-preflight-acceptance.json','physics-check.md','physics-compound-validation.json','physics-production-audit.md','physics-production-audit.json','core-api.md','render-api.md','reference-integrity.json','acceptance-report.md']){try{await fs.copyFile(path.join(root,'docs',name),path.join(destination,'docs',name));}catch(e){if(e.code!=='ENOENT')throw e;}}
@@ -30,6 +32,10 @@ await fs.appendFile(path.join(destination,'THIRD_PARTY_NOTICES.md'),'\nccx-write
 const sourceBundle=await packageSource(root,destination);
 await fs.writeFile(path.join(destination,'mcp-config.toml'),`[mcp_servers.kaplugin_editor]\ncommand = '${path.join(destination,'KaPluginEditor.exe')}'\nargs = ['--mcp']\ntool_timeout_sec = 180\n`);
 const digest=async name=>{const bytes=await fs.readFile(path.join(destination,name));return {path:name,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};};
-const files=await Promise.all(['static/index.html','static/tool-catalog.json','mcp-config.toml',sourceBundle.path].map(digest));
-await fs.writeFile(path.join(destination,'frontend-manifest.json'),JSON.stringify({app:'KaPlugin Editor',version:'0.1.0',builtAt:new Date().toISOString(),toolCount:catalog.length,sourceRoot:root,files},null,2));
+const staticPaths=[];
+async function collectStatic(relative){for(const entry of await fs.readdir(path.join(root,'dist',relative),{withFileTypes:true})){const name=path.posix.join(relative,entry.name);if(entry.isDirectory())await collectStatic(name);else staticPaths.push('static/'+name);}}
+await collectStatic('');
+const files=await Promise.all([...staticPaths,'mcp-config.toml',sourceBundle.path,'docs/gear-release-status.md'].map(digest));
+const buildId=execFileSync('git',['rev-parse','--short','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+await fs.writeFile(path.join(destination,'frontend-manifest.json'),JSON.stringify({app:'KaPlugin Editor',version:'0.1.0',buildId,builtAt:new Date().toISOString(),toolCount:catalog.length,sourceRoot:root,files},null,2));
 console.log(`Packaged ${catalog.length} tools and offline frontend at ${destination}`);
