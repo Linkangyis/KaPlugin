@@ -1,6 +1,6 @@
 # 齿轮与全板件机构 G0 技术验证
 
-日期：2026-10-12。状态：**进行中**。板件制造、齿形、完整啮合区间、轴承自由度和理想传动已有通过证据；受载齿面物理求解尚未通过，不能将整个 G0 或完整玩具标为完成。当前没有新增正式编辑器界面或 MCP 工具，也没有将本阶段样片部署为成品功能。
+日期：2026-10-12。状态：**G0 技术路线通过**。板件制造、齿形、完整啮合区间、轴承自由度、理想传动及下述固定平行轴硬接触路线已有通过证据，可进入 G1。物理通过限定于已验证胶接/轴孔、固定平行轴、无摩擦及明确数值误差预算，不代表自由机架、木材强度或实物验收。当前没有新增正式编辑器界面或 MCP 工具，也没有将本阶段样片部署为成品功能。
 
 ## 1. 全板件约束已实际落地
 
@@ -32,7 +32,7 @@
 
 轴承物理试验声明机架被台钳夹持、零重力，用于隔离自由度与真实孔壁/挡圈接触。理想转动副自身约束五个自由度，所以另外做了移除关节的实接触反例。它不代表整套玩具自由落地、胶水强度、磨损或效率验收。
 
-## 3. 尚未通过：实际齿面受载动力学
+## 3. 未采用的 Rapier 齿面接触路线：保留失败证据
 
 `scripts/mechanism-gear-contact-probe.ts` 使用 32 个真实板件、四个明确刚体，只对输入转轴施加有限虚拟驱动，输出完全依靠真实齿面接触。接触保持启用；所有 world 在 finally 释放。采样的独立实体复核与逐积分步的接触距离分别报告，没有用末态或平均齿比代替全过程可靠性。
 
@@ -50,16 +50,31 @@
 
 接触诊断测试验证分离的输出轮不被暗中驱动、穿透与驱动卡住会被如实报告。**诊断测试通过不等于实际齿轮传动物理通过。**电机启动与速度追踪单列，不将恒速目标角度当作实际测量。
 
-当前继续验证固定平行轴的真实边界硬接触与角向冲量路线。仍读取真实 Part 轮廓、孔洞和惯量，仅给输入施加有限力矩；不允许读取齿比强制设置各轮角度来冒充物理传力。新路线未通过前，本项保持未通过。
+上述 Rapier 齿面路线仍保持未通过。后续不能因新路线成功，将这些失败数据抹掉或标为成功；G1 必须明确标示使用的物理模型与范围。
 
-## 4. 验证命令与后续接入
+## 4. 已通过的固定平行轴硬接触路线
 
-2026-10-12 已运行以下范围：54 个测试通过、0 失败，`npm run build` 通过。54 项包括真实性与失败报告测试；不表示整套 G0 已通过。
+`src/mechanics/planar-contact.ts` 只读取真实 Part 轮廓、孔洞、位置、板厚和密度。惯量包括逐层轴片和挡圈，不只计算齿轮；输出不读取齿数比或理想转角，靠实际边界法向冲量运动。有限输入力矩单位 N·mm 正确换算；固定动力学步长 1/2000 s。数值接触间距 0.003 mm 与制造侧隙分列，每步校正显式限为 0.01 mm。
+
+每个接受区间先检查材料不重叠，再用同一固定分离轴、两端间距和完整旋转弧弦误差界证明中间没有边界穿越。必要的几何区间细分不重新运行物理、也不自动提升动力学精度。未决区间、过量校正、取消、坐标错误或派生能量溢出不能放行；拒绝步骤不提交时间、位姿或能量账目。
+
+`scripts/mechanism-planar-board-probe.ts` 与 `test/mechanism-planar-board.test.ts` 使用 32 个真实板件，其中 26 个转子板件参与真实惯量。正反各运行 2.2 s，均完成 4400 个积分步与 4400 个区间证书。实际输入转角约 ±13.12644 rad，输出反向约 ∓6.56217 rad；输入超过两整圈，输出超过一整圈。末速约 ±6.283185 / ∓3.141561 rad/s，实测比约 −0.499920，最大单步数值校正约 0.002162 mm。接受步材料重叠为零；另有 44 个独立三维状态复核，穿模也为零。
+
+机架不是只依靠这 44 帧采样：`src/mechanics/rotation-envelope.ts` 对全部 26 转子板件 × 6 静止机架板件共 156 对做整周包络证明。88 对 Z 区间永久分离，60 对完整旋转圆包络与机架 XY 包络分离，8 对轴片完整圆包络处于实际孔洞内；未决对数为零。孔按真实多边形逐边计算，完整包络最小孔内净距约 0.190246 mm，机架圆包络净距至少 5 mm。机架固定是本技术试验的明示前提，其落地稳定性仍需 G1 独立检查。
+
+normal impulse 不增加动能；微小非线性校正的能量变化单独记录。离散电机脉冲能量与“力矩 × 实际漂移”分别核对，不用校正位移补造电机做功。原型要求有限步长做功差异不超过 2%，投影正增能相对比例不超过 0.0005。单齿轮板完整 2.3 s 的实测做功差异约 0.339%、投影正增能比例约 6.44×10⁻⁶、账目余额约 10⁻¹³；收紧预算的反例正确拒绝。这不用于推断实物效率。
+
+源码审计发现并修复末 tick 取消、短坐标 tuple、初速导致派生能量溢出等问题。Node 24.9.0 的热路径数组展开触发过原生崩溃，去除该路径后重复正反运行稳定；不据此宣称解决所有 V8 崩溃。实际 Edge 浏览器也完成两方向 32 板件长周期运行，保留全部板件原数据，未崩溃。
+
+## 5. 验证命令与后续接入
+
+2026-10-12 已运行以下范围：71 个测试通过、0 失败，`npm run build` 通过。包括严格的双向长周期接触正例、独立实体复核、连续机架包络、浏览器实际执行以及制造文件解码；失败报告测试不被计作物理正例。
 
 ```powershell
-npx tsx --test --test-concurrency=4 test/gear-profile.test.ts test/mechanism-motion.test.ts test/mechanism-continuous.test.ts test/mechanism-bearing-physics.test.ts test/gear-manufacturing.test.ts test/mechanism-gear-contact.test.ts test/illustrator-cut.test.ts test/coreldraw-cut.test.ts
+npx tsx --test --test-concurrency=4 test/gear-profile.test.ts test/mechanism-motion.test.ts test/mechanism-continuous.test.ts test/mechanism-bearing-physics.test.ts test/gear-manufacturing.test.ts test/mechanism-gear-contact.test.ts test/illustrator-cut.test.ts test/coreldraw-cut.test.ts test/mechanism-planar-contact.test.ts test/mechanism-planar-board.test.ts test/mechanism-planar-browser.test.ts
 npm run build
 npx tsx scripts/mechanism-g0-validation.ts
+npx tsx scripts/mechanism-planar-board-probe.ts 2.2 60
 ```
 
 正式持久化、共享 UI/MCP 命令、运行态和生产规则接入契约在 `gear-domain-contract.md`。全板件实物试切与标定表在 `gear-prototype-calibration.md`。完整样件仍按 `gear-mechanism-design.md` 和 `gear-mechanism-acceptance.md` 开发，工作目录限定本工程，参考 Ht 工程保持只读。
