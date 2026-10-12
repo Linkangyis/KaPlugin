@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Material, Part, Project, ViewState, PlaybackState, CameraPreset,Vec3 } from '../core/types';
-import { bounds2, makePartGeometry, partQuaternion, samplePartPose, flatLayout, poseContext } from './geometry';
+import { bounds2, makePartGeometry, partQuaternion, samplePartPose, flatLayout, poseContext, type PartPose } from './geometry';
 import { disposeFaceTextureBundle, textureBundleFor, type FaceTextureBundle } from './textures';
 import { TextureSourceCache } from './texture-source-cache';
 import { compositionSourceKey, needsMaterialComposition } from './material-compositor';
@@ -32,11 +32,13 @@ export class RenderAssembly {
   private disposed = false;
   private view: ViewState = { ...DEFAULT_VIEW };
   private playback: PlaybackState = { ...DEFAULT_PLAYBACK };
+  private mechanismPoses: ReadonlyMap<string, PartPose & {quaternion?: [number, number, number, number]}> | null = null;
   private selected = new Set<string>();
   constructor(public project: Project, readonly edges = true, private readonly onAppearanceChange?: () => void) { this.updateProject(project); }
   /** Reconcile the derived scene by stable ID; movement and metadata never rebuild a mesh. */
   updateProject(project: Project) {
     if (this.disposed) throw new Error('三维场景已关闭');
+    if (this.project.id !== project.id || this.project.revision !== project.revision) this.mechanismPoses = null;
     this.project = project;
     this.root.name = project.name; this.root.userData = { projectId: project.id, units: 'mm' };
     const wanted = new Set(project.parts.map(part => part.id)), sources = new Map(project.materials.map(material => [material.id, material]));
@@ -124,14 +126,37 @@ export class RenderAssembly {
     this.view = { ...view }; this.playback = { ...playback };
     const flat = view.mode === '2d' ? flatLayout(this.project) : null, context = poseContext(this.project, playback);
     for (const record of this.parts.values()) {
-      const pose = samplePartPose(this.project, record.part, playback, view.explosion, context);
+      const mechanismPose = this.mechanismPoses?.get(record.part.id);
+      const pose = mechanismPose ?? samplePartPose(this.project, record.part, playback, view.explosion, context);
       record.group.position.fromArray(flat?.get(record.part.id) || pose.position);
-      record.group.quaternion.copy(flat ? new THREE.Quaternion() : partQuaternion({ rotation: pose.rotation }));
+      if (flat) record.group.quaternion.identity();
+      else if (mechanismPose?.quaternion) record.group.quaternion.fromArray(mechanismPose.quaternion);
+      else record.group.quaternion.copy(partQuaternion({rotation: pose.rotation}));
       record.group.scale.set(1, 1, 1);
       record.group.visible = flat ? record.part.visible : pose.visible;
       record.group.userData.dimmed = flat ? false : pose.dimmed; record.group.userData.active = pose.active;
       record.group.userData.tutorialContext=false;record.mesh.castShadow=true;
       this.paint(record);
+    }
+    this.root.updateMatrixWorld(true);
+  }
+  /** Runtime transforms use the existing Part groups; no geometry/material/history rebuild. */
+  setMechanismPoses(poses: ReadonlyMap<string, PartPose & {quaternion?: [number, number, number, number]}> | null) {
+    if (this.disposed) throw new Error('三维场景已关闭');
+    const previous = this.mechanismPoses;
+    this.mechanismPoses = poses;
+    if (!poses || previous && [...previous.keys()].some(id => !poses.has(id))) {this.update(this.view, this.playback); return;}
+    if (this.view.mode === '2d') return; // Manufacturing layout never takes runtime poses.
+    for (const [id, pose] of poses) {
+      const record = this.parts.get(id); if (!record) continue;
+      record.group.position.fromArray(pose.position);
+      if (pose.quaternion) record.group.quaternion.fromArray(pose.quaternion);
+      else record.group.quaternion.copy(partQuaternion({rotation: pose.rotation}));
+      record.group.scale.set(1, 1, 1); record.group.visible = pose.visible;
+      const repaint = record.group.userData.dimmed !== pose.dimmed || record.group.userData.active !== pose.active || record.group.userData.tutorialContext;
+      record.group.userData.dimmed = pose.dimmed; record.group.userData.active = pose.active;
+      record.group.userData.tutorialContext = false; record.mesh.castShadow = true;
+      if (repaint) this.paint(record);
     }
     this.root.updateMatrixWorld(true);
   }
@@ -150,6 +175,7 @@ export class RenderAssembly {
   }
   centerOf(id: string) { const record = this.parts.get(id); if (!record) return null; const b = bounds2(record.part); return new THREE.Vector3(b.x + b.width / 2, b.y + b.height / 2, 0).applyMatrix4(record.group.matrixWorld); }
   dispose() {
+    this.mechanismPoses = null;
     this.disposed = true;
     for (const record of this.parts.values()) this.disposePart(record);
     this.textureSources.dispose();

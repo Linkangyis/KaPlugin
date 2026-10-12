@@ -10,6 +10,9 @@ import {materialLayersKey,partMaterial,ownPartMaterial,createTextureLayer,cloneT
 import {normalMapKey,readNormalMap,normalMapAvailable} from './normal-maps';
 import {getManufacturing,getBoardStock,getStockManufacturing,getPartStockId} from '../manufacturing/stocks';
 import {cloneData as clone} from './clone-data';
+import {StageCommandReferences} from './command-references';
+import {MECHANICS_CREATORS} from '../mechanics/tools-schema';
+import {mutateMechanicsCommand,readMechanicsCommand,reconcileMechanicsPartChanges,assertMechanicsPartDeletion} from '../mechanics/commands';
 
 export { DOMAIN_TOOLS } from './schema';
 type Args=Record<string,any>;
@@ -30,25 +33,12 @@ const find=<T extends{id:string}>(items:T[],id:string,label='对象'):T=>{const 
 const editable=(part:Part)=>{if(part.locked)throw new EditorError('LOCKED',`零件已锁定：${part.name}`,{partId:part.id});return part;};
 const getPart=(project:Project,id:string,write=false)=>{const part=find(project.parts,id,'零件');return write?editable(part):part;};
 const angleDegrees=(quaternion:THREE.Quaternion):Vec3=>{const euler=new THREE.Euler().setFromQuaternion(quaternion,'XYZ');return[euler.x,euler.y,euler.z].map(THREE.MathUtils.radToDeg) as Vec3;};
-/** References resolve to an earlier newly-created ID only, never an arbitrary property path. */
-function resolveCommandReferences(value:any,aliases:Map<string,string>,path='args'):any{
-  if(Array.isArray(value))return value.map((item,index)=>resolveCommandReferences(item,aliases,`${path}[${index}]`));
-  if(value&&typeof value==='object'){
-    if(Object.hasOwn(value,'$ref')){
-      if(Object.keys(value).length!==1||typeof value.$ref!=='string'||!/^([A-Za-z][A-Za-z0-9_-]{0,63})(?:\.id)?$/.test(value.$ref))throw new EditorError('INVALID_ARGUMENT','引用只能是仅含 $ref 的对象，值为别名或别名.id',{path});
-      const alias=value.$ref.replace(/\.id$/,'');
-      if(!aliases.has(alias))throw new EditorError('INVALID_ARGUMENT','引用别名不存在或尚未创建',{path,alias});
-      return aliases.get(alias)!;
-    }
-    return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,resolveCommandReferences(item,aliases,`${path}.${key}`)]));
-  }
-  return value;
-}
 function compactCommandResult(result:Args,index:number,name:string,alias?:string):Args{
   const compact:Args={index,name,...(alias?{as:alias}:{})};
   if(typeof result.id==='string')compact.id=result.id;
   for(const key of ['partIds','changedPartIds','externalJointIds'])if(Array.isArray(result[key]))compact[key]=result[key];
   if(result.idMap)compact.idMap=result.idMap;
+  if(result.outputRefs)compact.outputRefs=result.outputRefs;
   if(result.deleted===true)compact.deleted=true;
   return compact;
 }
@@ -69,6 +59,10 @@ export class EditorEngine {
   get activeProject():Project|null{return clone(this.workspace.projects.find(p=>p.id===this.workspace.activeProjectId)??null);}
   get tools(){return clone(DOMAIN_TOOLS);}
   getProject(id?:string):Project{return clone(this.project(id));}
+  /** Mechanical/solid workers need real material geometry, never image bytes.
+   * The returned snapshot is detached; callers cannot mutate the live project. */
+  getGeometryProject(id?:string):Project{return clone({...this.project(id),assets:[]});}
+  getProjectRevision(id?:string):number{return this.project(id).revision;}
   subscribe(fn:(state:WorkspaceState)=>void,options:{transient?:boolean}={}):()=>void{this.listeners.set(fn,options.transient!==false);return()=>{this.listeners.delete(fn);};}
   /** Small, detached interaction snapshots; project snapshots remain on subscribe(). */
   subscribeTransient(fn:(change:TransientChange)=>void):()=>void{this.transientListeners.add(fn);return()=>{this.transientListeners.delete(fn);};}
@@ -98,7 +92,7 @@ export class EditorEngine {
     if(history.undo.length>100)history.undo.shift();history.redo=[];this.emit();
   }
   private result(project:Project,result:Args={}){return clone({...result,projectId:project.id,revision:project.revision});}
-  private run(name:string,args:Args):any{
+  private async run(name:string,args:Args):Promise<any>{
     validateToolArguments(name,args);
     if(name==='kap_get_state')return this.state;
     if(name==='kap_get_capabilities')return{schemaVersion:1,tools:this.tools,units:'mm',rotation:'XYZ degrees',durationUnit:'seconds'};
@@ -122,25 +116,26 @@ export class EditorEngine {
     if(readonly.has(name))return this.read(current,name,args);
     const draft=clone(current);let result:Args;
     if(name==='kap_batch'||name==='kap_edit_stage'){
-      const results:Args[]=[],aliases=new Map<string,string>();
+      const results:Args[]=[],aliases=new StageCommandReferences(MECHANICS_CREATORS);
       for(let index=0;index<args.commands.length;index++){
         const command=args.commands[index];if(disallowedBatch.has(command.name)||readonly.has(command.name))throw new EditorError('INVALID_ARGUMENT','批处理仅支持工程数据写入，不支持生命周期、历史、视图或文件操作',{index,name:command.name});
         try{
           if(command.as&&aliases.has(command.as))throw new EditorError('INVALID_ARGUMENT','事务中的别名不可重复',{alias:command.as});
-          if(command.as&&!/^kap_(?:(part|module|joint|material|asset|step|camera|stock)_(create|duplicate)|texture_layer_(add|duplicate))$/.test(command.name))throw new EditorError('INVALID_ARGUMENT','as 只能用于创建或复制对象的命令',{alias:command.as});
-          const resolved=resolveCommandReferences(command.args,aliases),subArgs={...resolved,projectId:resolved.projectId??current.id};
+          if(command.as&&!aliases.canBind(command.name))throw new EditorError('INVALID_ARGUMENT','as 只能用于已注册的创建或复制对象命令',{alias:command.as});
+          const resolved=aliases.resolve(command.args),subArgs={...resolved,projectId:resolved.projectId??current.id};
           if(subArgs.projectId!==current.id)throw new EditorError('INVALID_ARGUMENT','批处理不能跨工程写入');
           validateToolArguments(command.name,subArgs);this.expected(current,subArgs);
-          const entry=this.mutate(draft,command.name,subArgs);results.push(entry);
-          if(command.as){if(typeof entry.id!=='string')throw new EditorError('INVALID_ARGUMENT','命令没有返回可引用的新对象 ID');aliases.set(command.as,entry.id);}
+          const entry=await this.mutate(draft,command.name,subArgs);results.push(entry);
+          if(command.as)aliases.bind(command.as,command.name,entry);
         }catch(error){if(error instanceof EditorError)throw new EditorError(error.code,error.message,{index,name:command.name,cause:error.details});throw error;}
       }
       if(name==='kap_edit_stage'){
         const previousParts=new Map(current.parts.map(part=>[part.id,part])),remainingIds=new Set(draft.parts.map(part=>part.id));
         const previousMaterials=new Map(current.materials.map(material=>[material.id,JSON.stringify(material)])),changedMaterials=new Set(draft.materials.filter(material=>previousMaterials.get(material.id)!==JSON.stringify(material)).map(material=>material.id));
-        result={label:args.label,idMap:Object.fromEntries(aliases),createdPartIds:draft.parts.filter(part=>!previousParts.has(part.id)).map(part=>part.id),changedPartIds:draft.parts.filter(part=>changedMaterials.has(part.materialId)||JSON.stringify(previousParts.get(part.id))!==JSON.stringify(part)).map(part=>part.id),deletedPartIds:current.parts.filter(part=>!remainingIds.has(part.id)).map(part=>part.id),results:results.map((entry,index)=>compactCommandResult(entry,index,args.commands[index].name,args.commands[index].as))};
-      }else result={results,...(aliases.size?{idMap:Object.fromEntries(aliases)}:{})};
-    }else result=this.mutate(draft,name,args);
+        result={label:args.label,idMap:aliases.idMap,createdPartIds:draft.parts.filter(part=>!previousParts.has(part.id)).map(part=>part.id),changedPartIds:draft.parts.filter(part=>changedMaterials.has(part.materialId)||JSON.stringify(previousParts.get(part.id))!==JSON.stringify(part)).map(part=>part.id),deletedPartIds:current.parts.filter(part=>!remainingIds.has(part.id)).map(part=>part.id),results:results.map((entry,index)=>compactCommandResult(entry,index,args.commands[index].name,args.commands[index].as))};
+      }else result={results,...(aliases.size?{idMap:aliases.idMap}:{})};
+    }else result=await this.mutate(draft,name,args);
+    await reconcileMechanicsPartChanges(current,draft);
     this.commit(current,draft,name==='kap_edit_stage'?`建模阶段 · ${args.label}`:name==='kap_batch'?`批量编辑 · ${args.commands.length} 项`:name);
     if(Array.isArray(result.results))result.results=result.results.map((entry:Args)=>({...entry,projectId:draft.id,revision:draft.revision}));
     return this.result(draft,result);
@@ -172,7 +167,9 @@ export class EditorEngine {
     if(name==='kap_playback_set'){if(args.changes.stepId)find(project.steps,args.changes.stepId,'装配步骤');Object.assign(next.playback,args.changes);}
     this.workspace=next;this.emit({projectId:project.id,command:name as TransientChange['command'],selection:next.selection,view:next.view,playback:next.playback});return this.result(project,{selection:next.selection,view:next.view,playback:next.playback});
   }
-  private read(project:Project,name:string,args:Args){
+  private async read(project:Project,name:string,args:Args){
+    const mechanics=await readMechanicsCommand(project,name,args);
+    if(mechanics!==null)return this.result(project,mechanics);
     if(name==='kap_part_normal_get'){
       const part=getPart(project,args.partId),material=partMaterial(project,part),side=args.side??'front';
       const back=normalMapKey(part,side)==='backNormalMap';
@@ -246,13 +243,16 @@ export class EditorEngine {
   }
   private normalizePart(part:Part){Object.assign(part,normalizeProfile(part));}
   private removePart(project:Project,id:string){
+    assertMechanicsPartDeletion(project,id);
     getPart(project,id,true);project.parts=project.parts.filter(p=>p.id!==id);for(const m of project.modules)m.partIds=m.partIds.filter(p=>p!==id);project.joints=project.joints.filter(j=>j.partA!==id&&j.partB!==id);for(const step of project.steps)step.partIds=step.partIds.filter(p=>p!==id);if(project.layout)project.layout.placements=project.layout.placements.filter(p=>p.partId!==id);
   }
   private copyPart(project:Project,source:Part,name?:string,offset:Vec3=[10,0,0],moduleId=source.moduleId){
     const part=clone(source);part.id=newId('part');part.name=name??`${source.name} 副本`;part.code=this.nextCode(project);part.position=part.position.map((n,i)=>n+offset[i]) as Vec3;part.locked=false;part.moduleId=moduleId;project.parts.push(part);if(moduleId)find(project.modules,moduleId).partIds.push(part.id);return part;
   }
   private nextCode(project:Project){let n=1;while(project.parts.some(p=>p.code===`P${String(n).padStart(2,'0')}`))n++;return`P${String(n).padStart(2,'0')}`;}
-  private mutate(project:Project,name:string,args:Args):Args{
+  private async mutate(project:Project,name:string,args:Args):Promise<Args>{
+    const mechanics=await mutateMechanicsCommand(project,name,args);
+    if(mechanics!==null)return mechanics;
     if(name.startsWith('kap_stock_'))return this.mutateStock(project,name,args);
     if(name==='kap_project_update'){Object.assign(project,args.changes);return{project};}
     if(name==='kap_settings_update'){Object.assign(project.settings,args.changes);return{settings:project.settings};}

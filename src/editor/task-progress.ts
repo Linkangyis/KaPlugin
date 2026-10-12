@@ -27,7 +27,7 @@ export function mountTaskProgress(){
       bar.setAttribute('aria-label','当前阶段进度');bar.setAttribute('aria-valuetext',ratio===undefined?text:`${Math.round(ratio*100)}% · ${text}`);
       if(phys){button.hidden=false;button.dataset.cancelPhysics='';button.onclick=()=>cancelPhysicsChecks(phys.projectId);}
       else if(structure){button.hidden=false;button.dataset.cancelAssembly='';button.onclick=()=>cancelAssemblyChecks();}
-      else if(job?.cancellable){button.hidden=false;button.dataset.cancelExport='';button.textContent=job.cancelling?'正在取消…':'取消导出';button.disabled=!!job.cancelling;button.onclick=()=>cancelExportProgress(job.id);}
+      else if(job?.cancellable){button.hidden=false;button.dataset.cancelExport='';button.textContent=job.cancelling?'正在取消…':job.cancelLabel||'取消导出';button.disabled=!!job.cancelling;button.onclick=()=>cancelExportProgress(job.id);}
       current={startedAt:job?.startedAt??phys?.startedAt??structure!.startedAt,ratio,detail:phys?`${phys.progress.colliderCount===undefined?'':phys.progress.colliderCount+' 个碰撞体 · '}原设计保持不变`:structure?'含隐藏和锁定纸片':''};
       tick();if(!timer)timer=setInterval(tick,100);
     };

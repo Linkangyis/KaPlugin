@@ -3,7 +3,7 @@ import type { Project, ViewState, PlaybackState, CameraPreset,Vec3 } from '../co
 import type {TutorialContext} from './tutorial-context';
 import {pointInRing} from '../core/geometry';
 import { createCamera, createStage, DEFAULT_PLAYBACK, DEFAULT_VIEW, fitCamera, RenderAssembly } from './scene';
-import { partCenter } from './geometry';
+import { partCenter, type PartPose } from './geometry';
 import { acquireExportRenderer, type ExportRendererLease } from './export-renderer';
 
 export interface SnapshotOptions {
@@ -11,6 +11,7 @@ export interface SnapshotOptions {
   view?: Partial<ViewState>; playback?: PlaybackState; camera?: CameraPreset; fit?: boolean;
   partIds?: string[]; moduleId?: string; arrows?: boolean;
   tutorial?:TutorialContext;focusBounds?:{min:Vec3;max:Vec3};connectionNumbers?:Record<string,number>;
+  mechanismPoses?:ReadonlyMap<string,PartPose & {quaternion?:[number,number,number,number]}>;
 }
 export const nextRenderTask = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 export function validateSnapshotSize(width: number, height: number) {
@@ -41,9 +42,11 @@ export class SnapshotRenderer {
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     }
     const view = { ...DEFAULT_VIEW, labels: false, grid: false, ...options.view }, playback = options.playback || DEFAULT_PLAYBACK;
+    this.assembly.setMechanismPoses(options.mechanismPoses??null);
     this.assembly.update(view, playback);
     const ids = options.partIds ? new Set(options.partIds) : options.moduleId ? new Set(this.project.parts.filter(p => p.moduleId === options.moduleId).map(p => p.id)) : null;
     if (ids) for (const [id, record] of this.assembly.parts) record.group.visible &&= ids.has(id);
+    if(options.mechanismPoses)this.stage.updateBounds(this.assembly.bounds(),this.project.settings.gridSize);
     if(options.tutorial)this.assembly.illustrate(options.tutorial.activePartIds,options.tutorial.contextPartIds,options.tutorial.offsets);
     this.stage.scene.background = options.transparent ? null : new THREE.Color(options.background || '#ffffff'); this.renderer.setClearColor(options.background || '#ffffff', options.transparent ? 0 : 1);
     this.stage.grid.visible = view.grid; this.stage.floor.visible = !options.transparent && view.mode !== '2d';

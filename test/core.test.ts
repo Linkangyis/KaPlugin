@@ -5,6 +5,7 @@ import { EditorEngine,DOMAIN_TOOLS } from '../src/core/engine';
 import { createWorkspace } from '../src/core/defaults';
 import { createPartGeometry,partArea,partBounds,rectangle,normalizeProfile,jointCheck } from '../src/core/geometry';
 import { assertValidProject } from '../src/core/validation';
+import {MECHANICS_TOOLS} from '../src/mechanics/tools-schema';
 import type { Project,Vec2 } from '../src/core/types';
 
 const used=new Set<string>();
@@ -237,8 +238,8 @@ test('normal maps execute through the same core entry',async()=>{
   const result=await call(engine,'kap_part_normal_get',{projectId,partId:part.id});assert.equal(result.settings.source,'height');assert.equal(result.settings.printEnabled,true);
 });
 
-test('every advertised core tool has been executed by the integration suite',()=>{
-  const missing=DOMAIN_TOOLS.filter(tool=>!used.has(tool.name)).map(t=>t.name);assert.deepEqual(missing,[]);
+test('every advertised legacy core tool has been executed; mechanics has a separate real-engine complete inventory suite',()=>{
+  const mechanical=new Set(MECHANICS_TOOLS.map(t=>t.name));const missing=DOMAIN_TOOLS.filter(tool=>!mechanical.has(tool.name)&&!used.has(tool.name)).map(t=>t.name);assert.deepEqual(missing,[]);
 });
 
 test('independent front/back UV fields roundtrip and invalid back scale rolls back',async()=>{

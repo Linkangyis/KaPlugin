@@ -3,6 +3,7 @@ import { normalizeProfile,partArea,jointCheck } from './geometry';
 import { validateProjectSchema,validateWorkspaceSchema } from './schema';
 import {getMaterialPreset} from '../materials/presets';
 import {readNormalMap} from './normal-maps';
+import {validateMechanics} from '../mechanics/validation';
 
 export function validateProject(project:Project):Diagnostic[]{
   const diagnostics:Diagnostic[]=[];
@@ -11,6 +12,7 @@ export function validateProject(project:Project):Diagnostic[]{
   const ids=new Set<string>();
   for(const entity of [project,...project.parts,...project.modules,...project.joints,...project.materials,...project.assets,...project.steps,...project.cameras,...(project.stocks??[])]){if(ids.has(entity.id))add('INVALID_REFERENCE',`重复ID：${entity.id}`);ids.add(entity.id);}
   const parts=new Map(project.parts.map(p=>[p.id,p])),modules=new Map(project.modules.map(m=>[m.id,m])),materials=new Map(project.materials.map(m=>[m.id,m])),assets=new Map(project.assets.map(a=>[a.id,a])),cameras=new Map(project.cameras.map(c=>[c.id,c])),stocks=new Map((project.stocks??[]).map(stock=>[stock.id,stock]));
+  diagnostics.push(...validateMechanics(project));
   if(!project.materials.length)add('INVALID_REFERENCE','工程至少需要一种材质');
   for(const part of project.parts){
     try{normalizeProfile(part);if(partArea(part)<=0)add('INVALID_GEOMETRY','零件净面积必须大于零',{partId:part.id});}

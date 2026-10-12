@@ -77,6 +77,7 @@ test('manufacturing contour error and generated stock rules reject synthetic non
   const context = {prefix: 'test', materialId: 'wood', stockId: 'wood3', thicknessMm: 3, center: [0, 0, 0] as [number, number, number]};
   assert.throws(() => generateLaminatedShaft(context, {diameterMm: 12, layerCount: 2.5, collarDiameterMm: 20}));
   assert.throws(() => generateLaminatedShaft({...context, stockId: ''}, {diameterMm: 12, layerCount: 10, collarDiameterMm: 20}));
+  assert.ok(generateLaminatedShaft({...context, stockId: null}, {diameterMm: 12, layerCount: 10, collarDiameterMm: 20}).parts.every(part => part.stockId === null), 'existing default production stock is a valid physical board choice');
   assert.throws(() => generateBearingFrame(context, {shaftDiameterMm: 12, radialClearanceMm: .2, shaftLengthMm: 30, axialClearanceMm: .2, supportWidthMm: 13, supportHeightMm: 54, baseWidthMm: 80, baseDepthMm: 70}));
 });
 

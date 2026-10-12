@@ -1,3 +1,9 @@
+import type {MechanicsData} from '../mechanics/model';
+export type {MechanicsData, MechanicsFeature, BoardBody, BoardShaft, LocalAxisFrame, GenerationStamp, ExternalSpurGear,
+  ExternalGearMeshRecord, MotionJointRecord, FixedMotionJoint, RevoluteMotionJoint, PrismaticMotionJoint, BearingSeat,
+  AxialStopPair, RevoluteDrive, SliderCrankRecord, MechanismRecord, BoardModuleRecipe, GeneratedBoardModule,
+  LegacyConnectionWarning} from '../mechanics/model';
+
 export type Vec2 = [number, number];
 export type Vec3 = [number, number, number];
 export interface PrintFeature { type: 'beam' | 'line'; from: Vec2; to: Vec2; width: number; color?: string }
@@ -91,6 +97,8 @@ export interface Project {
   manufacturing?: ManufacturingSettings; layout?: CutLayout;
   stocks?: BoardStock[];
   physics?: PhysicsSettings;
+  /** Omission preserves legacy projects; runtime motion never writes into this data. */
+  mechanics?: MechanicsData;
 }
 export interface ViewState {
   mode: '3d' | '2d' | 'split'; tool: 'select' | 'translate' | 'rotate' | 'scale';
@@ -110,6 +118,8 @@ export interface ToolDefinition {
 export interface Diagnostic {
   severity: 'error' | 'warning' | 'info'; code: string; message: string;
   partId?: string; relatedPartId?: string; jointId?: string; moduleId?: string; stepId?: string; field?: string;
+  mechanismId?: string; bodyId?: string; shaftId?: string; gearId?: string; motionJointId?: string;
+  driveId?: string; generatedModuleId?: string; timeSec?: number;
 }
 export class EditorError extends Error {
   constructor(public code: string, message: string, public details?: unknown) { super(message); this.name = 'EditorError'; }

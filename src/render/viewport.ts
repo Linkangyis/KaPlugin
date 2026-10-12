@@ -5,6 +5,7 @@ import type { Project, ViewState, PlaybackState, CameraPreset, Vec3 } from '../c
 import { createCamera, createStage, DEFAULT_PLAYBACK, DEFAULT_VIEW, fitCamera, RenderAssembly, type RenderCamera } from './scene';
 import { SnapshotRenderer, type SnapshotOptions } from './snapshot';
 import { logDiagnostic } from '../diagnostics/client-log';
+import type {MechanismPartPose,MechanismRuntimeSample} from '../mechanics/runtime';
 
 export interface ViewportCallbacks {
   onSelect: (ids: string[]) => void;
@@ -27,6 +28,8 @@ export class EditorViewport {
   private revision = -1;
   private view: ViewState = { ...DEFAULT_VIEW };
   private playback: PlaybackState = { ...DEFAULT_PLAYBACK };
+  private mechanismPreview = false;
+  private currentMechanism:{projectId:string;sourceRevision:number;mechanismId:string;timeSec:number;inputAngleDeltaRad:number}|null=null;
   private selection: string[] = [];
   private frame = 0;
   private readonly controlsPosition = new THREE.Vector3();
@@ -85,6 +88,8 @@ export class EditorViewport {
     this.transform.detach();
     if (this.assembly && (changedProject || !project)) { this.stage.scene.remove(this.assembly.root); this.assembly.dispose(); this.assembly = null; }
     this.project = project; this.revision = project?.revision ?? -1;
+    this.mechanismPreview = false;
+    this.currentMechanism = null;
     const wanted = new Set(project?.parts.map(part => part.id) || []);
     for (const [id, button] of this.labelNodes) if (changedProject || !wanted.has(id)) { button.remove(); this.labelNodes.delete(id); }
     if (!project) return;
@@ -123,6 +128,17 @@ export class EditorViewport {
     }
   }
   setPlayback(playback: PlaybackState) { this.playback = { ...playback }; this.update(); }
+  setMechanismPoses(poses: ReadonlyMap<string, MechanismPartPose> | null) {
+    this.currentMechanism=null;
+    this.mechanismPreview = poses !== null;
+    this.assembly?.setMechanismPoses(poses); this.attachTransform(); this.updateLabels(); this.invalidate();
+  }
+  setMechanismSample(sample:MechanismRuntimeSample|null){
+    if(sample&&(sample.projectId!==this.project?.id||sample.sourceRevision!==this.revision))throw new Error('机构预览版本与当前视口不同');
+    this.setMechanismPoses(sample?.poses??null);
+    if(sample)this.currentMechanism={projectId:sample.projectId,sourceRevision:sample.sourceRevision,mechanismId:sample.mechanismId,timeSec:sample.timeSec,inputAngleDeltaRad:sample.inputAngleDeltaRad};
+  }
+  getMechanismPreview(){return this.currentMechanism?{...this.currentMechanism}:null;}
   private update() {
     this.invalidate();
     if (this.transform.dragging) return;
@@ -131,7 +147,7 @@ export class EditorViewport {
   }
   private attachTransform() {
     const record = this.selection.length === 1 ? this.assembly?.parts.get(this.selection[0]) : null;
-    if (!record || record.part.locked || this.view.showTransform === false || this.view.tool === 'select' || this.view.mode === '2d' || this.view.explosion > 0 || this.playback.playing || this.playback.stepId || this.playback.time > 0 || !record.group.visible) { this.transform.detach(); return; }
+    if (!record || record.part.locked || this.mechanismPreview || this.view.showTransform === false || this.view.tool === 'select' || this.view.mode === '2d' || this.view.explosion > 0 || this.playback.playing || this.playback.stepId || this.playback.time > 0 || !record.group.visible) { this.transform.detach(); return; }
     this.transform.setMode(this.view.tool); this.transform.setSpace(this.view.space); this.transform.attach(record.group);
     this.transform.setTranslationSnap(this.project?.settings.snap ? this.project.settings.gridSize : null); this.transform.setRotationSnap(this.project?.settings.snap ? Math.PI / 36 : null);
   }

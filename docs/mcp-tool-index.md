@@ -1,6 +1,6 @@
 # KaPlugin Editor MCP 工具目录
 
-共 126 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
+共 191 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
 
 ## kap_scene_query
 
@@ -1874,6 +1874,1555 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
             "groundYmm",
             "friction",
             "densityKgM3"
+          ]
+        },
+        "mechanics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "schemaVersion": {
+              "const": 1
+            },
+            "requiredFeatures": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "external-spur",
+                  "board-shaft",
+                  "slider-crank",
+                  "rack-pinion",
+                  "internal-spur",
+                  "planetary",
+                  "cam-follower",
+                  "linkage"
+                ]
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "bodies": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "partIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  },
+                  "referencePartId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "role": {
+                    "enum": [
+                      "frame",
+                      "rotor",
+                      "link",
+                      "slider"
+                    ]
+                  },
+                  "fixedSourceJointIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "partIds",
+                  "referencePartId",
+                  "role",
+                  "fixedSourceJointIds"
+                ]
+              },
+              "minItems": 0
+            },
+            "shafts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "bodyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "axis": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "originMm": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "axisUnit": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "zeroDirectionUnit": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "originMm",
+                      "axisUnit",
+                      "zeroDirectionUnit"
+                    ]
+                  },
+                  "journalPartIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "corePartIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "hubPartIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "collarPartIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "initialAngleRad": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "bodyId",
+                  "axis",
+                  "journalPartIds",
+                  "corePartIds",
+                  "hubPartIds",
+                  "collarPartIds",
+                  "initialAngleRad"
+                ]
+              },
+              "minItems": 0
+            },
+            "gears": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "type": {
+                    "const": "external-spur"
+                  },
+                  "partId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "shaftId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "phaseRad": {
+                    "type": "number"
+                  },
+                  "parameters": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "teeth": {
+                        "type": "integer",
+                        "minimum": 3,
+                        "maximum": 9007199254740991
+                      },
+                      "moduleMm": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "pressureAngleDeg": {
+                        "type": "number",
+                        "minimum": 14.5,
+                        "maximum": 30
+                      },
+                      "profileShift": {
+                        "type": "number",
+                        "minimum": -0.5,
+                        "maximum": 0.5
+                      },
+                      "backlashMm": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "boreDiameterMm": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "chordToleranceMm": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    },
+                    "required": [
+                      "teeth",
+                      "moduleMm",
+                      "pressureAngleDeg",
+                      "profileShift",
+                      "backlashMm",
+                      "boreDiameterMm",
+                      "chordToleranceMm"
+                    ]
+                  },
+                  "generation": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "generatorVersion": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "geometryDigest": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "recipeDigest": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "attachment": {
+                        "enum": [
+                          "parametric",
+                          "detached"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "generatorVersion",
+                      "geometryDigest",
+                      "recipeDigest",
+                      "attachment"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "type",
+                  "partId",
+                  "shaftId",
+                  "phaseRad",
+                  "parameters",
+                  "generation"
+                ]
+              },
+              "minItems": 0
+            },
+            "meshes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "type": {
+                    "const": "external"
+                  },
+                  "gearAId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "gearBId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "phaseSumRad": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "type",
+                  "gearAId",
+                  "gearBId",
+                  "phaseSumRad"
+                ]
+              },
+              "minItems": 0
+            },
+            "motionJoints": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "bodyAId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "bodyBId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "anchorAmm": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "anchorBmm": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "type": {
+                        "const": "fixed"
+                      },
+                      "sourceJointIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        },
+                        "minItems": 0,
+                        "uniqueItems": true
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "bodyAId",
+                      "bodyBId",
+                      "anchorAmm",
+                      "anchorBmm",
+                      "type",
+                      "sourceJointIds"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "bodyAId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "bodyBId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "anchorAmm": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "anchorBmm": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "type": {
+                        "const": "revolute"
+                      },
+                      "axisAUnit": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "axisBUnit": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "limitsRad": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "bearingSeats": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "supportPartId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 256
+                            },
+                            "holeIndex": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "journalPartIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              "minItems": 0,
+                              "uniqueItems": true
+                            },
+                            "radialClearanceMm": {
+                              "type": "number",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "supportPartId",
+                            "holeIndex",
+                            "journalPartIds",
+                            "radialClearanceMm"
+                          ]
+                        },
+                        "minItems": 0
+                      },
+                      "axialStops": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "direction": {
+                              "enum": [
+                                "negative",
+                                "positive"
+                              ]
+                            },
+                            "movingPartId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 256
+                            },
+                            "supportPartId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 256
+                            },
+                            "allowanceMm": {
+                              "type": "number",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "direction",
+                            "movingPartId",
+                            "supportPartId",
+                            "allowanceMm"
+                          ]
+                        },
+                        "minItems": 0
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "bodyAId",
+                      "bodyBId",
+                      "anchorAmm",
+                      "anchorBmm",
+                      "type",
+                      "axisAUnit",
+                      "axisBUnit",
+                      "limitsRad",
+                      "bearingSeats",
+                      "axialStops"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "bodyAId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "bodyBId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "anchorAmm": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "anchorBmm": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "type": {
+                        "const": "prismatic"
+                      },
+                      "axisAUnit": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "axisBUnit": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "limitsMm": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "guidePartIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        },
+                        "minItems": 0,
+                        "uniqueItems": true
+                      },
+                      "movingPartIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        },
+                        "minItems": 0,
+                        "uniqueItems": true
+                      },
+                      "runningClearanceMm": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "bodyAId",
+                      "bodyBId",
+                      "anchorAmm",
+                      "anchorBmm",
+                      "type",
+                      "axisAUnit",
+                      "axisBUnit",
+                      "limitsMm",
+                      "guidePartIds",
+                      "movingPartIds",
+                      "runningClearanceMm"
+                    ]
+                  }
+                ]
+              },
+              "minItems": 0
+            },
+            "drives": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "type": {
+                    "const": "revolute-velocity"
+                  },
+                  "shaftId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "jointId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "angularVelocityRadPerSec": {
+                    "type": "number"
+                  },
+                  "torqueLimitNmm": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "type",
+                  "shaftId",
+                  "jointId",
+                  "angularVelocityRadPerSec",
+                  "torqueLimitNmm"
+                ]
+              },
+              "minItems": 0
+            },
+            "sliderCranks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "crankShaftId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "rodBodyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "sliderBodyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "crankPinJointId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "sliderPinJointId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "sliderGuideJointId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "crankRadiusMm": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "rodLengthMm": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "offsetMm": {
+                    "type": "number"
+                  },
+                  "branch": {
+                    "enum": [
+                      "positive",
+                      "negative"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "crankShaftId",
+                  "rodBodyId",
+                  "sliderBodyId",
+                  "crankPinJointId",
+                  "sliderPinJointId",
+                  "sliderGuideJointId",
+                  "crankRadiusMm",
+                  "rodLengthMm",
+                  "offsetMm",
+                  "branch"
+                ]
+              },
+              "minItems": 0
+            },
+            "mechanisms": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "bodyIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "shaftIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "gearIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "meshIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "motionJointIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "driveIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "sliderCrankIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "generatedModuleIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "frameBodyIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "bodyIds",
+                  "shaftIds",
+                  "gearIds",
+                  "meshIds",
+                  "motionJointIds",
+                  "driveIds",
+                  "sliderCrankIds",
+                  "generatedModuleIds",
+                  "frameBodyIds"
+                ]
+              },
+              "minItems": 0
+            },
+            "generatedModules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "recipe": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "const": "shaft-stack"
+                          },
+                          "diameterMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "discCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "collarDiameterMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "stockId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "chordToleranceMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "diameterMm",
+                          "discCount",
+                          "collarDiameterMm",
+                          "stockId",
+                          "chordToleranceMm"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "const": "bearing-support"
+                          },
+                          "widthMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "heightMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "boreDiameterMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "shaftLengthMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "radialClearanceMm": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "axialClearanceMm": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "baseWidthMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "baseDepthMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "stockId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "chordToleranceMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "widthMm",
+                          "heightMm",
+                          "boreDiameterMm",
+                          "shaftLengthMm",
+                          "radialClearanceMm",
+                          "axialClearanceMm",
+                          "baseWidthMm",
+                          "baseDepthMm",
+                          "stockId",
+                          "chordToleranceMm"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "const": "ring"
+                          },
+                          "purpose": {
+                            "enum": [
+                              "hub",
+                              "washer",
+                              "collar"
+                            ]
+                          },
+                          "outerDiameterMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "boreDiameterMm": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "discCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "stockId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "chordToleranceMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "purpose",
+                          "outerDiameterMm",
+                          "boreDiameterMm",
+                          "discCount",
+                          "stockId",
+                          "chordToleranceMm"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "const": "square-pin"
+                          },
+                          "widthMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "journalDiameterMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "discCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "collarDiameterMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "stockId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "chordToleranceMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "widthMm",
+                          "journalDiameterMm",
+                          "discCount",
+                          "collarDiameterMm",
+                          "stockId",
+                          "chordToleranceMm"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "const": "crank"
+                          },
+                          "radiusMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "armWidthMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "hubBoreDiameterMm": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "pinHoleDiameterMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "stockId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "chordToleranceMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "radiusMm",
+                          "armWidthMm",
+                          "hubBoreDiameterMm",
+                          "pinHoleDiameterMm",
+                          "stockId",
+                          "chordToleranceMm"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "const": "connecting-rod"
+                          },
+                          "pinDistanceMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "widthMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "pinHoleDiameterMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "stockId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "chordToleranceMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "pinDistanceMm",
+                          "widthMm",
+                          "pinHoleDiameterMm",
+                          "stockId",
+                          "chordToleranceMm"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "const": "slider-guide"
+                          },
+                          "travelMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "initialPositionMm": {
+                            "type": "number"
+                          },
+                          "sliderWidthMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "sliderLengthMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "railWidthMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "clearanceMm": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "verticalClearanceMm": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "pinHoleDiameterMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "stopWidthMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "stockId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "chordToleranceMm": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "travelMm",
+                          "initialPositionMm",
+                          "sliderWidthMm",
+                          "sliderLengthMm",
+                          "railWidthMm",
+                          "clearanceMm",
+                          "verticalClearanceMm",
+                          "pinHoleDiameterMm",
+                          "stopWidthMm",
+                          "stockId",
+                          "chordToleranceMm"
+                        ]
+                      }
+                    ]
+                  },
+                  "partIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  },
+                  "referencePartId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "moduleId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sourceJointIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "generatorVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "partGeometryDigests": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "partId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        },
+                        "geometryDigest": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        }
+                      },
+                      "required": [
+                        "partId",
+                        "geometryDigest"
+                      ]
+                    },
+                    "minItems": 1
+                  },
+                  "attachment": {
+                    "enum": [
+                      "parametric",
+                      "detached"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "recipe",
+                  "partIds",
+                  "referencePartId",
+                  "moduleId",
+                  "sourceJointIds",
+                  "generatorVersion",
+                  "partGeometryDigests",
+                  "attachment"
+                ]
+              },
+              "minItems": 0
+            },
+            "migrationWarnings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "jointId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "code": {
+                    "const": "LEGACY_NAME_BASED_LOCK"
+                  },
+                  "source": {
+                    "const": "glue-groups-name-rule"
+                  },
+                  "originalJointDigest": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "confirmationSourceDigest": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "state": {
+                    "enum": [
+                      "unreviewed",
+                      "confirmed-contact",
+                      "replaced-explicitly"
+                    ]
+                  },
+                  "replacementMotionJointId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "jointId",
+                  "code",
+                  "source",
+                  "originalJointDigest",
+                  "confirmationSourceDigest",
+                  "state",
+                  "replacementMotionJointId"
+                ]
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "requiredFeatures",
+            "bodies",
+            "shafts",
+            "gears",
+            "meshes",
+            "motionJoints",
+            "drives",
+            "sliderCranks",
+            "mechanisms",
+            "generatedModules",
+            "migrationWarnings"
           ]
         }
       },
@@ -6782,7 +8331,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
           },
           "args": {
             "type": "object",
-            "description": "领域命令参数。引用前序新建对象时使用仅含 $ref 的对象，例如 moduleId:{\"$ref\":\"wallModule\"} 或 partId:{\"$ref\":\"wall.id\"}；只允许别名或别名.id，不支持任意路径、前向引用或代码执行。"
+            "description": "领域命令参数。前序新对象使用仅含 $ref 的对象，例如 moduleId:{\"$ref\":\"wallModule\"}。除别名/.id 外，机构创建工具可引用其 outputRefs 中已注册的命名 ID 或 ID 数组；不支持任意对象路径、索引、前向引用或代码执行。"
           },
           "as": {
             "type": "string",
@@ -6843,7 +8392,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
           },
           "args": {
             "type": "object",
-            "description": "领域命令参数。引用前序新建对象时使用仅含 $ref 的对象，例如 moduleId:{\"$ref\":\"wallModule\"} 或 partId:{\"$ref\":\"wall.id\"}；只允许别名或别名.id，不支持任意路径、前向引用或代码执行。"
+            "description": "领域命令参数。前序新对象使用仅含 $ref 的对象，例如 moduleId:{\"$ref\":\"wallModule\"}。除别名/.id 外，机构创建工具可引用其 outputRefs 中已注册的命名 ID 或 ID 数组；不支持任意对象路径、索引、前向引用或代码执行。"
           },
           "as": {
             "type": "string",
@@ -6918,6 +8467,4771 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
   "required": [
     "projectId",
     "changes"
+  ]
+}
+```
+
+## kap_gear_preview
+
+只读预览真实可切渐开线齿轮，返回尺寸、曲线误差与诊断；includeGeometry=true 才返回刀模点，不创建工程或硬件。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "teeth": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 9007199254740991
+        },
+        "moduleMm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pressureAngleDeg": {
+          "type": "number",
+          "minimum": 14.5,
+          "maximum": 30
+        },
+        "profileShift": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 0.5
+        },
+        "backlashMm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "boreDiameterMm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "chordToleranceMm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "teeth",
+        "moduleMm"
+      ]
+    },
+    "stockId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "parameters"
+  ]
+}
+```
+
+## kap_gear_create
+
+创建参数齿轮及对应真实板件，厚度来自实际板材；允许未绑定轴的草稿，保存草稿不代表可运行或可生产。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "teeth": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 9007199254740991
+        },
+        "moduleMm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pressureAngleDeg": {
+          "type": "number",
+          "minimum": 14.5,
+          "maximum": 30
+        },
+        "profileShift": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 0.5
+        },
+        "backlashMm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "boreDiameterMm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "chordToleranceMm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "teeth",
+        "moduleMm"
+      ]
+    },
+    "stockId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "materialId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "moduleId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "position": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "rotation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "shaftId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "phaseRad": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "projectId",
+    "parameters"
+  ]
+}
+```
+
+## kap_gear_update
+
+原子更新齿轮配方/绑定并重建同一板件刀模与 SHA-256 摘要；已解除关联的齿轮须明确 regenerate=true，锁定板件拒绝修改。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "gearId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "teeth": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 9007199254740991
+            },
+            "moduleMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "pressureAngleDeg": {
+              "type": "number",
+              "minimum": 14.5,
+              "maximum": 30
+            },
+            "profileShift": {
+              "type": "number",
+              "minimum": -0.5,
+              "maximum": 0.5
+            },
+            "backlashMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "boreDiameterMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": []
+        },
+        "shaftId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "phaseRad": {
+          "type": "number"
+        },
+        "stockId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "materialId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "rotation": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "required": []
+    },
+    "regenerate": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "gearId",
+    "changes"
+  ]
+}
+```
+
+## kap_gear_detach
+
+明确解除齿轮参数关联后允许手改刀模，保留来源配方；解除后的形状不能作为已验证参数齿轮运行。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "gearId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  },
+  "required": [
+    "projectId",
+    "gearId"
+  ]
+}
+```
+
+## kap_gear_delete
+
+删除齿轮逻辑，默认保留真实板件；依赖默认拒绝，cascade=true 才删除逻辑依赖，deleteParts=true 才删除实际板件。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "gearId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "cascade": {
+      "type": "boolean"
+    },
+    "deleteParts": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "gearId"
+  ]
+}
+```
+
+## kap_gear_list
+
+分页读取齿轮，默认不返回轮廓/图片，includeGeometry=true 显式请求真实刀模。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_gear_get
+
+读取一个齿轮的配方、绑定、实际板件摘要；includeGeometry=true 才读取轮廓，摘要不替代运行制造检查。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "gearId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "gearId"
+  ]
+}
+```
+
+## kap_body_create
+
+建立板件刚体，只引用真实板件和明确约束，名称不构成固定证据。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "referencePartId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "role": {
+      "enum": [
+        "frame",
+        "rotor",
+        "link",
+        "slider"
+      ]
+    },
+    "fixedSourceJointIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "projectId",
+    "partIds"
+  ]
+}
+```
+
+## kap_body_update
+
+修改板件刚体；检查全部实际引用和受影响板件锁定状态，不自动移动实体或固定到世界。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bodyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "partIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "referencePartId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "role": {
+          "enum": [
+            "frame",
+            "rotor",
+            "link",
+            "slider"
+          ]
+        },
+        "fixedSourceJointIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "projectId",
+    "bodyId",
+    "changes"
+  ]
+}
+```
+
+## kap_body_delete
+
+删除板件刚体逻辑，依赖默认拒绝；cascade=true 明确清理逻辑依赖，实体板件保持不变。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bodyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "cascade": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "bodyId"
+  ]
+}
+```
+
+## kap_body_get
+
+读取板件刚体；默认紧凑结果，includeGeometry=true 才读取关联实际板件刀模。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bodyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "bodyId"
+  ]
+}
+```
+
+## kap_body_list
+
+分页读取板件刚体，默认不含轮廓/图片。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_shaft_create
+
+建立板件轴系，只引用真实板件和明确约束，名称不构成固定证据。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "bodyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "axis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "originMm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "axisUnit": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "zeroDirectionUnit": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "originMm",
+        "axisUnit",
+        "zeroDirectionUnit"
+      ]
+    },
+    "journalPartIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "corePartIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "hubPartIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "collarPartIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "initialAngleRad": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "projectId",
+    "bodyId",
+    "axis"
+  ]
+}
+```
+
+## kap_shaft_update
+
+修改板件轴系；检查全部实际引用和受影响板件锁定状态，不自动移动实体或固定到世界。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "shaftId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "bodyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "axis": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "originMm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "axisUnit": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "zeroDirectionUnit": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "originMm",
+            "axisUnit",
+            "zeroDirectionUnit"
+          ]
+        },
+        "journalPartIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "corePartIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "hubPartIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "collarPartIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "initialAngleRad": {
+          "type": "number"
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "projectId",
+    "shaftId",
+    "changes"
+  ]
+}
+```
+
+## kap_shaft_delete
+
+删除板件轴系逻辑，依赖默认拒绝；cascade=true 明确清理逻辑依赖，实体板件保持不变。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "shaftId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "cascade": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "shaftId"
+  ]
+}
+```
+
+## kap_shaft_get
+
+读取板件轴系；默认紧凑结果，includeGeometry=true 才读取关联实际板件刀模。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "shaftId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "shaftId"
+  ]
+}
+```
+
+## kap_shaft_list
+
+分页读取板件轴系，默认不含轮廓/图片。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_gear_mesh_create
+
+建立外齿啮合关系，只引用真实板件和明确约束，名称不构成固定证据。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "type": {
+      "const": "external"
+    },
+    "gearAId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "gearBId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "phaseSumRad": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "projectId",
+    "gearAId",
+    "gearBId"
+  ]
+}
+```
+
+## kap_gear_mesh_update
+
+修改外齿啮合关系；检查全部实际引用和受影响板件锁定状态，不自动移动实体或固定到世界。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "meshId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "type": {
+          "const": "external"
+        },
+        "gearAId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "gearBId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "phaseSumRad": {
+          "type": "number"
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "projectId",
+    "meshId",
+    "changes"
+  ]
+}
+```
+
+## kap_gear_mesh_delete
+
+删除外齿啮合关系逻辑，依赖默认拒绝；cascade=true 明确清理逻辑依赖，实体板件保持不变。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "meshId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "cascade": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "meshId"
+  ]
+}
+```
+
+## kap_gear_mesh_get
+
+读取外齿啮合关系；默认紧凑结果，includeGeometry=true 才读取关联实际板件刀模。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "meshId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "meshId"
+  ]
+}
+```
+
+## kap_gear_mesh_list
+
+分页读取外齿啮合关系，默认不含轮廓/图片。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_motion_joint_create
+
+建立明确运动副，只引用真实板件和明确约束，名称不构成固定证据。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "bodyAId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "bodyBId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "anchorAmm": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "anchorBmm": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "type": {
+      "enum": [
+        "fixed",
+        "revolute",
+        "prismatic"
+      ]
+    },
+    "sourceJointIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "axisAUnit": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "axisBUnit": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "limitsRad": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "bearingSeats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "supportPartId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "holeIndex": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "journalPartIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "minItems": 0,
+            "uniqueItems": true
+          },
+          "radialClearanceMm": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "supportPartId",
+          "holeIndex",
+          "journalPartIds",
+          "radialClearanceMm"
+        ]
+      },
+      "minItems": 0
+    },
+    "axialStops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "direction": {
+            "enum": [
+              "negative",
+              "positive"
+            ]
+          },
+          "movingPartId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "supportPartId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "allowanceMm": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "direction",
+          "movingPartId",
+          "supportPartId",
+          "allowanceMm"
+        ]
+      },
+      "minItems": 0
+    },
+    "limitsMm": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "guidePartIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "movingPartIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "runningClearanceMm": {
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "projectId",
+    "type",
+    "bodyAId",
+    "bodyBId"
+  ],
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "bodyAId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "bodyBId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "anchorAmm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "anchorBmm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "type": {
+          "const": "fixed"
+        },
+        "sourceJointIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "projectId",
+        "type",
+        "bodyAId",
+        "bodyBId",
+        "sourceJointIds"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "bodyAId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "bodyBId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "anchorAmm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "anchorBmm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "type": {
+          "const": "revolute"
+        },
+        "axisAUnit": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "axisBUnit": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "limitsRad": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bearingSeats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "supportPartId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "holeIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "journalPartIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "minItems": 0,
+                "uniqueItems": true
+              },
+              "radialClearanceMm": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "supportPartId",
+              "holeIndex",
+              "journalPartIds",
+              "radialClearanceMm"
+            ]
+          },
+          "minItems": 0
+        },
+        "axialStops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "direction": {
+                "enum": [
+                  "negative",
+                  "positive"
+                ]
+              },
+              "movingPartId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "supportPartId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "allowanceMm": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "direction",
+              "movingPartId",
+              "supportPartId",
+              "allowanceMm"
+            ]
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "projectId",
+        "type",
+        "bodyAId",
+        "bodyBId"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "bodyAId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "bodyBId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "anchorAmm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "anchorBmm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "type": {
+          "const": "prismatic"
+        },
+        "axisAUnit": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "axisBUnit": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "limitsMm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "guidePartIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "movingPartIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "runningClearanceMm": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "projectId",
+        "type",
+        "bodyAId",
+        "bodyBId",
+        "limitsMm"
+      ]
+    }
+  ]
+}
+```
+
+## kap_motion_joint_update
+
+修改明确运动副；检查全部实际引用和受影响板件锁定状态，不自动移动实体或固定到世界。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "motionJointId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "changes": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "bodyAId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "bodyBId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "anchorAmm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "anchorBmm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "type": {
+              "const": "fixed"
+            },
+            "sourceJointIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "required": []
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "bodyAId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "bodyBId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "anchorAmm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "anchorBmm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "type": {
+              "const": "revolute"
+            },
+            "axisAUnit": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "axisBUnit": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "limitsRad": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "bearingSeats": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "supportPartId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "holeIndex": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "journalPartIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "radialClearanceMm": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "supportPartId",
+                  "holeIndex",
+                  "journalPartIds",
+                  "radialClearanceMm"
+                ]
+              },
+              "minItems": 0
+            },
+            "axialStops": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "direction": {
+                    "enum": [
+                      "negative",
+                      "positive"
+                    ]
+                  },
+                  "movingPartId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "supportPartId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "allowanceMm": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "direction",
+                  "movingPartId",
+                  "supportPartId",
+                  "allowanceMm"
+                ]
+              },
+              "minItems": 0
+            }
+          },
+          "required": []
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "bodyAId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "bodyBId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "anchorAmm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "anchorBmm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "type": {
+              "const": "prismatic"
+            },
+            "axisAUnit": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "axisBUnit": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "limitsMm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "guidePartIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "movingPartIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "runningClearanceMm": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": []
+        }
+      ]
+    }
+  },
+  "required": [
+    "projectId",
+    "motionJointId",
+    "changes"
+  ]
+}
+```
+
+## kap_motion_joint_delete
+
+删除明确运动副逻辑，依赖默认拒绝；cascade=true 明确清理逻辑依赖，实体板件保持不变。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "motionJointId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "cascade": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "motionJointId"
+  ]
+}
+```
+
+## kap_motion_joint_get
+
+读取明确运动副；默认紧凑结果，includeGeometry=true 才读取关联实际板件刀模。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "motionJointId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "motionJointId"
+  ]
+}
+```
+
+## kap_motion_joint_list
+
+分页读取明确运动副，默认不含轮廓/图片。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_drive_create
+
+建立有限输入驱动，只引用真实板件和明确约束，名称不构成固定证据。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "type": {
+      "const": "revolute-velocity"
+    },
+    "shaftId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "jointId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "angularVelocityRadPerSec": {
+      "type": "number"
+    },
+    "torqueLimitNmm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  },
+  "required": [
+    "projectId",
+    "shaftId",
+    "jointId",
+    "angularVelocityRadPerSec",
+    "torqueLimitNmm"
+  ]
+}
+```
+
+## kap_drive_update
+
+修改有限输入驱动；检查全部实际引用和受影响板件锁定状态，不自动移动实体或固定到世界。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "driveId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "type": {
+          "const": "revolute-velocity"
+        },
+        "shaftId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "jointId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "angularVelocityRadPerSec": {
+          "type": "number"
+        },
+        "torqueLimitNmm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "projectId",
+    "driveId",
+    "changes"
+  ]
+}
+```
+
+## kap_drive_delete
+
+删除有限输入驱动逻辑，依赖默认拒绝；cascade=true 明确清理逻辑依赖，实体板件保持不变。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "driveId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "cascade": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "driveId"
+  ]
+}
+```
+
+## kap_drive_get
+
+读取有限输入驱动；默认紧凑结果，includeGeometry=true 才读取关联实际板件刀模。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "driveId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "driveId"
+  ]
+}
+```
+
+## kap_drive_list
+
+分页读取有限输入驱动，默认不含轮廓/图片。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_mechanism_create
+
+建立机构，只引用真实板件和明确约束，名称不构成固定证据。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "bodyIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "shaftIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "gearIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "meshIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "motionJointIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "driveIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "sliderCrankIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "generatedModuleIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "frameBodyIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_mechanism_update
+
+修改机构；检查全部实际引用和受影响板件锁定状态，不自动移动实体或固定到世界。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mechanismId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "bodyIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "shaftIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "gearIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "meshIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "motionJointIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "driveIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "sliderCrankIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "generatedModuleIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "frameBodyIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "projectId",
+    "mechanismId",
+    "changes"
+  ]
+}
+```
+
+## kap_mechanism_delete
+
+删除机构逻辑，依赖默认拒绝；cascade=true 明确清理逻辑依赖，实体板件保持不变。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mechanismId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "cascade": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "mechanismId"
+  ]
+}
+```
+
+## kap_mechanism_get
+
+读取机构；默认紧凑结果，includeGeometry=true 才读取关联实际板件刀模。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mechanismId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "mechanismId"
+  ]
+}
+```
+
+## kap_mechanism_list
+
+分页读取机构，默认不含轮廓/图片。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_slider_crank_create
+
+建立曲柄滑块关系，只引用真实板件和明确约束，名称不构成固定证据。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "crankShaftId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "rodBodyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "sliderBodyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "crankPinJointId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "sliderPinJointId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "sliderGuideJointId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "crankRadiusMm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "rodLengthMm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "offsetMm": {
+      "type": "number"
+    },
+    "branch": {
+      "enum": [
+        "positive",
+        "negative"
+      ]
+    }
+  },
+  "required": [
+    "projectId",
+    "crankShaftId",
+    "rodBodyId",
+    "sliderBodyId",
+    "crankPinJointId",
+    "sliderPinJointId",
+    "sliderGuideJointId",
+    "crankRadiusMm",
+    "rodLengthMm"
+  ]
+}
+```
+
+## kap_slider_crank_update
+
+修改曲柄滑块关系；检查全部实际引用和受影响板件锁定状态，不自动移动实体或固定到世界。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sliderCrankId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "crankShaftId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "rodBodyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "sliderBodyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "crankPinJointId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "sliderPinJointId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "sliderGuideJointId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "crankRadiusMm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rodLengthMm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "offsetMm": {
+          "type": "number"
+        },
+        "branch": {
+          "enum": [
+            "positive",
+            "negative"
+          ]
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "projectId",
+    "sliderCrankId",
+    "changes"
+  ]
+}
+```
+
+## kap_slider_crank_delete
+
+删除曲柄滑块关系逻辑，依赖默认拒绝；cascade=true 明确清理逻辑依赖，实体板件保持不变。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sliderCrankId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "cascade": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "sliderCrankId"
+  ]
+}
+```
+
+## kap_slider_crank_get
+
+读取曲柄滑块关系；默认紧凑结果，includeGeometry=true 才读取关联实际板件刀模。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sliderCrankId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "sliderCrankId"
+  ]
+}
+```
+
+## kap_slider_crank_list
+
+分页读取曲柄滑块关系，默认不含轮廓/图片。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_mechanism_query_graph
+
+读取机构成员、明确连接、传动关系与草稿缺项；不更改 Part、不把分组当作实物连接。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mechanismId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  },
+  "required": [
+    "projectId",
+    "mechanismId"
+  ]
+}
+```
+
+## kap_mechanism_sample
+
+只读采样共享机构运行时，真实局部轴/关节/初始曲柄姿态与UI一致，返回角度/rpm/曲柄及世界销点。inputAngleDeltaRad是相对设计初态的输入角增量；旧inputAngleRad同义且两者互斥。partIds可请求少量实际位姿，否则不返回全量pose。理想运动学不计算受载摩擦或制造放行。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mechanismId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "timeSec": {
+      "type": "number"
+    },
+    "inputAngleDeltaRad": {
+      "type": "number"
+    },
+    "inputAngleRad": {
+      "type": "number"
+    },
+    "partIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "projectId",
+    "mechanismId"
+  ]
+}
+```
+
+## kap_body_transform
+
+整体变换刚体的全部真实板件。translation是世界mm增量，rotation是世界XYZ度增量；默认绕材料包络中心，可指定世界pivot。跨边界实体连接/运动关系或部分生成模组明确拒绝，局部轴和关节锚点保持不变；全归属装配步骤方向同步旋转，镜头保持并提示重新取景。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bodyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "translation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "rotation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "pivot": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  },
+  "required": [
+    "projectId",
+    "bodyId"
+  ]
+}
+```
+
+## kap_body_transform_preview
+
+只读查询刚体的实际整体变换范围、关联板件/轴副、锁定或外部关系及预测位姿。可不传增量仅查询范围；不写Part或历史，不将变换可执行视为生产通过。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bodyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "translation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "rotation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "pivot": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  },
+  "required": [
+    "projectId",
+    "bodyId"
+  ]
+}
+```
+
+## kap_mechanism_transform
+
+整体变换机构的全部真实板件。translation是世界mm增量，rotation是世界XYZ度增量；默认绕材料包络中心，可指定世界pivot。跨边界实体连接/运动关系或部分生成模组明确拒绝，局部轴和关节锚点保持不变；全归属装配步骤方向同步旋转，镜头保持并提示重新取景。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mechanismId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "translation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "rotation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "pivot": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  },
+  "required": [
+    "projectId",
+    "mechanismId"
+  ]
+}
+```
+
+## kap_mechanism_transform_preview
+
+只读查询机构的实际整体变换范围、关联板件/轴副、锁定或外部关系及预测位姿。可不传增量仅查询范围；不写Part或历史，不将变换可执行视为生产通过。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mechanismId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "translation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "rotation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "pivot": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  },
+  "required": [
+    "projectId",
+    "mechanismId"
+  ]
+}
+```
+
+## kap_board_mechanism_module_preview
+
+只读预览可切板件构件配方及真实叠片数量/连接接口；不会隐藏生成圆柱或把滑块焊到机架。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "recipe": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "shaft-stack"
+            },
+            "diameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "discCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "collarDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "bearing-support"
+            },
+            "widthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "heightMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "boreDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "shaftLengthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "radialClearanceMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "axialClearanceMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "baseWidthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "baseDepthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "ring"
+            },
+            "purpose": {
+              "enum": [
+                "hub",
+                "washer",
+                "collar"
+              ]
+            },
+            "outerDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "boreDiameterMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "discCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "square-pin"
+            },
+            "widthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "journalDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "discCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "collarDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "crank"
+            },
+            "radiusMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "armWidthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "hubBoreDiameterMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pinHoleDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "connecting-rod"
+            },
+            "pinDistanceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "widthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "pinHoleDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "slider-guide"
+            },
+            "travelMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "initialPositionMm": {
+              "type": "number"
+            },
+            "sliderWidthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "sliderLengthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "railWidthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "clearanceMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "verticalClearanceMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pinHoleDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stopWidthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "position": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "rotation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "materialId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "recipe"
+  ]
+}
+```
+
+## kap_board_mechanism_module_create
+
+按实际板材厚度展开轴、孔座、环片、方芯销、曲柄、连杆或滑轨为真实板件与明确胶接；返回逐片ID、胶接组和连接接口，供AI继续分阶段建立运动副。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "recipe": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "shaft-stack"
+            },
+            "diameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "discCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "collarDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "bearing-support"
+            },
+            "widthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "heightMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "boreDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "shaftLengthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "radialClearanceMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "axialClearanceMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "baseWidthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "baseDepthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "ring"
+            },
+            "purpose": {
+              "enum": [
+                "hub",
+                "washer",
+                "collar"
+              ]
+            },
+            "outerDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "boreDiameterMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "discCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "square-pin"
+            },
+            "widthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "journalDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "discCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "collarDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "crank"
+            },
+            "radiusMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "armWidthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "hubBoreDiameterMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pinHoleDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "connecting-rod"
+            },
+            "pinDistanceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "widthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "pinHoleDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "slider-guide"
+            },
+            "travelMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "initialPositionMm": {
+              "type": "number"
+            },
+            "sliderWidthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "sliderLengthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "railWidthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "clearanceMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "verticalClearanceMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pinHoleDiameterMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stopWidthMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stockId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chordToleranceMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "position": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "rotation": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "materialId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "moduleId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createBodies": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "recipe"
+  ]
+}
+```
+
+## kap_board_mechanism_module_get
+
+读取构件配方、真实逐片清单与当前放置下的连接接口；解除关联或摘要失配时保留可修复诊断。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "generatedModuleId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "generatedModuleId"
+  ]
+}
+```
+
+## kap_board_mechanism_module_list
+
+分页读取板件构件配方与真实片件ID，默认不返回轮廓。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "includeGeometry": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_board_mechanism_module_update
+
+原子重建参数构件，保留同语义板件ID并从当前基准板件推导放置；外部连接引用阻止移除其材料，手改构件须明确regenerate=true。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "generatedModuleId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "recipe": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "shaft-stack"
+                },
+                "diameterMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "discCount": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "collarDiameterMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "stockId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "chordToleranceMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": []
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "bearing-support"
+                },
+                "widthMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "heightMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "boreDiameterMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "shaftLengthMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "radialClearanceMm": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "axialClearanceMm": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "baseWidthMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "baseDepthMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "stockId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "chordToleranceMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": []
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "ring"
+                },
+                "purpose": {
+                  "enum": [
+                    "hub",
+                    "washer",
+                    "collar"
+                  ]
+                },
+                "outerDiameterMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "boreDiameterMm": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "discCount": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "stockId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "chordToleranceMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": []
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "square-pin"
+                },
+                "widthMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "journalDiameterMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "discCount": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "collarDiameterMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "stockId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "chordToleranceMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": []
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "crank"
+                },
+                "radiusMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "armWidthMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "hubBoreDiameterMm": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "pinHoleDiameterMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "stockId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "chordToleranceMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": []
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "connecting-rod"
+                },
+                "pinDistanceMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "widthMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "pinHoleDiameterMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "stockId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "chordToleranceMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": []
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "slider-guide"
+                },
+                "travelMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "initialPositionMm": {
+                  "type": "number"
+                },
+                "sliderWidthMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "sliderLengthMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "railWidthMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "clearanceMm": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "verticalClearanceMm": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "pinHoleDiameterMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "stopWidthMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "stockId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "chordToleranceMm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": []
+            }
+          ]
+        },
+        "materialId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": []
+    },
+    "regenerate": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "generatedModuleId",
+    "changes"
+  ]
+}
+```
+
+## kap_board_mechanism_module_detach
+
+明确解除整组板件的参数关联，允许手改刀模并保留配方来源；来源接口不等于已验证连接。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "generatedModuleId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  },
+  "required": [
+    "projectId",
+    "generatedModuleId"
+  ]
+}
+```
+
+## kap_board_mechanism_module_delete
+
+删除参数构件记录；默认保留物理Part，cascade=true 清理逻辑依赖，deleteParts=true 才删除真实板件与内部胶接。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "generatedModuleId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "cascade": {
+      "type": "boolean"
+    },
+    "deleteParts": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "generatedModuleId"
   ]
 }
 ```
@@ -7361,22 +13675,43 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
       "type": "string",
       "description": "auto（默认）自动全景，current 保留当前视口构图，或已保存镜头 ID。"
     },
+    "poseMode": {
+      "type": "string",
+      "enum": [
+        "assembly",
+        "mechanism"
+      ],
+      "description": "默认assembly装配；mechanism使用共享真实轴副运行时。pose:current省略模式时跟随当前视口模式。"
+    },
+    "mechanismId": {
+      "type": "string",
+      "description": "机制姿态需要已有机构ID；current可使用当前活动机构，显式ID须与当前机构一致。"
+    },
+    "timeSec": {
+      "type": "number",
+      "minimum": 0,
+      "description": "机构模式的非负秒数，相对真实设计初态；不能与装配time/stepId或current混用。"
+    },
+    "inputAngleDeltaRad": {
+      "type": "number",
+      "description": "机构模式相对设计初态的输入轴角增量rad；与timeSec/current互斥。"
+    },
     "pose": {
       "type": "string",
       "enum": [
         "assembled",
         "current"
       ],
-      "description": "默认 assembled 完整装配；current 使用活动工程当前姿态。与 time、stepId 互斥。"
+      "description": "默认完整装配；current读取活动工程实际装配或机构姿态。与指定time/timeSec/stepId/输入角增量互斥。"
     },
     "time": {
       "type": "number",
       "minimum": 0,
-      "description": "渲染指定秒数的装配动画帧，包括 0 秒初始帧。"
+      "description": "仅装配模式：指定装配动画秒数，包括0秒初始帧。"
     },
     "stepId": {
       "type": "string",
-      "description": "渲染指定装配步骤的开始姿态。与 time、pose 互斥。"
+      "description": "仅装配模式：指定步骤开始姿态。与time、pose互斥。"
     },
     "partIds": {
       "type": "array",
@@ -7436,7 +13771,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_export_video
 
-按固定时间逐帧渲染装配动画为 MP4，帧率不受实时预览卡顿影响。默认 1280×720、30 fps、12 Mbps、完整时间轴；宽高须为偶数，范围 0≤startTime<endTime≤总时长。AI 建议 background:true 立即返回 jobId，之后用 kap_export_video_status 查询，避免客户端长调用超时；同步默认 false。cameraId 省略自动全景，current为当前视口，其他为保存镜头ID。导出使用调用时工程快照，全应用同时仅一个视频任务；只有 completed/result 才表示保存成功。
+确定性逐帧渲染装配或机构运转为MP4，实际帧率不依赖实时预览卡顿。默认1280×720/30fps/12Mbps；poseMode默认assembly，范围在装配时间轴内；mechanism须有mechanismId，startTime/endTime为机构秒数，可显式导出区间，未指定endTime时使用共享运行时完整重复周期。真实Part/SHA不变，每帧只采样运行位姿；固定镜头一次适配解析保守完整运动包络，不能用稀疏取帧截断运动。cameraId保留方向与投影，current取当前视口方向。推荐background:true立即返回jobId并status/cancel；只有completed/result表示真实文件保存成功。
 
 ```json
 {
@@ -7450,6 +13785,16 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     },
     "overwrite": {
       "type": "boolean"
+    },
+    "poseMode": {
+      "type": "string",
+      "enum": [
+        "assembly",
+        "mechanism"
+      ]
+    },
+    "mechanismId": {
+      "type": "string"
     },
     "width": {
       "type": "integer",
@@ -7555,22 +13900,43 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
       "type": "string",
       "description": "auto（默认）自动全景，current 保留当前视口构图，或已保存镜头 ID。"
     },
+    "poseMode": {
+      "type": "string",
+      "enum": [
+        "assembly",
+        "mechanism"
+      ],
+      "description": "默认assembly装配；mechanism使用共享真实轴副运行时。pose:current省略模式时跟随当前视口模式。"
+    },
+    "mechanismId": {
+      "type": "string",
+      "description": "机制姿态需要已有机构ID；current可使用当前活动机构，显式ID须与当前机构一致。"
+    },
+    "timeSec": {
+      "type": "number",
+      "minimum": 0,
+      "description": "机构模式的非负秒数，相对真实设计初态；不能与装配time/stepId或current混用。"
+    },
+    "inputAngleDeltaRad": {
+      "type": "number",
+      "description": "机构模式相对设计初态的输入轴角增量rad；与timeSec/current互斥。"
+    },
     "pose": {
       "type": "string",
       "enum": [
         "assembled",
         "current"
       ],
-      "description": "默认 assembled 完整装配；current 使用活动工程当前姿态。与 time、stepId 互斥。"
+      "description": "默认完整装配；current读取活动工程实际装配或机构姿态。与指定time/timeSec/stepId/输入角增量互斥。"
     },
     "time": {
       "type": "number",
       "minimum": 0,
-      "description": "渲染指定秒数的装配动画帧，包括 0 秒初始帧。"
+      "description": "仅装配模式：指定装配动画秒数，包括0秒初始帧。"
     },
     "stepId": {
       "type": "string",
-      "description": "渲染指定装配步骤的开始姿态。与 time、pose 互斥。"
+      "description": "仅装配模式：指定步骤开始姿态。与time、pose互斥。"
     },
     "partIds": {
       "type": "array",
@@ -8329,6 +14695,309 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
   "required": [
     "projectId",
     "sheet"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_mechanism_check
+
+在独立Worker核验真实板件、胶面、轴承孔、止推挡圈、滑轨和啮合。默认stage=full-cycle完成构造及正反完整重复周期的连续材料证明；stage=construction可单独核验构造。默认background=true立即返回jobId，用status查进度/报告、cancel终止。几何检查不等于负载物理、材料强度或生产放行。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mechanismId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "background": {
+      "type": "boolean"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "construction",
+        "full-cycle"
+      ]
+    }
+  },
+  "required": [
+    "projectId",
+    "mechanismId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_mechanism_check_status
+
+读取指定或最新机构检查任务，返回进度、源revision及stale。includeReport=true取得逐项真实板件证据与可定位诊断，不返回贴图或逐帧位姿。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "jobId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "includeReport": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_mechanism_check_cancel
+
+终止指定或最新机构检查Worker，保留任务状态与进度；已返回的完整报告仍可查询。取消或计算未完成绝不会视为通过，不改变工程。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "jobId": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_mechanism_playback_start
+
+在活动工程三维视口开始共享理想机构预览。direction仅改变瞬态方向，playbackRate仅改变瞬态倍速，不写驱动配方/Part/历史。只核验可运行的真实构造，不能替代生产检查。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mechanismId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "forward",
+        "reverse"
+      ]
+    },
+    "playbackRate": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  },
+  "required": [
+    "projectId",
+    "mechanismId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_mechanism_playback_pause
+
+暂停当前机构预览或取消正在准备的预览，保留当前姿态，速度读数变为0。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_mechanism_playback_reverse
+
+反转当前预览的瞬态方向，保持当前位置；不修改工程声明的驱动转速。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_mechanism_playback_seek
+
+跳到timeSec或inputAngleDeltaRad指定的设计初态相对位置并暂停，两者必须选一个。timeSec按声明驱动解释，输入角保持未折叠值。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "timeSec": {
+      "type": "number"
+    },
+    "inputAngleDeltaRad": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_mechanism_playback_step
+
+按deltaTimeSec或deltaAngleRad单步并暂停，两者必须选一个。秒数按工程声明的驱动解释，独立于当前反向/倍率。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "deltaTimeSec": {
+      "type": "number"
+    },
+    "deltaAngleRad": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_mechanism_playback_reset
+
+结束预览并恢复装配显示、释放运行态缓存，不改变真实制造姿态。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_mechanism_playback_status
+
+读取当前预览源版本、正反方向、倍率、输入角、循环时间、轴rpm与滑块位置。默认不返回所有片件姿态；partIds可请求指定实际片件。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "partIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "projectId"
   ],
   "additionalProperties": false
 }

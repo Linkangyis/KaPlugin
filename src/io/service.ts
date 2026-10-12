@@ -20,8 +20,11 @@ import {planAssemblyVideo} from './video-plan';
 import {applyTextureFileToPart,renderClippedTexture} from '../editor/texture-panel';
 import {applyTextureFilesAsLayers} from '../editor/texture-layer-import';
 import {applyNormalMapFileToPart} from './normal-map-import';
-export function createToolService(engine:EditorEngine,getViewport:()=>EditorViewport,hooks:{progress:(message:string)=>void;tutorialReady:(html:string)=>void}){
- const catalog=[...SCENE_QUERY_TOOLS,...DOMAIN_TOOLS,...IO_TOOLS,...MANUFACTURING_TOOLS],ajv=new Ajv({allErrors:true,strict:false}),validators=new Map(catalog.map(t=>[t.name,ajv.compile(t.inputSchema)]));
+import {MECHANISM_CHECK_TOOLS,createMechanismCheckService} from '../mechanics/check-tools';
+import {MECHANISM_PLAYBACK_TOOLS,executeMechanismPlayback,type MechanismPlaybackController} from '../mechanics/playback-tools';
+export function createToolService(engine:EditorEngine,getViewport:()=>EditorViewport,hooks:{progress:(message:string)=>void;tutorialReady:(html:string)=>void;getMechanismPlayback?:()=>MechanismPlaybackController|undefined}){
+ const catalog=[...SCENE_QUERY_TOOLS,...DOMAIN_TOOLS,...IO_TOOLS,...MANUFACTURING_TOOLS,...MECHANISM_CHECK_TOOLS,...MECHANISM_PLAYBACK_TOOLS],ajv=new Ajv({allErrors:true,strict:false}),validators=new Map(catalog.map(t=>[t.name,ajv.compile(t.inputSchema)]));
+ const mechanismChecks=createMechanismCheckService(engine,hooks.progress),mechanismCheckNames=new Set(MECHANISM_CHECK_TOOLS.map(t=>t.name));
  const ioNames=new Set(IO_TOOLS.map(t=>t.name)),manufacturingNames=new Set(MANUFACTURING_TOOLS.map(t=>t.name));
  const active=()=>{const p=engine.activeProject;if(!p)throw new EditorError('NOT_FOUND','没有活动工程');return p;};
  type VideoJob={jobId:string;projectId:string;revision:number;status:'running'|'writing'|'completed'|'failed'|'cancelled';message:string;progress?:number;startedAt:number;endedAt?:number;result?:unknown;error?:{code:string;message:string}};
@@ -44,6 +47,8 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    const preview=Boolean(args.preview);const clean={...args};delete clean.preview;
    if(name==='kap_get_capabilities')return {schemaVersion:1,units:'mm',rotation:'XYZ degrees',tools:catalog,productionProcesses:['die-cut','laser'],workflow:{start:'kap_scene_query',build:'kap_edit_stage：每次提交一个有意义的层或模块，等回执后继续；同阶段新对象可通过 as 与 {$ref:别名} 引用。',edit:'kap_module_transform 可整体移动旋转一个模块；小修改用原有 part/profile 工具。',inspect:'kap_view_focus 调整用户当前镜头；kap_preview_image 明确请求图片；结构未完成时无需运行整套生产门禁。',import:'kap_project_import_data 用于载入完整工程，不是默认建模方式。'}};
    const validate=validators.get(name);if(!validate)throw new EditorError('UNKNOWN_TOOL',`不存在工具 ${name}`);if(!validate(clean))throw new EditorError('INVALID_ARGUMENT',ajv.errorsText(validate.errors,{separator:'; '}));args=clean;
+   if(mechanismCheckNames.has(name))return mechanismChecks.execute(name,args);
+   if(MECHANISM_PLAYBACK_TOOLS.some(tool=>tool.name===name))return executeMechanismPlayback(engine,hooks.getMechanismPlayback??(()=>undefined),name,args);
    if(name==='kap_diagnostics_read')return hostRequest('/__kap/diagnostics?limit='+(args.limit||100));
    if(name==='kap_diagnostics_export'){const host=nativeHost();if(!host)throw new EditorError('DESKTOP_REQUIRED','诊断日志导出需要桌面客户端');const response=await fetch(new URL('/__kap/diagnostics/export',host.baseUrl),{headers:{Authorization:`Bearer ${host.token}`}});if(!response.ok)throw new EditorError('LOG_EXPORT_FAILED','日志打包失败');return writeOutput(await response.blob(),'KaPluginEditor-logs.zip',args);}
    if(name==='kap_export_video_cancel'){
@@ -77,9 +82,9 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    const p=videoContext?.project??engine.getProject(args.projectId),prefix=safeName(p.name);
    if(name==='kap_export_video'){
      const camera=videoContext?videoContext.camera:videoCamera(p,args);
-     const blob=await exportAssemblyVideo(p,{width:args.width,height:args.height,fps:args.fps,bitrateMbps:args.bitrateMbps,startTime:args.startTime,endTime:args.endTime,camera,signal,progress});
+     const blob=await exportAssemblyVideo(p,{width:args.width,height:args.height,fps:args.fps,bitrateMbps:args.bitrateMbps,startTime:args.startTime,endTime:args.endTime,poseMode:args.poseMode,mechanismId:args.mechanismId,camera,signal,progress});
      signal?.throwIfAborted();disableCancel?.();
-     return {...await saveOutput(blob,prefix+'-assembly.mp4',args),projectId:p.id,revision:p.revision};
+     return {...await saveOutput(blob,prefix+(args.poseMode==='mechanism'?'-mechanism.mp4':'-assembly.mp4'),args),projectId:p.id,revision:p.revision,poseMode:args.poseMode||'assembly',...(args.mechanismId?{mechanismId:args.mechanismId}:{})};
    }
    if(name==='kap_import_image')return importImage(await readNativeFile(args.inputPath),p.id,args.name);
    if(name==='kap_part_texture_import')return applyTextureFileToPart(p.id,args.partId,await readNativeFile(args.inputPath),args.side||'front',(tool,arguments_)=>engine.execute(tool,arguments_));
@@ -91,7 +96,7 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    if(name==='kap_export_bom')return saveOutput(new Blob([bom(p)],{type:'text/csv;charset=utf-8'}),prefix+'-BOM.csv',args);
    if(name==='kap_export_glb'){progress('正在生成 GLB…');return saveOutput(await exportGLB(p),prefix+'.glb',args);}
    if(name==='kap_export_image'||name==='kap_preview_image'){
-     const isPreview=name==='kap_preview_image',context={activeProjectId:engine.activeProjectId,...(args.cameraId==='current'?{camera:getViewport().getCamera()}:{}),...(args.pose==='current'?{playback:engine.playback}:{})};
+     const isPreview=name==='kap_preview_image',currentMechanism=args.pose==='current'?getViewport().getMechanismPreview?.():null,context={activeProjectId:engine.activeProjectId,...(args.cameraId==='current'?{camera:getViewport().getCamera()}:{}),...(args.pose==='current'?{playback:engine.playback,poseMode:currentMechanism?'mechanism' as const:'assembly' as const,...(currentMechanism?{currentMechanism}:{})}:{})};
      const plan=planImage(p,args,context,isPreview);
      if(!isPreview&&args.outputPath){const extension=String(args.outputPath).split('.').at(-1)?.toLowerCase(),valid=plan.format==='jpeg'?['jpg','jpeg']:[plan.extension];if(!valid.includes(extension||''))throw new EditorError('INVALID_ARGUMENT',`保存文件扩展名须为 ${valid.map(item=>'.'+item).join(' 或 ')}`);}
      const blob=await renderImage(p,plan,progress);
@@ -113,7 +118,7 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
      // Capture before the background response: later edits must not change any
      // frame or the revision recorded beside the saved output.
      const project=engine.getProject(args.projectId),camera=videoCamera(project,args);
-     planAssemblyVideo(project,args);
+     try{planAssemblyVideo(project,args);}catch(error){if(!(error instanceof EditorError)||error.code!=='MECHANISM_VIDEO_DURATION_PENDING')throw error;}
      const task=beginExportProgress(project,titles[name],{cancellable:true});
      const job:VideoJob={jobId:crypto.randomUUID(),projectId:project.id,revision:project.revision,status:'running',message:'准备导出…',startedAt:performance.now()};
      videoJobs.set(job.jobId,job);
@@ -136,5 +141,5 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
      return await executeCommand(name,args,(message,ratio)=>{task.update(message,ratio);hooks.progress(message);},task.signal,task.disableCancel);
    }finally{task.finish();}
  }
- return {catalog,execute,openFile,isExternal:(name:string)=>ioNames.has(name)||name.startsWith('kap_export_')||name==='kap_production_preflight'||name==='kap_physics_check'||name==='kap_assembly_check'};
+ return {catalog,execute,openFile,dispose:()=>mechanismChecks.dispose(),isExternal:(name:string)=>ioNames.has(name)||mechanismCheckNames.has(name)||name.startsWith('kap_export_')||name==='kap_production_preflight'||name==='kap_physics_check'||name==='kap_assembly_check'};
 }

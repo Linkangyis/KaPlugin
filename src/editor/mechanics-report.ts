@@ -1,0 +1,9 @@
+import type {MechanismConstructionReport} from '../mechanics/inspection-types';
+import type {MechanismMotionInspection} from '../mechanics/motion-inspection';
+const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+const names={part:'实际板件', 'generated-module':'构件配方', 'body-glue':'真实胶接体', shaft:'板件轴系', 'motion-joint':'孔座与运动副', gear:'参数齿轮', mesh:'真实齿面啮合', 'slider-crank':'曲柄滑块'};
+export function mechanismConstructionHTML(report:MechanismConstructionReport & {motion?:MechanismMotionInspection}){
+  const labels={passed:'已通过',failed:'未通过',incomplete:'尚未完成'};
+  const focus=(partIds:string[])=>partIds.length?`<button data-mechanism-focus="${esc(JSON.stringify([...new Set(partIds)]))}" data-project="${esc(report.projectId)}">定位板件</button>`:'';
+  return `<section class="mechanics-report" data-mechanism-report-project="${esc(report.projectId)}" data-revision="${report.revision}"><h2>${report.motion?'构造与完整周期':'机构构造'} ${labels[report.status]}</h2><p>源版本 ${report.revision} · ${(report.elapsedMs/1000).toFixed(2)} 秒 · ${report.evidence.length} 项材料与连接证据</p>${report.motion?`<p>完整周期：${esc(report.motion.inputTurnsPerCycle)} 输入圈 · ${report.motion.consideredPairCount} 对真实板件 · ${report.motion.completeCycleCertified?'连续几何已证明':'未完成连续证明'}</p>`:''}<p class="mc-warnings">${report.motion?'完整周期几何':'机构构造'}检查不代表受载物理、材料强度及生产资料通过。</p><p class="mechanics-stale mc-warnings" hidden>工程已改变，此报告不能用于当前版本。</p>${report.diagnostics.map(d=>`<article class="diagnostic ${d.severity}"><b>${esc(d.code)}</b><p>${esc(d.message)}</p>${focus([d.partId,d.relatedPartId].filter(Boolean) as string[])}</article>`).join('')}<table class="mc-graph-table"><thead><tr><th>检查项</th><th>结果</th><th>真实板件</th></tr></thead><tbody>${report.evidence.map(e=>`<tr><td>${names[e.check]}</td><td>${labels[e.status]}</td><td>${e.partIds.length} 片 ${focus(e.partIds)}</td></tr>`).join('')}</tbody></table></section>`;
+}

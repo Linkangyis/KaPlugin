@@ -53,7 +53,8 @@ function anchorSurfaces(part: Part, anchor: Vec3): SurfacePatch[] {
   }
   return patches;
 }
-function glueProblem(a: Part, b: Part, joint: Joint): string | undefined {
+/** Shared by production and gravity rigid groups; anchors must describe opposing actual material surfaces. */
+export function inspectGlueSurfaceProblem(a: Part, b: Part, joint: Joint): string | undefined {
   const wa = localToWorld(a, joint.anchorA), wb = localToWorld(b, joint.anchorB), gap = distance(wa, wb);
   if (gap > GLUE_GAP + GEOM) return `胶接锚点相距 ${gap.toFixed(3)} mm，超过 ${GLUE_GAP} mm；移动到实际接触面，增大插接间隙不能跨空胶接。`;
   const surfacesA = anchorSurfaces(a, joint.anchorA), surfacesB = anchorSurfaces(b, joint.anchorB);
@@ -175,7 +176,7 @@ export function inspectConnections(project: Project,onProgress:(ratio:number,mes
     try {
       let problem: string | undefined;
       if (joint.type !== 'glue' && distance(localToWorld(a, joint.anchorA), localToWorld(b, joint.anchorB)) > Math.max(.03, Math.min(.2, joint.clearance / 2))) problem = '两端锚点未对齐，请移动实体或调整真实接头位置；增大间隙不能替代装配对齐。';
-      if (!problem) problem = joint.type === 'glue' ? glueProblem(a, b, joint) : joint.type === 'tab-slot' ? insertionProblem(a, b, joint) : crossLapProblem(a, b, joint);
+      if (!problem) problem = joint.type === 'glue' ? inspectGlueSurfaceProblem(a, b, joint) : joint.type === 'tab-slot' ? insertionProblem(a, b, joint) : crossLapProblem(a, b, joint);
       if (problem) { fail(joint, joint.type === 'glue' ? 'CONNECTION_GLUE_INVALID' : joint.type === 'tab-slot' ? 'CONNECTION_TAB_SLOT_INVALID' : 'CONNECTION_CROSS_LAP_INVALID', problem); continue; }
       const contact = inspectSolidPair(a, b, { contactToleranceMm: joint.type === 'glue' ? GLUE_GAP : Math.min(.5, Math.max(.05, joint.clearance / 2 + .03)) });
       if (contact.intersects) { fail(joint, 'CONNECTION_SOLID_INTERSECTION', `${a.code} 与 ${b.code} 有真实材料穿插（${contact.penetrationMm.toFixed(3)} mm）；连接记录和胶接都不能豁免穿模，请实际挖孔、开槽或调整位置。`); continue; }

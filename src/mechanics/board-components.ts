@@ -5,7 +5,8 @@ export interface BoardComponentContext {
   /** Stable namespace: regeneration must preserve the identity of existing layers. */
   prefix: string;
   materialId: string;
-  stockId: string;
+  /** null is the existing project's explicit default production stock. */
+  stockId: string | null;
   thicknessMm: number;
   center: Vec3;
   rotation?: Vec3;
@@ -23,7 +24,7 @@ function positive(value: number, label: string) {
 }
 function contextCheck(context: BoardComponentContext) {
   positive(context.thicknessMm, '板厚');
-  if (!context.prefix || !context.stockId || !context.materialId) throw new EditorError('INVALID_BOARD_COMPONENT', '板件必须有稳定 ID、外观和生产板材');
+  if (!context.prefix || !context.materialId || (context.stockId !== null && (typeof context.stockId !== 'string' || !context.stockId))) throw new EditorError('INVALID_BOARD_COMPONENT', '板件必须有稳定 ID、外观和生产板材');
   if (![...context.center, ...(context.rotation ?? [0, 0, 0])].every(Number.isFinite)) throw new EditorError('INVALID_BOARD_COMPONENT', '板件坐标必须为有限数值');
 }
 

@@ -7,8 +7,8 @@ export function subscribeAssemblyActivity(listener:(jobs:AssemblyActivity[])=>vo
 export function cancelAssemblyChecks(){for(const job of active.values())job.cancel();}
 export async function checkAssembly(project:Project,progress:(message:string)=>void=()=>{}):Promise<AssemblyReport>{
  // No textures are sent to the geometry worker.
- const input=structuredClone({...project,materials:[],assets:[],cameras:[],manufacturing:undefined,layout:undefined});
- if(typeof Worker==='undefined'){try{const {inspectAssembly}=await import('./assembly-inspection');return inspectAssembly(input,(_,message)=>progress(message));}catch(error){return assemblyError(project,error);}}
+ const input=structuredClone({...project,materials:[],assets:[],cameras:[],layout:undefined});
+ if(typeof Worker==='undefined'){try{const {inspectAssemblyWithMechanics}=await import('./assembly-inspection');return await inspectAssemblyWithMechanics(input,(_,message)=>progress(message));}catch(error){return assemblyError(project,error);}}
  return new Promise(resolve=>{
   let worker:Worker;try{worker=new Worker(new URL('./assembly.worker.ts',import.meta.url),{type:'module'});}catch(error){resolve(assemblyError(project,error));return;}
   const id=++counter,activity:AssemblyActivity={projectId:project.id,name:project.name,startedAt:performance.now(),ratio:0,message:'准备结构与装配检查…'};let done=false;

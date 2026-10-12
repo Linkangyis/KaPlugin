@@ -1,5 +1,7 @@
 import Ajv from 'ajv';
 import {physicsSettingsSchema} from '../physics/schema';
+import {mechanicsSchema} from '../mechanics/schema';
+import {MECHANICS_TOOLS} from '../mechanics/tools-schema';
 import { EditorError,type ToolDefinition } from './types';
 
 type Schema=Record<string,any>;
@@ -40,7 +42,7 @@ export const manufacturingSchema:Schema=objectSchema(manufacturingProperties,Obj
 export const manufacturingChangesSchema:Schema=objectSchema(manufacturingProperties,[]);
 export const stockSchema:Schema=objectSchema({id:idSchema,name,manufacturing:manufacturingSchema});
 export const layoutSchema:Schema=objectSchema({placements:arr(objectSchema({partId:idSchema,sheet:{type:'integer',minimum:0},x:num,y:num,rotation:{enum:[0,90]}})),sheetCount:{type:'integer',minimum:0},sourceRevision:{type:'integer',minimum:0},sheetStockIds:arr(nullable(idSchema))},['placements','sheetCount','sourceRevision']);
-export const projectSchema:Schema=objectSchema({schemaVersion:{const:1},id:idSchema,name,revision:{type:'integer',minimum:0},createdAt:str,updatedAt:str,settings:objectSchema(settingsProperties),parts:arr(objectSchema({id:idSchema,...partProperties},['id',...partRequired])),modules:arr(objectSchema({id:idSchema,...moduleProperties})),joints:arr(objectSchema({id:idSchema,...jointProperties},['id',...Object.keys(jointProperties).filter(k=>k!=='tab')])),materials:arr(objectSchema({id:idSchema,...materialProperties},['id',...Object.keys(materialProperties).filter(k=>!optionalMaterialFields.has(k))])),assets:arr(objectSchema({id:idSchema,...assetProperties})),steps:arr(objectSchema({id:idSchema,...stepProperties})),cameras:arr(objectSchema({id:idSchema,...cameraProperties})),manufacturing:manufacturingSchema,stocks:arr(stockSchema),layout:layoutSchema,physics:physicsSettingsSchema},['schemaVersion','id','name','revision','createdAt','updatedAt','settings','parts','modules','joints','materials','assets','steps','cameras']);
+export const projectSchema:Schema=objectSchema({schemaVersion:{const:1},id:idSchema,name,revision:{type:'integer',minimum:0},createdAt:str,updatedAt:str,settings:objectSchema(settingsProperties),parts:arr(objectSchema({id:idSchema,...partProperties},['id',...partRequired])),modules:arr(objectSchema({id:idSchema,...moduleProperties})),joints:arr(objectSchema({id:idSchema,...jointProperties},['id',...Object.keys(jointProperties).filter(k=>k!=='tab')])),materials:arr(objectSchema({id:idSchema,...materialProperties},['id',...Object.keys(materialProperties).filter(k=>!optionalMaterialFields.has(k))])),assets:arr(objectSchema({id:idSchema,...assetProperties})),steps:arr(objectSchema({id:idSchema,...stepProperties})),cameras:arr(objectSchema({id:idSchema,...cameraProperties})),manufacturing:manufacturingSchema,stocks:arr(stockSchema),layout:layoutSchema,physics:physicsSettingsSchema,mechanics:mechanicsSchema},['schemaVersion','id','name','revision','createdAt','updatedAt','settings','parts','modules','joints','materials','assets','steps','cameras']);
 export const viewProperties={mode:choices('3d','2d','split'),tool:choices('select','translate','rotate','scale'),space:choices('world','local'),materialMode:choices('printed','paper','modules'),explosion:{type:'number',minimum:0,maximum:1},labels:bool,grid:bool,cameraId:nullable(idSchema),autoSelect:bool,showTransform:bool};
 export const playbackProperties={playing:bool,time:nonnegative,stepId:nullable(idSchema)};
 export const workspaceSchema=objectSchema({projects:arr(projectSchema),activeProjectId:nullable(idSchema),selection:ids,view:objectSchema(viewProperties,Object.keys(viewProperties).filter(k=>k!=='autoSelect'&&k!=='showTransform')),playback:objectSchema(playbackProperties)});
@@ -120,11 +122,12 @@ tool('history_get','读取可撤销和重做记录。',{},[],true);
 tool('history_undo','撤销最近完整事务，revision继续递增。');
 tool('history_redo','重做最近撤销事务，revision继续递增。');
 const commandAlias:Schema={type:'string',pattern:'^[A-Za-z][A-Za-z0-9_-]{0,63}$',description:'为本条命令新建的对象 ID 命名，仅供后续命令引用；同一事务内不可重复。'};
-const commandSchema=objectSchema({name:idSchema,args:{type:'object',description:'领域命令参数。引用前序新建对象时使用仅含 $ref 的对象，例如 moduleId:{"$ref":"wallModule"} 或 partId:{"$ref":"wall.id"}；只允许别名或别名.id，不支持任意路径、前向引用或代码执行。'},as:commandAlias},['name','args']);
+const commandSchema=objectSchema({name:idSchema,args:{type:'object',description:'领域命令参数。前序新对象使用仅含 $ref 的对象，例如 moduleId:{"$ref":"wallModule"}。除别名/.id 外，机构创建工具可引用其 outputRefs 中已注册的命名 ID 或 ID 数组；不支持任意对象路径、索引、前向引用或代码执行。'},as:commandAlias},['name','args']);
 tool('batch','以单事务执行多条领域命令；任意失败完整回滚、成功后一次刷新。as 为本条新建对象设置别名，后续参数可使用 {"$ref":"别名"} 或 {"$ref":"别名.id"}。制作产品请按模块分次调用 kap_edit_stage，避免整个产品放入一次大批处理。',{commands:{type:'array',minItems:1,maxItems:1000,items:commandSchema}},['commands']);
 tool('edit_stage','提交一个可见的建模阶段（如底座、墙体、屋顶），最多 50 条领域写操作。阶段内原子执行并形成一条撤销记录；成功返回后再创建下一层。必须传当前 expectedRevision；as / $ref 支持引用本阶段前序新建对象。返回精简 ID 映射与变化零件；不支持嵌套阶段、导入、生命周期、视图和文件操作。',{label:{...name,pattern:'\\S'},commands:{type:'array',minItems:1,maxItems:50,items:commandSchema}},['expectedRevision','label','commands']);
 tool('settings_update','更新毫米工程设置。',{changes:objectSchema(settingsProperties,[])},['changes']);
 
+DOMAIN_TOOLS.push(...MECHANICS_TOOLS);
 const ajv=new Ajv({allErrors:true,strict:true});
 export const validateProjectSchema=ajv.compile(projectSchema);
 export const validateWorkspaceSchema=ajv.compile(workspaceSchema);

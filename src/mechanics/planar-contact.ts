@@ -492,3 +492,10 @@ export function runPlanarContactProbe(options: PlanarContactOptions): PlanarCont
   report.elapsedMs = performance.now() - started;
   return report;
 }
+
+/** Shared pure actual-boundary geometry for the separate G1 train solver.
+ * These exports do not change the G0 paired integrator or its defaults. */
+export type PlanarPreparedRotor = Rotor;
+export type PlanarWorldShape = WorldShape;
+export type PlanarBoundaryQuery = Query;
+export const planarBoundaryGeometry = Object.freeze({prepare, worldShapes, query, certifyInterval});

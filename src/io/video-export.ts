@@ -1,6 +1,8 @@
 import {EditorError,type Project} from '../core/types';
 import {AssemblyVideoRenderer} from '../render/video-frame-renderer';
 import {planAssemblyVideo,videoFrameTiming,type AssemblyVideoOptions,type VideoPlan} from './video-plan';
+import {prepareIsolatedMechanismRuntime,type PreparedMechanismRuntime} from '../mechanics/runtime';
+import {mechanismVideoDefaultDuration,mechanismMotionEnvelope} from './mechanism-media';
 export type {AssemblyVideoOptions} from './video-plan';
 
 class VideoEncoderClient {
@@ -28,15 +30,29 @@ async function waitReady(ready:Promise<void>,signal?:AbortSignal){
   try{await Promise.race([ready,new Promise<never>((_resolve,reject)=>{abort=()=>reject(new EditorError('VIDEO_CANCELLED','视频导出已取消，未写入文件'));signal.addEventListener('abort',abort,{once:true});})]);}finally{signal.removeEventListener('abort',abort);}
 }
 export async function exportAssemblyVideo(project:Project,options:AssemblyVideoOptions={}):Promise<Blob>{
-  const plan:VideoPlan=planAssemblyVideo(project,options),{signal}=options,progress=options.progress||(()=>{});
+  const {signal}=options,progress=options.progress||(()=>{});
   throwIfCancelled(signal);
   if(typeof VideoFrame==='undefined')throw new EditorError('VIDEO_UNSUPPORTED','当前运行环境不支持视频导出，请更新 Microsoft Edge WebView2 后重试');
   const camera=options.camera||project.cameras.find(camera=>camera.id===options.cameraId);
   if(options.cameraId&&!camera)throw new EditorError('NOT_FOUND','视频导出相机不存在');
-  let renderer:AssemblyVideoRenderer|undefined,encoder:VideoEncoderClient|undefined;
+  let renderer:AssemblyVideoRenderer|undefined,encoder:VideoEncoderClient|undefined,runtime:PreparedMechanismRuntime|undefined;
   try{
+    let plan:VideoPlan;
+    if(options.poseMode==='mechanism'){
+      if(!options.mechanismId)throw new EditorError('INVALID_ARGUMENT','机构视频必须指定mechanismId');
+      // Validate explicit dimensions/ranges before expensive preparation. The only
+      // deferred value is an omitted default cycle duration owned by shared runtime.
+      try{planAssemblyVideo(project,options);}catch(error){if(!(error instanceof EditorError)||error.code!=='MECHANISM_VIDEO_DURATION_PENDING')throw error;}
+      progress('核验机构真实材料、轴副及完整运动周期…');
+      runtime=await prepareIsolatedMechanismRuntime(project,options.mechanismId);throwIfCancelled(signal);
+      const duration=options.endTime===undefined?mechanismVideoDefaultDuration(project,options.mechanismId,runtime.sample(0)):undefined;
+      plan=planAssemblyVideo(project,{...options,mechanismDurationSec:duration});
+      const angular=runtime.certifyAngularLimits(runtime.sample(plan.startTime).inputAngleDeltaRad,runtime.sample(plan.endTime).inputAngleDeltaRad);
+      if(angular.status!=='passed')throw new EditorError('MECHANISM_VIDEO_RANGE_UNCERTIFIED',angular.reason||'未证明导出区间内所有转动副限位均可达',{constraints:angular.constraints});
+    }else plan=planAssemblyVideo(project,options);
+    const motionEnvelope=options.poseMode==='mechanism'?mechanismMotionEnvelope(project,options.mechanismId!,runtime):undefined;
     progress('检查 H.264 编码能力…');encoder=new VideoEncoderClient(signal);await encoder.request('init',{plan});throwIfCancelled(signal);
-    progress('准备模型、材质和固定镜头…');throwIfCancelled(signal);renderer=new AssemblyVideoRenderer(project,{width:plan.width,height:plan.height,camera});await waitReady(renderer.ready(),signal);throwIfCancelled(signal);
+    progress('准备模型、材质和完整运动包络固定镜头…');throwIfCancelled(signal);renderer=new AssemblyVideoRenderer(project,{width:plan.width,height:plan.height,camera,poseMode:options.poseMode,mechanismId:options.mechanismId,mechanismRuntime:runtime,motionEnvelope});await waitReady(renderer.ready(),signal);throwIfCancelled(signal);
     let lastProgress=-Infinity;
     for(let index=0;index<plan.frameCount;index++){
       throwIfCancelled(signal);const timing=videoFrameTiming(plan,index),canvas=renderer.render(timing.time);
@@ -50,5 +66,5 @@ export async function exportAssemblyVideo(project:Project,options:AssemblyVideoO
     const result=await encoder.request('finish');throwIfCancelled(signal);
     if(!(result.blob instanceof Blob)||!result.blob.size||result.frames!==plan.frameCount)throw new EditorError('VIDEO_ENCODING_FAILED','视频文件或帧数校验失败');
     progress(`已完成 ${plan.frameCount} 帧，准备保存…`,1);return result.blob;
-  }finally{encoder?.dispose();renderer?.dispose();}
+  }finally{encoder?.dispose();renderer?.dispose();runtime?.dispose();}
 }
