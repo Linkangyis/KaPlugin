@@ -1,8 +1,10 @@
 import Ajv from 'ajv';
 import type {Diagnostic, Project, Vec3} from '../core/types';
 import {mechanicsSchema} from './schema';
-import {mechanicsEntities, requiredMechanicsFeatures, SUPPORTED_MECHANICS_FEATURES, type MechanicsData, type MotionJointRecord} from './model';
+import {mechanicsEntities, requiredMechanicsFeatures, SUPPORTED_MECHANICS_FEATURES, type MechanicsData, type MotionJointRecord, type BearingSeat} from './model';
 import {sliderCrankRange} from './kinematics';
+import {requiredG2Features,G2_MEMBER_FIELDS,type MechanicsG2Data} from './g2-model';
+import {getPartManufacturing} from '../manufacturing/stocks';
 
 const validateData = new Ajv({allErrors: true, strict: true}).compile<MechanicsData>(mechanicsSchema);
 const dot = (a: Vec3, b: Vec3) => a.reduce((sum, value, index) => sum + value * b[index], 0);
@@ -15,6 +17,7 @@ export function validateMechanics(project: Project): Diagnostic[] {
   const data = project.mechanics;
   if (data === undefined) return [];
   if (data?.schemaVersion !== 1) return [{severity: 'error', code: 'UNSUPPORTED_MECHANICS_VERSION', message: '当前客户端不支持此机构数据版本；未删除或迁移未知内容。', field: 'mechanics.schemaVersion'}];
+  if(data.g2&&data.g2.schemaVersion!==1)return [{severity:'error',code:'UNSUPPORTED_MECHANICS_G2_VERSION',message:'当前客户端不支持此G2数据版本，未删除未知内容。',field:'mechanics.g2.schemaVersion'}];
   if (!validateData(data)) return (validateData.errors ?? []).map(error => ({severity: 'error', code: 'INVALID_ARGUMENT',
     message: `机构结构不合法：${error.instancePath} ${error.message}`, field: `mechanics${error.instancePath}`}));
   const diagnostics: Diagnostic[] = [];
@@ -39,7 +42,7 @@ export function validateMechanics(project: Project): Diagnostic[] {
     if (globalIds.has(entity.id)) add('MECHANICS_DUPLICATE_ID', `机构 ID 与工程中已有实体重复：${entity.id}`, {field: 'mechanics'});
     globalIds.add(entity.id);
   }
-  for (const feature of data.requiredFeatures) if (!SUPPORTED_MECHANICS_FEATURES.includes(feature)) {
+  for (const feature of data.requiredFeatures) if (!SUPPORTED_MECHANICS_FEATURES.includes(feature)&&!(data.g2&&requiredG2Features(data.g2).some(f=>f===feature))) {
     add('UNSUPPORTED_MECHANICS_FEATURE', `当前客户端尚未实现机构功能：${feature}`, {field: 'mechanics.requiredFeatures'});
   }
   for (const feature of requiredMechanicsFeatures(data)) if (!data.requiredFeatures.includes(feature)) {
@@ -91,8 +94,8 @@ export function validateMechanics(project: Project): Diagnostic[] {
     checkPart(gear.partId, `${prefix}.partId`, extra);
     if (gearParts.has(gear.partId)) add('MECHANICS_GEAR_PART_REUSED', '同一真实板件不能拥有两个齿轮配方；叠片必须分别进入 Part/BOM。', extra);
     gearParts.add(gear.partId);
-    if (gear.shaftId === null) draft('MECHANICS_DRAFT_GEAR_UNBOUND', '齿轮还没有绑定真实板件轴系。', extra);
-    else {
+    if (gear.shaftId === null && !data.g2?.fixedGearBindings.some(binding => binding.gearId === gear.id)) draft('MECHANICS_DRAFT_GEAR_UNBOUND', '齿轮还没有绑定真实板件轴系。', extra);
+    else if (gear.shaftId !== null) {
       const shaft = shafts.get(gear.shaftId);
       if (!shaft) add('MECHANICS_INVALID_REFERENCE', '齿轮引用的轴不存在。', {...extra, shaftId: gear.shaftId});
       else member(gear.partId, shaft.bodyId, `${prefix}.partId`, {...extra, shaftId: shaft.id});
@@ -258,6 +261,113 @@ export function validateMechanics(project: Project): Diagnostic[] {
     }
     if (warning.state === 'unreviewed') draft('MECHANICS_DRAFT_LEGACY_LOCK', '旧名称推断的刚性锁定尚未核验，不能当作新机构的真实固定。', {jointId: warning.jointId});
     else if (!warning.confirmationSourceDigest || (warning.state === 'replaced-explicitly' && warning.replacementMotionJointId === null)) add('MECHANICS_LEGACY_CONFIRMATION_MISSING', '迁移确认必须保存有效来源摘要及明确替代关系。', {jointId: warning.jointId});
+  }
+  return [...diagnostics,...validateMechanicsG2References(project)];
+}
+
+/** G2 structure/reference gate only. Exact saved SHA and nominal regeneration
+ * are checked asynchronously by shared G2 commands/runtime, never presumed here. */
+export function validateMechanicsG2References(project:Project):Diagnostic[]{
+  const m=project.mechanics,g=m?.g2;if(!m)return [];
+  if(!g)return m.mechanisms.flatMap(mechanism=>G2_MEMBER_FIELDS.filter(field=>mechanism[field]?.length).map(field=>({severity:'error' as const,code:'MECHANICS_INVALID_REFERENCE',message:'机构引用了不存在的G2成员',field:`mechanics.mechanisms.${mechanism.id}.${field}`})));
+  const diagnostics:Diagnostic[]=[],add=(code:string,message:string,field:string,severity:'error'|'warning'='error')=>diagnostics.push({code,message,field,severity});
+  const parts=new Map(project.parts.map(p=>[p.id,p])),bodies=new Map(m.bodies.map(b=>[b.id,b])),shafts=new Map(m.shafts.map(s=>[s.id,s])),gears=new Map(m.gears.map(x=>[x.id,x])),joints=new Map(m.motionJoints.map(j=>[j.id,j]));
+  const draft=(message:string,field:string)=>add('MECHANICS_DRAFT_G2_BINDING',message,field,'warning');
+  const exists=(list:Map<string,any>,id:string|null,label:string,field:string)=>{if(id!==null&&!list.has(id))add('MECHANICS_INVALID_REFERENCE',`${label}不存在：${id}`,field);return id===null?undefined:list.get(id);};
+  const own=(partId:string,bodyId:string,field:string)=>{const body=exists(bodies,bodyId,'G2刚体',field);if(body&&!body.partIds.includes(partId))add('MECHANICS_G2_PART_NOT_BODY_MEMBER','G2实际板件必须归属明确绑定的刚体',field);};
+  const profileParts=new Set<string>();
+  for(const [collection,records] of Object.entries({internalGears:g.internalGears,racks:g.racks,cams:g.cams}) as [string,(typeof g.internalGears[number]|typeof g.racks[number]|typeof g.cams[number])[]][]){
+    for(const record of records){const field=`mechanics.g2.${collection}.${record.id}`,part=exists(parts,record.partId,'G2真实板件',`${field}.partId`);
+      if(profileParts.has(record.partId)||m.gears.some(x=>x.partId===record.partId))add('MECHANICS_G2_DUPLICATE_PROFILE_SOURCE','一片板件不能同时拥有两个参数生成真源',field);profileParts.add(record.partId);
+      if(record.generation.attachment==='detached')add('MECHANICS_DRAFT_G2_DETACHED','板件已解除参数关联，不能作为已验证机构运行',field,'warning');
+      if(part){try{const stock=getPartManufacturing(project,part);if((part.stockId??null)!==record.stockId)add('MECHANICS_DRAFT_G2_STOCK','真实板材与来源绑定不一致，须再生或解除关联',field,'warning');if(Math.abs(part.thickness-stock.materialThickness)>1e-9)add('MECHANICS_DRAFT_G2_STOCK','真实板厚与当前板材不一致，须重建或明确校核',field,'warning');
+        if(record.parameters.minimumBridgeMm<stock.minBridge||('minimumFeatureMm'in record.parameters&&record.parameters.minimumFeatureMm<stock.minFeature))add('MECHANICS_DRAFT_G2_STOCK','生成阈值低于当前板材工艺要求，须重新校核',field,'warning');
+      }catch(error){add('MECHANICS_INVALID_REFERENCE',(error as Error).message,field);}}
+      if(record.type==='rack'){
+        exists(bodies,record.bodyId,'齿条刚体',`${field}.bodyId`);const joint=exists(joints,record.prismaticJointId,'真实滑动副',`${field}.prismaticJointId`);
+        if(record.bodyId)own(record.partId,record.bodyId,field);if(!record.bodyId||!record.prismaticJointId)draft('齿条尚缺实际刚体/滑轨绑定',field);
+        if(joint&&(joint.type!=='prismatic'||joint.bodyBId!==record.bodyId))add('MECHANICS_G2_DOF_MISMATCH','齿条滑轨必须为该bodyB的真实prismatic副',field);
+      }else{
+        if(record.shaftId&&record.fixedBodyId)add('MECHANICS_G2_DUAL_BINDING','转轴和固定刚体绑定互斥，不能同时声明',field);
+        const shaft=exists(shafts,record.shaftId,'G2实体轴',`${field}.shaftId`);exists(bodies,record.fixedBodyId,'固定实体刚体',`${field}.fixedBodyId`);
+        if(shaft)own(record.partId,shaft.bodyId,field);if(record.fixedBodyId)own(record.partId,record.fixedBodyId,field);if(!record.shaftId&&!record.fixedBodyId)draft('旋转件尚未绑定真实板轴或固定刚体',field);
+        if(record.type==='inline-roller-cam'&&!(g.camFollowers??[]).some(follower=>follower.camId===record.id))add('MECHANICS_DRAFT_G2_CAM_CLOSURE','外凸轮仍需明确真实滚轮、滑轨与回程力闭合；刀模生成不代表可运行',field,'warning');
+      }
+    }
+  }
+  const bound=new Set<string>();for(const binding of g.fixedGearBindings){const field=`mechanics.g2.fixedGearBindings.${binding.id}`,gear=exists(gears,binding.gearId,'外齿轮',field);exists(bodies,binding.fixedBodyId,'固定刚体',field);
+    if(bound.has(binding.gearId))add('MECHANICS_G2_DUPLICATE_FIXED_BINDING','同一外齿轮不能有两个固定绑定',field);bound.add(binding.gearId);
+    if(gear){if(gear.shaftId!==null)add('MECHANICS_G2_DUAL_BINDING','固定外轮必须解除旧旋转轴绑定，不能造固定轴或双重绑定',field);own(gear.partId,binding.fixedBodyId,field);}}
+  const internals=new Map(g.internalGears.map(x=>[x.id,x])),racks=new Map(g.racks.map(x=>[x.id,x]));
+  const sameStandard=(a:any,b:any,field:string)=>{if(a&&b&&(a.parameters.moduleMm!==b.parameters.moduleMm||a.parameters.pressureAngleDeg!==b.parameters.pressureAngleDeg||a.parameters.profileShift!==0||b.parameters.profileShift!==0))add('MECHANICS_G2_NONSTANDARD_PAIR','当前G2配对要求相同模数/压力角及零变位',field);};
+  const pairs=new Set<string>();for(const mesh of g.internalMeshes){const field=`mechanics.g2.internalMeshes.${mesh.id}`,a=exists(gears,mesh.pinionGearId,'外齿轮',field),b=exists(internals,mesh.internalGearId,'内齿轮',field);sameStandard(a,b,field);
+    if(a&&b&&a.parameters.teeth>=b.parameters.teeth)add('MECHANICS_G2_INTERNAL_TOOTH_ORDER','内齿数必须大于外齿数',field);const pair=`internal:${mesh.pinionGearId}:${mesh.internalGearId}`;if(pairs.has(pair))add('MECHANICS_G2_DUPLICATE_COUPLER','配对关系重复',field);pairs.add(pair);}
+  for(const mesh of g.rackMeshes){const field=`mechanics.g2.rackMeshes.${mesh.id}`,a=exists(gears,mesh.pinionGearId,'齿条外轮',field),b=exists(racks,mesh.rackId,'真实齿条',field);sameStandard(a,b,field);const pair=`rack:${mesh.pinionGearId}:${mesh.rackId}`;if(pairs.has(pair))add('MECHANICS_G2_DUPLICATE_COUPLER','配对关系重复',field);pairs.add(pair);}
+  for(const planetary of g.planetaries){const field=`mechanics.g2.planetaries.${planetary.id}`,sun=exists(gears,planetary.sunGearId,'太阳轮',field),ring=exists(internals,planetary.ringGearId,'内齿圈',field),carrier=exists(bodies,planetary.carrierBodyId,'实体轮架刚体',field),carrierShaft=exists(shafts,planetary.carrierShaftId,'轮架板轴',field),axis=exists(joints,planetary.carrierAxisJointId,'轮架轴副',field);sameStandard(sun,ring,field);
+    if(planetary.inputMember===planetary.fixedMember)add('MECHANICS_G2_FIXED_INPUT','行星输入不能同时为固定成员',field);
+    if(carrierShaft&&carrierShaft.bodyId!==planetary.carrierBodyId)add('MECHANICS_G2_CARRIER_BINDING','轮架轴必须属于实际轮架刚体',field);
+    if(axis&&(axis.type!=='revolute'||axis.bodyBId!==planetary.carrierBodyId||bodies.get(axis.bodyAId)?.role!=='frame'))add('MECHANICS_G2_CARRIER_BINDING','轮架轴副须为实际机架bodyA到轮架bodyB的revolute',field);
+    if(planetary.fixedMember!=='carrier'&&(!carrierShaft||!axis))draft('可转轮架还缺实体板轴/轴副绑定',field);
+    if(planetary.fixedMember==='sun'&&!g.fixedGearBindings.some(b=>b.gearId===planetary.sunGearId))draft('固定太阳轮还缺实际固定刚体绑定',field);
+    if(planetary.fixedMember==='ring'&&ring&&!ring.fixedBodyId)draft('固定齿圈还缺实际固定刚体绑定',field);
+    if(planetary.fixedMember!=='sun'&&sun&&!sun.shaftId)draft('可转太阳轮还缺实体轴绑定',field);
+    if(planetary.fixedMember!=='ring'&&ring&&!ring.shaftId)draft('可转内圈还缺实体轴绑定',field);
+    const unique=new Set<string>(),uniqueShafts=new Set<string>(),uniqueJoints=new Set<string>(),toothCounts=new Set<number>();for(const planet of planetary.planets){const gear=exists(gears,planet.gearId,'行星外轮',field),shaft=exists(shafts,planet.shaftId,'行星板轴',field),joint=exists(joints,planet.carrierJointId,'轮架行星轴副',field),support=exists(parts,planet.carrierSupportPartId,'轮架真实孔板',field);
+      if(uniqueShafts.has(planet.shaftId)||uniqueJoints.has(planet.carrierJointId))add('MECHANICS_G2_DUPLICATE_PLANET','独立行星不能重复使用同一真实板轴或轴副',field);uniqueShafts.add(planet.shaftId);uniqueJoints.add(planet.carrierJointId);
+      if(unique.has(planet.gearId)||planet.gearId===planetary.sunGearId)add('MECHANICS_G2_DUPLICATE_PLANET','行星必须为互不重复且不等于太阳轮的真实齿轮',field);unique.add(planet.gearId);sameStandard(sun,gear,field);
+      if(gear){toothCounts.add(gear.parameters.teeth);if(gear.shaftId!==planet.shaftId)add('MECHANICS_G2_PLANET_BINDING','行星齿轮必须绑定声明的真实行星轴',field);if(sun&&ring&&sun.parameters.teeth+2*gear.parameters.teeth!==ring.parameters.teeth)add('MECHANICS_G2_PLANET_TOOTH_COUNTS','标准行星必须满足R=S+2P',field);}
+      if(support&&!support.holes[planet.carrierHoleIndex])add('MECHANICS_G2_CARRIER_HOLE','行星支撑必须引用真实现存孔洞',field);if(carrier&&!carrier.partIds.includes(planet.carrierSupportPartId))add('MECHANICS_G2_CARRIER_HOLE','行星孔板必须归属真实轮架',field);
+      if(joint&&shaft&&(joint.type!=='revolute'||joint.bodyAId!==planetary.carrierBodyId||joint.bodyBId!==shaft.bodyId))add('MECHANICS_G2_PLANET_DOF','行星轴副须真实连接轮架bodyA与行星轴bodyB',field);
+      if(joint?.type==='revolute'&&!joint.bearingSeats.some((seat:BearingSeat)=>seat.supportPartId===planet.carrierSupportPartId&&seat.holeIndex===planet.carrierHoleIndex&&shaft?.journalPartIds.some((id:string)=>seat.journalPartIds.includes(id))))draft('行星轮架真实孔尚缺与所声明轴表面一致的轴承座证据',field);
+    }
+    if(toothCounts.size>1)add('MECHANICS_G2_NONSTANDARD_PLANETS','标准等距行星组要求行星齿数相同',field);
+    if(sun&&ring&&(sun.parameters.teeth+ring.parameters.teeth)%planetary.planets.length!==0)add('MECHANICS_G2_PLANET_PHASE_COMPATIBILITY','等距行星组未满足(S+R)/N为整数的齿相条件',field);
+  }
+  const cams=new Map(g.cams.map(item=>[item.id,item])),followers=new Map((g.camFollowers??[]).map(item=>[item.id,item])),fourBars=new Map((g.fourBars??[]).map(item=>[item.id,item]));
+  const joins=(joint:any,a:string,b:string)=>joint&&((joint.bodyAId===a&&joint.bodyBId===b)||(joint.bodyAId===b&&joint.bodyBId===a));
+  const followerBodies=new Set<string>();
+  for(const follower of g.camFollowers??[]){const field=`mechanics.g2.camFollowers.${follower.id}`,cam=exists(cams,follower.camId,'真实参数凸轮',field),moving=exists(bodies,follower.followerBodyId,'从动板件刚体',field),roller=exists(bodies,follower.rollerBodyId,'板件滚轮刚体',field),shaft=exists(shafts,follower.rollerShaftId,'滚轮板轴',field),guide=exists(joints,follower.guideJointId,'从动滑轨',field),pin=exists(joints,follower.rollerJointId,'滚轮转动副',field);
+    if(followerBodies.has(follower.followerBodyId))add('MECHANICS_G2_DUPLICATE_FOLLOWER','同一从动刚体不能重复声明独立凸轮从动关系',field);followerBodies.add(follower.followerBodyId);
+    if(moving&&roller&&moving.id===roller.id)add('MECHANICS_G2_ROLLER_DOF','滚轮与从动滑块须为独立真实刚体，不能把自由滚轮焊住',field);
+    if(shaft&&(![follower.rollerBodyId,follower.followerBodyId].includes(shaft.bodyId)||pin&&shaft.bodyId!==pin.bodyBId))add('MECHANICS_G2_ROLLER_DOF','声明板轴必须归属实际滚轮/从动一侧的轴表面bodyB，不可造隐藏轴',field);
+    for(const id of follower.rollerPartIds){exists(parts,id,'真实可切滚轮片',field);own(id,follower.rollerBodyId,field);}
+    if(guide&&(guide.type!=='prismatic'||guide.bodyBId!==follower.followerBodyId))add('MECHANICS_G2_FOLLOWER_GUIDE','凸轮从动件须为真实滑动副bodyB',field);
+    if(pin&&(pin.type!=='revolute'||!joins(pin,follower.followerBodyId,follower.rollerBodyId)))add('MECHANICS_G2_ROLLER_DOF','滚轮转动副须连接真实从动件与独立滚轮；轮孔/轴表面方向由真实轴承座证据明确',field);
+    if(cam&&!cam.shaftId)draft('从动凸轮尚未绑定可转的真实板轴',field);
+    if(follower.rollerSpin==='free')add('MECHANICS_DRAFT_G2_ROLLER_SPIN','滚轮自由自转未被求解，不能默认冻结其角度或把位置预览当完整运动',field,'warning');
+    if(follower.closure.type==='unassigned')add('MECHANICS_DRAFT_G2_CAM_CLOSURE','凸轮从动件尚未明确重力或真实捕获轨道回程闭合，未添加隐藏弹簧',field,'warning');
+    else if(follower.closure.type==='gravity'){if(Math.abs(Math.hypot(...follower.closure.gravityDirectionWorldUnit)-1)>1e-6)add('MECHANICS_INVALID_AXIS','重力方向须为非零单位世界向量',field);
+      if(follower.closure.gravityDirectionWorldUnit.some((value,index)=>Math.abs(value-[0,-1,0][index])>1e-6))add('MECHANICS_G2_GRAVITY_MISMATCH','回程重力必须与工程实际世界-Y重力一致，不能通过元数据改变受载环境',field);}
+    else{const closure=follower.closure;exists(bodies,closure.trackBodyId,'真实回程轨道刚体',field);for(const id of closure.trackPartIds){exists(parts,id,'可切捕获轨道片',field);own(id,closure.trackBodyId,field);}
+      for(const slot of closure.slots){const support=exists(parts,slot.partId,'实际捕获槽板',field);if(!closure.trackPartIds.includes(slot.partId)||support&&!support.holes[slot.holeIndex])add('MECHANICS_G2_CAPTURE_SLOT','捕获轨道必须引用其真实板件内现存闭合孔槽',field);}
+      const camBody=cam?.shaftId?shafts.get(cam.shaftId)?.bodyId:cam?.fixedBodyId;if(camBody&&closure.trackBodyId!==camBody)draft('回程轨道须与凸轮保持经过实物固定核验的共同运动，当前刚体绑定尚待核验',field);
+    }
+  }
+  for(const link of g.fourBars??[]){const field=`mechanics.g2.fourBars.${link.id}`,frame=exists(bodies,link.frameBodyId,'四杆机架',field),input=exists(shafts,link.inputShaftId,'四杆输入板轴',field),output=exists(shafts,link.outputShaftId,'四杆输出板轴',field),coupler=exists(bodies,link.couplerBodyId,'真实双销连杆',field),inputJoint=exists(joints,link.inputFrameJointId,'输入架轴副',field),inputPin=exists(joints,link.inputCouplerJointId,'输入连杆销副',field),outputPin=exists(joints,link.couplerOutputJointId,'连杆输出销副',field),outputJoint=exists(joints,link.outputFrameJointId,'输出架轴副',field);
+    if(frame&&frame.role!=='frame')add('MECHANICS_G2_FOUR_BAR_FRAME','四杆地杆必须是实际role=frame刚体',field);
+    if(input&&output&&coupler&&new Set([link.frameBodyId,input.bodyId,coupler.id,output.bodyId]).size!==4)add('MECHANICS_G2_FOUR_BAR_BODY','四根杆须为四个独立真实刚体，不可复用一根轴或焊成同体',field);
+    if(new Set([link.inputFrameJointId,link.inputCouplerJointId,link.couplerOutputJointId,link.outputFrameJointId]).size!==4)add('MECHANICS_G2_FOUR_BAR_JOINT','四杆须引用四个不同的真实转动副',field);
+    for(const joint of [inputJoint,inputPin,outputPin,outputJoint])if(joint&&joint.type!=='revolute')add('MECHANICS_G2_FOUR_BAR_JOINT','四杆四个连接必须是实际revolute自由度',field);
+    if(input&&inputJoint&&(inputJoint.bodyAId!==link.frameBodyId||inputJoint.bodyBId!==input.bodyId))add('MECHANICS_G2_FOUR_BAR_JOINT','输入中心轴副须为机架bodyA到输入轴bodyB',field);
+    if(output&&outputJoint&&(outputJoint.bodyAId!==link.frameBodyId||outputJoint.bodyBId!==output.bodyId))add('MECHANICS_G2_FOUR_BAR_JOINT','输出中心轴副须为机架bodyA到输出轴bodyB',field);
+    if(input&&inputPin&&!joins(inputPin,input.bodyId,link.couplerBodyId)||output&&outputPin&&!joins(outputPin,link.couplerBodyId,output.bodyId))add('MECHANICS_G2_FOUR_BAR_JOINT','四杆连杆销必须连接声明的两侧真实刚体',field);
+    const lengths=[link.groundLengthMm,link.inputLengthMm,link.couplerLengthMm,link.outputLengthMm],longest=Math.max(...lengths);if(longest>=lengths.reduce((a,b)=>a+b,0)-longest)add('MECHANICS_G2_FOUR_BAR_DIMENSIONS','四杆长度不能组成非退化闭合四边形',field);
+    if(link.inputAngleRangeRad[0]>=link.inputAngleRangeRad[1])add('MECHANICS_G2_FOUR_BAR_RANGE','四杆工作角域下限必须小于上限，不能把一帧当完整工作范围',field);
+    if(m.drives.filter(drive=>drive.shaftId===link.inputShaftId||drive.shaftId===link.outputShaftId).length>1)add('MECHANICS_G2_MULTIPLE_DRIVES','同一四杆组件不能由输入和输出轴同时独立驱动',field);
+  }
+  const collections:Record<(typeof G2_MEMBER_FIELDS)[number],Array<{id:string}>>={internalGearIds:g.internalGears,rackIds:g.racks,camIds:g.cams,fixedGearBindingIds:g.fixedGearBindings,internalMeshIds:g.internalMeshes,rackMeshIds:g.rackMeshes,planetaryIds:g.planetaries,camFollowerIds:g.camFollowers??[],fourBarIds:g.fourBars??[]};
+  for(const mechanism of m.mechanisms){for(const field of G2_MEMBER_FIELDS)for(const id of mechanism[field]??[])if(!collections[field].some(x=>x.id===id))add('MECHANICS_INVALID_REFERENCE',`机构G2成员不存在：${id}`,`mechanics.mechanisms.${mechanism.id}.${field}`);
+    const missing=new Set<string>(),body=(id:string|null)=>{if(id&&!mechanism.bodyIds.includes(id))missing.add(id);},shaft=(id:string|null)=>{if(id&&!mechanism.shaftIds.includes(id))missing.add(id);},joint=(id:string|null)=>{if(id&&!mechanism.motionJointIds.includes(id))missing.add(id);};
+    for(const id of mechanism.internalGearIds??[]){const x=internals.get(id);if(x){shaft(x.shaftId);body(x.fixedBodyId);if(x.shaftId)body(shafts.get(x.shaftId)?.bodyId??null);}}
+    for(const id of mechanism.rackIds??[]){const x=racks.get(id);if(x){body(x.bodyId);joint(x.prismaticJointId);}}
+    for(const id of mechanism.camIds??[]){const x=g.cams.find(item=>item.id===id);if(x){shaft(x.shaftId);body(x.fixedBodyId);if(x.shaftId)body(shafts.get(x.shaftId)?.bodyId??null);}}
+    for(const id of mechanism.fixedGearBindingIds??[]){const x=g.fixedGearBindings.find(x=>x.id===id);if(x){body(x.fixedBodyId);if(!mechanism.gearIds.includes(x.gearId))missing.add(x.gearId);}}
+    for(const id of mechanism.internalMeshIds??[]){const x=g.internalMeshes.find(x=>x.id===id);if(x){if(!mechanism.gearIds.includes(x.pinionGearId))missing.add(x.pinionGearId);if(!(mechanism.internalGearIds??[]).includes(x.internalGearId))missing.add(x.internalGearId);}}
+    for(const id of mechanism.rackMeshIds??[]){const x=g.rackMeshes.find(x=>x.id===id);if(x){if(!mechanism.gearIds.includes(x.pinionGearId))missing.add(x.pinionGearId);if(!(mechanism.rackIds??[]).includes(x.rackId))missing.add(x.rackId);}}
+    for(const id of mechanism.planetaryIds??[]){const x=g.planetaries.find(x=>x.id===id);if(x){body(x.carrierBodyId);shaft(x.carrierShaftId);joint(x.carrierAxisJointId);if(!mechanism.gearIds.includes(x.sunGearId))missing.add(x.sunGearId);if(!(mechanism.internalGearIds??[]).includes(x.ringGearId))missing.add(x.ringGearId);for(const p of x.planets){if(!mechanism.gearIds.includes(p.gearId))missing.add(p.gearId);shaft(p.shaftId);joint(p.carrierJointId);body(shafts.get(p.shaftId)?.bodyId??null);}}}
+    for(const id of mechanism.camFollowerIds??[]){const x=followers.get(id);if(x){if(!(mechanism.camIds??[]).includes(x.camId))missing.add(x.camId);body(x.followerBodyId);body(x.rollerBodyId);shaft(x.rollerShaftId);joint(x.guideJointId);joint(x.rollerJointId);if(x.closure.type==='closed-track')body(x.closure.trackBodyId);}}
+    for(const id of mechanism.fourBarIds??[]){const x=fourBars.get(id);if(x){body(x.frameBodyId);body(x.couplerBodyId);shaft(x.inputShaftId);shaft(x.outputShaftId);body(shafts.get(x.inputShaftId)?.bodyId??null);body(shafts.get(x.outputShaftId)?.bodyId??null);for(const id of [x.inputFrameJointId,x.inputCouplerJointId,x.couplerOutputJointId,x.outputFrameJointId])joint(id);}}
+    if(missing.size)add('MECHANICS_DRAFT_G2_MEMBERS',`机构还缺G2已引用成员：${[...missing].join('、')}`,`mechanics.mechanisms.${mechanism.id}`,'warning');
   }
   return diagnostics;
 }

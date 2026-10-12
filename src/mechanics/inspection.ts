@@ -6,10 +6,12 @@ import {inspectConnections, type ConnectionInspection} from '../manufacturing/co
 import {inspectSolidIntersections, inspectSolidPair, sweepSolidPair} from '../manufacturing/solid-inspection';
 import type {BoardBody, BoardShaft, GeneratedBoardModule, MotionJointRecord, RevoluteMotionJoint} from './model';
 import {validateMechanics} from './validation';
-import {assertGearGeneration, geometryDigest, recipeDigest} from './generation-stamp';
+import {assertGearGeneration, geometryDigest, recipeDigest, sameGearOutline} from './generation-stamp';
 import {generateBoardMechanismModule} from './board-modules';
 import {sampleSliderCrank, sliderCrankRange} from './kinematics';
 import {inspectRotatingProfiles, type RotationInspection} from './continuous-rotation';
+import {isG2ConstructionCurrent, verifiedG2ConstructionEdges} from './g2-construction';
+import {G2_MEMBER_FIELDS} from './g2-model';
 import type {MechanismConstructionEvidence, MechanismConstructionOptions, MechanismConstructionReport, ShaftWorldFrame, MechanismAssemblyConnections, VerifiedMechanicsConnectionEdge} from './inspection-types';
 export type {MechanismConstructionOptions, MechanismConstructionReport, ShaftWorldFrame} from './inspection-types';
 
@@ -184,7 +186,10 @@ export async function inspectMechanismConstruction(project: Project, mechanismId
         const actual = parts.get(id)!, expected = canonical.parts[i];
         const stored = module.partGeometryDigests.find(stamp => stamp.partId === id)?.geometryDigest;
         const hash = await geometryDigest(actual);
-        if (stored !== hash || hash !== await geometryDigest(expected)) throw new Error(`板件 ${id} 的真实SHA、配方或板厚失配`);
+        // Stored ACTUAL source SHA remains bit-exact. Only the regenerated
+        // nominal transcendental coordinates tolerate bounded machine ulps;
+        // compare vertex/hole order and thickness, never manufacturing slack.
+        if (stored !== hash || actual.thickness !== expected.thickness || !sameGearOutline(actual, expected)) throw new Error(`板件 ${id} 的真实SHA、配方或板厚失配`);
         const expectedMatrix = transform.clone().multiply(partMatrix(expected)), actualMatrix = partMatrix(actual);
         if (expectedMatrix.elements.some((value, n) => Math.abs(value - actualMatrix.elements[n]) > 1e-6)) throw new Error(`板件 ${id} 的实际装配位姿与完整配方不一致`);
       }
@@ -441,12 +446,15 @@ export function augmentAssemblyConnectionsWithMechanics(project: Project, legacy
     const report = constructions.find(report => report.mechanismId === mechanism.id);
     const {id: _id, name: _name, ...members} = mechanism;
     const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every(id => b.includes(id));
-    const membersMatch = report?.mechanismMembers && Object.entries(members).every(([key, ids]) => sameIds(ids, report.mechanismMembers![key as keyof typeof members]));
+    const memberKeys=new Set([...Object.keys(members),...Object.keys(report?.mechanismMembers??{})]);
+    const membersMatch = report?.mechanismMembers && [...memberKeys].every(key => sameIds(
+      (members as Record<string,string[]|undefined>)[key]??[],(report.mechanismMembers as Record<string,string[]|undefined>)[key]??[]));
     const bodiesMatch = mechanism.bodyIds.every(id => {
       const body = mechanics!.bodies.find(body => body.id === id), checked = report?.evidence.find(e => e.check === 'body-glue' && e.entityId === id);
       return body && checked && sameIds(body.partIds, checked.partIds);
     });
-    if (!report || report.projectId !== project.id || report.revision !== project.revision || !membersMatch || (report.status === 'passed' && !bodiesMatch)) {
+    const requiresG2 = G2_MEMBER_FIELDS.some(field => (mechanism[field]?.length ?? 0) > 0);
+    if (!report || report.projectId !== project.id || report.revision !== project.revision || !membersMatch || (report.status === 'passed' && !bodiesMatch) || ((requiresG2 || report.g2CertificateVersion === 1) && !isG2ConstructionCurrent(project, report))) {
       for (const body of mechanics!.bodies.filter(body => mechanism.bodyIds.includes(body.id))) for (const id of body.partIds) unresolvedParts.add(id);
       incomplete = true; diagnostics.push({severity: 'warning', code: 'MECHANICS_CONNECTION_REPORT_MISSING', mechanismId: mechanism.id,
         message: '本工程机构尚无相同project、revision及真实成员的构造报告；没有用逻辑关系或旧报告放行连接。'}); continue;
@@ -479,6 +487,12 @@ export function augmentAssemblyConnectionsWithMechanics(project: Project, legacy
     for (const mesh of mechanics!.meshes.filter(mesh => mechanism.meshIds.includes(mesh.id))) if (verified('mesh', mesh.id)) {
       const a = mechanics!.gears.find(gear => gear.id === mesh.gearAId)!, b = mechanics!.gears.find(gear => gear.id === mesh.gearBId)!;
       if (a && b && verified('gear', a.id) && verified('gear', b.id)) {validGearMeshIds.push(mesh.id); add('gear-mesh', mesh.id, a.partId, b.partId);}
+    }
+    if (report.g2CertificateVersion === 1) for (const verifiedEdge of verifiedG2ConstructionEdges(project, report)) {
+      // Actual G2 contacts add connectivity only. Their motion DOFs are never
+      // merged into the glue/rigid groups used by runtime or physics.
+      add(verifiedEdge.type, verifiedEdge.sourceId, verifiedEdge.partA, verifiedEdge.partB, false);
+      if (['gear-mesh', 'internal-gear-mesh', 'rack-pinion-mesh'].includes(verifiedEdge.type)) validGearMeshIds.push(verifiedEdge.sourceId);
     }
   }
   const seen = new Set<string>(), connectedComponents: string[][] = [], unconnectedPartIds: string[] = [];

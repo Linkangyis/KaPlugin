@@ -4,7 +4,7 @@ import {EditorEngine} from '../src/core/engine';
 import {createGearMechanismDemo} from '../src/io/gear-demo';
 import type {Project} from '../src/core/types';
 import {planarNormalImpulse, planarPartMassProperties} from '../src/mechanics/planar-contact';
-import {acceptedProjectionEnergy, createPlanarTrainStepper, planarRigidBoardMass, planarSliderCrankLoadState, prepareMechanismTrainPhysics, runPlanarTrainPhysics, type MechanismTrainPreparation} from '../src/mechanics/planar-train-physics';
+import {acceptedProjectionEnergy, createPlanarTrainStepper, inspectMechanismLoadedDynamics, planarRigidBoardMass, planarSliderCrankLoadState, prepareMechanismTrainPhysics, runPlanarTrainPhysics, type MechanismTrainPreparation} from '../src/mechanics/planar-train-physics';
 import {rectangle} from '../src/core/geometry';
 import {createProject} from '../src/core/defaults';
 
@@ -160,4 +160,12 @@ test('finite authored revolute stops cannot silently enter a load backend withou
   assert.equal(preparation.construction.status, 'passed', 'initial real pin/hole assembly remains legal');
   assert.equal(preparation.status, 'incomplete'); assert.match(preparation.reason!, /angular-stop reaction/);
   assert.equal(preparation.rotors.length, 0, 'unrepresented limit forces are rejected before dynamics');
+});
+
+test('early cancelled or unsupported preparation preserves actual selected board IDs for diagnosis', async () => {
+  const {project} = await realTrain(), mechanismId = project.mechanics!.mechanisms[0].id, controller = new AbortController(); controller.abort();
+  const cancelled = await inspectMechanismLoadedDynamics(project, mechanismId, {signal: controller.signal});
+  assert.equal(cancelled.status, 'cancelled'); assert.equal(cancelled.sourcePartIds.length, 107); assert.equal(cancelled.supportedFramePartIds.length, 20); assert.equal(cancelled.directions.length, 0);
+  const failedSetup = await inspectMechanismLoadedDynamics(project, mechanismId, {onProgress: () => {throw new Error('PREPARATION_CALLBACK_UNSUPPORTED');}});
+  assert.equal(failedSetup.status, 'incomplete'); assert.equal(failedSetup.sourcePartIds.length, 107); assert.match(failedSetup.reason!, /PREPARATION_CALLBACK_UNSUPPORTED/);
 });

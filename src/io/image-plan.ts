@@ -54,7 +54,7 @@ export function planImage(project:Project,args:ImageRequest={},context:ImageCont
     const selected=project.mechanics?.mechanisms.find(item=>item.id===mechanismId);
     if(!selected)throw new EditorError('NOT_FOUND','导出机构不存在');
     const timeSec=current?.timeSec??args.timeSec??0,inputAngleDeltaRad=current?.inputAngleDeltaRad??args.inputAngleDeltaRad;
-    if(!Number.isFinite(timeSec)||timeSec<0||inputAngleDeltaRad!==undefined&&!Number.isFinite(inputAngleDeltaRad))invalid('机构timeSec须为非负有限秒数，输入角增量须有限');
+    if(!Number.isFinite(timeSec)||timeSec<0&&!current||inputAngleDeltaRad!==undefined&&!Number.isFinite(inputAngleDeltaRad))invalid('指定机构timeSec须为非负有限秒数，当前有限行程可保留负时间；输入角增量须有限');
     mechanism={mechanismId:mechanismId!,timeSec,...(inputAngleDeltaRad!==undefined?{inputAngleDeltaRad}:{})};
     if(!ids){
       const members=new Set(selected.bodyIds.flatMap(id=>project.mechanics!.bodies.find(body=>body.id===id)?.partIds??[]));

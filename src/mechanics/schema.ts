@@ -1,4 +1,5 @@
 /** Standalone strict JSON schemas: no runtime import from core/schema. */
+import {mechanicsG2Schema,mechanismG2MembershipProperties} from './g2-schema';
 export type MechanicsSchema = Record<string, any>;
 const id: MechanicsSchema = {type: 'string', minLength: 1, maxLength: 256};
 const name: MechanicsSchema = {type: 'string', minLength: 1, maxLength: 256};
@@ -40,7 +41,7 @@ export const driveSchema = object({...entity, type: {const: 'revolute-velocity'}
 export const sliderCrankSchema = object({...entity, crankShaftId: id, rodBodyId: id, sliderBodyId: id, crankPinJointId: id,
   sliderPinJointId: id, sliderGuideJointId: id, crankRadiusMm: positive, rodLengthMm: positive, offsetMm: num, branch: choices('positive', 'negative')});
 export const mechanismSchema = object({...entity, bodyIds: ids(), shaftIds: ids(), gearIds: ids(), meshIds: ids(), motionJointIds: ids(),
-  driveIds: ids(), sliderCrankIds: ids(), generatedModuleIds: ids(), frameBodyIds: ids()});
+  driveIds: ids(), sliderCrankIds: ids(), generatedModuleIds: ids(), frameBodyIds: ids(),...mechanismG2MembershipProperties},['id','name','bodyIds','shaftIds','gearIds','meshIds','motionJointIds','driveIds','sliderCrankIds','generatedModuleIds','frameBodyIds']);
 
 export const boardModuleRecipeSchema: MechanicsSchema = {oneOf: [
   object({type: {const: 'shaft-stack'}, diameterMm: positive, discCount: count, collarDiameterMm: positive, stockId: nullable(id), chordToleranceMm: positive}),
@@ -59,4 +60,4 @@ export const legacyConnectionWarningSchema = object({jointId: id, code: {const: 
   originalJointDigest: digest, confirmationSourceDigest: nullable(digest), state: choices('unreviewed', 'confirmed-contact', 'replaced-explicitly'), replacementMotionJointId: nullable(id)});
 export const mechanicsSchema = object({schemaVersion: {const: 1}, requiredFeatures: {...list(choices('external-spur', 'board-shaft', 'slider-crank', 'rack-pinion', 'internal-spur', 'planetary', 'cam-follower', 'linkage')), uniqueItems: true},
   bodies: list(bodySchema), shafts: list(shaftSchema), gears: list(gearSchema), meshes: list(gearMeshSchema), motionJoints: list(motionJointSchema), drives: list(driveSchema),
-  sliderCranks: list(sliderCrankSchema), mechanisms: list(mechanismSchema), generatedModules: list(generatedModuleSchema), migrationWarnings: list(legacyConnectionWarningSchema)});
+  sliderCranks: list(sliderCrankSchema), mechanisms: list(mechanismSchema), generatedModules: list(generatedModuleSchema), migrationWarnings: list(legacyConnectionWarningSchema),g2:mechanicsG2Schema},['schemaVersion','requiredFeatures','bodies','shafts','gears','meshes','motionJoints','drives','sliderCranks','mechanisms','generatedModules','migrationWarnings']);

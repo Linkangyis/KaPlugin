@@ -22,9 +22,13 @@ import {applyTextureFilesAsLayers} from '../editor/texture-layer-import';
 import {applyNormalMapFileToPart} from './normal-map-import';
 import {MECHANISM_CHECK_TOOLS,createMechanismCheckService} from '../mechanics/check-tools';
 import {MECHANISM_PLAYBACK_TOOLS,executeMechanismPlayback,type MechanismPlaybackController} from '../mechanics/playback-tools';
+import {MECHANISM_PHYSICS_TOOLS,createMechanismPhysicsService} from '../mechanics/physics-tools';
+import {createGearMechanismDemo} from './gear-demo';
+import {createG2MechanismDemo,type G2DemoKind} from './g2-demo';
 export function createToolService(engine:EditorEngine,getViewport:()=>EditorViewport,hooks:{progress:(message:string)=>void;tutorialReady:(html:string)=>void;getMechanismPlayback?:()=>MechanismPlaybackController|undefined}){
- const catalog=[...SCENE_QUERY_TOOLS,...DOMAIN_TOOLS,...IO_TOOLS,...MANUFACTURING_TOOLS,...MECHANISM_CHECK_TOOLS,...MECHANISM_PLAYBACK_TOOLS],ajv=new Ajv({allErrors:true,strict:false}),validators=new Map(catalog.map(t=>[t.name,ajv.compile(t.inputSchema)]));
+ const catalog=[...SCENE_QUERY_TOOLS,...DOMAIN_TOOLS,...IO_TOOLS,...MANUFACTURING_TOOLS,...MECHANISM_CHECK_TOOLS,...MECHANISM_PLAYBACK_TOOLS,...MECHANISM_PHYSICS_TOOLS],ajv=new Ajv({allErrors:true,strict:false}),validators=new Map(catalog.map(t=>[t.name,ajv.compile(t.inputSchema)]));
  const mechanismChecks=createMechanismCheckService(engine,hooks.progress),mechanismCheckNames=new Set(MECHANISM_CHECK_TOOLS.map(t=>t.name));
+ const mechanismPhysics=createMechanismPhysicsService(engine,hooks.progress),mechanismPhysicsNames=new Set(MECHANISM_PHYSICS_TOOLS.map(t=>t.name));
  const ioNames=new Set(IO_TOOLS.map(t=>t.name)),manufacturingNames=new Set(MANUFACTURING_TOOLS.map(t=>t.name));
  const active=()=>{const p=engine.activeProject;if(!p)throw new EditorError('NOT_FOUND','没有活动工程');return p;};
  type VideoJob={jobId:string;projectId:string;revision:number;status:'running'|'writing'|'completed'|'failed'|'cancelled';message:string;progress?:number;startedAt:number;endedAt?:number;result?:unknown;error?:{code:string;message:string}};
@@ -48,6 +52,7 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    if(name==='kap_get_capabilities')return {schemaVersion:1,units:'mm',rotation:'XYZ degrees',tools:catalog,productionProcesses:['die-cut','laser'],workflow:{start:'kap_scene_query',build:'kap_edit_stage：每次提交一个有意义的层或模块，等回执后继续；同阶段新对象可通过 as 与 {$ref:别名} 引用。',edit:'kap_module_transform 可整体移动旋转一个模块；小修改用原有 part/profile 工具。',inspect:'kap_view_focus 调整用户当前镜头；kap_preview_image 明确请求图片；结构未完成时无需运行整套生产门禁。',import:'kap_project_import_data 用于载入完整工程，不是默认建模方式。'}};
    const validate=validators.get(name);if(!validate)throw new EditorError('UNKNOWN_TOOL',`不存在工具 ${name}`);if(!validate(clean))throw new EditorError('INVALID_ARGUMENT',ajv.errorsText(validate.errors,{separator:'; '}));args=clean;
    if(mechanismCheckNames.has(name))return mechanismChecks.execute(name,args);
+   if(mechanismPhysicsNames.has(name))return mechanismPhysics.execute(name,args);
    if(MECHANISM_PLAYBACK_TOOLS.some(tool=>tool.name===name))return executeMechanismPlayback(engine,hooks.getMechanismPlayback??(()=>undefined),name,args);
    if(name==='kap_diagnostics_read')return hostRequest('/__kap/diagnostics?limit='+(args.limit||100));
    if(name==='kap_diagnostics_export'){const host=nativeHost();if(!host)throw new EditorError('DESKTOP_REQUIRED','诊断日志导出需要桌面客户端');const response=await fetch(new URL('/__kap/diagnostics/export',host.baseUrl),{headers:{Authorization:`Bearer ${host.token}`}});if(!response.ok)throw new EditorError('LOG_EXPORT_FAILED','日志打包失败');return writeOutput(await response.blob(),'KaPluginEditor-logs.zip',args);}
@@ -73,7 +78,11 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    }
    if(manufacturingNames.has(name))return manufacturingExecute(engine,name,args,progress);
    if(!ioNames.has(name))return engine.execute(name,args);
-   if(name==='kap_load_example'){const project=args.preset==='validated-house'?{...createValidationDemo(),id:newId('project')}:await loadExample();return engine.execute('kap_project_import_data',{project});}
+   if(name==='kap_load_example'){
+     if(args.preset==='gear-slider')return createGearMechanismDemo(engine,progress);
+     if(args.preset?.startsWith('gear-'))return createG2MechanismDemo(engine,args.preset.slice(5) as G2DemoKind,progress);
+     const project=args.preset==='validated-house'?{...createValidationDemo(),id:newId('project')}:await loadExample();return engine.execute('kap_project_import_data',{project});
+   }
    if(name==='kap_project_open')return openFile(await readNativeFile(args.inputPath),{replace:args.replace});
    if(name==='kap_texture_layer_import'){
      const files:File[]=[];for(const inputPath of args.inputPaths)files.push(await readNativeFile(inputPath));
@@ -141,5 +150,5 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
      return await executeCommand(name,args,(message,ratio)=>{task.update(message,ratio);hooks.progress(message);},task.signal,task.disableCancel);
    }finally{task.finish();}
  }
- return {catalog,execute,openFile,dispose:()=>mechanismChecks.dispose(),isExternal:(name:string)=>ioNames.has(name)||mechanismCheckNames.has(name)||name.startsWith('kap_export_')||name==='kap_production_preflight'||name==='kap_physics_check'||name==='kap_assembly_check'};
+ return {catalog,execute,openFile,dispose:()=>{mechanismChecks.dispose();mechanismPhysics.dispose();},isExternal:(name:string)=>ioNames.has(name)||mechanismCheckNames.has(name)||mechanismPhysicsNames.has(name)||name.startsWith('kap_export_')||name==='kap_production_preflight'||name==='kap_physics_check'||name==='kap_assembly_check'};
 }

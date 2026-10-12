@@ -1,10 +1,12 @@
 import {EditorError, type Project} from '../core/types';
-import {invalidateMechanismRuntimeCache, prepareMechanismRuntime, type MechanismRuntimeSample, type PreparedMechanismRuntime} from '../mechanics/runtime';
+import {invalidateUnifiedMechanismRuntimeCache as invalidateMechanismRuntimeCache, prepareUnifiedMechanismRuntime as prepareMechanismRuntime, type UnifiedMechanismSample as MechanismRuntimeSample, type UnifiedMechanismRuntime as PreparedMechanismRuntime} from '../mechanics/unified-runtime';
 
 export interface MechanismPlaybackState {
   projectId: string | null; revision: number | null; mechanismId: string | null;
   status: 'idle' | 'preparing' | 'playing' | 'paused'; timeSec: number; periodSec: number;
   inputAngleDeltaRad: number; direction: 1 | -1; playbackRate: number;
+  cyclic:boolean; timeRangeSec:[number,number]; inputWorkingRangeRad:[number,number]|null;
+  cycleKind:'full-pose'|'drive'|'finite';
   sample: MechanismRuntimeSample | null;
 }
 export interface MechanismPlaybackStartOptions {direction?: 1 | -1; playbackRate?: number; expectedRevision?: number}
@@ -15,7 +17,7 @@ interface Options {
   requestFrame?: typeof requestAnimationFrame; cancelFrame?: typeof cancelAnimationFrame;
 }
 const initial = (): MechanismPlaybackState => ({projectId: null, revision: null, mechanismId: null, status: 'idle', timeSec: 0, periodSec: 0,
-  inputAngleDeltaRad: 0, direction: 1, playbackRate: 1, sample: null});
+  inputAngleDeltaRad: 0, direction: 1, playbackRate: 1, cyclic:true,cycleKind:'full-pose',timeRangeSec:[0,0],inputWorkingRangeRad:null,sample: null});
 const finite = (value: number, label: string) => {if (!Number.isFinite(value)) throw new EditorError('INVALID_ARGUMENT', label + '必须是有限数');};
 
 /** Transient ideal preview. Angle is unwrapped; timeSec is only the displayed
@@ -41,6 +43,7 @@ export function createMechanismPlayback(options: Options) {
   };
   const phaseTime = (angle: number) => {
     const time = angle / declaredOmega;
+    if(!state.cyclic)return time;
     return ((time % state.periodSec) + state.periodSec) % state.periodSec;
   };
   const effectiveOmega = (direction = state.direction, rate = state.playbackRate) => direction * rate * declaredOmega;
@@ -65,8 +68,10 @@ export function createMechanismPlayback(options: Options) {
     try {
       finite(timestamp, '时钟');
       if (wall !== null) {
-        const angle = state.inputAngleDeltaRad + effectiveOmega() * Math.max(0, timestamp - wall) / 1000;
-        const candidate = sample(angle, effectiveOmega()); commit(candidate, {});
+        const proposed = state.inputAngleDeltaRad + effectiveOmega() * Math.max(0, timestamp - wall) / 1000;
+        const range=state.inputWorkingRangeRad,angle=range?Math.max(range[0],Math.min(range[1],proposed)):proposed;
+        const reached=angle!==proposed;
+        const candidate = sample(angle, reached?0:effectiveOmega()); commit(candidate, reached?{status:'paused'}:{});
       }
       wall = timestamp; sync();
     } catch (error) {
@@ -103,9 +108,18 @@ export function createMechanismPlayback(options: Options) {
       const initialSample = prepared.sample(0), mechanism = p.mechanics!.mechanisms.find(m => m.id === mechanismId)!;
       const drive = p.mechanics!.drives.find(d => mechanism.driveIds.includes(d.id));
       declaredOmega = initialSample.shafts.find(s => s.id === drive?.shaftId)?.angularVelocityRadPerSec ?? 0;
-      const turns = Number(initialSample.fullPoseRepeatInputTurns), period = turns * 2 * Math.PI / Math.abs(declaredOmega);
-      if (!Number.isSafeInteger(turns) || turns < 1 || !Number.isFinite(period) || period <= 0) throw new EditorError('MECHANISM_PREVIEW_PERIOD', '完整循环时长无效；请设置非零输入转速');
-      state = {...state, periodSec: period};
+      if(!Number.isFinite(declaredOmega)||declaredOmega===0)throw new EditorError('MECHANISM_PREVIEW_PERIOD','请设置非零有限输入转速');
+      const repeat=initialSample.fullPoseRepeatInputTurns??initialSample.driveCycleInputTurns,cyclic=repeat!=null;
+      if(cyclic){
+        const turns=Number(repeat),period=turns*2*Math.PI/Math.abs(declaredOmega);
+        if(!Number.isSafeInteger(turns)||turns<1||!Number.isFinite(period)||period<=0)throw new EditorError('MECHANISM_PREVIEW_PERIOD','完整循环时长无效');
+        state={...state,cyclic:true,cycleKind:initialSample.fullPoseRepeatInputTurns===null?'drive':'full-pose',periodSec:period,timeRangeSec:[0,period],inputWorkingRangeRad:null};
+      }else{
+        const range=initialSample.inputWorkingRangeRad??prepared.inputWorkingRangeRad;
+        if(!range||!range.every(Number.isFinite)||range[0]>0||range[1]<0||range[0]>=range[1])throw new EditorError('MECHANISM_PREVIEW_RANGE','非循环机构需要覆盖设计初态的有限工作范围');
+        const times=range.map(a=>a/declaredOmega).sort((a,b)=>a-b) as [number,number];
+        state={...state,cyclic:false,cycleKind:'finite',periodSec:times[1]-times[0],timeRangeSec:times,inputWorkingRangeRad:[...range]};
+      }
       const candidate = sample(0, effectiveOmega(), 0); commit(candidate, {status: 'playing'}); sync();
     } catch (error) {if (token === epoch && !disposed) {clear(); throw error;}}
   }
@@ -120,7 +134,7 @@ export function createMechanismPlayback(options: Options) {
       const direction = -state.direction as 1 | -1, candidate = sample(state.inputAngleDeltaRad, state.status === 'playing' ? effectiveOmega(direction) : 0, state.timeSec);
       sleep(); commit(candidate, {direction}); sync();
     },
-    seek(timeSec: number) {requireRuntime(); if (!Number.isFinite(timeSec) || timeSec < 0 || timeSec > state.periodSec) throw new EditorError('INVALID_ARGUMENT', '时间必须在完整机构循环范围内'); seekAngle(timeSec * declaredOmega, timeSec);},
+    seek(timeSec: number) {requireRuntime(); if (!Number.isFinite(timeSec) || timeSec < state.timeRangeSec[0] || timeSec > state.timeRangeSec[1]) throw new EditorError('INVALID_ARGUMENT', state.cyclic?'时间必须在完整机构循环范围内':'时间必须在实际有限工作范围内'); seekAngle(timeSec * declaredOmega, timeSec);},
     seekAngle,
     step(deltaTimeSec: number) {finite(deltaTimeSec, '时间增量'); seekAngle(state.inputAngleDeltaRad + declaredOmega * deltaTimeSec);},
     stepAngle(deltaAngleRad: number) {finite(deltaAngleRad, '角增量'); seekAngle(state.inputAngleDeltaRad + deltaAngleRad);},

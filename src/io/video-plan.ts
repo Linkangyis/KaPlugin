@@ -7,6 +7,7 @@ export interface AssemblyVideoOptions {
   poseMode?:'assembly'|'mechanism';mechanismId?:string;
   /** Internal derived value from an independently prepared runtime; not a public MCP input. */
   mechanismDurationSec?:number;
+  mechanismDefaultTimeRangeSec?:[number,number];
 }
 export interface VideoPlan {
   width:number; height:number; fps:number; bitrateMbps:number;
@@ -22,11 +23,12 @@ export function planAssemblyVideo(project:Pick<Project,'steps'> & Partial<Pick<P
   if(poseMode==='assembly'&&options.mechanismId!==undefined)throw new EditorError('INVALID_ARGUMENT','mechanismId仅用于机构poseMode');
   if(poseMode==='mechanism'&&(!options.mechanismId||!project.mechanics?.mechanisms.some(item=>item.id===options.mechanismId)))throw new EditorError('NOT_FOUND','机构视频需要已有mechanismId');
   const width=options.width??1280,height=options.height??720,fps=options.fps??30,bitrateMbps=options.bitrateMbps??12;
-  const startTime=options.startTime??0,endTime=options.endTime??(poseMode==='assembly'?total:options.mechanismDurationSec===undefined?undefined:startTime+options.mechanismDurationSec);
+  const startTime=options.startTime??(poseMode==='mechanism'?options.mechanismDefaultTimeRangeSec?.[0]:undefined)??0,endTime=options.endTime??(poseMode==='assembly'?total:options.mechanismDefaultTimeRangeSec?.[1]??(options.mechanismDurationSec===undefined?undefined:startTime+options.mechanismDurationSec));
   if(!Number.isInteger(width)||width<256||width>3840||width%2||!Number.isInteger(height)||height<256||height>2160||height%2)throw new EditorError('INVALID_ARGUMENT','视频宽度须为256–3840、高度须为256–2160的偶数像素');
   if(!Number.isInteger(fps)||fps<1||fps>60)throw new EditorError('INVALID_ARGUMENT','视频帧率须为1–60的整数');
   if(!Number.isFinite(bitrateMbps)||bitrateMbps<1||bitrateMbps>50)throw new EditorError('INVALID_ARGUMENT','视频码率须为1–50 Mbps');
-  if(!Number.isFinite(startTime)||startTime<0)throw new EditorError('INVALID_ARGUMENT','视频startTime须为非负有限秒数');
+  if(!Number.isFinite(startTime)||poseMode==='assembly'&&startTime<0)throw new EditorError('INVALID_ARGUMENT','视频startTime须有限；装配时间须非负');
+  if(poseMode==='mechanism'&&options.startTime===undefined&&options.endTime!==undefined&&options.endTime<0&&options.mechanismDefaultTimeRangeSec===undefined)throw new EditorError('MECHANISM_VIDEO_DURATION_PENDING','有限行程默认起点须先准备共享运行时');
   if(endTime===undefined)throw new EditorError('MECHANISM_VIDEO_DURATION_PENDING','默认完整机构周期须先准备共享运行时；可指定endTime导出明确区间');
   if(!Number.isFinite(endTime)||startTime>=endTime||poseMode==='assembly'&&endTime>total+1e-8)throw new EditorError('INVALID_ARGUMENT',poseMode==='assembly'?`导出范围须在0–${total.toFixed(3)}秒内，结束时间须大于开始时间`:'机构视频结束时间须为有限秒数且大于开始时间');
   // Quantize only the file duration; every frame uses its absolute index, never accumulated deltas.

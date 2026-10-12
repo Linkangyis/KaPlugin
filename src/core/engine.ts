@@ -12,6 +12,8 @@ import {getManufacturing,getBoardStock,getStockManufacturing,getPartStockId} fro
 import {cloneData as clone} from './clone-data';
 import {StageCommandReferences} from './command-references';
 import {MECHANICS_CREATORS} from '../mechanics/tools-schema';
+import {G2_CREATORS} from '../mechanics/g2-tools-schema';
+import {mutateG2Command,readG2Command} from '../mechanics/g2-commands';
 import {mutateMechanicsCommand,readMechanicsCommand,reconcileMechanicsPartChanges,assertMechanicsPartDeletion} from '../mechanics/commands';
 
 export { DOMAIN_TOOLS } from './schema';
@@ -116,7 +118,7 @@ export class EditorEngine {
     if(readonly.has(name))return this.read(current,name,args);
     const draft=clone(current);let result:Args;
     if(name==='kap_batch'||name==='kap_edit_stage'){
-      const results:Args[]=[],aliases=new StageCommandReferences(MECHANICS_CREATORS);
+      const results:Args[]=[],aliases=new StageCommandReferences({...MECHANICS_CREATORS,...G2_CREATORS});
       for(let index=0;index<args.commands.length;index++){
         const command=args.commands[index];if(disallowedBatch.has(command.name)||readonly.has(command.name))throw new EditorError('INVALID_ARGUMENT','批处理仅支持工程数据写入，不支持生命周期、历史、视图或文件操作',{index,name:command.name});
         try{
@@ -168,6 +170,7 @@ export class EditorEngine {
     this.workspace=next;this.emit({projectId:project.id,command:name as TransientChange['command'],selection:next.selection,view:next.view,playback:next.playback});return this.result(project,{selection:next.selection,view:next.view,playback:next.playback});
   }
   private async read(project:Project,name:string,args:Args){
+    const g2=await readG2Command(project,name,args);if(g2)return this.result(project,g2);
     const mechanics=await readMechanicsCommand(project,name,args);
     if(mechanics!==null)return this.result(project,mechanics);
     if(name==='kap_part_normal_get'){
@@ -251,6 +254,7 @@ export class EditorEngine {
   }
   private nextCode(project:Project){let n=1;while(project.parts.some(p=>p.code===`P${String(n).padStart(2,'0')}`))n++;return`P${String(n).padStart(2,'0')}`;}
   private async mutate(project:Project,name:string,args:Args):Promise<Args>{
+    const g2=await mutateG2Command(project,name,args);if(g2)return g2;
     const mechanics=await mutateMechanicsCommand(project,name,args);
     if(mechanics!==null)return mechanics;
     if(name.startsWith('kap_stock_'))return this.mutateStock(project,name,args);

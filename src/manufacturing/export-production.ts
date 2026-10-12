@@ -118,7 +118,7 @@ function intersectsTile(part: Part, placement: SheetPlacement, settings: Manufac
 }
 function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> { return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new EditorError('IMAGE_ENCODING_FAILED', '印刷图像编码失败')), 'image/png')); }
 
-async function renderPrintPDF(project: Project, labels: PrintLabel[], side: PrintSide, sheetIndices: number[], addFile: (path: string, content: Blob | string | Uint8Array) => Promise<void>, onProgress: (text: string, ratio?: number) => void): Promise<Blob> {
+export async function renderPrintPDF(project: Project, labels: PrintLabel[], side: PrintSide, sheetIndices: number[], addFile: (path: string, content: Blob | string | Uint8Array) => Promise<void>, onProgress: (text: string, ratio?: number) => void): Promise<Blob> {
   const layout = project.layout!, first = getSheetManufacturing(project, layout, sheetIndices[0]), sheetManifest = productionSheetManifest(project);
   const pdf = new jsPDF({ unit: 'mm', format: [first.sheetWidth, first.sheetHeight], orientation: first.sheetWidth > first.sheetHeight ? 'landscape' : 'portrait', compress: true });
   const sheetSettings = sheetIndices.map(sheet => getSheetManufacturing(project, layout, sheet));

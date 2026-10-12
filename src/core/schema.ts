@@ -2,6 +2,7 @@ import Ajv from 'ajv';
 import {physicsSettingsSchema} from '../physics/schema';
 import {mechanicsSchema} from '../mechanics/schema';
 import {MECHANICS_TOOLS} from '../mechanics/tools-schema';
+import {G2_TOOLS} from '../mechanics/g2-tools-schema';
 import { EditorError,type ToolDefinition } from './types';
 
 type Schema=Record<string,any>;
@@ -127,7 +128,7 @@ tool('batch','以单事务执行多条领域命令；任意失败完整回滚、
 tool('edit_stage','提交一个可见的建模阶段（如底座、墙体、屋顶），最多 50 条领域写操作。阶段内原子执行并形成一条撤销记录；成功返回后再创建下一层。必须传当前 expectedRevision；as / $ref 支持引用本阶段前序新建对象。返回精简 ID 映射与变化零件；不支持嵌套阶段、导入、生命周期、视图和文件操作。',{label:{...name,pattern:'\\S'},commands:{type:'array',minItems:1,maxItems:50,items:commandSchema}},['expectedRevision','label','commands']);
 tool('settings_update','更新毫米工程设置。',{changes:objectSchema(settingsProperties,[])},['changes']);
 
-DOMAIN_TOOLS.push(...MECHANICS_TOOLS);
+DOMAIN_TOOLS.push(...MECHANICS_TOOLS,...G2_TOOLS);
 const ajv=new Ajv({allErrors:true,strict:true});
 export const validateProjectSchema=ajv.compile(projectSchema);
 export const validateWorkspaceSchema=ajv.compile(workspaceSchema);

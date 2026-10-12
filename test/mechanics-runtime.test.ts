@@ -136,7 +136,7 @@ test('an export snapshot owns an isolated runtime that live editor invalidation 
 });
 
 test('real playback cancellation and a new start invalidate a pending cached prepare without disposing the successor', async () => {
-  const project = await pairedFixture(), before = JSON.stringify(project), presented: MechanismRuntimeSample[] = [];
+  const project = await pairedFixture(), before = JSON.stringify(project), presented: import('../src/mechanics/unified-runtime').UnifiedMechanismSample[] = [];
   const controller = createMechanismPlayback({getProject: () => project, blocked: () => true, present: value => {if (value) presented.push(value);}, requestFrame: () => 1, cancelFrame: () => {}});
   const first = controller.start('pair'); await Promise.resolve();
   assert.equal(mechanismRuntimeCacheStats().entries, 1);

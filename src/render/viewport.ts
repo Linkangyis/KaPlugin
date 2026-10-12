@@ -5,7 +5,9 @@ import type { Project, ViewState, PlaybackState, CameraPreset, Vec3 } from '../c
 import { createCamera, createStage, DEFAULT_PLAYBACK, DEFAULT_VIEW, fitCamera, RenderAssembly, type RenderCamera } from './scene';
 import { SnapshotRenderer, type SnapshotOptions } from './snapshot';
 import { logDiagnostic } from '../diagnostics/client-log';
-import type {MechanismPartPose,MechanismRuntimeSample} from '../mechanics/runtime';
+import type {MechanismPartPose} from '../mechanics/runtime';
+import type {UnifiedMechanismSample as MechanismRuntimeSample} from '../mechanics/unified-runtime';
+import {createLabelPlacement} from '../editor/label-placement';
 
 export interface ViewportCallbacks {
   onSelect: (ids: string[]) => void;
@@ -131,7 +133,7 @@ export class EditorViewport {
   setMechanismPoses(poses: ReadonlyMap<string, MechanismPartPose> | null) {
     this.currentMechanism=null;
     this.mechanismPreview = poses !== null;
-    this.assembly?.setMechanismPoses(poses); this.attachTransform(); this.updateLabels(); this.invalidate();
+    this.assembly?.setMechanismPoses(poses); this.attachTransform(); this.invalidate();
   }
   setMechanismSample(sample:MechanismRuntimeSample|null){
     if(sample&&(sample.projectId!==this.project?.id||sample.sourceRevision!==this.revision))throw new Error('机构预览版本与当前视口不同');
@@ -217,15 +219,17 @@ export class EditorViewport {
   }
   private updateLabels() {
     if (!this.assembly || this.disposed) return;
-    this.camera.updateMatrixWorld(); const w = this.host.clientWidth, h = this.host.clientHeight, occupied: { x: number; y: number }[] = [];
-    this.assembly.root.updateMatrixWorld(true);
+    this.camera.updateMatrixWorld(); const w = this.host.clientWidth, h = this.host.clientHeight, placement=createLabelPlacement();
+    if(!this.mechanismPreview||this.transform.dragging)this.assembly.root.updateMatrixWorld(true);
     for (const [id, button] of this.labelNodes) {
-      const record = this.assembly.parts.get(id)!; const center = this.assembly.centerOf(id)!; center.project(this.camera);
+      const record = this.assembly.parts.get(id)!;
+      if(!this.view.labels||!record.group.visible){if(!button.hidden)button.hidden=true;continue;}
+      const center = this.assembly.centerOf(id)!; center.project(this.camera);
       const x = (center.x * .5 + .5) * w; let y = (-center.y * .5 + .5) * h;
       const show = this.view.labels && record.group.visible && center.z > -1 && center.z < 1 && x > 12 && x < w - 12 && y > 12 && y < h - 12;
-      button.hidden = !show; if (!show) continue;
-      for (let i = 0; i < 4 && occupied.some(p => Math.abs(p.x - x) < 55 && Math.abs(p.y - y) < 21); i++) y += 22;
-      occupied.push({ x, y }); button.style.left = `${x}px`; button.style.top = `${Math.min(h - 14, y)}px`; button.style.borderColor = this.selection.includes(id) ? '#55b9ee' : '#707070';
+      if(button.hidden===show)button.hidden=!show;if (!show) continue;
+      y=placement.place(x,y);const left=`${x}px`,top=`${Math.min(h-14,y)}px`,border=this.selection.includes(id)?'rgb(85, 185, 238)':'rgb(112, 112, 112)';
+      if(button.style.left!==left)button.style.left=left;if(button.style.top!==top)button.style.top=top;if(button.style.borderColor!==border)button.style.borderColor=border;
     }
   }
   private scheduleFrame() {

@@ -4,6 +4,8 @@ import {inspectConnections,type ConnectionInspection} from './connection-inspect
 import {inspectAssemblyPaths,type AssemblyPaths} from './assembly-paths';
 import {inspectMechanismConstruction,augmentAssemblyConnectionsWithMechanics} from '../mechanics/inspection';
 import type {MechanismConstructionReport} from '../mechanics/inspection-types';
+import {inspectG2Construction} from '../mechanics/g2-construction';
+import {G2_MEMBER_FIELDS} from '../mechanics/g2-model';
 export interface AssemblyReport {projectId:string;revision:number;status:'passed'|'failed'|'error';passed:boolean;solids:SolidInspection|null;connections:ConnectionInspection|null;paths:AssemblyPaths|null;diagnostics:Diagnostic[];elapsedMs:number;mechanics?:MechanismConstructionReport[]}
 export function assemblyError(project:Pick<Project,'id'|'revision'>,error:unknown):AssemblyReport{const e=error as {code?:string;message?:string};return {projectId:project.id,revision:project.revision,status:'error',passed:false,solids:null,connections:null,paths:null,diagnostics:[{severity:'error',code:e.code||'ASSEMBLY_INSPECTION_ERROR',message:e.message||String(error)}],elapsedMs:0};}
 export function inspectAssembly(project:Project,onProgress:(ratio:number,message:string)=>void=()=>{},mechanics?:MechanismConstructionReport[]):AssemblyReport{
@@ -28,7 +30,10 @@ export function inspectAssembly(project:Project,onProgress:(ratio:number,message
 export async function inspectAssemblyWithMechanics(project:Project,onProgress:(ratio:number,message:string)=>void=()=>{}):Promise<AssemblyReport>{
   const records=project.mechanics?.mechanisms??[];if(!records.length)return inspectAssembly(project,onProgress);
   const started=performance.now(),reports:MechanismConstructionReport[]=[];
-  for(let i=0;i<records.length;i++)reports.push(await inspectMechanismConstruction(project,records[i].id,{onProgress:(ratio,message)=>onProgress(.45*(i+ratio)/records.length,message)}));
+  for(let i=0;i<records.length;i++){
+    const options={onProgress:(ratio:number,message:string)=>onProgress(.45*(i+ratio)/records.length,message)};
+    reports.push(await (G2_MEMBER_FIELDS.some(field=>(records[i][field]?.length??0)>0)?inspectG2Construction:inspectMechanismConstruction)(project,records[i].id,options));
+  }
   const result=inspectAssembly(project,(ratio,message)=>onProgress(.45+.55*ratio,message),reports);
   const failures=reports.filter(r=>r.status!=='passed');
   if(failures.length){result.diagnostics.push(...failures.flatMap(r=>r.diagnostics),{severity:'error',code:'MECHANISM_CONSTRUCTION_UNVERIFIED',message:'机构材料与运动副构造没有完整通过，不能用声明关系代替实际装配验证。'});result.status='failed';result.passed=false;}

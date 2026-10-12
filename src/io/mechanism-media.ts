@@ -1,21 +1,41 @@
 import * as THREE from 'three';
 import {EditorError, type Part, type Project, type Vec3} from '../core/types';
 import {localToWorld, partQuaternion} from '../core/geometry';
-import type {MechanismRuntimeSample,PreparedMechanismRuntime} from '../mechanics/runtime';
+import type {UnifiedMechanismSample as MechanismRuntimeSample,UnifiedMechanismRuntime as PreparedMechanismRuntime} from '../mechanics/unified-runtime';
 
 function find<T extends {id: string}>(list: readonly T[], id: string, label: string): T {
   const item = list.find(value => value.id === id); if (!item) throw new EditorError('MECHANISM_MEDIA_REFERENCE', `${label}不存在：${id}`); return item;
 }
 
 /** Default is one complete ideal pose repeat, including all gear phases and labels. */
-export function mechanismVideoDefaultDuration(project: Pick<Project, 'mechanics'>, mechanismId: string, sample: Pick<MechanismRuntimeSample, 'fullPoseRepeatInputTurns' | 'shafts'>): number {
+export function mechanismVideoDefaultDuration(project: Pick<Project, 'mechanics'>, mechanismId: string, sample: Pick<MechanismRuntimeSample, 'fullPoseRepeatInputTurns' | 'shafts' | 'inputWorkingRangeRad' | 'driveCycleInputTurns'>): number {
   const m = project.mechanics; if (!m) throw new EditorError('MECHANISM_MEDIA_REFERENCE', '工程没有机构');
   const mechanism = find(m.mechanisms, mechanismId, '机构');
   if (mechanism.driveIds.length !== 1) throw new EditorError('MECHANISM_VIDEO_PLAN_INVALID', '机构视频需要一个明确输入驱动');
-  const drive = find(m.drives, mechanism.driveIds[0], '输入驱动'), shaft = find(sample.shafts, drive.shaftId, '共享运行时输入轴');
-  const turns = Number(sample.fullPoseRepeatInputTurns), speed = Math.abs(shaft.angularVelocityRadPerSec), duration = turns * 2 * Math.PI / speed;
+  const drive = find(m.drives, mechanism.driveIds[0], '输入驱动');find(sample.shafts,drive.shaftId,'共享运行时输入轴');
+  const cycle=sample.fullPoseRepeatInputTurns??sample.driveCycleInputTurns;
+  if(cycle==null){
+    const range=sample.inputWorkingRangeRad,omega=drive.angularVelocityRadPerSec,bound=range&&(omega>0?range[1]:range[0]),duration=bound==null?NaN:bound/omega;
+    if(!Number.isFinite(duration)||duration<=0)throw new EditorError('MECHANISM_VIDEO_DURATION_REQUIRED','有限行程机构没有完整循环；当前驱动方向没有正时间可达行程，请指定有效导出区间');
+    return duration;
+  }
+  const turns = Number(cycle), speed = Math.abs(drive.angularVelocityRadPerSec), duration = turns * 2 * Math.PI / speed;
   if (!Number.isFinite(duration) || duration <= 0) throw new EditorError('MECHANISM_VIDEO_DURATION_REQUIRED', '完整重复周期不能表示或输入轴静止，请明确指定视频endTime');
   return duration;
+}
+
+/** Finite travel has a real signed interval about the design pose. A full-range
+ * export begins at its first reachable endpoint rather than discarding half. */
+export function mechanismVideoDefaultRange(project:Pick<Project,'mechanics'>,mechanismId:string,sample:Pick<MechanismRuntimeSample,'fullPoseRepeatInputTurns'|'shafts'|'inputWorkingRangeRad'|'driveCycleInputTurns'>):[number,number]{
+  if(sample.fullPoseRepeatInputTurns==null&&sample.driveCycleInputTurns==null&&sample.inputWorkingRangeRad){
+    const m=project.mechanics!,mechanism=find(m.mechanisms,mechanismId,'机构');
+    if(mechanism.driveIds.length!==1)throw new EditorError('MECHANISM_VIDEO_PLAN_INVALID','机构视频需要一个明确输入驱动');
+    const drive=find(m.drives,mechanism.driveIds[0],'输入驱动');find(sample.shafts,drive.shaftId,'共享运行时输入轴');
+    const times=sample.inputWorkingRangeRad.map(a=>a/drive.angularVelocityRadPerSec).sort((a,b)=>a-b) as [number,number];
+    if(!times.every(Number.isFinite)||times[0]>=times[1])throw new EditorError('MECHANISM_VIDEO_DURATION_REQUIRED','实际有限行程或输入速度无效，请明确导出范围');
+    return times;
+  }
+  return[0,mechanismVideoDefaultDuration(project,mechanismId,sample)];
 }
 
 export interface MechanismMotionEnvelope {

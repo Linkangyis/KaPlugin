@@ -1,6 +1,6 @@
 # 全板件齿轮机构验收矩阵
 
-状态：计划，以下均为拟验收目标，尚无测试通过证据。日期：2026-10-12。范围与阶段见 `gear-mechanism-design.md`。
+状态：软件验收进行中，以下必须满足的验收目标保持不变。已有证据见末尾记录；未完成项不能视为通过，尚无实物验收数据。日期：2026-10-12。范围与阶段见 `gear-mechanism-design.md`。
 
 | 项目 | 必须取得的证据 | 反例与边界 |
 | --- | --- | --- |
@@ -23,3 +23,23 @@
 建议代码测试：`test/gear-profile.test.ts`、`gear-manufacturing.test.ts`、`mechanism-topology.test.ts`、`mechanism-motion.test.ts`、`mechanism-browser.test.ts`；样件 `test/fixtures/compound-gear-slider.ts`；MCP场景 `scripts/mechanism-mcp-scenario.mjs`。
 
 验收记录必须包含工程ID/revision、构建ID、生成器版本、实际轮廓摘要、模拟条件、周期覆盖、误差容差、反例结果、峰值内存、导出文件摘要与实物证据状态。没有这些证据时维持未验收。
+
+## 2026-10-12 开发证据与剩余工作
+
+这些记录是分项软件证据，不是整套生产通过或实物承载证明。G1 源码里程碑为 `68ca1b4`；此后 G2/受载实现仍在开发，最终构建及部署尚未完成。
+
+| 分项 | 当前实际证据 | 仍需完成 |
+| --- | --- | --- |
+| 全板件样件 | `src/io/gear-demo.ts`，19 个真实领域阶段、107 个 Part、两种真实板厚、28 个装配步骤；轴、孔座、挡圈、曲柄、连杆、销、垫片与轨道全在 Part/BOM 中 | 最终生产 ZIP 各格式独立核对、运转资料与装配胶面全文核对 |
+| G1 构造与运动 | `tmp/gear-demo/build-report.json`、`tmp/mechanism-motion-2026-10-12/full-cycle.json`；初态实体、轴孔/止推/胶面、28 条连续装入路径及正反 6 输入圈完整重复周期证明通过；运行不改制造姿态 | 正反各 10 圈运动学/侧隙记录最终统一归档 |
+| 受限实际齿面受载 | `tmp/planar-train-physics/rattle-both-10-input-turns-audited.json`；3独立转子、真实连杆/滑块质量与重力，正反各22000固定步/11s，实际输入+10.720 / −10.354圈，材料轨迹完整、接受穿透0、能量在原容差内；只驱动输入，不强迫齿比 | 自由机架、地面与齿面联合受载不能由此推断 |
+| 自由世界支撑 | `src/mechanics/frame-support.ts` 的 raw Rapier 试验保留未完成；107 片关闭驱动时齿面末态穿透约 0.060mm，56 片四杆闭环也出现约束失真，均未放行 | `floating-base-physics.ts` 全系统质量/关节偏置/地面单向接触及摩擦与齿面联合求解，连续轨迹和能量、落地与倾倒反例 |
+| G1 UI / MCP / 媒体 | 55领域工具全部实调；后台检查/status/cancel、7瞬态播放与3受限受载工具；真实Worker与取消/源版本/请求方向/全部质量清单/数值账本；PNG/current及H264真实编码解码，保存/撤销不写运行坐标 | 最终版本共同冒烟与工具目录同步 |
+| G2 真实机构 | 内齿真实背板/轴、有限齿条导轨、71片行星轮架孔/板销、56片四杆轴/板销、38片凸轮及独立板片滚轮；五类实际世界姿态周期/驱动周期/有限域及中途薄障碍反例，`tmp/g2-runtime/edge-full-world.json` | G2受载范围仍未完成，保持明确限制 |
+| 共享轴组合 | `tmp/g2-runtime/edge-composed.json`：20→40真实外齿减速组合凸轮/有限齿条/四杆，单个源驱动、真实公共轴和精确比值路径；完整原始板件证书及一个非刚性连通图，中途薄障碍阻止放行 | 主应用统一MCP/媒体及组合受载验收 |
+| G2分阶段样件资料 | 内齿/齿条/行星/四杆/凸轮通过14/16/17/15/15个真实阶段建立35/30/71/56/38片，均包含全板件公共机架；完整装入顺序与胶面资料；`tmp/g2-design-production`同源BOM/刀线SVG/DXF/AI/CDR、14 TIFF/10 PDF独立格式解码及视觉核对 | 受载门禁、最终生产包及实际材料试切，不把设计资料称为已获生产放行 |
+| G2 领域与工作台 | 53 个 G2 工具实际 Engine 调用，兼容旧工程可选字段 absent；9 类真实引用/参数表单，草稿二维/三维预览、原子应用、锁定及 SHA，Edge 工作台验证 | 主应用整合后的预览、检查、媒体及保存/关闭共同验收 |
+| 共用 G2 调用 | `test/unified-mechanics.test.ts`、`g2-main.test.ts`、`g2-media-browser.test.ts`：五类真实PNG/固定全包络；实际齿条双端范围与凸轮H264独立解码；齿条fullPoseRepeat=null，凸轮driveCycle=1不冒称滚轮姿态重复；负时间current及主UI完整有限导出，source不变 | 最终原生客户端与完整生产共同验收 |
+| 运转时间条 | `test/mechanism-timeline-browser.test.ts`默认Edge三组测试：真实机构选择、负时间端点、限位停止、展开角/单步/倍率、保角归零；200帧复用DOM且无工程读取/写历史；100次scrub合为一次准确seek，关闭无RAF/listener残留 | 主应用模式切换、外部MCP与原装配时钟共同验收 |
+| 性能与内存 | `tmp/mechanism-preview-performance/107-ten-minute.json`：优化后107片真实600019.6ms/86371帧=143.93fps，GPU216几何/108纹理稳定，GC后54.46→53.67MB；`60-real-gears.json`：783片/60轴/104啮合真实60秒37.85fps，GPU1568几何/784纹理稳定。默认Edge/RTX4070 Laptop、printed/shadow/labels 1100×760，source/history不变。重度Node子进程有间歇原生失败，诊断保留，未称已解决 | 最终发布环境；物理计算性能与正确性继续单独审计 |
+| 生产 / 交付 / 实物 | 机构工程当前由 `MECHANISM_LOAD_CHECK_UNAVAILABLE` 阻止未经专用受载的生产放行；原有静态产品检查继续保留 | 专用全部门槛通过后完整导出、构建、部署 `KaPluginUserApp`；实物试切/摩擦/强度仍需用户实测，不虚报 |

@@ -1,8 +1,8 @@
 import {EditorError,type Project} from '../core/types';
 import {AssemblyVideoRenderer} from '../render/video-frame-renderer';
 import {planAssemblyVideo,videoFrameTiming,type AssemblyVideoOptions,type VideoPlan} from './video-plan';
-import {prepareIsolatedMechanismRuntime,type PreparedMechanismRuntime} from '../mechanics/runtime';
-import {mechanismVideoDefaultDuration,mechanismMotionEnvelope} from './mechanism-media';
+import {prepareIsolatedUnifiedMechanismRuntime as prepareIsolatedMechanismRuntime,type UnifiedMechanismRuntime as PreparedMechanismRuntime} from '../mechanics/unified-runtime';
+import {mechanismVideoDefaultDuration,mechanismVideoDefaultRange,mechanismMotionEnvelope} from './mechanism-media';
 export type {AssemblyVideoOptions} from './video-plan';
 
 class VideoEncoderClient {
@@ -45,8 +45,10 @@ export async function exportAssemblyVideo(project:Project,options:AssemblyVideoO
       try{planAssemblyVideo(project,options);}catch(error){if(!(error instanceof EditorError)||error.code!=='MECHANISM_VIDEO_DURATION_PENDING')throw error;}
       progress('核验机构真实材料、轴副及完整运动周期…');
       runtime=await prepareIsolatedMechanismRuntime(project,options.mechanismId);throwIfCancelled(signal);
-      const duration=options.endTime===undefined?mechanismVideoDefaultDuration(project,options.mechanismId,runtime.sample(0)):undefined;
-      plan=planAssemblyVideo(project,{...options,mechanismDurationSec:duration});
+      const zero=runtime.sample(0),finite=zero.fullPoseRepeatInputTurns===null&&!zero.driveCycleInputTurns;
+      const range=finite?mechanismVideoDefaultRange(project,options.mechanismId,zero):undefined;
+      const duration=!finite&&options.endTime===undefined?mechanismVideoDefaultDuration(project,options.mechanismId,zero):undefined;
+      plan=planAssemblyVideo(project,{...options,mechanismDurationSec:duration,mechanismDefaultTimeRangeSec:range});
       const angular=runtime.certifyAngularLimits(runtime.sample(plan.startTime).inputAngleDeltaRad,runtime.sample(plan.endTime).inputAngleDeltaRad);
       if(angular.status!=='passed')throw new EditorError('MECHANISM_VIDEO_RANGE_UNCERTIFIED',angular.reason||'未证明导出区间内所有转动副限位均可达',{constraints:angular.constraints});
     }else plan=planAssemblyVideo(project,options);

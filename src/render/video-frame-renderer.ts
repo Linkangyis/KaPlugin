@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CameraPreset, Project, PlaybackState } from '../core/types';
 import { createCamera, createStage, DEFAULT_PLAYBACK, DEFAULT_VIEW, fitCamera, RenderAssembly, type RenderCamera, type Stage } from './scene';
 import { nextRenderTask, validateSnapshotSize } from './snapshot';
-import {prepareIsolatedMechanismRuntime,type PreparedMechanismRuntime} from '../mechanics/runtime';
+import {prepareIsolatedUnifiedMechanismRuntime as prepareIsolatedMechanismRuntime,type UnifiedMechanismRuntime as PreparedMechanismRuntime} from '../mechanics/unified-runtime';
 import {mechanismMotionEnvelope,type MechanismMotionEnvelope} from '../io/mechanism-media';
 import {imageRenderProject} from '../io/image-plan';
 

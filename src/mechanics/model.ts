@@ -1,5 +1,6 @@
 import type {Vec3} from '../core/types';
 import type {SpurGearParameters} from './gear-profile';
+import {g2Entities,requiredG2Features,type MechanicsG2Data,type MechanismG2Membership} from './g2-model';
 
 export type MechanicsFeature = 'external-spur' | 'board-shaft' | 'slider-crank'
   | 'rack-pinion' | 'internal-spur' | 'planetary' | 'cam-follower' | 'linkage';
@@ -18,6 +19,7 @@ export interface MechanicsData {
   mechanisms: MechanismRecord[];
   generatedModules: GeneratedBoardModule[];
   migrationWarnings: LegacyConnectionWarning[];
+  g2?:MechanicsG2Data;
 }
 
 export interface BoardBody {
@@ -82,7 +84,7 @@ export interface SliderCrankRecord {
   crankPinJointId: string; sliderPinJointId: string; sliderGuideJointId: string;
   crankRadiusMm: number; rodLengthMm: number; offsetMm: number; branch: 'positive' | 'negative';
 }
-export interface MechanismRecord {
+export interface MechanismRecord extends MechanismG2Membership {
   id: string; name: string; bodyIds: string[]; shaftIds: string[]; gearIds: string[];
   meshIds: string[]; motionJointIds: string[]; driveIds: string[]; sliderCrankIds: string[];
   generatedModuleIds: string[]; frameBodyIds: string[];
@@ -119,7 +121,7 @@ export function createEmptyMechanics(): MechanicsData {
 /** Persistent entities with IDs; migration warning IDs deliberately belong to old joints. */
 export function mechanicsEntities(data: MechanicsData): Array<{id: string}> {
   return [...data.bodies, ...data.shafts, ...data.gears, ...data.meshes, ...data.motionJoints,
-    ...data.drives, ...data.sliderCranks, ...data.mechanisms, ...data.generatedModules];
+    ...data.drives, ...data.sliderCranks, ...data.mechanisms, ...data.generatedModules,...(data.g2?g2Entities(data.g2):[])];
 }
 
 /** Derive minimum feature flags from actual contents, not caller-supplied metadata. */
@@ -130,5 +132,6 @@ export function requiredMechanicsFeatures(data: MechanicsData): MechanicsFeature
     || data.generatedModules.some(module => ['shaft-stack', 'bearing-support', 'ring', 'square-pin'].includes(module.recipe.type))) result.add('board-shaft');
   if (data.sliderCranks.length || data.motionJoints.some(joint => joint.type === 'prismatic')
     || data.generatedModules.some(module => ['crank', 'connecting-rod', 'slider-guide'].includes(module.recipe.type))) result.add('slider-crank');
+  if(data.g2)requiredG2Features(data.g2).forEach(feature=>result.add(feature));
   return [...result];
 }

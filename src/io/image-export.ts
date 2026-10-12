@@ -1,7 +1,7 @@
 import {EditorError,type Project} from '../core/types';
 import {SnapshotRenderer} from '../render/snapshot';
 import {imageRenderProject,type planImage} from './image-plan';
-import {prepareIsolatedMechanismRuntime,type PreparedMechanismRuntime} from '../mechanics/runtime';
+import {prepareIsolatedUnifiedMechanismRuntime as prepareIsolatedMechanismRuntime,type UnifiedMechanismRuntime as PreparedMechanismRuntime} from '../mechanics/unified-runtime';
 
 /** The same rendering/encoding path is used by saved files and explicit MCP previews. */
 export async function renderImage(project:Project,plan:ReturnType<typeof planImage>,progress:(message:string,ratio?:number)=>void=()=>{}){

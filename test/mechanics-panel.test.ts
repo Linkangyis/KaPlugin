@@ -60,6 +60,8 @@ test('机构参数UI使用同一领域命令：只读实时刀模/真实3D预览
     assert.equal(unchanged.revision, 2); assert.equal(unchanged.open, false); assert.ok(unchanged.disposal > created.disposal);
     // Full-board template uses normalized stock-sensitive defaults and supports signed initial position.
     await page.locator('[data-mc-action=new-board]').click(); await page.waitForFunction(() => document.querySelector('.mechanics-dialog .mc-status')?.textContent?.includes('几何预览已更新'));
+    const cutTypes=await page.evaluate(()=>[...document.querySelectorAll<HTMLElement>('.mc-cut-preview [data-cut-count]')].map(f=>Number(f.dataset.cutCount)));
+    assert.ok(cutTypes.length>=2,'shaft discs and both collars must appear as distinct cut types');assert.equal(cutTypes.reduce((a,b)=>a+b,0),12,'all ten default shaft layers and two collars are represented');
     await page.locator('.mechanics-dialog [name=recipeType]').selectOption('slider-guide'); await page.waitForTimeout(240);
     await page.waitForFunction(() => !!document.querySelector('.mechanics-dialog [name=initialPositionMm]') && document.querySelector('.mechanics-dialog .mc-status')?.textContent?.includes('几何预览已更新'));
     await page.locator('.mechanics-dialog [name=initialPositionMm]').fill('-5'); await page.waitForTimeout(220);

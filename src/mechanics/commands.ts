@@ -10,8 +10,10 @@ import {generateBoardMechanismModule, type GeneratedBoardModuleGeometry, type Bo
 import {generateSpurGear} from './gear-profile';
 import {geometryDigest, stampGeneratedGear, assertGearGeneration, sameGearOutline, stableGenerationJSON} from './generation-stamp';
 import {sampleSliderCrank} from './kinematics';
-import {prepareMechanismRuntime} from './runtime';
+import {prepareUnifiedMechanismRuntime as prepareMechanismRuntime} from './unified-runtime';
 import {MECHANICS_TOOLS} from './tools-schema';
+import {g2References, g2ReferencedPartIds, assertG2EditableEntity, reconcileG2PartChanges} from './g2-commands';
+import {G2_COLLECTIONS, G2_MEMBER_FIELDS} from './g2-model';
 
 type Args = Record<string, any>;
 const collection = {body: 'bodies', shaft: 'shafts', gear_mesh: 'meshes', motion_joint: 'motionJoints', drive: 'drives', mechanism: 'mechanisms', slider_crank: 'sliderCranks'} as const;
@@ -79,7 +81,7 @@ export function mechanicsReferences(project: Project, targetId: string): Array<{
   for (const x of m.mechanisms) for (const f of mechanismMemberFields) inspect('mechanisms', x, f, x[f]);
   for (const x of m.generatedModules) {inspect('generatedModules', x, 'partIds', x.partIds); inspect('generatedModules', x, 'referencePartId', x.referencePartId); inspect('generatedModules', x, 'moduleId', x.moduleId); inspect('generatedModules', x, 'sourceJointIds', x.sourceJointIds); inspect('generatedModules', x, 'recipe.stockId', x.recipe.stockId);}
   for (const x of m.migrationWarnings) {inspect('migrationWarnings', x, 'jointId', x.jointId); inspect('migrationWarnings', x, 'replacementMotionJointId', x.replacementMotionJointId);}
-  return refs;
+  return [...refs, ...g2References(project, targetId)];
 }
 
 export function assertMechanicsPartDeletion(project: Project, partId: string): void {
@@ -128,6 +130,7 @@ export async function reconcileMechanicsPartChanges(before: Project, draft: Proj
       }
     }
   }
+  await reconcileG2PartChanges(before, draft);
 }
 
 function referencedPartIds(project: Project, entity: any): string[] {
@@ -140,6 +143,8 @@ function referencedPartIds(project: Project, entity: any): string[] {
   entity.bodyIds?.forEach((id: string) => add(m.bodies.find(b => b.id === id)?.partIds));
   if (entity.shaftId) add(m.bodies.find(b => b.id === m.shafts.find(s => s.id === entity.shaftId)?.bodyId)?.partIds);
   for (const field of ['gearAId', 'gearBId']) if (entity[field]) add([m.gears.find(g => g.id === entity[field])?.partId].filter(Boolean) as string[]);
+  if (m.g2 && G2_MEMBER_FIELDS.some(field => entity[field]?.length)) for (let index = 0; index < G2_MEMBER_FIELDS.length; index++)
+    for (const id of entity[G2_MEMBER_FIELDS[index]] ?? []) {const record = ((m.g2[G2_COLLECTIONS[index]] ?? []) as Array<{id: string}>).find(item => item.id === id); if (record) add(g2ReferencedPartIds(project, record));}
   return [...ids];
 }
 function editableEntity(p: Project, entity: any) {referencedPartIds(p, entity).forEach(id => part(p, id, true));}
@@ -186,6 +191,8 @@ function validateRefs(p: Project, kind: Kind, entity: any) {
     const fields: Record<string, any[]> = {bodyIds: m.bodies, frameBodyIds: m.bodies, shaftIds: m.shafts, gearIds: m.gears, meshIds: m.meshes,
       motionJointIds: m.motionJoints, driveIds: m.drives, sliderCrankIds: m.sliderCranks, generatedModuleIds: m.generatedModules};
     for (const [field, list] of Object.entries(fields)) entity[field].forEach((id: string) => find(list, id, field));
+    if (m.g2) for (let index = 0; index < G2_MEMBER_FIELDS.length; index++) for (const id of entity[G2_MEMBER_FIELDS[index]] ?? []) find((m.g2[G2_COLLECTIONS[index]] ?? []) as Array<{id: string}>, id, G2_MEMBER_FIELDS[index]);
+    else if (G2_MEMBER_FIELDS.some(field => entity[field]?.length)) throw new EditorError('INVALID_REFERENCE', '机构G2成员不存在，不能用虚拟ID建立关系');
     if (entity.frameBodyIds.some((id: string) => !entity.bodyIds.includes(id))) throw new EditorError('INVALID_REFERENCE', '机架刚体必须在机构成员中');
   } else {
     find(m.shafts, entity.crankShaftId, '曲柄轴'); find(m.bodies, entity.rodBodyId, '连杆刚体'); find(m.bodies, entity.sliderBodyId, '滑块刚体');
@@ -212,7 +219,7 @@ function entityDefaults(kind: Kind, args: Args): any {
   throw new EditorError('INVALID_MOTION_JOINT', '仅支持明确 fixed/revolute/prismatic 运动副');
 }
 
-function deleteLogic(project: Project, name: string, entityId: string, cascade: boolean) {
+export function deleteMechanicsLogic(project: Project, name: string, entityId: string, cascade: boolean) {
   const m = dataWrite(project), pending = new Set([entityId]), deletions = new Set<string>();
   while (pending.size) {
     const id = pending.values().next().value!; pending.delete(id); if (deletions.has(id)) continue; deletions.add(id);
@@ -226,11 +233,15 @@ function deleteLogic(project: Project, name: string, entityId: string, cascade: 
   if (memberships.length && !cascade) throw new EditorError('MECHANICS_REFERENCE_IN_USE', '机构成员仍被引用，请明确 cascade 清理成员引用', {id: entityId, references: memberships});
   const names = ['bodies', 'shafts', 'gears', 'meshes', 'motionJoints', 'drives', 'sliderCranks', 'mechanisms', 'generatedModules'] as const;
   for (const c of names) for (const entity of m[c]) if (deletions.has(entity.id)) editableEntity(project, entity);
+  if (m.g2) for (const c of G2_COLLECTIONS) for (const entity of m.g2[c] ?? []) if (deletions.has(entity.id)) assertG2EditableEntity(project, entity);
   for (const c of names) (m[c] as any[]) = (m[c] as any[]).filter(entity => !deletions.has(entity.id));
+  if (m.g2) for (const c of G2_COLLECTIONS) if (m.g2[c]) (m.g2[c] as any[]) = (m.g2[c] as any[]).filter(entity => !deletions.has(entity.id));
   for (const mechanism of m.mechanisms) for (const field of mechanismMemberFields) mechanism[field] = mechanism[field].filter(id => !deletions.has(id));
+  for (const mechanism of m.mechanisms) for (const field of G2_MEMBER_FIELDS) if (mechanism[field] !== undefined) mechanism[field] = mechanism[field]!.filter(id => !deletions.has(id));
   for (const warning of m.migrationWarnings) if (warning.replacementMotionJointId && deletions.has(warning.replacementMotionJointId)) {warning.replacementMotionJointId = null; warning.confirmationSourceDigest = null; warning.state = 'unreviewed';}
   changed(project); return {id: entityId, deleted: true, deletedEntityIds: [...deletions]};
 }
+const deleteLogic = deleteMechanicsLogic;
 
 type TransformTarget = 'body' | 'mechanism';
 function transformScope(project: Project, kind: TransformTarget, id: string) {
@@ -242,6 +253,10 @@ function transformScope(project: Project, kind: TransformTarget, id: string) {
     for (const bodyId of mechanism.bodyIds) find(m.bodies, bodyId, '机构刚体').partIds.forEach(id => ids.add(id));
     for (const moduleId of mechanism.generatedModuleIds) find(m.generatedModules, moduleId, '机构构件').partIds.forEach(id => ids.add(id));
     for (const gearId of mechanism.gearIds) ids.add(find(m.gears, gearId, '机构齿轮').partId);
+    if (m.g2) for (const field of ['internalGearIds', 'rackIds', 'camIds'] as const) for (const id of mechanism[field] ?? []) {
+      const collection = field === 'internalGearIds' ? m.g2.internalGears : field === 'rackIds' ? m.g2.racks : m.g2.cams;
+      ids.add(find(collection as Array<{id: string; partId: string}>, id, 'G2真实板件').partId);
+    }
   }
   const parts = [...ids].map(id => part(project, id)), diagnostics: Args[] = [];
   const block = (code: string, message: string, detail: Args) => diagnostics.push({code, message, ...detail});
@@ -278,6 +293,10 @@ function transformScope(project: Project, kind: TransformTarget, id: string) {
     const shaft = find(m.shafts, linkage.crankShaftId, '曲柄轴');
     const members = [shaft.bodyId, linkage.rodBodyId, linkage.sliderBodyId].flatMap(id => find(m.bodies, id, '曲柄滑块刚体').partIds);
     if (touching(members) && !contained(members)) block('MECHANICS_TRANSFORM_EXTERNAL_LINKAGE', '曲柄、连杆和滑块跨越变换范围，请共同移动完整机构', {sliderCrankId: linkage.id, outsidePartIds: members.filter(id => !ids.has(id))});
+  }
+  if (m.g2) for (const collection of G2_COLLECTIONS) for (const record of m.g2[collection] ?? []) {
+    const members = g2ReferencedPartIds(project, record);
+    if (touching(members) && !contained(members)) block('MECHANICS_TRANSFORM_EXTERNAL_G2_REFERENCE', 'G2齿条、内齿啮合或行星构造跨越变换边界，请完整移动实际材料及其绑定', {g2Collection: collection, g2Id: record.id, outsidePartIds: members.filter(id => !ids.has(id))});
   }
   const locked = parts.filter(part => part.locked).map(part => part.id);
   if (locked.length) block('LOCKED', '变换范围包含锁定板件，整笔操作拒绝', {partIds: locked});
@@ -626,7 +645,9 @@ export async function readMechanicsCommand(project: Project, name: string, args:
     if (name === 'kap_mechanism_query_graph') return {id: mechanism.id, mechanism: clone(mechanism), model: 'declared-board-constraint-graph',
       bodies: clone(bodies), shafts: clone(shafts), gears: clone(gears), meshes: clone(meshes),
       motionJoints: mechanism.motionJointIds.map(id => clone(find(m.motionJoints, id))), drives: clone(drives),
-      draftIssues: [...gears.filter(g => !g.shaftId).map(g => ({code: 'DRAFT_GEAR_UNBOUND', gearId: g.id})), ...(!drives.length ? [{code: 'DRAFT_NO_DRIVE'}] : [])]};
+      ...(m.g2 && G2_MEMBER_FIELDS.some(field => mechanism[field]?.length) ? {g2: {schemaVersion: m.g2.schemaVersion,
+        ...Object.fromEntries(G2_COLLECTIONS.map((collection, index) => [collection, (mechanism[G2_MEMBER_FIELDS[index]] ?? []).map(id => clone(find((m.g2![collection] ?? []) as Array<{id: string}>, id, '机构G2成员')))]))}} : {}),
+      draftIssues: [...gears.filter(g => !g.shaftId && !m.g2?.fixedGearBindings.some(binding => binding.gearId === g.id)).map(g => ({code: 'DRAFT_GEAR_UNBOUND', gearId: g.id})), ...(!drives.length ? [{code: 'DRAFT_NO_DRIVE'}] : [])]};
     if (args.inputAngleRad !== undefined && args.inputAngleDeltaRad !== undefined) throw new EditorError('INVALID_ARGUMENT', 'inputAngleRad 与 inputAngleDeltaRad 是同义角增量，请只选一个');
     const runtime = await prepareMechanismRuntime(project, mechanism.id), delta = args.inputAngleDeltaRad ?? args.inputAngleRad;
     const sample = delta !== undefined ? runtime.sampleAtInputAngle(delta, undefined, args.timeSec ?? 0) : runtime.sample(args.timeSec ?? 0);
@@ -637,7 +658,7 @@ export async function readMechanicsCommand(project: Project, name: string, args:
     }
     return {id: mechanism.id, model: sample.model, timeSec: sample.timeSec, inputAngleDeltaRad: sample.inputAngleDeltaRad,
       shafts: clone(sample.shafts), gears: clone(sample.gears), sliderCranks: clone(sample.sliderCranks), ...(poses ? {poses} : {}),
-      fullPoseRepeatInputTurns: sample.fullPoseRepeatInputTurns, assumptions: sample.assumptions};
+      fullPoseRepeatInputTurns: sample.fullPoseRepeatInputTurns, ...(sample.driveCycleInputTurns?{driveCycleInputTurns:sample.driveCycleInputTurns}:{}),...(sample.inputWorkingRangeRad?{inputWorkingRangeRad:sample.inputWorkingRangeRad}:{}),...(sample.members?{members:clone(sample.members)}:{}),...(sample.rack?{rack:clone(sample.rack)}:{}),...(sample.camFollower?{camFollower:clone(sample.camFollower)}:{}),...(sample.boundaryInputs?{boundaryInputs:clone(sample.boundaryInputs)}:{}),assumptions: sample.assumptions};
   }
   const match = /^kap_(body|shaft|gear_mesh|motion_joint|drive|mechanism|slider_crank)_(get|list)$/.exec(name);
   if (!match) return null;

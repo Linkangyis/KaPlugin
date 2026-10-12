@@ -66,3 +66,5 @@ dialog header>button svg{width:11px;height:11px;pointer-events:none}
 dialog.save-confirmation.floating-dialog{width:540px}.close-pending #form-dialog,.close-pending #output-dialog{pointer-events:none}#properties form[data-dirty=true] button[type=submit]{border-color:#d8a64b;background:#715023}
 
 dialog header>b{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}dialog header>button{flex-shrink:0}
+.right-tabs{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-width:0}.right-tabs::-webkit-scrollbar{display:none}.right-tabs button{flex:0 0 auto}
+.timeline>[hidden]{display:none!important}.timeline[data-timeline-mode=mechanism]{overflow:auto}.timeline .mechanism-timeline{flex-shrink:0}.timeline:not([data-timeline-mode=mechanism]) .mt-assembly-note{display:none}

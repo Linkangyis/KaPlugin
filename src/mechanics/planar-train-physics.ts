@@ -520,16 +520,16 @@ export async function inspectMechanismLoadedDynamics(project: Project, mechanism
   const finish = () => {report.elapsedMs = performance.now() - started; return report;};
   const cancelled = () => {if (!options.signal?.aborted) return false; report.status = 'cancelled'; report.reason = 'Loaded mechanism inspection was cancelled; missing coverage cannot pass.'; return true;};
   try {
-    if (cancelled()) return finish();
-    if (!['forward', 'reverse', 'both'].includes(options.direction ?? 'both')) throw new Error('Loaded inspection direction is invalid.');
-    options.onProgress?.(0, '验证实际胶接、轴孔、止推与滑轨');
-    const preparation = await prepareMechanismTrainPhysics(project, mechanismId, {includeSliderCrankLoads: true}); report.preparation = preparation;
-    report.unsupportedBodyIds = [...preparation.unsupportedBodyIds];
     const mechanism = project.mechanics?.mechanisms.find(mechanism => mechanism.id === mechanismId);
     if (mechanism) {
       report.sourcePartIds = project.mechanics!.bodies.filter(body => mechanism.bodyIds.includes(body.id)).flatMap(body => body.partIds);
       report.supportedFramePartIds = project.mechanics!.bodies.filter(body => mechanism.frameBodyIds.includes(body.id)).flatMap(body => body.partIds);
     }
+    if (cancelled()) return finish();
+    if (!['forward', 'reverse', 'both'].includes(options.direction ?? 'both')) throw new Error('Loaded inspection direction is invalid.');
+    options.onProgress?.(0, '验证实际胶接、轴孔、止推与滑轨');
+    const preparation = await prepareMechanismTrainPhysics(project, mechanismId, {includeSliderCrankLoads: true}); report.preparation = preparation;
+    report.unsupportedBodyIds = [...preparation.unsupportedBodyIds];
     if (cancelled()) return finish();
     if (project.id !== report.projectId || project.revision !== report.revision) {report.reason = 'Project snapshot changed during preparation.'; return finish();}
     if (preparation.status !== 'ready') {report.status = preparation.status === 'failed' ? 'failed' : 'incomplete'; report.reason = preparation.reason; return finish();}
