@@ -111,8 +111,9 @@ export function queryPlanetaryMaterialContacts(project: Project, registry: Plane
   if (!Number.isFinite(searchDistanceMm) || searchDistanceMm < 0) throw new Error('Actual contact search distance must be finite and nonnegative.');
   const pose: MixedBoundaryPose = {positionWorldMm: base?.positionWorldMm ?? c.source.basePositionWorldMm,
     rotationWorld: base?.rotationWorld ?? c.source.baseRotationWorld, coordinates};
-  if (pose.positionWorldMm.length !== 3 || !pose.positionWorldMm.every(Number.isFinite) || pose.rotationWorld.length !== 4
-    || !pose.rotationWorld.every(Number.isFinite) || Math.abs(Math.hypot(...pose.rotationWorld) - 1) > 1e-12) throw new Error('A real finite base position and unit orientation are required.');
+  if (!Array.isArray(pose.positionWorldMm) || pose.positionWorldMm.length !== 3 || !Array.from(pose.positionWorldMm).every(Number.isFinite)
+    || !Array.isArray(pose.rotationWorld) || pose.rotationWorld.length !== 4 || !Array.from(pose.rotationWorld).every(Number.isFinite)
+    || Math.abs(Math.hypot(...pose.rotationWorld) - 1) > 1e-12) throw new Error('A real finite base position and unit orientation are required.');
   const transform = transforms(c, coordinates), world = new Map<string, PlanarWorldShape[]>(), baseRotation = new THREE.Quaternion(...pose.rotationWorld);
   for (const [partId, shapes] of c.planar) {
     const boundary = c.boundaries.find(boundary => boundary.part.id === partId)!; world.set(partId, posedShapes(shapes, transform.get(boundary.bodyId)!));

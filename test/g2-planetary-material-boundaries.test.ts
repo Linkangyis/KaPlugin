@@ -31,6 +31,10 @@ test('actual 71-board planetary keeps independent compound contact motion and al
     assert.deepEqual([...registry.sourcePartIds].sort(), project.parts.map(part => part.id).sort());
     await phase('contacts');
     const initial = queryPlanetaryMaterialContacts(project, registry, zero, .5);
+    assert.throws(() => queryPlanetaryMaterialContacts(project, registry, zero, .5,
+      {positionWorldMm: Array(3) as Vec3, rotationWorld: [0, 0, 0, 1]}), /finite base position/);
+    assert.throws(() => queryPlanetaryMaterialContacts(project, registry, zero, .5,
+      {positionWorldMm: [0, 0, 0], rotationWorld: Array(4) as [number, number, number, number]}), /finite base position/);
     evidence.initial = {overlap: initial.overlap, pairs: initial.actualGearPairs, contacts: initial.contacts.length, partIds: initial.sourcePartIds};
     assert.equal(initial.overlap, false); assert.equal(initial.actualGearPairs, 6); assert.equal(initial.physicalPassed, false);
     for (const pair of source.contacts) for (const kind of ['actual-sun-planet', 'actual-ring-planet']) assert.ok(initial.contacts.some(contact => contact.planetGearId === pair.planetGearId && contact.kind === kind));
