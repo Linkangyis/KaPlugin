@@ -1,6 +1,7 @@
 import {compileGroundContactKkt} from './floating-ground-kkt';
 import {closeHomogeneousContactRows} from './floating-nullspace';
 import {addTrajectoryWork, assessFloatingTrajectoryEnergy, emptyTrajectoryWork, trajectoryWorkSummary} from './floating-energy';
+import {evaluateFloatingContactContinuation, floatingContactEdges, type FloatingContactWitness} from './floating-contact-continuation';
 import type {Part, Project, Vec2, Vec3} from '../core/types';
 import * as THREE from 'three';
 import {localToWorld, normalizeProfile, partQuaternion} from '../core/geometry';
@@ -549,14 +550,27 @@ function frozenConstrainedFloatingKick(system: FloatingMassSystem, velocity: rea
     scope: 'Instantaneous complete floating force/normal/declared-Coulomb velocity operator only; no consumed pose interval or whole-machine pass.'};
 }
 
-export function constrainedFloatingKick(system: FloatingMassSystem, velocity: readonly number[], motorForce: readonly number[], contacts: readonly FloatingContactConstraint[], durationSec: number) {
+// Only the source-registered integrator can issue this single-use capability,
+// after its unchanged whole-material/ground interval certificates have passed.
+// Pure geometry decisions, query indices and caller-supplied objects grant no
+// authority to classify a new impact as a continuing force constraint.
+const continuationCapabilities = new WeakMap<object, {
+  system: FloatingMassSystem; velocity: readonly number[]; motor: readonly number[];
+  contacts: readonly FloatingContactConstraint[]; duration: number; selected: Set<FloatingContactConstraint>;
+}>();
+export function constrainedFloatingKick(system: FloatingMassSystem, velocity: readonly number[], motorForce: readonly number[], contacts: readonly FloatingContactConstraint[], durationSec: number, continuationCapability?: object) {
   // Separate continuous force work from the finite-step coupled contact response.
   // The difference of provisional and final reactions is an accounting split,
   // not a claimed chronological impact or a separately admissible impulse.
   const n = system.matrix.length, zeros = Array<number>(n).fill(0);
   vec(velocity, n, 'Floating kick velocity'); vec(motorForce, n, 'Finite floating input force');
   if (!Number.isFinite(durationSec) || durationSec <= 0) throw new Error('Actual constrained force duration must be positive and finite.');
-  const sustained = contacts.filter(contact => Math.abs(dot(contact.normalJacobian, velocity)) <= 1e-9);
+  const proof = continuationCapability ? continuationCapabilities.get(continuationCapability) : undefined;
+  if (continuationCapability) continuationCapabilities.delete(continuationCapability);
+  if (continuationCapability && (!proof || proof.system !== system || proof.velocity !== velocity || proof.motor !== motorForce || proof.contacts !== contacts || proof.duration !== durationSec)) {
+    throw new Error('Contact continuation requires the internally certified same-half-kick geometry capability.');
+  }
+  const sustained = contacts.filter(contact => Math.abs(dot(contact.normalJacobian, velocity)) <= 1e-9 || proof?.selected.has(contact));
   const freeImpulse = motorForce.map((value, i) => durationSec * (value + system.gravityForce[i] - system.biasForce[i]));
   const freeDelta = solveFloatingMass(system.matrix, freeImpulse), freeVelocity = velocity.map((value, i) => value + freeDelta[i]);
   const freeMidpoint = velocity.map((value, i) => .5 * (value + freeVelocity[i]));
@@ -928,6 +942,9 @@ export interface FloatingPhysicsReport {
   maximumCorrectionMm: number; groundCertifiedIntervals: number; materialCertifiedIntervals: number; maximumAcceptedMaterialOverlapMm: number;
   /** Counts only impulses/ticks committed after complete interval proof. */
   acceptedToothImpulseTicks: number; maximumAcceptedToothNormalImpulseKgMmPerSec: number; maximumAcceptedGroundNormalImpulseKgMmPerSec: number;
+  /** Accepted-step geometric certificates offered to the unilateral solver,
+   * not permanent bonds, guaranteed positive reactions or an acceptance gate. */
+  acceptedContactContinuationCertificates: number; acceptedContactContinuationIntervals: number;
   /** Deprecated, zero for split configuration stabilization. */
   acceptedRattleProjectionCount: number;
   acceptedPositionStabilizationCount: number;
@@ -1016,13 +1033,16 @@ function* floatingDynamics(preparation: PreparedFloatingMechanism, options: Floa
     energyReferenceKgMm2PerSec2: 0, independentTrajectoryEnergyResidualKgMm2PerSec2: 0, relativeTrajectoryEnergyResidual: 0,
     relativeMotorTrajectoryWorkDiscrepancy: 0, relativeGravityTrajectoryWorkDiscrepancy: 0,
     maximumSingleStepWorkResidualRatio: 0, maximumSingleStepRepairGainRatio: 0, singleStepEnergyCertifiedIntervals: 0, trajectoryWorkCertifiedIntervals: 0, positiveContactWorkKgMm2PerSec2: 0,
+    acceptedContactContinuationCertificates: 0, acceptedContactContinuationIntervals: 0,
     scope: 'Full six free base coordinates, every actual board mass/hole/3D inertia, independent shaft DOFs and exact ideal actual-pin/guide linkage mass. Flat rigid ground has declared unmeasured Coulomb friction; teeth use true frictionless normal geometry. No fixed frame or ideal tooth-ratio/output velocity constraint. Ideal centred pin/bearing/guide rigidity, uniform density and glue strength are explicit uncalibrated assumptions. This restricted numerical model is not a wood/glue-strength or machining-error certificate.'};
   if (geometry.pinClosure) {report.pinClosure = {kind: 'four-real-pin-linkage', independentCoordinateCount: 1, rigidBodyCount: 4, materialProof: 'original-full-world-domain-and-actual-input-interval', toothContactsRequired: false,
       constraintSourceJointIds: [...geometry.pinClosure.constraintSourceJointIds], sourceDigest: geometry.pinClosure.sourceDigest, certifiedIntervals: 0};
     report.scope = 'Free 6DOF frame plus one independent input coordinate after four source-proved ideal pin closures, with all four real board bodies and their holes/3D mass retained. Dependent link motion follows those actual joints; there is no gear ratio or tooth-contact claim. Every accepted input interval stays inside the original whole-world material certificate and every real material/ground interval is checked. Uniform density, rigid glue/centred frictionless pins and unmeasured Coulomb ground are explicit assumptions; this is not a wood/glue-strength or machining-error certificate.';}
   report.scope += ' Contacts use a fixed-step coupled unilateral approximation with a 0.003mm tooth contact skin; no exact impact event timing is claimed. Split mass-metric configuration repairs never inject velocity impulses. Every accepted step independently checks actual torque/displacement and material-height work, single-step and cumulative energy budgets, and real ground/material intervals.';
+  report.scope += ' Continuing tooth-force constraints require a prior resolved compressive reaction and the same actual material edge/normal transport over the certified unrepaired drift: either one real particle pair remains close or a real particle stays inside a finite rotating face and the unchanged contact band for the entire interval. No edge extension, tooth-index binding or ideal ratio is used. Unloading, new features and initial impacts retain ordinary unilateral handling; continuation counts are audit evidence, never a pass criterion.';
   const problem = (code: string, message: string, status: FloatingPhysicsReport['status'] = 'incomplete', partId?: string) => {report.status = status; report.problem ??= {code, message, partId, timeSec: report.simulatedSeconds};};
   const worldShapes = (state: FloatingPoseState) => rotors.map((rotor, i) => planarBoundaryGeometry.worldShapes(rotor, state.angleDeltaRad[i]));
+  const continuationWitnesses = new WeakMap<FloatingContactConstraint, FloatingContactWitness>();
   const contactsAt = (state: FloatingPoseState, world: PlanarWorldShape[][], projectedBodies = bodiesAt(state)) => {
     const contacts: FloatingContactConstraint[] = [];
     for (const surface of surfaces) {
@@ -1039,7 +1059,11 @@ function* floatingDynamics(preparation: PreparedFloatingMechanism, options: Floa
       query.contacts.forEach((contact, index) => {if (contact.gap > .003003) return;
         const row = Array<number>(n).fill(0); row[6 + a] = -((contact.pa[0] - rotors[a].axis[0]) * contact.normal[1] - (contact.pa[1] - rotors[a].axis[1]) * contact.normal[0]);
         row[6 + b] = (contact.pb[0] - rotors[b].axis[0]) * contact.normal[1] - (contact.pb[1] - rotors[b].axis[1]) * contact.normal[0];
-        contacts.push({id: `tooth:${shapeA.partId}:${shapeB.partId}:${index}`, sourcePartIds: [shapeA.partId, shapeB.partId], kind: 'internal', frictionCoefficient: 0, normalJacobian: row});
+        const constraint: FloatingContactConstraint = {id: `tooth:${shapeA.partId}:${shapeB.partId}:${index}`, sourcePartIds: [shapeA.partId, shapeB.partId], kind: 'internal', frictionCoefficient: 0, normalJacobian: row};
+        contacts.push(constraint);
+        continuationWitnesses.set(constraint, {partA: shapeA.partId, partB: shapeB.partId, a, b, gap: contact.gap,
+          pa: [...contact.pa], pb: [...contact.pb], normal: [...contact.normal],
+          edgesA: floatingContactEdges(shapeA, contact.pa), edgesB: floatingContactEdges(shapeB, contact.pb)});
       });
     }
     return contacts;
@@ -1080,8 +1104,8 @@ function* floatingDynamics(preparation: PreparedFloatingMechanism, options: Floa
     const inputInertia = system0.matrix[6 + input][6 + input], torqueNmm = Math.max(-geometry.motor.torqueLimitNmm, Math.min(geometry.motor.torqueLimitNmm, inputInertia * geometry.motor.velocityGainPerSec * (target - velocity[6 + input]) / 1000));
     const axis0 = mv(rotation(oldPose.rotationWorld), [0, 0, 1]), force0 = floatingDriveForce(count, input, torqueNmm, axis0, geometry.driveReaction);
     // No ground/tooth contact means an unconstrained complete force kick.
-    const kick = (system: FloatingMassSystem, v: number[], motor: number[], contacts: FloatingContactConstraint[]) => {
-      if (contacts.length) return constrainedFloatingKick(system, v, motor, contacts, h / 2);
+    const kick = (system: FloatingMassSystem, v: number[], motor: number[], contacts: FloatingContactConstraint[], continuationCapability?: object) => {
+      if (contacts.length) return constrainedFloatingKick(system, v, motor, contacts, h / 2, continuationCapability);
       const impulse = motor.map((value, i) => h / 2 * (value + system.gravityForce[i] - system.biasForce[i])), delta = solveFloatingMass(system.matrix, impulse), result = v.map((value, i) => value + delta[i]), midpoint = v.map((value, i) => (value + result[i]) / 2);
       return {status: 'passed' as const, velocity: result, contacts: [], reason: undefined, gravityWorkKgMm2PerSec2: h / 2 * dot(system.gravityForce, midpoint), motorWorkKgMm2PerSec2: h / 2 * dot(motor, midpoint),
         biasWorkKgMm2PerSec2: -h / 2 * dot(system.biasForce, midpoint), contactWorkKgMm2PerSec2: 0, kineticEnergyChangeKgMm2PerSec2: 0, completeKineticEnergyChangeKgMm2PerSec2: dot(impulse, midpoint), completeEnergyLedgerResidualKgMm2PerSec2: 0};
@@ -1152,7 +1176,36 @@ function* floatingDynamics(preparation: PreparedFloatingMechanism, options: Floa
     if (geometry.pinClosure) {const material = geometry.pinClosure.certifyMaterialInterval(oldPose.angleDeltaRad, candidate.angleDeltaRad); if (material.status !== 'passed') {problem('PIN_CLOSURE_MATERIAL_UNCERTIFIED', material.reason ?? 'Actual reduced pin-closure input interval is outside its complete original material proof.'); break;}}
     else if (!pairs.every(([a, b]) => certificatePair(a, b, oldPose, candidate, world, candidateWorld))) {problem('MATERIAL_TRAJECTORY_UNCERTIFIED', 'An entire independent actual tooth-material interval was not certified; precision is not automatically upgraded.'); break;}
     const positionEnergyChange = systemAt(candidate, driftVelocity).kineticEnergyKgMm2PerSec2 - beforeProjectionKineticEnergy + potentialChange(driftPose, candidate), system1 = systemAt(candidate, driftVelocity), axis1 = mv(rotation(candidate.rotationWorld), [0, 0, 1]);
-    const secondContacts = contactsAt(candidate, candidateWorld), second = kick(system1, driftVelocity, floatingDriveForce(count, input, torqueNmm, axis1, geometry.driveReaction), secondContacts);
+    const secondContacts = contactsAt(candidate, candidateWorld), secondForce = floatingDriveForce(count, input, torqueNmm, axis1, geometry.driveReaction);
+    const selectedContinuations = new Set<FloatingContactConstraint>();
+    // The drift above is already certified. A configuration repair is not that
+    // linear-angle path, so it cannot borrow this continuing-contact proof.
+    if (positionStabilizationCount === 0 && oldContacts.some(contact => continuationWitnesses.has(contact)) && secondContacts.some(contact => continuationWitnesses.has(contact))) {
+      const closingDelta = solveFloatingMass(system1.matrix, secondForce.map((value, i) => h / 2 * (value + system1.gravityForce[i] - system1.biasForce[i])));
+      const closingTrial = driftVelocity.map((value, i) => value + closingDelta[i]);
+      const impulseRoundoff = 128 * Number.EPSILON * Math.max(...first.contacts.map(contact => Math.abs(contact.impulseKgMmPerSec[0])), Number.MIN_VALUE);
+      const reactions = new Map(first.contacts.map(contact => [contact.id, contact]));
+      for (const current of secondContacts) {
+        const now = continuationWitnesses.get(current); if (!now) continue;
+        for (const previous of oldContacts) {
+          // ID is used only to retrieve the very same first-kick reaction. No
+          // ID is matched across time; continuity uses actual material edges.
+          const prior = continuationWitnesses.get(previous), reaction = reactions.get(previous.id); if (!prior || !reaction) continue;
+          const decision = evaluateFloatingContactContinuation({previous: prior, current: now, axisA: rotors[now.a].axis, axisB: rotors[now.b].axis,
+            deltaA: candidate.angleDeltaRad[now.a] - oldPose.angleDeltaRad[now.a], deltaB: candidate.angleDeltaRad[now.b] - oldPose.angleDeltaRad[now.b],
+            previousImpulse: reaction.impulseKgMmPerSec[0], impulseRoundoff, previousNormalVelocity: dot(previous.normalJacobian, driftVelocity),
+            currentNormalVelocity: dot(current.normalJacobian, driftVelocity), freeNormalVelocity: dot(current.normalJacobian, closingTrial)});
+          if (decision.status === 'continued') {selectedContinuations.add(current); break;}
+        }
+      }
+    }
+    let continuationCapability: object | undefined;
+    if (selectedContinuations.size) {
+      continuationCapability = {};
+      continuationCapabilities.set(continuationCapability, {system: system1, velocity: driftVelocity, motor: secondForce,
+        contacts: secondContacts, duration: h / 2, selected: selectedContinuations});
+    }
+    const second = kick(system1, driftVelocity, secondForce, secondContacts, continuationCapability);
     if (second.status !== 'passed') {if ('diagnosticContact' in second) report.diagnosticContact = second.diagnosticContact;
       problem('SECOND_CONTACT_UNRESOLVED', second.reason ?? 'The actual final complete force/contact operator is incomplete.'); break;}
     // The accepted projection operator also includes its actual normal/Coulomb
@@ -1185,6 +1238,8 @@ function* floatingDynamics(preparation: PreparedFloatingMechanism, options: Floa
     if (motorDiscrepancy > workBudget || gravityDiscrepancy > workBudget) {problem('TRAJECTORY_WORK_DISCREPANCY', 'Force-operator work and independently measured actual torque/displacement or material-height work disagree beyond the unchanged budget.', 'failed'); break;}
     // Transactional commit only after every position/contact and interval proof.
     pose = candidate; velocity = [...second.velocity]; world = candidateWorld; report.simulatedSeconds = nextTime; report.steps++;
+    report.acceptedContactContinuationCertificates += selectedContinuations.size;
+    if (selectedContinuations.size) report.acceptedContactContinuationIntervals++;
     trajectoryWork = proposedWork;
     report.maximumSingleStepWorkResidualRatio = Math.max(report.maximumSingleStepWorkResidualRatio, singleStepEnergy.relativePhysicalEnergyResidual!);
     report.maximumSingleStepRepairGainRatio = Math.max(report.maximumSingleStepRepairGainRatio, singleStepEnergy.relativePositiveRepairEnergy!);
