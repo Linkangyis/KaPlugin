@@ -50,6 +50,7 @@ test('机构参数UI使用同一领域命令：只读实时刀模/真实3D预览
     await page.waitForFunction(() => !document.querySelector('.mechanics-dialog'));
     const created = await page.evaluate(() => {const ui = (window as any).mechanicsUI, p = ui.engine.getProject(ui.projectId); return {revision: p.revision, parts: p.parts.length, thickness: p.parts[0].thickness, teeth: p.mechanics.gears[0].parameters.teeth, writes: ui.calls.filter((c: any) => c.name === 'kap_gear_create').length, disposal: ui.disposal, dialogChanges: ui.dialogChanges};});
     assert.equal(created.revision, 2); assert.equal(created.parts, 1); assert.equal(created.teeth, 24); assert.equal(created.thickness, 3); assert.equal(created.writes, 1); assert.ok(created.disposal >= 1); assert.deepEqual(created.dialogChanges, [true, false]);
+    assert.equal(await page.locator('[data-mc-action=check-gear]').count(),0,'design panel must not expose a separate gear check button');
     // Opening/closing a preview does not create history, and idle preview does not run a frame loop.
     await page.locator('[data-mc-action=edit-gear]').click(); await page.waitForFunction(() => document.querySelector('.mechanics-dialog .mc-status')?.textContent?.includes('几何预览已更新'));
     const rafBefore = await page.evaluate(() => (window as any).mechanicsUI.rafCount); await page.waitForTimeout(200);
@@ -73,6 +74,7 @@ test('机构参数UI使用同一领域命令：只读实时刀模/真实3D预览
       lastCall: (window as any).mechanicsUI.calls.at(-1)}))), {cause: error});}
     const board = await page.evaluate(() => {const ui = (window as any).mechanicsUI, p = ui.engine.getProject(ui.projectId); return {parts: p.parts.length, modules: p.mechanics.generatedModules.length, recipe: p.mechanics.generatedModules[0].recipe, bodies: p.mechanics.bodies.length};});
     assert.equal(board.parts, 9); assert.equal(board.modules, 1); assert.equal(board.recipe.initialPositionMm, -5); assert.equal(board.bodies, 0);
+    assert.equal(await page.locator('[data-mc-action=check-board]').count(),0,'design panel must not expose a separate board-module check button');
     await page.evaluate(() => (window as any).mechanicsUI.controller.dispose()); assert.equal(await page.locator('#panel > *').count(), 0); assert.equal(await page.locator('.mechanics-dialog').count(), 0);
     assert.deepEqual(errors, []);
   } finally {await browser?.close(); await server.close();}

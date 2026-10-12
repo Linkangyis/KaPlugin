@@ -134,7 +134,7 @@ function cutSVG(part: Part): string {
 export function renderG2MechanicsPanel(project: Project | null, selection: string[] = []): string {
   if (!project) return '<p class="mc-empty">新建或打开工程后编辑板件传动机构。</p>';
   const groups = Object.entries(G2_WORKBENCH_KINDS) as [G2MechanicsKind, typeof G2_WORKBENCH_KINDS[G2MechanicsKind]][];
-  return `<div class="mc-heading"><strong>板件传动工作台</strong><span>设计草稿</span></div><p class="mc-note">参数刀模、板材与实际片件使用同一份几何。运行和生产需要完整检查。</p>
+  return `<div class="mc-heading"><strong>板件传动工作台</strong><span>设计草稿</span></div><p class="mc-note">参数刀模、板材与实际片件使用同一份几何。构造、运动范围和受载检查统一在“生产 → 检查 → 生产前完整检查”。</p>
     <div class="g2-new-actions">${groups.filter(([, spec]) => spec.profile).map(([kind, spec]) => `<button data-g2-action="new" data-g2-kind="${kind}">＋ ${spec.label}</button>`).join('')}</div>
     <details class="mc-details"><summary>建立真实连接 / 运动机构</summary><div class="g2-new-actions">${groups.filter(([, spec]) => !spec.profile).map(([kind,spec]) => `<button data-g2-action="new" data-g2-kind="${kind}">${spec.label}</button>`).join('')}</div><p>先建立真实刚体、板轴与轴副，再选择它们的引用。分组或名称不会成为固定证据。</p></details>
     ${selection.length ? `<p class="mc-selection-hint">选中 ${selection.length} 片真实板件，可在参数窗选择已有引用。</p>` : ''}

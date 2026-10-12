@@ -91,3 +91,65 @@ test(`actual main ${kind} axis tree, relationship focus, world guides and native
   finally{await browser?.close();await server.close();}
 });}
 
+for(const [kind,preset,partCount]of [['g1','gear-slider',107],['internal','gear-internal',35],['rack','gear-rack',30]] as const){
+test(`native input click ${kind}: selection and modifier clicks do not pause/seek; threshold drag and cancel do not misselect`,{timeout:90000},async()=>{
+  const server=await startBrowserTestServer('input-click-'+kind,'/__input_click_'+kind,html);let browser:Browser|undefined,page:Page|undefined;
+  const evidence:Record<string,unknown>={kind,preset,scope:'Native mouse selection/preview gesture regression only; no physics or production check.'};
+  try{
+    browser=await chromium.launch({channel:'msedge',headless:true,chromiumSandbox:true});page=await browser.newPage({viewport:{width:1550,height:1000}});page.setDefaultTimeout(8000);
+    const errors=monitor(page,server.origin);evidence.errors=errors;await page.addInitScript('globalThis.__name=(value)=>value;localStorage.clear()');await page.goto(server.url,{timeout:25000});
+    await page.waitForFunction(()=>!!(window as any).kapEditor?.mechanismTimeline,undefined,{timeout:25000});
+    const initial=await page.evaluate(async preset=>{
+      const e=(window as any).kapEditor,loaded=await e.execute('kap_load_example',{preset},'mcp'),p=e.engine.activeProject,m=p.mechanics.mechanisms[0],drive=p.mechanics.drives.find((d:any)=>m.driveIds.includes(d.id)),shaft=p.mechanics.shafts.find((s:any)=>s.id===drive.shaftId),body=p.mechanics.bodies.find((b:any)=>b.id===shaft.bodyId);
+      await e.execute('kap_view_set',{projectId:p.id,changes:{tool:'select',autoSelect:true,labels:false}},'mcp');
+      await e.execute('kap_mechanism_playback_start',{projectId:p.id,expectedRevision:p.revision,mechanismId:m.id},'mcp');await e.execute('kap_mechanism_playback_pause',{projectId:p.id},'mcp');e.mechanismPlayback.seekAngle(.1);
+      await e.execute('kap_selection_set',{projectId:p.id,partIds:[]},'mcp');
+      const callbacks=e.viewport.callbacks,probe={starts:0,inputs:0,selections:0,selected:[] as string[]};
+      const start=callbacks.onMechanismInputStart,input=callbacks.onMechanismInput,select=callbacks.onSelect;
+      callbacks.onMechanismInputStart=()=>{probe.starts++;return start?.();};callbacks.onMechanismInput=(angle:number)=>{probe.inputs++;return input?.(angle);};callbacks.onSelect=(ids:string[])=>{probe.selections++;probe.selected=[...ids];return select(ids);};
+      (window as any).__clickProbe=probe;await e.viewport.whenReady();
+      return{loaded,projectId:p.id,mechanismId:m.id,source:JSON.stringify(e.engine.activeProject),history:await e.execute('kap_history_get',{projectId:p.id},'mcp'),otherId:p.parts.find((part:any)=>!body.partIds.includes(part.id)).id};
+    },preset);evidence.initial=initial;assert.equal(initial.loaded.partCount,partCount);
+    const resetProbe=()=>page!.evaluate(()=>Object.assign((window as any).__clickProbe,{starts:0,inputs:0,selections:0,selected:[]}));
+    const read=()=>page!.evaluate(()=>{const e=(window as any).kapEditor;return{probe:{...(window as any).__clickProbe},selection:e.state.selection,angle:e.mechanismPlayback.state.inputAngleDeltaRad,status:e.mechanismPlayback.state.status,pending:!!e.viewport.inputDrag,started:e.viewport.inputDrag?.started??false,orbitEnabled:e.viewport.controls.enabled,camera:e.viewport.getCamera()};});
+    const arc=await inputArc(page,.25);evidence.inputPartId=arc.partId;
+    assert.equal(await page.evaluate(p=>document.elementFromPoint(p.x,p.y)?.tagName,arc.start),'CANVAS','regression clicks must hit actual material, not a Part label');
+    await page.mouse.move(arc.start.x,arc.start.y);await page.mouse.down();const pressed=await read();evidence.pressed=pressed;
+    assert.equal(pressed.pending,true);assert.equal(pressed.started,false);assert.equal(pressed.probe.starts,0);assert.equal(pressed.probe.inputs,0);assert.equal(pressed.angle,.1);
+    await page.mouse.up();await page.waitForFunction(id=>(window as any).kapEditor.state.selection.length===1&&(window as any).kapEditor.state.selection[0]===id,arc.partId);
+    const clicked=await read();evidence.clicked=clicked;assert.equal(clicked.probe.starts,0);assert.equal(clicked.probe.inputs,0);assert.equal(clicked.probe.selections,1);assert.equal(clicked.angle,.1);assert.equal(clicked.pending,false);assert.equal(clicked.orbitEnabled,true);
+    await resetProbe();await page.mouse.move(arc.start.x,arc.start.y);await page.mouse.down();await page.mouse.move(arc.start.x+2,arc.start.y+1);await page.mouse.up();await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+    const jitter=await read();evidence.jitter=jitter;assert.equal(jitter.probe.starts,0);assert.equal(jitter.probe.inputs,0);assert.equal(jitter.probe.selections,1);assert.equal(jitter.angle,.1);
+    for(const modifier of ['Control','Meta','Shift']){
+      await page.evaluate(async data=>{const e=(window as any).kapEditor;await e.execute('kap_selection_set',{projectId:data.projectId,partIds:[data.otherId]},'mcp');},initial);await resetProbe();
+      await page.keyboard.down(modifier);await page.mouse.click(arc.start.x,arc.start.y);await page.keyboard.up(modifier);
+      await page.waitForFunction(ids=>ids.every((id:string)=>(window as any).kapEditor.state.selection.includes(id)),[initial.otherId,arc.partId]);
+      const selected=await read();assert.equal(selected.probe.starts,0);assert.equal(selected.probe.inputs,0);assert.equal(selected.angle,.1);
+      await page.keyboard.down(modifier);await page.mouse.click(arc.start.x,arc.start.y);await page.keyboard.up(modifier);
+      await page.waitForFunction(id=>(window as any).kapEditor.state.selection.length===1&&(window as any).kapEditor.state.selection[0]===id,initial.otherId);
+    }
+    await page.evaluate(async data=>{const e=(window as any).kapEditor;await e.execute('kap_view_set',{projectId:data.projectId,changes:{autoSelect:false,tool:'translate'}},'mcp');},initial);await resetProbe();
+    await page.mouse.click(arc.start.x,arc.start.y);const noAutoSelect=await read();evidence.noAutoSelect=noAutoSelect;assert.deepEqual(noAutoSelect.selection,[initial.otherId]);assert.equal(noAutoSelect.probe.selections,0);assert.equal(noAutoSelect.probe.starts,0);assert.equal(noAutoSelect.probe.inputs,0);
+    await page.evaluate(async data=>{const e=(window as any).kapEditor;await e.execute('kap_view_set',{projectId:data.projectId,changes:{tool:'select'}},'mcp');},initial);
+    await page.mouse.click(arc.start.x,arc.start.y);await page.waitForFunction(id=>(window as any).kapEditor.state.selection[0]===id,arc.partId);
+    await page.evaluate(async data=>{const e=(window as any).kapEditor;await e.execute('kap_view_set',{projectId:data.projectId,changes:{autoSelect:true}},'mcp');await e.execute('kap_selection_set',{projectId:data.projectId,partIds:[data.otherId]},'mcp');},initial);await resetProbe();
+    const dragged=await dragInput(page,.25);const afterDrag=await read();evidence.dragged={...dragged,after:afterDrag};near(afterDrag.angle,.35,1e-6);assert.equal(afterDrag.probe.starts,1);assert.ok(afterDrag.probe.inputs>0);assert.equal(afterDrag.probe.selections,0);assert.deepEqual(afterDrag.selection,[initial.otherId]);assert.equal(afterDrag.pending,false);assert.equal(afterDrag.orbitEnabled,true);
+    const interactionPage=page;
+    const cancelPress=async(moving:boolean)=>{
+      const target=await inputArc(interactionPage,-.15);await resetProbe();await interactionPage.mouse.move(target.start.x,target.start.y);await interactionPage.mouse.down();
+      if(moving)for(const point of target.path)await interactionPage.mouse.move(point.x,point.y);
+      const before=await read();await interactionPage.evaluate(()=>{const v=(window as any).kapEditor.viewport;v.renderer.domElement.dispatchEvent(new PointerEvent('pointercancel',{pointerId:v.inputDrag.pointerId,pointerType:'mouse',bubbles:true,cancelable:true}));});await interactionPage.mouse.up();
+      const after=await read();assert.equal(after.pending,false);assert.equal(after.orbitEnabled,true);assert.equal(after.probe.selections,0);assert.equal(after.angle,before.angle);assert.equal(after.probe.inputs,before.probe.inputs);assert.equal(after.probe.starts,moving?1:0);return{before,after};
+    };
+    evidence.cancelPending=await cancelPress(false);evidence.cancelDragging=await cancelPress(true);
+    const right=await inputArc(page,.1);await resetProbe();const beforeRight=await read();await page.mouse.move(right.start.x,right.start.y);await page.mouse.down({button:'right'});await page.mouse.move(right.start.x+30,right.start.y+18,{steps:8});await page.mouse.up({button:'right'});
+    await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));const afterRight=await read();evidence.rightOrbit={before:beforeRight,after:afterRight};assert.notDeepEqual(afterRight.camera.target,beforeRight.camera.target);assert.equal(afterRight.angle,beforeRight.angle);assert.equal(afterRight.probe.starts,0);assert.equal(afterRight.probe.inputs,0);
+    await page.evaluate(()=>{const e=(window as any).kapEditor;e.mechanismPlayback.seekAngle(0)});const livePoint=await inputArc(page,.1);
+    await page.evaluate(async data=>{const e=(window as any).kapEditor;await e.execute('kap_mechanism_playback_start',{projectId:data.projectId,mechanismId:data.mechanismId,playbackRate:.05},'mcp');},initial);await resetProbe();
+    await page.mouse.click(livePoint.start.x,livePoint.start.y);await page.waitForTimeout(40);const liveClick=await read();evidence.liveClick=liveClick;assert.equal(liveClick.status,'playing');assert.equal(liveClick.probe.starts,0);assert.equal(liveClick.probe.inputs,0);assert.ok(liveClick.angle>0);
+    const final=await page.evaluate(async data=>{const e=(window as any).kapEditor;await e.execute('kap_mechanism_playback_pause',{projectId:data.projectId},'mcp');return{source:JSON.stringify(e.engine.activeProject),history:await e.execute('kap_history_get',{projectId:data.projectId},'mcp')};},initial);assert.equal(final.source,initial.source);assert.deepEqual(final.history,initial.history);
+    await mkdir(directory,{recursive:true});await page.screenshot({path:join(directory,kind+'-click-regression.png')});await writeFile(join(directory,kind+'-click-regression.json'),JSON.stringify(evidence,null,2));assert.deepEqual(errors.application,[]);
+  }catch(error){await mkdir(directory,{recursive:true});if(page)await page.screenshot({path:join(directory,kind+'-click-failed.png')});await writeFile(join(directory,kind+'-click-failed.json'),JSON.stringify({...evidence,error:String(error)},null,2));throw error;}
+  finally{await browser?.close();await server.close();}
+});}
+

@@ -14,7 +14,7 @@ test('主应用可分阶段建立107真实板件样件、运行/暂停/复位且
     const page=await browser.newPage({viewport:{width:1500,height:1000}}),errors:string[]=[];
     page.on('pageerror',e=>errors.push(e.message));await page.goto(server.url);
     await page.waitForFunction(()=>!!(window as any).kapEditor?.state.projects.length,undefined,{timeout:20000});
-    await page.locator('[data-kap-menu=mechanics]').click();
+    await page.locator('[data-kap-menu=file]').click();await page.locator('[data-submenu="样例"]').click();
     await page.locator('[data-action=gear-demo]').click();
     await page.waitForFunction(()=>{const e=(window as any).kapEditor;return e.engine.activeProject?.parts.length===107&&!!document.querySelector('[data-mc-action=play]');},undefined,{timeout:30000});
     const initial=await page.evaluate(()=>{const e=(window as any).kapEditor;return {project:JSON.stringify(e.engine.activeProject),revision:e.engine.activeProject.revision,geometries:e.viewport.renderer.info.memory.geometries};});
@@ -26,15 +26,15 @@ test('主应用可分阶段建立107真实板件样件、运行/暂停/复位且
     await page.locator('[data-mc-action=pause]').click();await page.waitForTimeout(250);
     const frames=await page.evaluate(()=>(window as any).kapEditor.viewport.renderer.info.render.frame);await page.waitForTimeout(350);
     assert.equal(await page.evaluate(()=>(window as any).kapEditor.viewport.renderer.info.render.frame),frames,'paused UI must not run an idle rendering loop');
-    await page.locator('[data-action=mechanism-reset]').click();assert.equal(await page.locator('#mechanism-readout').isVisible(),false);
+    await page.locator('[data-action=mechanism-reset]').click();assert.equal(await page.locator('#mechanism-readout').count(),0);
     assert.equal(await page.evaluate(()=>JSON.stringify((window as any).kapEditor.engine.activeProject)),initial.project);
-    await page.locator('[data-kap-menu=mechanics]').click();await page.locator('[data-action=mechanism-check]').click();
+    await page.locator('[data-kap-menu=production]').click();await page.locator('[data-submenu="检查"]').click();await page.locator('[data-action=mechanism-check]').click();
     await page.waitForSelector('.mechanics-report',{timeout:20000});assert.match(await page.locator('.mechanics-report h2').innerText(),/已通过/);assert.match(await page.locator('.mechanics-report').innerText(),/受载物理/);
     assert.equal(await page.evaluate(()=>JSON.stringify((window as any).kapEditor.engine.activeProject)),initial.project);
     await page.locator('#output-close').click();
     const protocol=await page.evaluate(async()=>{const e=(window as any).kapEditor,p=e.engine.activeProject,id=p.mechanics.mechanisms[0].id,base={projectId:p.id,expectedRevision:p.revision};await e.execute('kap_mechanism_playback_start',{...base,mechanismId:id,direction:'reverse',playbackRate:2},'mcp');await e.execute('kap_mechanism_playback_pause',base,'mcp');const zero=e.mechanismPlayback.state.sample.shafts.map((s:any)=>s.rpm);const seek=await e.execute('kap_mechanism_playback_seek',{...base,inputAngleDeltaRad:Math.PI},'mcp');const step=await e.execute('kap_mechanism_playback_step',{...base,deltaAngleRad:-.2},'mcp');await e.execute('kap_mechanism_playback_reverse',base,'mcp');const status=await e.execute('kap_mechanism_playback_status',{...base,partIds:[p.parts[0].id]},'mcp');await e.execute('kap_mechanism_playback_reset',base,'mcp');return {zero,seek,step,status,project:JSON.stringify(e.engine.activeProject)};});
     assert.ok(protocol.zero.every((rpm:number)=>rpm===0));assert.equal(protocol.seek.inputAngleDeltaRad,Math.PI);assert.ok(Math.abs(protocol.step.inputAngleDeltaRad-(Math.PI-.2))<1e-12);assert.equal(protocol.status.direction,1);assert.equal(protocol.status.partPoses.length,1);assert.equal(protocol.project,initial.project);
-    await page.locator('[data-kap-menu=mechanics]').click();await page.locator('[data-action=mechanism-cycle-check]').click();await page.waitForSelector('.mechanics-report',{timeout:20000});assert.match(await page.locator('.mechanics-report h2').innerText(),/完整周期 已通过/);assert.match(await page.locator('.mechanics-report').innerText(),/5481/);await page.locator('#output-close').click();
+    await page.locator('[data-kap-menu=production]').click();await page.locator('[data-submenu="检查"]').click();await page.locator('[data-action=mechanism-cycle-check]').click();await page.waitForSelector('.mechanics-report',{timeout:20000});assert.match(await page.locator('.mechanics-report h2').innerText(),/完整周期 已通过/);assert.match(await page.locator('.mechanics-report').innerText(),/5481/);await page.locator('#output-close').click();
     await page.locator('[data-mc-action=new-gear]').click();await page.waitForSelector('.mechanics-dialog[open]');
     await page.locator('[data-right=part]').click();assert.equal(await page.locator('.mechanics-dialog[open]').count(),1,'tab changes must not discard a pending parameter dialog');assert.equal(await page.locator('[data-right=mechanics]').getAttribute('class'),'active');
     await page.locator('.mechanics-dialog [data-close]').click();assert.deepEqual(errors,[]);

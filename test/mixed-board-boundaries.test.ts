@@ -49,3 +49,10 @@ test('exhausted proof budget and cancellation are incomplete, never a material o
   assert.throws(()=>compileMovingBoardBoundary('bad',part('bad'),{kind:'translation',unit:'rad',coordinateIndex:1,axisFrameUnit:[1,0,0]} as any),/rad\/mm units/);
   const conflicting=compileMovingBoardBoundary('rotor',part('rotor'),{kind:'rotation',unit:'rad',coordinateIndex:1,axisFrameMm:[0,0,0]});assert.throws(()=>certifyMovingBoardInterval([a,conflicting],[0,0],[0,1]),/both rad and mm/);
 });
+
+test('cached rigid-board material proof retains full pair coverage and cannot admit changed board geometry',()=>{
+  const a=slider(part('a'),'real-glued-body'),b=slider(part('b',rectangle(-1,-1,2,2),[2,0,0]),'real-glued-body');
+  const first=certifyMovingBoardInterval([a,b],[0,0],[0,1]);assert.equal(first.status,'passed');assert.equal(first.cachedRigidBoardPairs,0);assert.equal(first.checkedBoardPairs,1);
+  const cached=certifyMovingBoardInterval([a,b],[0,-2],[0,2]);assert.equal(cached.status,'passed');assert.equal(cached.cachedRigidBoardPairs,1);assert.equal(cached.checkedBoardPairs,1);assert.equal(cached.sourcePartIds.length,2);
+  const changed=slider(part('b',rectangle(-1,-1,2,2),[1.9,0,0]),'real-glued-body'),failed=certifyMovingBoardInterval([a,changed],[0,0],[0,1]);assert.equal(failed.status,'failed');assert.equal(failed.cachedRigidBoardPairs,0);
+});

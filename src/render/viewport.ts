@@ -18,6 +18,7 @@ export interface ViewportCallbacks {
   onMechanismInput?:(angleRad:number)=>number|void;
 }
 const initialCamera: CameraPreset = { id: 'viewport', name: '工作视角', position: [420, 300, 550], target: [0, 0, 0], projection: 'perspective', zoom: 1 };
+const CLICK_DISTANCE_PX=4;
 
 export class EditorViewport {
   readonly renderer: THREE.WebGLRenderer;
@@ -52,7 +53,7 @@ export class EditorViewport {
   private beforeFlat: CameraPreset | null = null;
   private labelNodes = new Map<string, HTMLButtonElement>();
   private boundsKey = '';
-  private inputDrag:{pointerId:number;plane:THREE.Plane;center:THREE.Vector3;axis:THREE.Vector3;last:THREE.Vector3;angle:number;orbitEnabled:boolean}|null=null;
+  private inputDrag:{pointerId:number;start:[number,number];started:boolean;plane:THREE.Plane;center:THREE.Vector3;axis:THREE.Vector3;last:THREE.Vector3;angle:number;orbitEnabled:boolean}|null=null;
   constructor(private readonly host: HTMLElement, private readonly callbacks: ViewportCallbacks) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -84,6 +85,7 @@ export class EditorViewport {
     this.renderer.domElement.addEventListener('pointermove',e=>this.moveInputDrag(e),{signal,capture:true});
     this.renderer.domElement.addEventListener('pointerup',e=>this.endInputDrag(e),{signal,capture:true});
     this.renderer.domElement.addEventListener('pointercancel',e=>this.endInputDrag(e),{signal,capture:true});
+    this.renderer.domElement.addEventListener('lostpointercapture',e=>{if(this.inputDrag?.pointerId===e.pointerId)this.stopInputDrag();},{signal});
     this.renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 0) this.pointer = [e.clientX, e.clientY]; }, { signal });
     this.renderer.domElement.addEventListener('pointerup', e => this.pick(e), { signal });
     this.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.contextLost = true; this.cancelFrame(); this.host.dataset.renderError = '显卡上下文已中断，正在等待恢复'; logDiagnostic({ level: 'error', category: 'webgl', event: 'context-lost', context: { projectId: this.project?.id, revision: this.revision, partCount: this.project?.parts.length, ...this.renderer.info.memory } }); }, { signal });
@@ -223,31 +225,54 @@ export class EditorViewport {
     const start = this.pointer; this.pointer = null;
     if (this.transformed) { this.transformed = false; return; }
     if (this.view.autoSelect === false && this.view.tool !== 'select') return;
-    if (!start || event.button !== 0 || Math.hypot(event.clientX - start[0], event.clientY - start[1]) > 4 || !this.assembly) return;
+    if (!start || event.button !== 0 || Math.hypot(event.clientX - start[0], event.clientY - start[1]) > CLICK_DISTANCE_PX || !this.assembly) return;
     const rect = this.renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), this.camera);
     const hit = ray.intersectObjects([...this.assembly.parts.values()].filter(r => r.group.visible).map(r => r.mesh), false)[0];
     const id = hit?.object.userData.partId as string | undefined;
-    if (!id) { if (!event.shiftKey) this.callbacks.onSelect([]); return; }
-    this.callbacks.onSelect(event.shiftKey ? this.selection.includes(id) ? this.selection.filter(x => x !== id) : [...this.selection, id] : [id]);
+    const multiple=event.shiftKey||event.ctrlKey||event.metaKey;
+    if (!id) { if (!multiple) this.callbacks.onSelect([]); return; }
+    this.callbacks.onSelect(multiple ? this.selection.includes(id) ? this.selection.filter(x => x !== id) : [...this.selection, id] : [id]);
   }
   private pointerRay(event:PointerEvent){const rect=this.renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1),this.camera);return ray;}
   private beginInputDrag(event:PointerEvent){
-    if(event.button!==0||event.altKey||event.ctrlKey||event.metaKey||!this.currentMechanism||!this.callbacks.onMechanismInput||!this.assembly||!this.project?.mechanics||this.view.mode==='2d')return;
+    if(event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||this.inputDrag||!this.currentMechanism||!this.callbacks.onMechanismInput||!this.assembly||!this.project?.mechanics||this.view.mode==='2d')return;
     const data=this.project.mechanics,mechanism=data.mechanisms.find(m=>m.id===this.currentMechanism!.mechanismId),drives=data.drives.filter(d=>mechanism?.driveIds.includes(d.id));if(drives.length!==1)return;
     const shaft=data.shafts.find(s=>s.id===drives[0].shaftId),body=data.bodies.find(b=>b.id===shaft?.bodyId),reference=body&&this.assembly.parts.get(body.referencePartId);if(!shaft||!body||!reference)return;
     const ray=this.pointerRay(event),hit=ray.intersectObjects([...this.assembly.parts.values()].filter(r=>r.group.visible).map(r=>r.mesh),false)[0];if(!hit||!body.partIds.includes(hit.object.userData.partId))return;
     const center=new THREE.Vector3(...shaft.axis.originMm).applyMatrix4(reference.group.matrixWorld),axis=new THREE.Vector3(...shaft.axis.axisUnit).transformDirection(reference.group.matrixWorld),plane=new THREE.Plane().setFromNormalAndCoplanarPoint(axis,center),point=ray.ray.intersectPlane(plane,new THREE.Vector3());if(!point||point.distanceToSquared(center)<1e-10)return;
-    this.callbacks.onMechanismInputStart?.();this.inputDrag={pointerId:event.pointerId,plane,center,axis,last:point.sub(center).normalize(),angle:this.currentMechanism.inputAngleDeltaRad,orbitEnabled:this.controls.enabled};this.controls.enabled=false;this.pointer=null;this.renderer.domElement.setPointerCapture(event.pointerId);event.preventDefault();event.stopImmediatePropagation();
+    // Reserve only this possible gesture. A press/click must not pause playback
+    // or seek the mechanism; the normal pick path remains available on release.
+    const start:[number,number]=[event.clientX,event.clientY];
+    this.inputDrag={pointerId:event.pointerId,start,started:false,plane,center,axis,last:point.sub(center).normalize(),angle:this.currentMechanism.inputAngleDeltaRad,orbitEnabled:this.controls.enabled};
+    this.controls.enabled=false;this.pointer=start;this.renderer.domElement.setPointerCapture(event.pointerId);event.preventDefault();event.stopImmediatePropagation();
   }
   private moveInputDrag(event:PointerEvent){
-    const drag=this.inputDrag;if(!drag||drag.pointerId!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();
+    const drag=this.inputDrag;if(!drag||drag.pointerId!==event.pointerId)return;
+    if(!drag.started&&Math.hypot(event.clientX-drag.start[0],event.clientY-drag.start[1])<=CLICK_DISTANCE_PX){
+      if(event.type!=='pointerup'){event.preventDefault();event.stopImmediatePropagation();}return;
+    }
+    event.preventDefault();event.stopImmediatePropagation();
     const point=this.pointerRay(event).ray.intersectPlane(drag.plane,new THREE.Vector3());if(!point||point.distanceToSquared(drag.center)<1e-10)return;
+    if(!drag.started){
+      drag.started=true;this.pointer=null;
+      try{this.callbacks.onMechanismInputStart?.();}catch(error){this.stopInputDrag();throw error;}
+      if(this.inputDrag!==drag||!this.currentMechanism)return;
+      // Automatic playback may have advanced while the mouse was merely held.
+      drag.angle=this.currentMechanism.inputAngleDeltaRad;
+    }
     const next=point.sub(drag.center).normalize(),delta=Math.atan2(drag.axis.dot(drag.last.clone().cross(next)),THREE.MathUtils.clamp(drag.last.dot(next),-1,1)),angle=drag.angle+delta;
     const accepted=this.callbacks.onMechanismInput?.(angle);drag.angle=typeof accepted==='number'&&Number.isFinite(accepted)?accepted:angle;drag.last.copy(next);
   }
   private stopInputDrag(){const drag=this.inputDrag;if(!drag)return;this.inputDrag=null;this.controls.enabled=drag.orbitEnabled;this.pointer=null;if(this.renderer.domElement.hasPointerCapture(drag.pointerId))this.renderer.domElement.releasePointerCapture(drag.pointerId);}
-  private endInputDrag(event:PointerEvent){if(!this.inputDrag||this.inputDrag.pointerId!==event.pointerId)return;if(event.type==='pointerup')this.moveInputDrag(event);event.preventDefault();event.stopImmediatePropagation();this.stopInputDrag();}
+  private endInputDrag(event:PointerEvent){
+    const drag=this.inputDrag;if(!drag||drag.pointerId!==event.pointerId){if(event.type==='pointercancel')this.pointer=null;return;}
+    if(event.type==='pointerup')this.moveInputDrag(event);
+    const clicked=event.type==='pointerup'&&!drag.started;
+    this.stopInputDrag();
+    if(clicked){this.pointer=[...drag.start];return;} // Bubble to ordinary auto-select/multi-select pick.
+    event.preventDefault();event.stopImmediatePropagation();
+  }
   private updateLabels() {
     if (!this.assembly || this.disposed) return;
     this.camera.updateMatrixWorld(); const w = this.host.clientWidth, h = this.host.clientHeight, placement=createLabelPlacement();

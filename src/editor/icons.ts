@@ -8,4 +8,13 @@ export function installEditorIcons(){
   put('#dialog-x,#output-close','x');paint();
 }
 export function updateTreeIcons(){put('.part-kind','layers-2');put('.document-file-icon','diamond');paint();}
-export function updatePlayIcon(playing:boolean){const button=document.getElementById('play-button');if(button){button.innerHTML=`<i data-lucide="${playing?'pause':'play'}" aria-hidden="true"></i><span>${playing?'暂停':'播放'}</span>`;paint();}}
+const playbackStates=new WeakMap<HTMLElement,boolean>();
+/** Assembly and mechanism playback share one icon/label presentation. A frame
+ * with the same state leaves the existing SVG and label nodes untouched. */
+export function updatePlaybackButton(button:HTMLElement,playing:boolean){
+  if(playbackStates.get(button)===playing)return;
+  playbackStates.set(button,playing);const label=playing?'暂停':'播放';
+  button.innerHTML=`<i data-lucide="${playing?'pause':'play'}" aria-hidden="true"></i><span>${label}</span>`;
+  button.setAttribute('aria-label',label);button.title=label;paint();
+}
+export function updatePlayIcon(playing:boolean){const button=document.getElementById('play-button');if(button)updatePlaybackButton(button,playing);}

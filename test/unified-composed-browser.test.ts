@@ -64,7 +64,7 @@ test('actual main/MCP/playback/check/media share all three original one-drive co
         const preview = await app.execute('kap_preview_image', {...args, pose: 'current', width: 480, height: 360, transparent: true}, 'mcp');
         const binary = Uint8Array.from(atob(preview._mcpImage.data), value => value.charCodeAt(0)), bitmap = await createImageBitmap(new Blob([binary], {type: preview._mcpImage.mimeType}));
         const pngSize = [bitmap.width, bitmap.height]; bitmap.close();
-        const readout = document.getElementById('mechanism-readout')!.textContent;
+        const readout = document.querySelector('[data-mt=cycle]')!.textContent;
         await app.execute('kap_mechanism_playback_reset', args, 'mcp');
         const isolatedStillAlive = !runtime.disposed && runtime.sampleAtInputAngle(targetAngle).poses.size === project.parts.length;
         const check = await inspectUnifiedMechanism(app.engine.getGeometryProject(project.id), id);
