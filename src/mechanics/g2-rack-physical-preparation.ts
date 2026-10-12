@@ -3,6 +3,7 @@ import {EditorError,type Part,type Project,type Vec2,type Vec3} from '../core/ty
 import {partQuaternion} from '../core/geometry';
 import {inspectSolidPair,sweepSolidPair} from '../manufacturing/solid-inspection';
 import {G2_MEMBER_FIELDS} from './g2-model';
+import {actualBoardStockIssue} from './actual-board-stock';
 import {inspectG2Construction,isG2ConstructionCurrent,type G2ConstructionReport} from './g2-construction';
 import {getShaftWorldFrame} from './inspection';
 import {getDriveVelocityGainPerSec} from './model';
@@ -78,7 +79,7 @@ export async function prepareRackPhysicalMechanism(project:Project,mechanismId:s
     const parts=new Map(project.parts.map(p=>[p.id,p])),bodyById=new Map(data.bodies.map(b=>[b.id,b])),bodies=m.bodyIds.map(id=>bodyById.get(id)??fail('RACK_PHYSICAL_BODY_MISSING','Missing actual body: '+id));
     for(const body of bodies){unique(body.partIds,'Body material');unique(body.fixedSourceJointIds,'Body glue');if(!body.partIds.length||!body.partIds.includes(body.referencePartId))fail('RACK_PHYSICAL_BODY_INVALID','Body reference must be an actual member.');}
     result.sourcePartIds=bodies.flatMap(b=>b.partIds);unique(result.sourcePartIds,'Whole mass ownership');
-    for(const id of result.sourcePartIds){const p=parts.get(id);if(!p)fail('RACK_PHYSICAL_PART_MISSING','Missing real material: '+id);if(!p.stockId||!project.stocks?.some(s=>s.id===p.stockId))fail('RACK_PHYSICAL_STOCK_MISSING','Every board needs actual production stock.');}
+    for(const id of result.sourcePartIds){const p=parts.get(id);if(!p)fail('RACK_PHYSICAL_PART_MISSING','Missing real material: '+id);const stockIssue=actualBoardStockIssue(project,p);if(stockIssue)fail('RACK_PHYSICAL_STOCK_MISSING',stockIssue);}
     if(result.sourcePartIds.length!==project.parts.length)fail('RACK_PHYSICAL_WORLD_UNSUPPORTED','No external world board may be omitted.');
     const rack=data.g2.racks.find(r=>r.id===m.rackIds![0]),mesh=data.g2.rackMeshes.find(r=>r.id===m.rackMeshIds![0]),gear=data.gears.find(g=>g.id===m.gearIds[0]),shaft=data.shafts.find(s=>s.id===m.shaftIds[0]);
     if(!rack||!mesh||!gear||!shaft||mesh.rackId!==rack.id||mesh.pinionGearId!==gear.id||gear.shaftId!==shaft.id||!rack.bodyId||!rack.prismaticJointId)fail('RACK_PHYSICAL_BINDING_INVALID','Real profile, body, shaft and mesh references must agree.');

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {EditorError, type Part, type Project, type Vec2, type Vec3} from '../core/types';
 import {localToWorld, partQuaternion} from '../core/geometry';
 import {G2_MEMBER_FIELDS} from './g2-model';
+import {actualBoardStockIssue} from './actual-board-stock';
 import {inspectG2Construction, isG2ConstructionCurrent, type G2ConstructionReport} from './g2-construction';
 import {getShaftWorldFrame} from './inspection';
 import {getDriveVelocityGainPerSec} from './model';
@@ -82,7 +83,7 @@ export async function prepareFourBarPhysicalMechanism(project:Project,mechanismI
     const bodies=m.bodyIds.map(id=>byBody.get(id)??fail('FOURBAR_PHYSICAL_BODY_MISSING','Actual body is absent: '+id));
     for(const body of bodies){unique(body.partIds,'Body Part ownership');unique(body.fixedSourceJointIds,'Body glue sources');if(!body.partIds.length||!body.partIds.includes(body.referencePartId))fail('FOURBAR_PHYSICAL_BODY_INVALID','Body must include its actual reference Part.');}
     result.sourcePartIds=bodies.flatMap(body=>body.partIds);unique(result.sourcePartIds,'All physical Part ownership');
-    for(const id of result.sourcePartIds){const part=byPart.get(id);if(!part)fail('FOURBAR_PHYSICAL_PART_MISSING','Actual material board or pin is absent: '+id);if(!part.stockId||!project.stocks?.some(stock=>stock.id===part.stockId))fail('FOURBAR_PHYSICAL_STOCK_MISSING','Every actual board needs an existing production stock.');}
+    for(const id of result.sourcePartIds){const part=byPart.get(id);if(!part)fail('FOURBAR_PHYSICAL_PART_MISSING','Actual material board or pin is absent: '+id);const stockIssue=actualBoardStockIssue(project,part);if(stockIssue)fail('FOURBAR_PHYSICAL_STOCK_MISSING',stockIssue);}
     if(result.sourcePartIds.length!==project.parts.length)fail('FOURBAR_PHYSICAL_WORLD_UNSUPPORTED','Unselected world boards cannot be omitted from the physical source.');
     const record=data.g2.fourBars?.find(item=>item.id===m.fourBarIds![0]);if(!record)fail('FOURBAR_PHYSICAL_RECORD_MISSING','Actual four-bar record is absent.');
     const shafts=m.shaftIds.map(id=>data.shafts.find(shaft=>shaft.id===id)??fail('FOURBAR_PHYSICAL_SHAFT_MISSING','Actual shaft is absent: '+id)),input=shafts.find(shaft=>shaft.id===record.inputShaftId),output=shafts.find(shaft=>shaft.id===record.outputShaftId);

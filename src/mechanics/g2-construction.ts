@@ -6,6 +6,7 @@ import {g2CurrentSourceSignature, prepareIsolatedG2Runtime} from './g2-runtime';
 import {inspectG2Mechanism, type G2ProjectInspection} from './g2-inspection';
 import type {MechanismConstructionOptions, MechanismConstructionReport, MechanismConstructionEvidence, VerifiedMechanicsConnectionEdge} from './inspection-types';
 import {composedCurrentSourceSignature, mechanismIsComposed, prepareIsolatedComposedRuntime, inspectComposedMechanism} from './composed-runtime';
+import {logDiagnostic} from '../diagnostics/client-log';
 
 export interface G2PartSource {
   partId: string; bodyId: string; stockId: string | null; geometryDigest: string; designPoseDigest: string; stockManufacturingDigest: string;
@@ -31,7 +32,7 @@ export async function inspectG2Construction(project: Project, mechanismId: strin
     status: 'incomplete', diagnostics: [], evidence: [], elapsedMs: 0, g2CertificateVersion: 1, sourceDigest: '', partSources: [], connectionEdges: [],
     scope: '原始G2工程的真实板件/板材/胶面/孔轴/挡圈/导轨与机构方程、原成员和全部world材料工作范围联合构造证书。非刚性啮合/滚轮边仅表示实际连接并保留自由度；不证明受载、重力回程力、自由机架稳定或生产物理通过。'};
   const diagnostic = (code: string, message: string, severity: Diagnostic['severity'] = 'error', extra: Partial<Diagnostic> = {}) => report.diagnostics.push({severity, code, message, mechanismId, ...extra});
-  let runtime: Awaited<ReturnType<typeof prepareIsolatedG2Runtime>> | undefined, signature = '';
+  let runtime: Awaited<ReturnType<typeof prepareIsolatedG2Runtime>> | undefined, signature = '', phase = 'initial';
   const finish = () => {report.elapsedMs = performance.now() - started; return report;};
   try {
     if (cancelled(options)) {diagnostic('CONSTRUCTION_CANCELLED', 'G2构造检查已取消', 'warning'); return finish();}
@@ -40,12 +41,12 @@ export async function inspectG2Construction(project: Project, mechanismId: strin
     const progress = (ratio: number, message: string) => {options.onProgress?.(ratio, message); current();};
     const mechanism = project.mechanics!.mechanisms.find(m => m.id === mechanismId)!, {id: _id, name: _name, ...members} = mechanism;
     report.mechanismMembers = structuredClone(members);
-    runtime = await (mechanismIsComposed(project, mechanismId) ? prepareIsolatedComposedRuntime : prepareIsolatedG2Runtime)(project, mechanismId); current();
+    phase = 'runtime'; runtime = await (mechanismIsComposed(project, mechanismId) ? prepareIsolatedComposedRuntime : prepareIsolatedG2Runtime)(project, mechanismId); current();
     // Each copied support row explicitly identifies its verified subproblem.
     // No projected member list or projected status is relabelled as original.
     report.evidence = structuredClone(runtime.boardSourceReport.evidence).map(row => ({...row, details: {...row.details, provenance: 'actual-board-support-subproblem'}}));
     report.diagnostics.push(...structuredClone(runtime.boardSourceReport.diagnostics));
-    progress(.1, '核对原G2成员与逐片真实SHA/板材摘要');
+    phase = 'part-sources'; progress(.1, '核对原G2成员与逐片真实SHA/板材摘要');
     const data = project.mechanics!, bodies = mechanism.bodyIds.map(id => data.bodies.find(body => body.id === id)!), owners = new Map(bodies.flatMap(body => body.partIds.map(id => [id, body.id] as const)));
     for (const [partId, bodyId] of owners) {
       if (cancelled(options)) {diagnostic('CONSTRUCTION_CANCELLED', 'G2逐片源摘要检查已取消', 'warning'); return finish();}
@@ -53,7 +54,7 @@ export async function inspectG2Construction(project: Project, mechanismId: strin
       report.partSources.push({partId, bodyId, stockId: part.stockId ?? null, geometryDigest: await geometryDigest(part),
         designPoseDigest: await recipeDigest('part-design-pose', {position: part.position, rotation: part.rotation, stockId: part.stockId ?? null}, 'g2-source/1'), stockManufacturingDigest: await recipeDigest('stock-manufacturing', getPartManufacturing(project, part), 'g2-source/1')}); current();
     }
-    const g2 = data.g2!, external = (id: string) => data.gears.find(g => g.id === id)!, internal = (id: string) => g2.internalGears.find(g => g.id === id)!;
+    phase = 'connections'; const g2 = data.g2!, external = (id: string) => data.gears.find(g => g.id === id)!, internal = (id: string) => g2.internalGears.find(g => g.id === id)!;
     const evidence = (check: MechanismConstructionEvidence['check'], id: string, partIds: string[], details: Record<string, unknown>) => report.evidence.push({check, entityId: id, partIds: [...new Set(partIds)], status: 'passed', details: structuredClone(details)});
     const edge = (type: VerifiedMechanicsConnectionEdge['type'], id: string, a: string, b: string) => {if (a !== b) report.connectionEdges.push({type, sourceId: id, partA: a, partB: b, rigid: false});};
     for (const id of mechanism.gearIds) {const gear = external(id); evidence('gear', id, [gear.partId], {record: gear, source: 'actual-external-profile-SHA-stock-and-runtime-binding'});}
@@ -76,14 +77,14 @@ export async function inspectG2Construction(project: Project, mechanismId: strin
       if (collection === 'fourBars') {const four = g2.fourBars!.find(r => r.id === id)!; partIds = [four.frameBodyId, data.shafts.find(s => s.id === four.inputShaftId)!.bodyId, four.couplerBodyId, data.shafts.find(s => s.id === four.outputShaftId)!.bodyId].flatMap(id => data.bodies.find(b => b.id === id)!.partIds);}
       evidence(checks[index], id, partIds, {record, runtimeKind: runtime.kind, provenance: 'original-G2-record-and-actual-cuttable-Part-references'});
     }
-    report.g2 = await (mechanismIsComposed(project, mechanismId) ? inspectComposedMechanism : inspectG2Mechanism)(project, mechanismId, {maximumIntervals: options.maximumMeshIntervals, cancelled: () => cancelled(options), onProgress: (r, message) => progress(.1 + .85 * r, message)}); current();
+    phase = 'working-range'; report.g2 = await (mechanismIsComposed(project, mechanismId) ? inspectComposedMechanism : inspectG2Mechanism)(project, mechanismId, {maximumIntervals: options.maximumMeshIntervals, cancelled: () => cancelled(options), onProgress: (r, message) => progress(.1 + .85 * r, message)}); current();
     if (report.g2.status !== 'passed' || !report.g2.completeWorkingRangeCertified) {
       report.status = report.g2.status === 'failed' ? 'failed' : 'incomplete'; diagnostic('G2_CONSTRUCTION_MATERIAL_' + report.g2.status.toUpperCase(), report.g2.reason ?? '原G2工程完整材料工作范围没有通过', report.status === 'failed' ? 'error' : 'warning', {partId: report.g2.affectedPartIds[0]});
       report.connectionEdges = []; return finish();
     }
     evidence('g2-world-motion', mechanismId, project.parts.map(p => p.id), {completeCycleCertified: report.g2.completeCycleCertified, completeDriveCycleCertified: report.g2.completeDriveCycleCertified, completeWorkingRangeCertified: report.g2.completeWorkingRangeCertified,
       inputRangeRad: report.g2.inputRangeRad, repeatInputTurns: report.g2.repeatInputTurns, driveCycleInputTurns: report.g2.driveCycleInputTurns, consideredPairs: report.g2.consideredPairs, checkedPairs: report.g2.checkedPairs, provenance: 'complete-original-world-geometry'});
-    report.sourceDigest = await recipeDigest('g2-original-construction-source', {signature}, 'g2-construction/1'); current();
+    phase = 'certificate'; report.sourceDigest = await recipeDigest('g2-original-construction-source', {signature}, 'g2-construction/1'); current();
     progress(1, '原G2工程联合构造与完整材料证书已核验');
     if (cancelled(options)) {diagnostic('CONSTRUCTION_CANCELLED', 'G2构造完成回调中已取消，不能放行', 'warning'); report.connectionEdges = []; return finish();}
     current(); report.status = 'passed';
@@ -91,10 +92,14 @@ export async function inspectG2Construction(project: Project, mechanismId: strin
     capabilities.set(report, {signature, projectId: project.id, revision, mechanismId, digest: report.sourceDigest, members: report.mechanismMembers, evidence: report.evidence, parts: report.partSources, edges: report.connectionEdges, motion: report.g2});
     return finish();
   } catch (error) {
-    report.connectionEdges = []; const e = error as {code?: string; message?: string; details?: {diagnostics?: Diagnostic[]}}, code = e.code ?? 'G2_CONSTRUCTION_EXCEPTION';
+    // Rejections may be null/undefined/non-Error values. Reporting them must
+    // never throw a second exception or invoke the failing callback again.
+    report.connectionEdges = []; const e = error && typeof error === 'object' ? error as {code?: string; message?: string; details?: {diagnostics?: Diagnostic[]}} : {}, code = typeof e.code === 'string' ? e.code : 'G2_CONSTRUCTION_EXCEPTION';
     const sourceFailed = code === 'G2_BOARD_CONSTRUCTION_UNVERIFIED' && e.details?.diagnostics?.some(d => d.severity === 'error');
-    const unresolved = cancelled(options) || error instanceof TypeError || code === 'G2_CONSTRUCTION_EXCEPTION' || /SOURCE_CHANGED|STALE|UNSUPPORTED|UNSOLVED|INCOMPLETE|MISSING|UNBOUND|CANCELLED/.test(code) || code === 'G2_BOARD_CONSTRUCTION_UNVERIFIED' && !sourceFailed;
-    report.status = unresolved ? 'incomplete' : 'failed'; diagnostic(code, e.message ?? String(error), unresolved ? 'warning' : 'error'); return finish();
+    const unresolved = options.signal?.aborted || error instanceof TypeError || code === 'G2_CONSTRUCTION_EXCEPTION' || /SOURCE_CHANGED|STALE|UNSUPPORTED|UNSOLVED|INCOMPLETE|MISSING|UNBOUND|CANCELLED/.test(code) || code === 'G2_BOARD_CONSTRUCTION_UNVERIFIED' && !sourceFailed;
+    const message = typeof e.message === 'string' ? e.message : typeof error === 'string' ? error : '构造检查收到非标准异常（'+(error===null?'null':typeof error)+'），未完成核验。';
+    logDiagnostic({level:'error',category:'mechanics',event:'construction-error',message,context:{projectId:project.id,revision,phase,errorCode:code,stack:error instanceof Error?error.stack:undefined}});
+    report.status = unresolved ? 'incomplete' : 'failed'; diagnostic(code, message, unresolved ? 'warning' : 'error'); return finish();
   }
   finally {runtime?.dispose();}
 }

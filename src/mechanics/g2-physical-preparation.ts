@@ -6,6 +6,7 @@ import {getShaftWorldFrame} from './inspection';
 import type {MechanismConstructionOptions} from './inspection-types';
 import type {BoardBody, RevoluteMotionJoint} from './model';
 import {getDriveVelocityGainPerSec} from './model';
+import {actualBoardStockIssue} from './actual-board-stock';
 import type {PlanarMotorInput, PlanarRotorInput} from './planar-contact';
 import {inspectFixedAxisFrameEnvelopes, type FrameEnvelopeReport} from './rotation-envelope';
 import {assembleFloatingMass, spatialBoardMass, type FloatingBodyKinematics, type FloatingDriveReaction, type SpatialBoardMass, type SpatialTensor, type UnitQuaternion} from './floating-base-physics';
@@ -69,7 +70,7 @@ export async function prepareG2PhysicalMechanism(project: Project, mechanismId: 
     for (const body of bodies) {unique(body.partIds, 'Body boards'); unique(body.fixedSourceJointIds, 'Body glue'); if (!body.partIds.length || !body.partIds.includes(body.referencePartId)) fail('G2_PHYSICAL_BODY_INVALID', 'An actual rigid body needs its real reference board and members.');}
     const partIds = bodies.flatMap(body => body.partIds); unique(partIds, 'All moving/frame board ownership'); result.sourcePartIds = [...partIds];
     for (const id of partIds) {const part = partById.get(id); if (!part) fail('G2_PHYSICAL_PART_MISSING', 'Actual board omitted from the source: ' + id);
-      if (!part.stockId || !project.stocks?.some(stock => stock.id === part.stockId)) fail('G2_PHYSICAL_STOCK_MISSING', 'Every board must refer to a real production stock: ' + id);}
+      const stockIssue=actualBoardStockIssue(project,part);if(stockIssue)fail('G2_PHYSICAL_STOCK_MISSING',stockIssue);}
     if (partIds.length !== project.parts.length) fail('G2_PHYSICAL_WORLD_UNSUPPORTED', 'The physical compiler cannot silently omit unselected world boards; place every physical board in the supported mechanism.');
     const m = mechanism;
     if ((m.internalMeshIds?.length ?? 0) !== 1 || (m.internalGearIds?.length ?? 0) !== 1 || m.gearIds.length !== 1 || m.meshIds.length || m.sliderCrankIds.length

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {EditorError,type Part,type Project,type Vec3} from '../core/types';
 import {partQuaternion} from '../core/geometry';
 import {G2_MEMBER_FIELDS} from './g2-model';
+import {actualBoardStockIssue} from './actual-board-stock';
 import {inspectG2Construction,isG2ConstructionCurrent,type G2ConstructionReport} from './g2-construction';
 import type {MechanismConstructionOptions} from './inspection-types';
 import {getShaftWorldFrame} from './inspection';
@@ -53,7 +54,7 @@ export async function preparePlanetaryPhysicalMechanism(project:Project,mechanis
     result.sourcePartIds=bodies.flatMap(b=>b.partIds);unique(result.sourcePartIds,'Actual mass ownership');
     if(result.sourcePartIds.length!==project.parts.length||project.parts.some(p=>!result.sourcePartIds.includes(p.id)))fail('PLANETARY_PHYSICAL_WORLD_UNSUPPORTED','Every product board must be represented, including the fixed ring and pins.');
     for(const body of bodies){unique(body.partIds,'Body boards');if(!body.partIds.length||!body.partIds.includes(body.referencePartId))fail('PLANETARY_PHYSICAL_BODY_INVALID','Body reference is not a real member.');}
-    for(const id of result.sourcePartIds){const p=partById.get(id);if(!p||!p.stockId||!project.stocks?.some(s=>s.id===p.stockId))fail('PLANETARY_PHYSICAL_STOCK_MISSING','Every board needs its actual stock.');}
+    for(const id of result.sourcePartIds){const p=partById.get(id);if(!p)fail('PLANETARY_PHYSICAL_STOCK_MISSING','Actual board is missing: '+id);const stockIssue=actualBoardStockIssue(project,p);if(stockIssue)fail('PLANETARY_PHYSICAL_STOCK_MISSING',stockIssue);}
     const joints=m.motionJointIds.map(id=>data.motionJoints.find(j=>j.id===id)??fail('PLANETARY_PHYSICAL_JOINT_MISSING','Missing source joint.'));
     if(m.frameBodyIds.length!==1||!m.bodyIds.includes(m.frameBodyIds[0]))fail('PLANETARY_PHYSICAL_FRAME_UNSUPPORTED','One actual common frame root is required.');
     const frameIds=new Set(m.frameBodyIds);let changed=true;

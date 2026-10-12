@@ -3,6 +3,7 @@ import {EditorError,type Part,type Project,type Vec3} from '../core/types';
 import {localToWorld,partQuaternion} from '../core/geometry';
 import {inspectSolidPair} from '../manufacturing/solid-inspection';
 import {G2_MEMBER_FIELDS} from './g2-model';
+import {actualBoardStockIssue} from './actual-board-stock';
 import {inspectG2Construction,isG2ConstructionCurrent,type G2ConstructionReport} from './g2-construction';
 import {getShaftWorldFrame} from './inspection';
 import {getDriveVelocityGainPerSec} from './model';
@@ -60,7 +61,7 @@ export async function prepareCamPhysicalMechanism(project:Project,mechanismId:st
     for(const body of bodies){unique(body.partIds,'Body Part ownership');unique(body.fixedSourceJointIds,'Body glue');if(!body.partIds.length||!body.partIds.includes(body.referencePartId))fail('BODY_INVALID','Every body needs a real member reference.');}
     result.sourcePartIds=bodies.flatMap(body=>body.partIds);unique(result.sourcePartIds,'Whole mass ownership');
     if(result.sourcePartIds.length!==project.parts.length||result.sourcePartIds.some(id=>!parts.has(id)))fail('WORLD_UNSUPPORTED','Every original world Part must belong to exactly one actual physical body.');
-    for(const part of project.parts)if(!part.stockId||!project.stocks?.some(stock=>stock.id===part.stockId&&stock.manufacturing.materialThickness===part.thickness))fail('STOCK_INVALID','Each actual board thickness must match its existing production stock.');
+    for(const part of project.parts){const stockIssue=actualBoardStockIssue(project,part,0);if(stockIssue)fail('STOCK_INVALID',stockIssue);}
     const cam=data.g2.cams.find(item=>item.id===m.camIds![0]),follower=data.g2.camFollowers?.find(item=>item.id===m.camFollowerIds![0]);
     if(!cam||!follower||follower.camId!==cam.id||!cam.shaftId||cam.fixedBodyId)fail('BINDING_INVALID','Cam profile and follower must reference their actual driven board shaft.');
     if(follower.closure.type!=='gravity'||follower.closure.gravityDirectionWorldUnit.some((value,i)=>value!==[0,-1,0][i]))fail('RETURN_UNSUPPORTED','Only explicitly declared actual downward gravity return is supported; no spring or capture track is invented.');
