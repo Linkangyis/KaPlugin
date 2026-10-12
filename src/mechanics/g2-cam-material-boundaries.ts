@@ -3,9 +3,9 @@ import {partQuaternion} from '../core/geometry';
 import type {Part,Project,Vec2,Vec3} from '../core/types';
 import {planarBoundaryGeometry,type PlanarWorldShape} from './planar-contact';
 import {isCamPhysicalPreparationCurrent,type CamPhysicalPreparation,type CamPhysicalState} from './g2-cam-physical-preparation';
-import {boardPointFrame,compileMovingBoardBoundary,certifyMovingBoardInterval,movingBoundaryNormalJacobian,type MovingBoardBoundary,type BoardMaterialPoint,type MixedBoundaryPose} from './mixed-board-boundaries';
+import {boardPointFrame,compileMovingBoardBoundary,rebaseMovingBoardBoundaries,certifyMovingBoardInterval,movingBoundaryNormalJacobian,type MovingBoardBoundary,type BoardMaterialPoint,type MixedBoundaryPose} from './mixed-board-boundaries';
 
-export interface CamMaterialBoundaryRegistry {kind:'actual-cam-moving-boundary';projectId:string;revision:number;mechanismId:string;sourceDigest:string;sourcePartIds:readonly string[];coordinateUnits:readonly ['rad','mm','rad'];physicalPassed:false}
+export interface CamMaterialBoundaryRegistry {kind:'actual-cam-moving-boundary';projectId:string;revision:number;mechanismId:string;sourceDigest:string;sourcePartIds:readonly string[];coordinateUnits:readonly ['rad','mm','rad'];materialReferenceBodyId:string;physicalPassed:false}
 export interface CamBoundaryContact {
   kind:'cam-roller'|'material-boundary'|'actual-end-stop';partA:string;partB:string;bodyA:string;bodyB:string;gapMm:number;
   normalFrameAtoB:Vec3;normalWorldAtoB:Vec3;normalJacobian:number[];pointA:BoardMaterialPoint;pointB:BoardMaterialPoint;
@@ -67,7 +67,8 @@ export function createCamMaterialBoundaries(project:Project,source:CamPhysicalPr
   const contactIds=[source.contactSource.camPartId,...source.contactSource.rollerPartIds];if(contactIds.some(id=>!boundaries.some(boundary=>boundary.part.id===id&&cache.initialPlanar.has(boundary))))throw new Error('Actual cam and roller material faces must be parallel to the declared source plane.');
   // Likely active contact first gives prompt rejection of an invalid candidate;
   // every one of the same source boards is still checked before a pass.
-  cache.materialOrder=[...contactIds.map(id=>boundaries.find(boundary=>boundary.part.id===id)!),...boundaries.filter(boundary=>!contactIds.includes(boundary.part.id))];
+  const materialReferenceBodyId=boundaries.find(boundary=>boundary.part.id===source.contactSource!.camPartId)!.bodyId;
+  cache.materialOrder=rebaseMovingBoardBoundaries([...contactIds.map(id=>boundaries.find(boundary=>boundary.part.id===id)!),...boundaries.filter(boundary=>!contactIds.includes(boundary.part.id))],materialReferenceBodyId,source.coordinateUnits);
   // At each source-proved limit recover opposed actual cut edges. The guide
   // limit number alone does not create a synthetic wall or contact surface.
   for(const stop of source.endStops){const normal=scale(source.guideAxisFrameUnit,stop.side==='upper'?1:-1),q=[0,stop.limitMm,0],before=cache.stops.length;
@@ -82,7 +83,7 @@ export function createCamMaterialBoundaries(project:Project,source:CamPhysicalPr
     }
     if(cache.stops.length===before)throw new Error('A declared cam guide limit has no opposed real material edges at its source position.');
   }
-  const registry:CamMaterialBoundaryRegistry=Object.freeze({kind:'actual-cam-moving-boundary',projectId:source.projectId,revision:source.revision,mechanismId:source.mechanismId,sourceDigest:source.sourceDigest!,sourcePartIds:Object.freeze([...source.sourcePartIds]),coordinateUnits:Object.freeze(['rad','mm','rad'] as const),physicalPassed:false});capabilities.set(registry,cache);return registry;
+  const registry:CamMaterialBoundaryRegistry=Object.freeze({kind:'actual-cam-moving-boundary',projectId:source.projectId,revision:source.revision,mechanismId:source.mechanismId,sourceDigest:source.sourceDigest!,sourcePartIds:Object.freeze([...source.sourcePartIds]),coordinateUnits:Object.freeze(['rad','mm','rad'] as const),materialReferenceBodyId,physicalPassed:false});capabilities.set(registry,cache);return registry;
 }
 function query(project:Project,registry:CamMaterialBoundaryRegistry,state:CamPhysicalState,searchDistanceMm:number,trial:boolean,base?:Pick<MixedBoundaryPose,'positionWorldMm'|'rotationWorld'>){
   const cache=lookup(project,registry),source=cache.source;let withinDeclaredTravel=true;if(trial)withinDeclaredTravel=source.evaluateTrialBodies!(state).withinDeclaredTravel;else source.evaluateBodies!(state);if(!Number.isFinite(searchDistanceMm)||searchDistanceMm<0)throw new Error('Contact search distance must be finite and nonnegative.');
@@ -101,7 +102,7 @@ export function queryCamMaterialContacts(project:Project,registry:CamMaterialBou
 export function queryCamTrialMaterialContacts(project:Project,registry:CamMaterialBoundaryRegistry,state:CamPhysicalState,searchDistanceMm:number,base?:Pick<MixedBoundaryPose,'positionWorldMm'|'rotationWorld'>){return query(project,registry,state,searchDistanceMm,true,base);}
 export function certifyCamMaterialInterval(project:Project,registry:CamMaterialBoundaryRegistry,from:CamPhysicalState,to:CamPhysicalState,options:Parameters<typeof certifyMovingBoardInterval>[3]={}){
   const cache=lookup(project,registry);try{cache.source.certifyCoordinateRange!(from,to);}catch(error){const e=error as{code?:string;message?:string};return{status:'failed' as const,physicalPassed:false as const,materialPassed:false as const,code:e.code==='CAM_PHYSICAL_TRAVEL_EXCEEDED'?'ACTUAL_GUIDE_TRAVEL_EXCEEDED':'INVALID_CAM_COORDINATES',reason:e.message??String(error),sourceDigest:registry.sourceDigest,sourcePartIds:registry.sourcePartIds};}
-  const proof=certifyMovingBoardInterval(cache.materialOrder,coords(from),coords(to),options);return{...proof,materialPassed:proof.status==='passed',sourceDigest:registry.sourceDigest,coordinateUnits:registry.coordinateUnits};
+  const proof=certifyMovingBoardInterval(cache.materialOrder,coords(from),coords(to),options);return{...proof,materialPassed:proof.status==='passed',sourceDigest:registry.sourceDigest,coordinateUnits:registry.coordinateUnits,materialReferenceBodyId:registry.materialReferenceBodyId,proofFrame:'common-inverse-body-transform' as const};
 }
 /** Detached real Part poses in the prepared common frame, never an ideal cam
  * preview. Original body ownership, cut profiles and source data stay intact. */

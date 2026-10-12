@@ -1,6 +1,7 @@
 import {closeHomogeneousContactRows} from './floating-nullspace';
 import type {FloatingMassSystem,FloatingContactConstraint} from './floating-base-physics';
 import {factorRefinedFloatingMass} from './floating-refined-mass';
+import {constrainedNormalSubspaceForce} from './floating-normal-subspace-force';
 
 const dot=(a:readonly number[],b:readonly number[])=>a.reduce((sum,value,i)=>sum+value*b[i],0);
 const multiply=(a:readonly number[][],x:readonly number[])=>a.map(row=>dot(row,x));
@@ -15,7 +16,7 @@ const multiply=(a:readonly number[][],x:readonly number[])=>a.map(row=>dot(row,x
  * cone or complementarity cannot be proved this returns undefined for the
  * caller's original coupled unilateral/Coulomb operator. No frame coordinate,
  * mechanism coordinate, or tiny angular speed is hard-coded to zero. */
-export function constrainedBoardContactForce(system:FloatingMassSystem,velocity:readonly number[],motorForce:readonly number[],contacts:readonly FloatingContactConstraint[],durationSec:number,diagnostic?:{reason?:string;details?:unknown}){
+function constrainedStickingBoardContactForce(system:FloatingMassSystem,velocity:readonly number[],motorForce:readonly number[],contacts:readonly FloatingContactConstraint[],durationSec:number,diagnostic?:{reason?:string;details?:unknown}){
   const reject=(reason:string,details?:unknown)=>{if(diagnostic){diagnostic.reason=reason;diagnostic.details=details;}return undefined;};
   const matrix=system.matrix,n=matrix.length;
   if(!n||velocity.length!==n||motorForce.length!==n||![...velocity,...motorForce,durationSec].every(Number.isFinite)||durationSec<=0)throw new Error('Actual contact-force inputs must be finite and dimensionally complete.');
@@ -70,5 +71,17 @@ export function constrainedBoardContactForce(system:FloatingMassSystem,velocity:
       velocityReconstructionResidual:reconstruction,velocityReconstructionRoundoffBound:roundoff,momentumResidual,releasedContactIds:contacts.filter((_,index)=>!active.includes(index)).map(contact=>contact.id),
       scope:'Direct external momentum in actual ground/normal contact nullspace, compressive reactions and Coulomb cones, accurate-residual mass solves with original component reconstruction and frozen-mass work gates. Continuous force only; not an impact or whole-trajectory certificate.'};
   }
+  return undefined;
+}
+
+/** One shared continuous-force entry point. Real sticking contacts use direct
+ * full-space momentum; a sliding ground may use the real continuing internal
+ * normal subspace. New impacts/opening-ground chronology stay with the caller. */
+export function constrainedBoardContactForce(system:FloatingMassSystem,velocity:readonly number[],motorForce:readonly number[],contacts:readonly FloatingContactConstraint[],durationSec:number,diagnostic?:{reason?:string;details?:unknown}){
+  const stickingDiagnostic:{reason?:string;details?:unknown}={},sticking=constrainedStickingBoardContactForce(system,velocity,motorForce,contacts,durationSec,stickingDiagnostic);
+  if(sticking){if(diagnostic){delete diagnostic.reason;delete diagnostic.details;}return sticking;}
+  const subspaceDiagnostic:{reason?:string;details?:unknown}={},subspace=constrainedNormalSubspaceForce(system,velocity,motorForce,contacts,durationSec,subspaceDiagnostic);
+  if(subspace){if(diagnostic){delete diagnostic.reason;delete diagnostic.details;}return subspace;}
+  if(diagnostic){diagnostic.reason='continuous-contact-force-unresolved';diagnostic.details={sticking:stickingDiagnostic,normalSubspace:subspaceDiagnostic};}
   return undefined;
 }

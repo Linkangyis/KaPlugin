@@ -49,6 +49,46 @@ export function compileMovingBoardBoundary(bodyId:string,part:Part,motion:BoardB
   if(!cells.length)throw new Error('Part has no material cells.');const outerVertices=normalizeProfile(part).outline.flatMap(([x,y])=>[-part.thickness/2,part.thickness/2].map(z=>localToWorld(part,[x,y,z]))),outerEnvelope={vertices:outerVertices,radiusMm:radius(outerVertices)};
   const boundary=frozen({bodyId,part:structuredClone(part),motion:structuredClone(motion),cells,outerEnvelope});compiledBoundaries.add(boundary);return boundary;
 }
+
+/** Put the COMPLETE supplied material set in one actual body's moving frame.
+ * If A(q)=O_m ... O_1, append O_m^-1,...,O_1^-1 to EVERY body's listed
+ * operation pipeline. Distances/intersections are invariant under this common
+ * rigid transform at each time. Original absolute independent coordinates,
+ * material vertices/holes/thickness and body/Part identities are retained.
+ *
+ * Only exact adjacent inverse descriptors cancel; nearby axes are not equal,
+ * nor may a rotation cancel across a noncommuting translation. This is a
+ * geometry proof coordinate choice, never a constraint fixing a physical body.
+ * Ground, inertia and contact impulses must stay in their original frame. */
+export function rebaseMovingBoardBoundaries(boundaries:readonly MovingBoardBoundary[],referenceBodyId:string,coordinateUnits:readonly BoardCoordinateUnit[]):MovingBoardBoundary[]{
+  if(!boundaries.length||!Array.isArray(coordinateUnits)||!coordinateUnits.length||Array.from(coordinateUnits).some(unit=>unit!=='rad'&&unit!=='mm'))throw new Error('Relative material proof requires the full compiled boards and declared units.');
+  if(boundaries.some(boundary=>!compiledBoundaries.has(boundary)))throw new Error('Relative material proof requires immutable compiled boundaries, not copied geometry handles.');
+  const ids=boundaries.map(boundary=>boundary.part.id);if(new Set(ids).size!==ids.length)throw new Error('Every source Part must occur exactly once in a relative material proof.');
+  const normalize=(motion:BoardBoundaryMotion):BoardMotionOperation[]=>{
+    if(motion.kind==='fixed')return[];
+    if(motion.kind==='chain'){
+      if(motion.coordinateUnits.length!==coordinateUnits.length||motion.coordinateUnits.some((unit,i)=>unit!==coordinateUnits[i]))throw new Error('Relative material proof coordinate units disagree.');
+      return structuredClone([...motion.operations]);
+    }
+    if(coordinateUnits[motion.coordinateIndex]!==motion.unit)throw new Error('Relative material proof coordinate units disagree.');
+    return motion.kind==='rotation'?[{kind:'rotate-z',coordinate:motion.coordinateIndex,axisFrameMm:[...motion.axisFrameMm],direction:1}]
+      :[{kind:'translate',coordinate:motion.coordinateIndex,axisFrameUnit:[...motion.axisFrameUnit]}];
+  };
+  const sameVector=(a:Vec3,b:Vec3)=>a.every((value,i)=>value===b[i]),bodyOperations=new Map<string,BoardMotionOperation[]>(),zero=Array(coordinateUnits.length).fill(0);
+  for(const boundary of boundaries){const ops=normalize(boundary.motion),old=bodyOperations.get(boundary.bodyId);boardMotionPointBounds(coordinateUnits,ops,[0,0,0],zero,zero);
+    if(old&&JSON.stringify(old)!==JSON.stringify(ops))throw new Error('One actual rigid body cannot have inconsistent material motion chains.');bodyOperations.set(boundary.bodyId,ops);}
+  const reference=bodyOperations.get(referenceBodyId);if(!reference)throw new Error('The relative material reference body is not an actual supplied body.');
+  const inverse=reference.slice().reverse().map((op):BoardMotionOperation=>op.kind==='rotate-z'?{...op,direction:op.direction===1?-1:1}:{...op,axisFrameUnit:op.axisFrameUnit.map(value=>-value) as Vec3});
+  const opposite=(a:BoardMotionOperation,b:BoardMotionOperation)=>a.coordinate===b.coordinate&&(a.kind==='rotate-z'&&b.kind==='rotate-z'?a.direction===-b.direction&&sameVector(a.axisFrameMm,b.axisFrameMm):a.kind==='translate'&&b.kind==='translate'&&a.axisFrameUnit.every((value,i)=>value===-b.axisFrameUnit[i]));
+  const motions=new Map<string,BoardBoundaryMotion>();
+  for(const[id,ops]of bodyOperations){const reduced:BoardMotionOperation[]=[];for(const op of[...ops,...inverse]){if(reduced.length&&opposite(reduced[reduced.length-1],op))reduced.pop();else reduced.push(op);}
+    motions.set(id,reduced.length?{kind:'chain',coordinateUnits:[...coordinateUnits],operations:reduced}:{kind:'fixed'});}
+  return boundaries.map(boundary=>{
+    // Reuse exactly the immutable source material decomposition. No new hull,
+    // filled aperture, re-triangulation or implicit rigid union is introduced.
+    const relative=frozen({...boundary,motion:motions.get(boundary.bodyId)!});compiledBoundaries.add(relative);return relative;
+  });
+}
 /** Unit-aware point Jacobian: columns 0..2 are base mm, 3..5 base rad,
  * remaining columns use their coordinate descriptors (e.g. rad then mm). */
 export function movingBoundaryPointState(boundary:MovingBoardBoundary,point:BoardMaterialPoint,pose:MixedBoundaryPose,directionWorldUnit:Vec3){
@@ -92,6 +132,7 @@ export interface BoardIntervalResult {
   certifiedBoardEnvelopes:number;cachedRigidBoardPairs:number;
   cellPoseEvaluations:number;cellPoseCacheHits:number;
   hierarchyBoxTests:number;hierarchyCertifiedCellPairs:number;
+  relativeFrameCellProofs:number;relativeFrameCellAttempts:number;
   scope:string;
 }
 /** Continuous material proof for actual independent straight coordinate paths.
@@ -106,7 +147,7 @@ export function certifyMovingBoardInterval(boundaries:readonly MovingBoardBounda
   const partIds=boundaries.map(b=>b.part.id);if(new Set(partIds).size!==partIds.length)throw new Error('Each actual Part must occur exactly once.');
   const bodyMotions=new Map<string,string>(),units=new Map<number,string>(),unit=(index:number,value:string)=>{const prior=units.get(index);if(prior&&prior!==value)throw new Error('One independent coordinate cannot be both rad and mm.');units.set(index,value);};
   for(const b of boundaries){const motion=JSON.stringify(b.motion),previous=bodyMotions.get(b.bodyId);if(previous&&previous!==motion)throw new Error('Parts of one rigid body must share the same actual motion.');bodyMotions.set(b.bodyId,motion);qvalue(b.motion,from);qvalue(b.motion,to);if(b.motion.kind==='chain')b.motion.coordinateUnits.forEach((value,index)=>unit(index,value));else if(b.motion.kind!=='fixed')unit(b.motion.coordinateIndex,b.motion.unit);}
-  const result:BoardIntervalResult={status:'passed',physicalPassed:false,from:[...from],to:[...to],sourcePartIds:partIds,checkedBoardPairs:0,certifiedCellIntervals:0,subdivisions:0,maximumDepth:0,certifiedBoardEnvelopes:0,cachedRigidBoardPairs:0,cellPoseEvaluations:0,cellPoseCacheHits:0,hierarchyBoxTests:0,hierarchyCertifiedCellPairs:0,scope:'Actual convex decompositions of every cut polygon, its holes and finite thickness; entire declared independent rad/mm straight coordinate interpolation only. Separated whole-board and swept-cell hierarchy envelopes are conservative supersets, never filled-hole collision geometry. Same-body immutable pairs retain their previously proved fixed relative geometry. This is not loaded dynamics, ground, energy, friction or production acceptance.'};
+  const result:BoardIntervalResult={status:'passed',physicalPassed:false,from:[...from],to:[...to],sourcePartIds:partIds,checkedBoardPairs:0,certifiedCellIntervals:0,subdivisions:0,maximumDepth:0,certifiedBoardEnvelopes:0,cachedRigidBoardPairs:0,cellPoseEvaluations:0,cellPoseCacheHits:0,hierarchyBoxTests:0,hierarchyCertifiedCellPairs:0,relativeFrameCellProofs:0,relativeFrameCellAttempts:0,scope:'Actual convex decompositions of every cut polygon, its holes and finite thickness; entire declared independent rad/mm straight coordinate interpolation only. Separated whole-board and swept-cell hierarchy envelopes are conservative supersets, never filled-hole collision geometry. A common inverse actual-body transform may prove the same full cell interval in relative coordinates, preserving all source material. Same-body immutable pairs retain their previously proved fixed relative geometry. This is not loaded dynamics, ground, energy, friction or production acceptance.'};
   let examined=0;
   // Scoped to THIS proof call and exact coordinate endpoints. No Part ID or
   // mutable Project is a cache key. A bounded set of interval caches avoids
@@ -120,7 +161,9 @@ export function certifyMovingBoardInterval(boundaries:readonly MovingBoardBounda
     const chordErrorMm=curveError(b,c,q0,q1),value={start,end,swept:sweptBox(start,end,chordErrorMm),chordErrorMm};cells.set(c,value);return value;
   };
   const fail=(status:'failed'|'incomplete',code:string,a:MovingBoardBoundary,b:MovingBoardBoundary,t:number,depth?:number)=>{result.status=status;result.code=code;result.partA=a.part.id;result.partB=b.part.id;result.atFraction=t;result.penetrationMm=depth;return false;};
-  const prove=(a:MovingBoardBoundary,ca:BoardConvexCell,b:MovingBoardBoundary,cb:BoardConvexCell,q0:readonly number[],q1:readonly number[],t0:number,t1:number,depth:number):boolean=>{
+  const relativePairs=new WeakMap<MovingBoardBoundary,WeakMap<MovingBoardBoundary,MovingBoardBoundary[]>>(),coordinateUnits=Array.from({length:from.length},(_,index)=>(units.get(index)??'rad') as BoardCoordinateUnit);
+  const relativePair=(a:MovingBoardBoundary,b:MovingBoardBoundary)=>{let pairs=relativePairs.get(a);if(!pairs){pairs=new WeakMap();relativePairs.set(a,pairs);}let pair=pairs.get(b);if(!pair){pair=rebaseMovingBoardBoundaries([a,b],a.motion.kind!=='fixed'?a.bodyId:b.bodyId,coordinateUnits);pairs.set(b,pair);}return pair;};
+  const prove=(a:MovingBoardBoundary,ca:BoardConvexCell,b:MovingBoardBoundary,cb:BoardConvexCell,q0:readonly number[],q1:readonly number[],t0:number,t1:number,depth:number,relative=false):boolean=>{
     if(options.cancelled?.())return fail('incomplete','MATERIAL_PROOF_CANCELLED',a,b,t0);
     if(++examined>maxIntervals)return fail('incomplete','MATERIAL_PROOF_BUDGET_EXHAUSTED',a,b,t0);
     result.maximumDepth=Math.max(result.maximumDepth,depth);const ap=poses(a,ca,q0,q1),bp=poses(b,cb,q0,q1),a0=ap.start,a1=ap.end,b0=bp.start,b1=bp.end;
@@ -128,9 +171,23 @@ export function certifyMovingBoardInterval(boundaries:readonly MovingBoardBounda
     for(const[n,t]of[[0,t0],[1,t1]] as const){const overlap=penetration(n?a1:a0,n?b1:b0);if(overlap>EPS)return fail('failed','ACTUAL_MATERIAL_OVERLAP',a,b,t,overlap);}
     for(const n of [...axes(a0,b0),...axes(a1,b1)]){const s=separation(a0,b0,n),e=separation(a1,b1,n),error=(ap.chordErrorMm+bp.chordErrorMm)*Math.hypot(n[0],n[1]);
       if(Math.max(Math.min(s.forward,e.forward),Math.min(s.reverse,e.reverse))>=error-EPS){result.certifiedCellIntervals++;return true;}}
+    // A touching finite face may rotate together with its opposing material.
+    // A fixed world SAT axis then cannot separate BOTH endpoints, however
+    // short the interval. Apply the same exact inverse motion to this pair and
+    // prove the same cells with the original budget/depth/curvature rules.
+    if(!relative&&a.motion.kind!=='fixed'&&b.motion.kind!=='fixed'&&compiledBoundaries.has(a)&&compiledBoundaries.has(b)){
+      const pair=relativePair(a,b);result.relativeFrameCellAttempts++;
+      if(prove(pair[0],ca,pair[1],cb,q0,q1,t0,t1,depth,true)){result.relativeFrameCellProofs++;return true;}
+      if(result.code!=='MATERIAL_INTERVAL_UNPROVED')return false;
+      // Relative coordinates are another sufficient certificate, not a
+      // replacement for a potentially better original frame. A proved real
+      // collision, cancellation or budget exhaustion still stops immediately.
+      // Both attempts consume the same explicit work budget and depth limit.
+      result.status='passed';delete result.code;delete result.partA;delete result.partB;delete result.atFraction;delete result.penetrationMm;
+    }
     if(depth>=maxDepth)return fail('incomplete','MATERIAL_INTERVAL_UNPROVED',a,b,t0);
     const mid=q0.map((v,i)=>v+(q1[i]-v)/2),tm=t0+(t1-t0)/2;result.subdivisions++;
-    return prove(a,ca,b,cb,q0,mid,t0,tm,depth+1)&&prove(a,ca,b,cb,mid,q1,tm,t1,depth+1);
+    return prove(a,ca,b,cb,q0,mid,t0,tm,depth+1,relative)&&prove(a,ca,b,cb,mid,q1,tm,t1,depth+1,relative);
   };
   const wholeBoxes=[new WeakMap<MovingBoardBoundary,Box>(),new WeakMap<MovingBoardBoundary,Box>()];
   const wholeBox=(boundary:MovingBoardBoundary,sameBody:boolean)=>{const cache=wholeBoxes[sameBody?0:1],cached=cache.get(boundary);if(cached)return cached;const end=sameBody?from:to,points=[...boundary.outerEnvelope.vertices.map(p=>boardPointFrame(boundary.motion,p,from)),...boundary.outerEnvelope.vertices.map(p=>boardPointFrame(boundary.motion,p,end))],bound=box(points),error=curveError(boundary,boundary.outerEnvelope,from,end);bound.min[0]-=error;bound.min[1]-=error;bound.max[0]+=error;bound.max[1]+=error;cache.set(boundary,bound);return bound;};

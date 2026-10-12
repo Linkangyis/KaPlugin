@@ -13,7 +13,7 @@ for(const name of['positive','negative','free-roller'])test('actual cam '+name+'
   const h=input.durationSec,mid=input.velocity.map((v:number,i:number)=>(v+result.velocity[i])/2),delta=result.velocity.map((v,i)=>v-input.velocity[i]);
   const kineticChange=dot(delta,input.system.matrix.map((row:number[])=>dot(row,mid))),work=h*dot(input.force,mid)+h*dot(input.system.gravityForce,mid)-h*dot(input.system.biasForce,mid)+dot(result.generalizedImpulseKgMm,mid);
   assert.ok(Math.abs(kineticChange-work)<=Math.max(Math.abs(kineticChange),Math.abs(work),Number.MIN_VALUE)*1e-9);
-  assert.ok(result.momentumResidual.every(Number.isFinite));assert.ok(result.velocityReconstructionResidual.every((r,i)=>Math.abs(r)<=result.velocityReconstructionRoundoffBound[i]));
+  if('momentumResidual'in result)assert.ok(result.momentumResidual.every(Number.isFinite));assert.ok(result.velocityReconstructionResidual.every((r,i)=>Math.abs(r)<=result.velocityReconstructionRoundoffBound[i]));
   if(name==='positive')assert.ok(result.velocity[6]>0);if(name==='negative')assert.ok(result.velocity[6]<0);if(name==='free-roller')assert.ok(Math.abs(result.velocity[8])>.5,'independent roller spin must survive actual support');
 });
 
@@ -39,6 +39,20 @@ test('actual71 eleven-coordinate grounded forces retain original forward reconst
     assert.equal(result.velocity.length,11);assert.ok(result.contacts.every(contact=>contact.valid));assert.ok(result.velocityReconstructionResidual.every((value,i)=>Math.abs(value)<=result.velocityReconstructionRoundoffBound[i]));
     if(entry.force[6])assert.equal(Math.sign(result.velocity[6]),Math.sign(entry.force[6]));
     assert.ok(result.velocity.slice(7).some(value=>value!==0),'independent tiny carrier/planet forcing must not be zeroed');
-    assert.ok(result.momentumResidual.every(Number.isFinite));
+    if('momentumResidual'in result)assert.ok(result.momentumResidual.every(Number.isFinite));
   }
+});
+
+test('shared continuous-force entry handles the actual sliding rack stop without a local special-case route',async()=>{
+  const fixture=JSON.parse(await readFile('test/fixtures/rack-sliding-stop-force.json','utf8')),p=fixture.input,continuing=p.contacts.filter((contact:FloatingContactConstraint)=>Math.abs(dot(contact.normalJacobian,p.velocity))<=1e-9),diagnostic:{reason?:string;details?:unknown}={};
+  const result=constrainedBoardContactForce(p.system,p.velocity,p.motorForce,continuing,p.durationSec,diagnostic);assert.ok(result,JSON.stringify(diagnostic));assert.equal(result.status,'passed');assert.equal(result.velocity[7],0);assert.ok(result.velocity[0]>3);assert.ok(result.velocity[6]<0);assert.ok(result.contacts.every(contact=>contact.valid));assert.ok('activeNormalRank'in result);assert.equal(diagnostic.reason,undefined);
+});
+
+test('actual sliding rack can settle on its feasible redundant ground rows without a false extra rank',async()=>{
+  const p=JSON.parse(await readFile('test/fixtures/rack-settling-force.json','utf8')),diagnostic:{reason?:string;details?:unknown}={},result=constrainedBoardContactForce(p.system,p.velocity,p.motorForce,p.contacts,p.durationSec,diagnostic);
+  assert.ok(result,JSON.stringify(diagnostic));assert.equal(result.status,'passed');assert.ok(result.groundStickingBlocks>0);
+  for(const contact of result.contacts){assert.equal(contact.valid,true);if(contact.kind==='ground'){assert.ok(contact.actualContactVelocityMmPerSec.every(value=>Math.abs(value)<=1e-9));assert.ok(contact.impulseKgMmPerSec[0]>0);assert.ok(Math.hypot(...contact.impulseKgMmPerSec.slice(1))<=contact.frictionCoefficient*contact.impulseKgMmPerSec[0]);}}
+  assert.ok(result.velocityReconstructionResidual.every((value,i)=>Math.abs(value)<=result.velocityReconstructionRoundoffBound[i]));assert.ok(Math.abs(result.completeEnergyLedgerResidualKgMm2PerSec2)<1e-12);
+  const insufficient=p.contacts.map((contact:FloatingContactConstraint)=>({...contact,frictionCoefficient:contact.kind==='ground'?1e-6:0})),sliding=constrainedBoardContactForce(p.system,p.velocity,p.motorForce,insufficient,p.durationSec);
+  if(sliding){assert.ok(sliding.contacts.every(contact=>contact.valid));assert.ok(sliding.contacts.some(contact=>contact.kind==='ground'&&Math.hypot(...contact.actualContactVelocityMmPerSec.slice(1))>1e-6),'insufficient real friction must not freeze the sliding machine');}
 });

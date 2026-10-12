@@ -1,0 +1,417 @@
+{
+  "system": {
+    "matrix": [
+      [
+        0.08645630353276407,
+        0,
+        0,
+        0,
+        -0.0682484836205714,
+        -0.3995253594729101,
+        -4.019574580207479E-17,
+        0.0035463491658643755
+      ],
+      [
+        0,
+        0.08645630353276407,
+        0,
+        0.0682484836205714,
+        0,
+        0.03546394648448123,
+        -1.533173994260935E-17,
+        2.774371917868377E-14
+      ],
+      [
+        0,
+        0,
+        0.08645630353276407,
+        0.3995253594729101,
+        -0.03546394648448123,
+        0,
+        -2.678759307539378E-22,
+        2.36338837516822E-08
+      ],
+      [
+        0,
+        0.0682484836205714,
+        0.3995253594729101,
+        253.19528485455933,
+        -0.9211021668056221,
+        0.5515746935679302,
+        -4.129851269490431E-06,
+        6.138600698723455E-07
+      ],
+      [
+        -0.0682484836205714,
+        0,
+        -0.03546394648448123,
+        -0.9211021668056222,
+        148.94259853106604,
+        -2.4418969965795574,
+        4.551582624071596E-16,
+        -0.05518183193973347
+      ],
+      [
+        -0.3995253594729101,
+        0.03546394648448123,
+        0,
+        0.5515746935679302,
+        -2.4418969965795574,
+        289.7522260455944,
+        0.6196990202015109,
+        -0.09211184410793423
+      ],
+      [
+        -4.019574580207479E-17,
+        -1.533173994260935E-17,
+        -2.678759307539378E-22,
+        -4.129851269490429E-06,
+        4.551582624071597E-16,
+        0.6196990202015109,
+        0.6196990202152701,
+        0
+      ],
+      [
+        0.0035463491658643755,
+        2.774371917868377E-14,
+        2.36338837516822E-08,
+        6.138600698723455E-07,
+        -0.05518183193973347,
+        -0.09211184410793423,
+        0,
+        0.003546349165943127
+      ]
+    ],
+    "biasForce": [
+      -4.6582630635829546E-08,
+      -1.505492729387138E-19,
+      8.964580141026148E-08,
+      -3.207482446748935E-06,
+      -1.4042203657103308E-17,
+      1.2098868368564187E-06,
+      -2.9166020257088855E-22,
+      -4.6582033210848186E-08
+    ],
+    "gravityForce": [
+      0,
+      -848.1363376564155,
+      0,
+      -669.5176243178054,
+      0,
+      -347.9013150127609,
+      1.5040436883699772E-13,
+      -2.7216588514288777E-10
+    ],
+    "kineticEnergyKgMm2PerSec2": 0.0513803379586875,
+    "linearMomentumKgMmPerSec": [
+      0.09343447462766118,
+      -2.0580323459869444E-14,
+      -0.011721803090588075
+    ],
+    "angularMomentumAboutBaseKgMm2PerSec": [
+      -0.05330007330382346,
+      -0.23957192312726291,
+      -0.428612267033709
+    ],
+    "coordinateCount": 2,
+    "bodyPartIds": [
+      [
+        "RACK-GUIDE-guide-base",
+        "RACK-GUIDE-guide-wall-negative",
+        "RACK-GUIDE-guide-cap-negative",
+        "RACK-GUIDE-guide-wall-positive",
+        "RACK-GUIDE-guide-cap-positive",
+        "RACK-GUIDE-guide-stop-negative",
+        "RACK-GUIDE-guide-stop-positive",
+        "RACK-PINION-SEAT-base",
+        "RACK-PINION-SEAT-bearing-1",
+        "RACK-PINION-SEAT-bearing-2",
+        "COMMON-GUIDE-POST-L",
+        "COMMON-GUIDE-POST-R",
+        "COMMON-GROUND"
+      ],
+      [
+        "RACK-PINION-shaft-001",
+        "RACK-PINION-shaft-002",
+        "RACK-PINION-shaft-003",
+        "RACK-PINION-shaft-004",
+        "RACK-PINION-shaft-005",
+        "RACK-PINION-shaft-006",
+        "RACK-PINION-shaft-007",
+        "RACK-PINION-shaft-008",
+        "RACK-PINION-shaft-009",
+        "RACK-PINION-shaft-010",
+        "RACK-PINION-collar-left",
+        "RACK-PINION-collar-right",
+        "ACTUAL-RACK-PINION"
+      ],
+      [
+        "RACK-GUIDE-slider",
+        "RACK-GLUED-SPACER-0",
+        "RACK-GLUED-SPACER-1",
+        "ACTUAL-RACK"
+      ]
+    ],
+    "velocityUnits": [
+      "mm/s",
+      "mm/s",
+      "mm/s",
+      "rad/s",
+      "rad/s",
+      "rad/s",
+      "rad/s",
+      "mm/s"
+    ],
+    "generalizedForceUnits": [
+      "kg mm/s²",
+      "kg mm/s²",
+      "kg mm/s²",
+      "kg mm²/s²",
+      "kg mm²/s²",
+      "kg mm²/s²",
+      "kg mm²/s²",
+      "kg mm/s²"
+    ]
+  },
+  "velocity": [
+    1.0798085501377608,
+    -2.426049489008963E-13,
+    -0.13605078474375998,
+    5.337792546963962E-15,
+    -0.001146089341885263,
+    8.489577903819056E-16,
+    -1.0819437325094275E-19,
+    0
+  ],
+  "motorForce": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    155.7473511471761,
+    0
+  ],
+  "contacts": [
+    {
+      "id": "ground:COMMON-GROUND:0:-1",
+      "sourcePartIds": [
+        "COMMON-GROUND"
+      ],
+      "kind": "ground",
+      "frictionCoefficient": 0.6,
+      "normalJacobian": [
+        0,
+        1,
+        0,
+        -56.82895792980612,
+        0,
+        -80.00037872591193,
+        0,
+        0
+      ],
+      "tangentJacobianPair": [
+        [
+          1,
+          0,
+          0,
+          0,
+          56.82895792980612,
+          34.73583183382308,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          -34.73583183382308,
+          80.00037872591193,
+          0,
+          0,
+          0
+        ]
+      ],
+      "pointWorldMm": [
+        -79.99870643767046,
+        7.105427357601002E-15,
+        79.99929876923207
+      ]
+    },
+    {
+      "id": "ground:COMMON-GROUND:1:-1",
+      "sourcePartIds": [
+        "COMMON-GROUND"
+      ],
+      "kind": "ground",
+      "frictionCoefficient": 0.6,
+      "normalJacobian": [
+        0,
+        1,
+        0,
+        -56.8300242155054,
+        0,
+        79.99962127053504,
+        0,
+        0
+      ],
+      "tangentJacobianPair": [
+        [
+          1,
+          0,
+          0,
+          0,
+          56.8300242155054,
+          34.73583183257137,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          -34.73583183257137,
+          -79.99962127053504,
+          0,
+          0,
+          0
+        ]
+      ],
+      "pointWorldMm": [
+        80.00129355877651,
+        1.2517133995970653E-09,
+        80.00036505493134
+      ]
+    },
+    {
+      "id": "ground:COMMON-GROUND:2:-1",
+      "sourcePartIds": [
+        "COMMON-GROUND"
+      ],
+      "kind": "ground",
+      "frictionCoefficient": 0.6,
+      "normalJacobian": [
+        0,
+        1,
+        0,
+        58.169975781940906,
+        0,
+        80.0003876633814,
+        0,
+        0
+      ],
+      "tangentJacobianPair": [
+        [
+          1,
+          0,
+          0,
+          0,
+          -58.169975781940906,
+          34.73583183257137,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          -34.73583183257137,
+          -80.0003876633814,
+          0,
+          0,
+          0
+        ]
+      ],
+      "pointWorldMm": [
+        80.00205995162287,
+        1.2517133995970653E-09,
+        -34.999634942514966
+      ]
+    },
+    {
+      "id": "ground:COMMON-GROUND:3:-1",
+      "sourcePartIds": [
+        "COMMON-GROUND"
+      ],
+      "kind": "ground",
+      "frictionCoefficient": 0.6,
+      "normalJacobian": [
+        0,
+        1,
+        0,
+        58.17104206764018,
+        0,
+        -79.99961233306557,
+        0,
+        0
+      ],
+      "tangentJacobianPair": [
+        [
+          1,
+          0,
+          0,
+          0,
+          -58.17104206764018,
+          34.73583183382308,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          -34.73583183382308,
+          79.99961233306557,
+          0,
+          0,
+          0
+        ]
+      ],
+      "pointWorldMm": [
+        -79.9979400448241,
+        7.105427357601002E-15,
+        -35.00070122821424
+      ]
+    },
+    {
+      "id": "tooth:ACTUAL-RACK-PINION:ACTUAL-RACK:0",
+      "sourcePartIds": [
+        "ACTUAL-RACK-PINION",
+        "ACTUAL-RACK"
+      ],
+      "kind": "internal",
+      "frictionCoefficient": 0,
+      "normalJacobian": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -18.816723826247024,
+        0.9396926207856791
+      ]
+    },
+    {
+      "id": "stop:RACK-GUIDE-slider:RACK-GUIDE-guide-stop-positive:2",
+      "sourcePartIds": [
+        "RACK-GUIDE-slider",
+        "RACK-GUIDE-guide-stop-positive"
+      ],
+      "kind": "internal",
+      "frictionCoefficient": 0,
+      "normalJacobian": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -1
+      ]
+    }
+  ],
+  "durationSec": 0.00025
+}

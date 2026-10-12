@@ -453,24 +453,18 @@ export function solveFloatingContacts(matrix: readonly number[][], velocity: rea
   // A genuine sticking manifold is an alternative EXACT contact block, not a
   // fixed-frame flag. Its actual rows determine rank and required reaction;
   // every physical vertex must support compression and its own Coulomb disk.
-  const groundRows = groundDefinitions.flatMap(definition => definition.rows), groundInverse = groundDefinitions.flatMap(definition => definition.inverseRows);
-  const basisIndices: number[] = [];
-  for (let i = 0; i < groundRows.length; i++) {
-    const diagonal = dot(groundRows[i], groundInverse[i]); if (!(diagonal > 0)) continue;
-    let residual = diagonal;
-    if (basisIndices.length) {const gram = basisIndices.map(a => basisIndices.map(b => dot(groundRows[a], groundInverse[b]))), column = basisIndices.map(a => dot(groundRows[a], groundInverse[i]));
-      residual -= dot(column, solveFloatingMass(gram, column));}
-    if (residual > diagonal * Number.EPSILON * 256 * n) basisIndices.push(i);
-  }
-  const groundGram = basisIndices.map(a => basisIndices.map(b => dot(groundRows[a], groundInverse[b])));
+  const groundRows = groundDefinitions.flatMap(definition => definition.rows);
+  // The actual-row KKT already computes its rank without forming a Gram
+  // matrix. A second subtraction-based Gram rank test can invent more than
+  // n independent rows and reject a valid sticking manifold. Its candidate
+  // still has to satisfy EVERY original row, reaction cone and full M ledger.
   const groundKkt = groundRows.length ? compileGroundContactKkt(matrix,groundRows,solveFloatingMass) : undefined;
   const result = [...velocity]; let converged = false, usedIterations = 0, reason: string | undefined;
   let unresolvedLocalGuesses = 0;
   let groundStickingBlocks = 0;
   const stickingGround = () => {
-    if (!basisIndices.length) return false;
+    if (!groundKkt?.rank) return false;
     const removed = [...result]; groundDefinitions.forEach(definition => removed.forEach((_, i) => {removed[i] -= definition.inverseRows.reduce((sum, column, j) => sum + column[i] * definition.impulse[j], 0);}));
-    if (!groundKkt || groundKkt.rank !== basisIndices.length) return false;
     const {velocity:candidate,multipliers:total}=groundKkt.project(removed);
     if (!candidate.every(Number.isFinite) || !groundRows.every(row => Math.abs(dot(row, candidate)) <= tolerance)) return false;
     for (let i = 0; i < groundDefinitions.length; i++) {
