@@ -1,6 +1,6 @@
 # 全板件齿轮与运动机构编辑器方案
 
-日期：2026-10-12。状态：开发及软件验收进行中。原始方案源码基线：`b7d9170`；G1 板件、运行、编辑和 MCP 里程碑：`68ca1b4`。G2 真实构造、完整运动范围、工作台、共享轴组合与分阶段设计资料已取得分项软件证据；G1 自由机架在默认 Edge 的主线程数值验证已完成正反各 16 秒、各超过 15 输入圈。实际生产 Worker 链仍出现原生页面崩溃，G2 完整受载和生产总验收尚未完成，尚未部署本次机构扩展。证据与未完成项见 `gear-mechanism-acceptance.md`。开发目录：`D:\XListCom\KaPluginEditor`；交付目录：`D:\XListCom\KaPluginUserApp`；`D:\XListCom\EditorMOX\Ht` 始终只读。
+日期：2026-10-12。状态：开发及软件验收进行中。原始方案源码基线：`b7d9170`；G1 板件、运行、编辑和 MCP 里程碑：`68ca1b4`。G2 真实构造、完整运动范围、工作台、共享轴组合与分阶段设计资料已取得分项软件证据；G1 自由机架在默认 Edge 的主线程数值验证已完成正反各 16 秒、各超过 15 输入圈。实际生产 Worker 链仍出现原生页面崩溃，G2 完整受载和生产总验收尚未完成；已按用户要求先发布阶段版本，当前客户端为 build 5b578f1。用户要求暂不排查偶发崩溃，继续完成产品功能。证据与未完成项见 `gear-mechanism-acceptance.md`。开发目录：`D:\XListCom\KaPluginEditor`；交付目录：`D:\XListCom\KaPluginUserApp`；`D:\XListCom\EditorMOX\Ht` 始终只读。
 
 ## 1. 核心目标与必须遵守的板件约束
 
