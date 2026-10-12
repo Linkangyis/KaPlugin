@@ -1,0 +1,485 @@
+{
+  "name": "independent-roller",
+  "sourceDigest": "0c0316d982e3f8a3fbd08da4239d67ca36bcac10fba8974e6bca2a892e86a5d0",
+  "sourceHashes": {
+    "src/mechanics/cam-floating-dynamics.ts": "1991884158a65adf1d7fef038070b136a5fc0ddf711d487a26dd9f4c13be6a53",
+    "src/mechanics/g2-cam-physical-preparation.ts": "70de7883a79052be2fc3cdaaeacf0c2e7af1b761b42b2c10ed0eacda1d5f142b",
+    "src/mechanics/g2-cam-material-boundaries.ts": "1cb948f33975131c6c05f6eb4d7b82498ce945f35ef37951a9ccecb3de27ef55",
+    "src/mechanics/board-ground-boundaries.ts": "7d301b1334de1ac2a2ac5e751affa5049964b8ed3fff74cbd8a3615d0750f6a6",
+    "src/mechanics/mixed-board-boundaries.ts": "e732d21f7b5519b67d4d7f34d273ae8907dc3015fd06b1c92a7ade7d190674fc",
+    "src/mechanics/floating-base-physics.ts": "f70eeb9b0ed9c9f211960a8d31285cb54c6685215f05527db67523a3ee22c63e",
+    "src/mechanics/floating-energy.ts": "b97d70a9f6600c954ab6908626b31121dd6859dd8bffb080ce90fcec92479b5b"
+  },
+  "operator": {
+    "system": {
+      "matrix": [
+        [
+          0.06490516828185404,
+          0,
+          0,
+          0,
+          0.16648675394430437,
+          -0.3762784740517358,
+          0.041698064395668005,
+          0,
+          0
+        ],
+        [
+          0,
+          0.06490516828185404,
+          0,
+          -0.16648675394430437,
+          0,
+          0.023905835315491685,
+          0.02407438870352529,
+          0.0011467922386698807,
+          -1.354584320456311E-20
+        ],
+        [
+          0,
+          0,
+          0.06490516828185404,
+          0.3762784740517358,
+          -0.023905835315491685,
+          0,
+          2.6727940642429547E-18,
+          2.546390295665459E-19,
+          -1.5038907013668178E-36
+        ],
+        [
+          0,
+          -0.16648675394430437,
+          0.3762784740517358,
+          184.71392099056993,
+          -0.8480543443783118,
+          -0.43394152665559854,
+          -0.41919466790089277,
+          -0.02928411830031274,
+          2.3586664290848204E-19
+        ],
+        [
+          0.16648675394430437,
+          0,
+          -0.023905835315491685,
+          -0.8480543443783118,
+          55.8083613728286,
+          -14.806008389994561,
+          0.7260664630663078,
+          3.9979985057358475E-21,
+          -2.4994848138911757E-19
+        ],
+        [
+          -0.3762784740517358,
+          0.023905835315491685,
+          0,
+          -0.43394152665559854,
+          -14.806008389994561,
+          177.71272604912923,
+          3.9150453215207373,
+          -1.8005384580659762E-05,
+          0.0041944354862036674
+        ],
+        [
+          0.041698064395668005,
+          0.02407438870352529,
+          2.6727940642429547E-18,
+          -0.41919466790089277,
+          0.7260664630663078,
+          3.9150453215207373,
+          5.378551851318712,
+          0,
+          0
+        ],
+        [
+          0,
+          0.0011467922386698807,
+          2.546390295665459E-19,
+          -0.02928411830031274,
+          3.9979985057358475E-21,
+          -1.8005384580659762E-05,
+          0,
+          0.0011467922386698807,
+          -1.354584320456311E-20
+        ],
+        [
+          0,
+          -1.354584320456311E-20,
+          -1.5038907013668178E-36,
+          2.3586664290848204E-19,
+          -2.4994848138911757E-19,
+          0.0041944354862036674,
+          0,
+          -1.354584320456311E-20,
+          0.0041944354862036674
+        ]
+      ],
+      "biasForce": [
+        1.354584320456311E-20,
+        0,
+        0,
+        -2.157274038196949E-19,
+        2.358666429084822E-19,
+        -9.62955628223683E-19,
+        0,
+        0,
+        0
+      ],
+      "gravityForce": [
+        0,
+        -636.7197008449881,
+        0,
+        1633.2350561936255,
+        0,
+        -234.51624444497347,
+        -236.16975318158305,
+        -11.25003186135153,
+        1.328847218367641E-16
+      ],
+      "kineticEnergyKgMm2PerSec2": 0.0020972177431018337,
+      "linearMomentumKgMmPerSec": [
+        0,
+        -1.354584320456311E-20,
+        -1.5038907013668178E-36
+      ],
+      "angularMomentumAboutBaseKgMm2PerSec": [
+        2.358666429084821E-19,
+        -2.4994848138911757E-19,
+        0.0041944354862036674
+      ],
+      "coordinateCount": 3,
+      "bodyPartIds": [
+        [
+          "CAM-GROUND",
+          "CAM-SEAT-base",
+          "CAM-SEAT-bearing-1",
+          "CAM-SEAT-bearing-2",
+          "CAM-GUIDE-guide-base",
+          "CAM-GUIDE-guide-wall-negative",
+          "CAM-GUIDE-guide-cap-negative",
+          "CAM-GUIDE-guide-wall-positive",
+          "CAM-GUIDE-guide-cap-positive",
+          "CAM-GUIDE-guide-stop-negative",
+          "CAM-GUIDE-guide-stop-positive",
+          "CAM-GUIDE-TRUE-MOUNT-0",
+          "CAM-GUIDE-TRUE-MOUNT-1",
+          "CAM-GUIDE-TRUE-MOUNT-2",
+          "CAM-GUIDE-TRUE-MOUNT-3",
+          "CAM-GUIDE-TRUE-MOUNT-4"
+        ],
+        [
+          "CAM-AXIS-shaft-001",
+          "CAM-AXIS-shaft-002",
+          "CAM-AXIS-shaft-003",
+          "CAM-AXIS-shaft-004",
+          "CAM-AXIS-shaft-005",
+          "CAM-AXIS-shaft-006",
+          "CAM-AXIS-shaft-007",
+          "CAM-AXIS-shaft-008",
+          "CAM-AXIS-shaft-009",
+          "CAM-AXIS-shaft-010",
+          "CAM-AXIS-collar-left",
+          "CAM-AXIS-collar-right",
+          "CAM-TRUE-PROFILE"
+        ],
+        [
+          "CAM-GUIDE-slider",
+          "CAM-FOLLOWER-PIN-shaft-001",
+          "CAM-FOLLOWER-PIN-shaft-002",
+          "CAM-FOLLOWER-PIN-shaft-003",
+          "CAM-FOLLOWER-PIN-shaft-004",
+          "CAM-FOLLOWER-PIN-collar-left",
+          "CAM-FOLLOWER-PIN-collar-right",
+          "CAM-FOLLOWER-TRUE-EDGE-COLLAR"
+        ],
+        [
+          "CAM-FREE-WHEEL"
+        ]
+      ],
+      "coordinateUnits": [
+        "rad",
+        "mm",
+        "rad"
+      ],
+      "velocityUnits": [
+        "mm/s",
+        "mm/s",
+        "mm/s",
+        "rad/s",
+        "rad/s",
+        "rad/s",
+        "rad/s",
+        "mm/s",
+        "rad/s"
+      ],
+      "generalizedForceUnits": [
+        "kg mm/s²",
+        "kg mm/s²",
+        "kg mm/s²",
+        "kg mm²/s²",
+        "kg mm²/s²",
+        "kg mm²/s²",
+        "kg mm²/s²",
+        "kg mm/s²",
+        "kg mm²/s²"
+      ],
+      "physicalPassed": false
+    },
+    "velocity": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "force": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "contacts": [
+      {
+        "id": "ground:[\"CAM-GROUND\",0]",
+        "sourcePartIds": [
+          "CAM-GROUND"
+        ],
+        "kind": "ground",
+        "frictionCoefficient": 0.6,
+        "normalJacobian": [
+          0,
+          1,
+          0,
+          -47.912474022217175,
+          0,
+          -50.015700650888206,
+          0,
+          0,
+          0
+        ],
+        "tangentJacobianPair": [
+          [
+            1,
+            0,
+            0,
+            0,
+            47.912474022217175,
+            42.911355780399305,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            -42.911355780399305,
+            50.015700650888206,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "pointWorldMm": [
+          -50,
+          -2.1316282072803006E-14,
+          50
+        ]
+      },
+      {
+        "id": "ground:[\"CAM-GROUND\",2]",
+        "sourcePartIds": [
+          "CAM-GROUND"
+        ],
+        "kind": "ground",
+        "frictionCoefficient": 0.6,
+        "normalJacobian": [
+          0,
+          1,
+          0,
+          -47.912474022217175,
+          0,
+          49.984299349111794,
+          0,
+          0,
+          0
+        ],
+        "tangentJacobianPair": [
+          [
+            1,
+            0,
+            0,
+            0,
+            47.912474022217175,
+            42.911355780399305,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            -42.911355780399305,
+            -49.984299349111794,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "pointWorldMm": [
+          50,
+          -2.1316282072803006E-14,
+          50
+        ]
+      },
+      {
+        "id": "ground:[\"CAM-GROUND\",4]",
+        "sourcePartIds": [
+          "CAM-GROUND"
+        ],
+        "kind": "ground",
+        "frictionCoefficient": 0.6,
+        "normalJacobian": [
+          0,
+          1,
+          0,
+          52.087525977782825,
+          0,
+          49.984299349111794,
+          0,
+          0,
+          0
+        ],
+        "tangentJacobianPair": [
+          [
+            1,
+            0,
+            0,
+            0,
+            -52.087525977782825,
+            42.91135578039926,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            -42.91135578039926,
+            -49.984299349111794,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "pointWorldMm": [
+          50,
+          2.1316282072803006E-14,
+          -50
+        ]
+      },
+      {
+        "id": "ground:[\"CAM-GROUND\",6]",
+        "sourcePartIds": [
+          "CAM-GROUND"
+        ],
+        "kind": "ground",
+        "frictionCoefficient": 0.6,
+        "normalJacobian": [
+          0,
+          1,
+          0,
+          52.087525977782825,
+          0,
+          -50.015700650888206,
+          0,
+          0,
+          0
+        ],
+        "tangentJacobianPair": [
+          [
+            1,
+            0,
+            0,
+            0,
+            -52.087525977782825,
+            42.91135578039926,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            -42.91135578039926,
+            50.015700650888206,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "pointWorldMm": [
+          -50,
+          2.1316282072803006E-14,
+          -50
+        ]
+      },
+      {
+        "id": "stop:CAM-GUIDE-slider:CAM-GUIDE-guide-stop-negative:0",
+        "sourcePartIds": [
+          "CAM-GUIDE-slider",
+          "CAM-GUIDE-guide-stop-negative"
+        ],
+        "kind": "internal",
+        "frictionCoefficient": 0,
+        "normalJacobian": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "cam:CAM-TRUE-PROFILE:CAM-FREE-WHEEL:1",
+        "sourcePartIds": [
+          "CAM-TRUE-PROFILE",
+          "CAM-FREE-WHEEL"
+        ],
+        "kind": "internal",
+        "frictionCoefficient": 0,
+        "normalJacobian": [
+          0,
+          0,
+          0,
+          3.552713678800501E-15,
+          -2.7755575615628914E-17,
+          -1.1102230246251565E-15,
+          0.2998897161584743,
+          0.9999500355062982,
+          0.059977943231693746
+        ]
+      }
+    ],
+    "durationSec": 0.00025
+  }
+}

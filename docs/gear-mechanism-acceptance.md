@@ -76,3 +76,5 @@
 `test/actual-board-stock-browser.test.ts` 在默认 Edge155、静态浏览器 bundle、sandbox 开启的环境下通过：真实 38 片凸轮中 37 片默认板材、1 片指定板材，构造来源及全部拼板、逐板 SVG 标识对应正确；删除被使用的指定板材被拒绝，同 revision 更改默认刀缝使旧来源证书失效，源工程未被检查或排版修改。证据 `tmp/actual-board-stock/cam-default-edge.json`，仍为 `physicalPassed:false`。Node 单元入口的前三项默认/指定/五种机构缺板材反例通过，但该入口在完整凸轮准备阶段原生退出，未算整套 Node 测试通过；浏览器实际证据独立记录。
 
 另修复 G2 原始构造错误处理：非 Error（包括 null/undefined）拒绝不会在读取 `.code` 时再抛出新异常，错误处理也不重调已失败的取消回调。现有本地日志保留计算阶段及有来源的原异常 stack；确定性反例验证返回 incomplete、没有连接边或有效证书。该修复不宣称已查明或解决原生崩溃。
+
+2026-10-13 接触力的相消误差、共同精确重力、线性残差修正，以及凸轮/行星/四杆最新分项证据与失败范围另记在 `contact-force-numerical-development.md`。旧源的完整 G1 证据不自动延用于新的重力累加实现；新源仍需完成共同回归、完整周期和生产验收。

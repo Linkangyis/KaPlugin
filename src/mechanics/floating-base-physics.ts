@@ -1,5 +1,6 @@
 import {compileGroundContactKkt} from './floating-ground-kkt';
 import {closeHomogeneousContactRows} from './floating-nullspace';
+import {createPreciseSum} from './floating-precise-sums';
 import {addTrajectoryWork, assessFloatingTrajectoryEnergy, emptyTrajectoryWork, trajectoryWorkSummary} from './floating-energy';
 import {evaluateFloatingContactContinuation, floatingContactEdges, type FloatingContactWitness} from './floating-contact-continuation';
 import type {Part, Project, Vec2, Vec3} from '../core/types';
@@ -132,7 +133,7 @@ export function assembleFloatingMass(bodies: readonly FloatingBodyKinematics[], 
   if (!bodies.length) throw new Error('A floating machine needs every real rigid board body.');
   const coordinateCount = bodies[0].linearJacobianFrameMmPerRad.length, n = 6 + coordinateCount;
   vec(velocity, n, 'Floating generalized velocity'); vec(gravityWorldMmPerSec2, 3, 'World gravity');
-  const r = rotation(baseRotation), matrix = zeros(n), bias = Array<number>(n).fill(0), gravity = Array<number>(n).fill(0), momentum: Vec3 = [0, 0, 0], angularMomentum: Vec3 = [0, 0, 0];
+  const r = rotation(baseRotation), matrix = zeros(n), bias = Array<number>(n).fill(0), gravitySums = Array.from({length:n},()=>createPreciseSum()), momentum: Vec3 = [0, 0, 0], angularMomentum: Vec3 = [0, 0, 0];
   const seen = new Set<string>(), bodyIds = new Set<string>(); let kineticEnergy = 0;
   const baseVelocity = velocity.slice(0, 3) as Vec3, baseOmega = velocity.slice(3, 6) as Vec3, qVelocity = velocity.slice(6);
   for (const body of bodies) {
@@ -156,13 +157,17 @@ export function assembleFloatingMass(bodies: readonly FloatingBodyKinematics[], 
     const linearBias = add(add(cross(baseOmega, cross(baseOmega, lever)), scale(cross(baseOmega, linearRelative), 2)), linearRelativeBias);
     const angularBias = add(cross(baseOmega, angularRelative), angularRelativeBias), angularBiasTorque = add(mv(inertia, angularBias), cross(bodyOmega, mv(inertia, bodyOmega)));
     for (let i = 0; i < n; i++) {
-      bias[i] += body.massKg * dot(jv[i], linearBias) + dot(jw[i], angularBiasTorque); gravity[i] += body.massKg * dot(jv[i], gravityWorldMmPerSec2);
+      bias[i] += body.massKg * dot(jv[i], linearBias) + dot(jw[i], angularBiasTorque);
+      // Preserve real near-cancelling body moments through BOTH products and
+      // the full sum; ordinary += can lose the residual of a symmetric train.
+      for(let axis=0;axis<3;axis++)gravitySums[i].addProduct(body.massKg,jv[i][axis],gravityWorldMmPerSec2[axis]);
       for (let j = 0; j < n; j++) matrix[i][j] += body.massKg * dot(jv[i], jv[j]) + dot(jw[i], mv(inertia, jw[j]));
     }
     kineticEnergy += .5 * body.massKg * dot(bodyVelocity, bodyVelocity) + .5 * dot(bodyOmega, mv(inertia, bodyOmega));
     const p = scale(bodyVelocity, body.massKg), h = add(cross(lever, p), mv(inertia, bodyOmega));
     for (let k = 0; k < 3; k++) {momentum[k] += p[k]; angularMomentum[k] += h[k];}
   }
+  const gravity=gravitySums.map(sum=>sum.value());
   [...bias, ...gravity, kineticEnergy, ...momentum, ...angularMomentum].forEach(value => finite(value, 'Derived floating mass/force/energy'));
   solveFloatingMass(matrix, Array<number>(n).fill(0));
   return {matrix, biasForce: bias, gravityForce: gravity, kineticEnergyKgMm2PerSec2: kineticEnergy,
