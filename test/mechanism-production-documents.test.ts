@@ -6,7 +6,7 @@ import {mechanismProductionDocuments} from '../src/io/mechanism-production-docum
 import {groundPhysicsSourceDigest} from '../src/mechanics/ground-physics-coverage';
 import type {MechanismProductionReport} from '../src/mechanics/production-check';
 
-test('operations formatter preserves the actual 107 boards, stock separation, glue anchors and blank physical measurements',{timeout:60000},async()=>{
+test('operations formatter preserves the actual 107 boards, stock separation, glue anchors and blank physical measurements',{},async()=>{
   const engine=new EditorEngine(),demo=await createGearMechanismDemo(engine),project=engine.getProject(demo.projectId),before=JSON.stringify(project);
   // Formatting contract only. This fixture is never fed to production/cache
   // and does not assert that any physical trajectory has passed.

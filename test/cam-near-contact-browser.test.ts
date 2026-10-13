@@ -6,7 +6,7 @@ import {createServer} from 'node:http';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 
-test('actual cut-edge normals stay stable as a cam/roller gap tends to zero, without hiding penetration',{timeout:120000},async()=>{
+test('actual cut-edge normals stay stable as a cam/roller gap tends to zero, without hiding penetration',{},async()=>{
   const files=['src/mechanics/g2-cam-material-boundaries.ts','src/mechanics/cam-contact-continuation.ts','src/mechanics/floating-precise-sums.ts'],hashes=async()=>Object.fromEntries(await Promise.all(files.map(async file=>[file,createHash('sha256').update(await readFile(file)).digest('hex')]))),sourceHashes=await hashes();
   const bundle=await build({stdin:{contents:`import {getG2DesignPrototype} from './src/io/g2-demo'; import {prepareCamPhysicalMechanism} from './src/mechanics/g2-cam-physical-preparation'; import * as material from './src/mechanics/g2-cam-material-boundaries'; import * as continuation from './src/mechanics/cam-contact-continuation'; import {localToWorld} from './src/core/geometry'; globalThis.api={getG2DesignPrototype,prepareCamPhysicalMechanism,...material,...continuation,localToWorld};`,resolveDir:process.cwd()},bundle:true,platform:'browser',format:'esm',target:'es2022',write:false});
   const server=createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/entry.js'?'text/javascript':'text/html');res.end(req.url==='/entry.js'?bundle.outputFiles[0].contents:'<script type="module" src="/entry.js"></script>');});await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));

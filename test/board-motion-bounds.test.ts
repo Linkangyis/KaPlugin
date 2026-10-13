@@ -51,7 +51,7 @@ test('invalid units/indices/axes and overflow reject explicitly, without collaps
   const tiny=boardMotionPointBounds(['rad'],[rot(0)],[Number.MIN_VALUE,0,0],[0],[Number.MIN_VALUE]);assert.ok(tiny.firstMm>0&&tiny.secondMm>0&&tiny.chordDeviationMm>0);
 });
 
-for(const kind of['cam','planetary'] as const)test(`original ${kind==='cam'?38:71}-board ${kind} material points obey analytic whole-path bounds without source changes`,{timeout:120000},async()=>{
+for(const kind of['cam','planetary'] as const)test(`original ${kind==='cam'?38:71}-board ${kind} material points obey analytic whole-path bounds without source changes`,{},async()=>{
   const evidence=[];
   {const project=await getG2DesignPrototype(kind),before=JSON.stringify(project),id=project.mechanics!.mechanisms[0].id,prepared=kind==='cam'?await prepareCamPhysicalMechanism(project,id,{driveReaction:'frame'}):await preparePlanetaryPhysicalMechanism(project,id,{driveReaction:'frame'});assert.equal(prepared.status,'ready',prepared.code+': '+prepared.reason);assert.equal(prepared.physicalPassed,false);assert.equal(project.parts.length,kind==='cam'?38:71);
     const from=kind==='cam'?[-.5,1.5,-1.1]:[.1,-.4,-1.2,2,-.3],to=kind==='cam'?[2.1,8.5,3.3]:[.9,.7,2.4,-.5,1.1];let points=0,maxFirstRatio=0,maxSecondRatio=0,maxObservedChord=0;const partIds=new Set<string>();

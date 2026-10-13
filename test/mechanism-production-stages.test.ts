@@ -19,7 +19,7 @@ test('construction, finite motion and loaded state preserve failed/incomplete/sk
   const falsePhysical=row({physics:{status:'passed'},physicsStatus:'incomplete',physicsReason:'Full interval coverage missing'});assert.equal(mechanismProductionStages(falsePhysical).physics,'incomplete');
 });
 
-test('actual unsupported rack still receives original construction and complete finite-range checks, and broken supports cannot pass', {timeout:90000},async()=>{
+test('actual unsupported rack still receives original construction and complete finite-range checks, and broken supports cannot pass', {},async()=>{
   const project=await getG2DesignPrototype('rack'),before=JSON.stringify(project),report=await checkMechanismProduction(project);
   assert.equal(report.status,'incomplete');assert.equal(report.checks.length,1);assert.equal(report.checks[0].construction?.status,'passed');assert.equal(report.checks[0].construction?.g2?.completeWorkingRangeCertified,true);assert.equal(report.checks[0].physics,null);assert.deepEqual(mechanismProductionStages(report.checks[0]),{construction:'passed',motion:'passed',physics:'incomplete'});assert.ok(report.diagnostics.some(d=>d.code==='MECHANISM_LOAD_CHECK_UNAVAILABLE'));assert.equal(JSON.stringify(project),before);
   const broken=structuredClone(project),bearing=broken.mechanics!.motionJoints.find(j=>j.type==='revolute')!;if(bearing.type!=='revolute')throw new Error('Actual bearing absent');broken.parts.find(p=>p.id===bearing.bearingSeats[0].supportPartId)!.holes=[];

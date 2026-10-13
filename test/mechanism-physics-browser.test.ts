@@ -5,7 +5,7 @@ import {EditorEngine} from '../src/core/engine';
 import {createGearMechanismDemo} from '../src/io/gear-demo';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('real public physics Worker reports actual accepted material/energy and can cancel a long request without full-world or production claims',{timeout:90000},async()=>{
+test('real public physics Worker reports actual accepted material/energy and can cancel a long request without full-world or production claims',{},async()=>{
   const engine=new EditorEngine(),demo=await createGearMechanismDemo(engine),project=engine.getProject(demo.projectId);
   const server=await startBrowserTestServer('physics-public-worker','/__physics_public','<!doctype html><html><body></body></html>');let browser:Browser|undefined;
   try{

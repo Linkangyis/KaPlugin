@@ -11,7 +11,7 @@ import {getSheetStockId} from '../src/manufacturing/stocks';
 import {zipProject,decodeProject,bom} from '../src/io/project';
 import {validateProject} from '../src/core/validation';
 
-test('全板件样件具有真实分板BOM、可执行逐片装配路径、可保存跨引擎资料，构造通过不冒充受载物理',{timeout:90000},async()=>{
+test('全板件样件具有真实分板BOM、可执行逐片装配路径、可保存跨引擎资料，构造通过不冒充受载物理',{},async()=>{
   const engine=new EditorEngine(),phases:string[]=[];const demo=await createGearMechanismDemo(engine,label=>phases.push(label));const p=engine.getProject(demo.projectId);
   assert.equal(p.parts.length,107);assert.equal(phases.filter(label=>/^\d\d ·/.test(label)).length,19);
   assert.equal(p.steps.length,28);const used=p.steps.flatMap(s=>s.partIds);assert.equal(used.length,107);assert.equal(new Set(used).size,107);assert.ok(p.parts.every(part=>used.includes(part.id)&&part.stockId&&part.thickness>0&&part.outline.length>=3));

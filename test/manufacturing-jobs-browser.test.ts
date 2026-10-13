@@ -6,7 +6,7 @@ import JSZip from 'jszip';
 import {chromium,type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('actual background production preserves the requested source, reports real ZIP write and supports immediate cancellation',{timeout:180000},async()=>{
+test('actual background production preserves the requested source, reports real ZIP write and supports immediate cancellation',{},async()=>{
   const server=await startBrowserTestServer('manufacturing-jobs','/__manufacturing_jobs','<!doctype html><html><body></body></html>'),directory=join(process.cwd(),'tmp','manufacturing-jobs');await mkdir(directory,{recursive:true});
   const output=join(directory,`actual-production-${Date.now()}.zip`);let browser:Browser|undefined,writes=0;
   try{

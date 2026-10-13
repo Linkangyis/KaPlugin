@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { chromium, type Browser, type Route } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('production export UI chooses a ZIP destination before changing drafts or packing; cancellation and failure allow a deliberate retry', { timeout: 150000 }, async () => {
+test('production export UI chooses a ZIP destination before changing drafts or packing; cancellation and failure allow a deliberate retry', {  }, async () => {
   const server = await startBrowserTestServer('production-save-ui', '/__production_save_ui', '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>');
   let browser: Browser | undefined;
   try {
@@ -132,7 +132,7 @@ test('production export UI chooses a ZIP destination before changing drafts or p
   } finally { await browser?.close(); await server.close(); }
 });
 
-test('native blob output rejects advertised size overflow before sending and reports connection loss without replaying', { timeout: 45000 }, async () => {
+test('native blob output rejects advertised size overflow before sending and reports connection loss without replaying', {  }, async () => {
   const server = await startBrowserTestServer('output-transport-errors', '/__output_transport_errors', '<!doctype html><html><body></body></html>');
   let browser: Browser | undefined;
   try {

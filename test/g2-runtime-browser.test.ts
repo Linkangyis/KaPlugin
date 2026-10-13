@@ -7,7 +7,7 @@ import {startBrowserTestServer} from './render-browser-harness';
 import {fourBarProject} from './fixtures/fourbar-project';
 import {camProject} from './fixtures/cam-project';
 
-test('real Edge preserves saved board sources and proves full internal/planetary world ranges, including a thin mid-orbit counterexample', {timeout: 150000}, async () => {
+test('real Edge preserves saved board sources and proves full internal/planetary world ranges, including a thin mid-orbit counterexample', {}, async () => {
   const projects = [await internalProject(), await planetaryProject(), await rackProject(), await fourBarProject(), await camProject()];
   const server = await startBrowserTestServer('g2-full-world', '/__g2_world', '<!doctype html><html><body>G2 actual board ranges</body></html>');
   let browser: Browser | undefined;

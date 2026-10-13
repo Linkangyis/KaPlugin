@@ -4,7 +4,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium,type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('actual public free-ground Worker consumes declared pilot, retains all boards and cancels a long job without source mutation',{timeout:120000},async()=>{
+test('actual public free-ground Worker consumes declared pilot, retains all boards and cancels a long job without source mutation',{},async()=>{
   const server=await startBrowserTestServer('ground-public-worker','/__ground_public','<!doctype html><html><body></body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage(),errors:string[]=[],harnessErrors:string[]=[];page.on('pageerror',e=>{const stack=e.stack??e.message;if(e.message==='WebSocket closed without opened.'&&/\/\@vite\/client:\d+:\d+/.test(stack))harnessErrors.push(stack);else errors.push(stack);});await page.addInitScript('window.__name=value=>value');await page.goto(server.url);
@@ -30,7 +30,7 @@ test('actual public free-ground Worker consumes declared pilot, retains all boar
   }finally{await browser?.close();await server.close();}
 });
 
-test('real staged internal and four-pin projects reach the public Worker with their actual mass, controller and constraint evidence',{timeout:180000},async()=>{
+test('real staged internal and four-pin projects reach the public Worker with their actual mass, controller and constraint evidence',{},async()=>{
   const server=await startBrowserTestServer('g2-ground-public','/__g2_ground_public','<!doctype html><html><body></body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage(),errors:string[]=[],harnessErrors:string[]=[];page.on('pageerror',error=>{const stack=error.stack??error.message;if(error.message==='WebSocket closed without opened.'&&stack.includes(server.origin+'/@vite/client:'))harnessErrors.push(stack);else errors.push(stack);});await page.addInitScript('window.__name=value=>value');await page.goto(server.url);

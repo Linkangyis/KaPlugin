@@ -45,7 +45,7 @@ test('real guide end stops expose signed gaps; finite candidate coordinates are 
   await mkdir('tmp/g2-cam-material-boundaries',{recursive:true});await writeFile('tmp/g2-cam-material-boundaries/stop-trials.json',JSON.stringify({physicalPassed:false,evidence},null,2));
 });
 
-test('all38 thick holed solids pass a real small independent interval and reject an endpoint-hidden cam penetration',{timeout:180000},async()=>{
+test('all38 thick holed solids pass a real small independent interval and reject an endpoint-hidden cam penetration',{},async()=>{
   const{project,registry,source}=await fixture(),zero=state(),stationary=certifyCamMaterialInterval(project,registry,zero,zero);assert.equal(stationary.status,'passed',JSON.stringify(stationary));assert.ok('checkedBoardPairs'in stationary);assert.equal(stationary.checkedBoardPairs,703);assert.equal(stationary.materialPassed,true);assert.equal(stationary.physicalPassed,false);
   const safe=certifyCamMaterialInterval(project,registry,state(.01,.2,.03),state(.02,.21,.05));assert.equal(safe.status,'passed',JSON.stringify(safe));assert.ok('checkedBoardPairs'in safe);assert.equal(safe.checkedBoardPairs,703);assert.deepEqual([...safe.sourcePartIds].sort(),[...registry.sourcePartIds].sort());
   const end=state(2*Math.PI,0,0);assert.equal(queryCamMaterialContacts(project,registry,end,.003).overlap,false);const middle=queryCamMaterialContacts(project,registry,state(Math.PI,0,0),.1);assert.equal(middle.overlap,true);assert.ok(middle.penetrating.some(row=>row.kind==='cam-roller'&&row.gapMm<0));

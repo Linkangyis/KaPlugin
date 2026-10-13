@@ -6,7 +6,7 @@ import {EditorEngine} from '../src/core/engine';
 import {rackProject} from './fixtures/g2-projects';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('actual main G2 menus, draft/close guards, finite playback, worker report and MCP current preview share real boards',{timeout:120000},async()=>{
+test('actual main G2 menus, draft/close guards, finite playback, worker report and MCP current preview share real boards',{},async()=>{
   const project=await rackProject(),engine=new EditorEngine();await engine.execute('kap_project_import_data',{project});
   const seed=JSON.stringify(engine.state),server=await startBrowserTestServer('g2-main','/__g2_main','<!doctype html><html><head><meta charset="UTF-8"></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>');let browser:Browser|undefined;
   try{

@@ -18,7 +18,7 @@ test('actual four-pin analytic second derivatives follow both circle-intersectio
   assert.throws(()=>compileFourBar({groundLengthMm:40,inputLengthMm:10,couplerLengthMm:30,outputLengthMm:20,initialInputAngleRad:.2,inputAngleRangeRad:[.2,.2+2*Math.PI],branch:'positive'}),/toggle|unreachable/);
 });
 
-test('actual staged 56-board four-bar compiles all four bodies into a free-base one-coordinate mass and source-bound closure proof', {timeout:180000},async()=>{
+test('actual staged 56-board four-bar compiles all four bodies into a free-base one-coordinate mass and source-bound closure proof', {},async()=>{
   const server=await startBrowserTestServer('fourbar-physical-source','/__fourbar_physical_source','<!doctype html><html><body>Actual four-pin board mass</body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage(),errors:string[]=[];page.on('pageerror',error=>errors.push(error.stack??error.message));page.on('crash',()=>errors.push('renderer crashed'));

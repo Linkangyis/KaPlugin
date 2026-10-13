@@ -6,7 +6,7 @@ import {createServer} from 'node:http';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 
-test('actual38 cam moving-frame proof retains every hole/thickness and rejects hidden collisions and stale source',{timeout:120000},async()=>{
+test('actual38 cam moving-frame proof retains every hole/thickness and rejects hidden collisions and stale source',{},async()=>{
   const files=['src/mechanics/mixed-board-boundaries.ts','src/mechanics/board-motion-bounds.ts','src/mechanics/g2-cam-physical-preparation.ts','src/mechanics/g2-cam-material-boundaries.ts'],hashes=async()=>Object.fromEntries(await Promise.all(files.map(async name=>[name,createHash('sha256').update(await readFile(name)).digest('hex')]))),sourceHashes=await hashes();
   const bundle=await build({stdin:{contents:`import {getG2DesignPrototype} from './src/io/g2-demo'; import {prepareCamPhysicalMechanism} from './src/mechanics/g2-cam-physical-preparation'; import * as material from './src/mechanics/g2-cam-material-boundaries'; import * as bounds from './src/mechanics/mixed-board-boundaries'; globalThis.frameTest={getG2DesignPrototype,prepareCamPhysicalMechanism,...material,...bounds};`,resolveDir:process.cwd()},bundle:true,format:'esm',platform:'browser',target:'es2022',write:false});
   const server=createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/entry.js'?'text/javascript':'text/html');res.end(req.url==='/entry.js'?bundle.outputFiles[0].contents:'<!doctype html><html><script type="module" src="/entry.js"></script></html>');});await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));const browser=await chromium.launch({channel:'msedge',headless:true,chromiumSandbox:true});

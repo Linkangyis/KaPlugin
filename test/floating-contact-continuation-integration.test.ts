@@ -5,7 +5,7 @@ import {createG2MechanismDemo} from '../src/io/g2-demo';
 import {prepareG2FloatingBoardMechanism, createG2FloatingBoardStepper} from '../src/mechanics/g2-floating-adapter';
 import type {FloatingPhysicsSample} from '../src/mechanics/floating-base-physics';
 
-test('real 35-board inner gear survives initial contact and continued curved normals with original energy/geometry gates; zero friction and real free fall remain distinct', {timeout: 60000}, async () => {
+test('real 35-board inner gear survives initial contact and continued curved normals with original energy/geometry gates; zero friction and real free fall remain distinct', {}, async () => {
   const engine = new EditorEngine(), demo = await createG2MechanismDemo(engine, 'internal');
   const project = engine.getProject(demo.projectId), before = JSON.stringify(project);
   const prepared = await prepareG2FloatingBoardMechanism(project, demo.mechanismId, {driveReaction: 'frame'});

@@ -170,14 +170,16 @@ func TestVideoCancelStillAvailableAfterCallerDeadlineAndReconnectCleansLane(t *t
 	}
 }
 
-func TestVideoContextKeepsCallerDeadlineWithoutFiveMinuteCap(t *testing.T) {
-	ctx, cancel := CallContext(context.Background(), "kap_export_video")
-	if _, ok := ctx.Deadline(); ok {
-		t.Fatal("video has a hidden deadline")
-	}
-	cancel()
-	if ctx.Err() != context.Canceled {
-		t.Fatal("video cancellation lost")
+func TestCallsHaveNoApplicationDeadlineAndKeepCallerCancellation(t *testing.T) {
+	for _, name := range []string{"kap_export_video", "kap_physics_check", "kap_mechanism_physics_check", "kap_production_preflight", "kap_export_production", "kap_project_save"} {
+		ctx, cancel := CallContext(context.Background(), name)
+		if _, ok := ctx.Deadline(); ok {
+			t.Fatalf("%s has a hidden application deadline", name)
+		}
+		cancel()
+		if ctx.Err() != context.Canceled {
+			t.Fatalf("%s lost explicit cancellation", name)
+		}
 	}
 	parent, stop := context.WithTimeout(context.Background(), time.Hour)
 	defer stop()
@@ -191,8 +193,37 @@ func TestVideoContextKeepsCallerDeadlineWithoutFiveMinuteCap(t *testing.T) {
 	ordinary, done := CallContext(parent, "kap_project_save")
 	defer done()
 	deadline, ok = ordinary.Deadline()
-	if !ok || time.Until(deadline) > CallTimeout {
-		t.Fatal("ordinary tool deadline changed")
+	if !ok || !deadline.Equal(parentDeadline) {
+		t.Fatal("ordinary tool must inherit the caller deadline without a software cap")
+	}
+}
+
+func TestActiveCalculationIsNotExpiredByElapsedHeartbeatSilence(t *testing.T) {
+	b := NewBridge()
+	defer b.Close()
+	const session = "long-calculation-session"
+	if err := b.Connect(session); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := CallContext(context.Background(), "kap_mechanism_physics_check")
+	defer cancel()
+	result := bridgeCallAsync(b, ctx, "kap_mechanism_physics_check", nil)
+	command, err := b.Poll(context.Background(), session)
+	if err != nil || command == nil {
+		t.Fatalf("calculation dispatch failed: %v %v", command, err)
+	}
+	b.mu.Lock()
+	b.lastSeen = time.Now().Add(-24 * time.Hour)
+	b.mu.Unlock()
+	if status := b.Status(); !status.FrontendConnected || !status.Busy {
+		t.Fatalf("elapsed silence interrupted an active calculation: %+v", status)
+	}
+	assertBridgePending(t, result, "long calculation")
+	if err := b.Complete(session, command.ID, CallResult{Result: json.RawMessage(`{"finished":true}`)}); err != nil {
+		t.Fatal(err)
+	}
+	if got := <-result; got.Error != nil {
+		t.Fatalf("long calculation lost its real result: %+v", got)
 	}
 }
 

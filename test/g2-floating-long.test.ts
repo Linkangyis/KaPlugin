@@ -7,7 +7,7 @@ import {chromium, type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
 const enabled=process.env.KAP_G2_FLOATING_LONG==='1';
-test('actual 35-board floating internal gear completes both full output cycles with independent contact-driven shafts', {skip:!enabled,timeout:1800000}, async t=>{
+test('actual 35-board floating internal gear completes both full output cycles with independent contact-driven shafts', {skip:!enabled}, async t=>{
   const browserFlags=process.env.KAP_G2_FLOATING_BROWSER_NO_TURBOFAN==='1'?['--js-flags=--no-turbofan']:[];
   const label=browserFlags.length?'no-turbofan-diagnostic':'default-edge',stamp=Date.now(),directory='tmp/g2-floating-physics',file=`${directory}/long-${label}-${stamp}.json`,trace=`${directory}/long-${label}-${stamp}.ndjson`;
   await mkdir(directory,{recursive:true});

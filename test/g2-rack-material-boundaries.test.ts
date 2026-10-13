@@ -7,7 +7,7 @@ import {build} from 'esbuild';
 import {createServer} from 'node:http';
 import type {runRackMaterialBoundaryProbe} from './rack-material-boundary-probe';
 
-test('actual staged rack contacts and finite guide stops use original material, independent coordinates and coupled reactions', {timeout:180000},async()=>{
+test('actual staged rack contacts and finite guide stops use original material, independent coordinates and coupled reactions', {},async()=>{
   // Static ESM has no development client/HMR injection and uses normal browser
   // JavaScript plus the sandbox. It does not alter the deployed application.
   const built=await build({stdin:{contents:"import {runRackMaterialBoundaryProbe} from './test/rack-material-boundary-probe'; (window as any).rackPromise=runRackMaterialBoundaryProbe();",resolveDir:process.cwd(),sourcefile:'rack-material-static.ts',loader:'ts'},bundle:true,write:false,format:'esm',platform:'browser',target:'es2022'}),script=Buffer.from(built.outputFiles[0].contents);

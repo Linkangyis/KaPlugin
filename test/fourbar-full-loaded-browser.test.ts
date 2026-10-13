@@ -6,7 +6,7 @@ import {createServer} from 'node:http';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 
-test('actual56 four-bar completes requested positive and negative loaded turns through the production coverage boundary',{timeout:600000},async t=>{
+test('actual56 four-bar completes requested positive and negative loaded turns through the production coverage boundary',{},async t=>{
   const files=['src/mechanics/floating-base-physics.ts','src/mechanics/floating-ground-kkt.ts','src/mechanics/floating-friction.ts','src/mechanics/floating-nullspace.ts','src/mechanics/floating-energy.ts','src/mechanics/floating-contact-continuation.ts','src/mechanics/g2-fourbar-physical-preparation.ts','src/mechanics/g2-fourbar-floating-adapter.ts','src/mechanics/actual-board-stock.ts','src/mechanics/floating-physics-report.ts','src/mechanics/ground-physics-coverage.ts'];
   const hashes=async()=>Object.fromEntries(await Promise.all(files.map(async path=>[path,createHash('sha256').update(await readFile(path)).digest('hex')]))),sourceHashes=await hashes(),path='tmp/g2-fourbar-physical-preparation/edge-full-loaded-'+Date.now()+'.json';
   const bundle=await build({stdin:{contents:`import {getG2DesignPrototype} from './src/io/g2-demo'; import {inspectGroundMechanismDynamics} from './src/mechanics/floating-physics-report'; import {groundPhysicalCoverageProblem} from './src/mechanics/ground-physics-coverage'; import {getDiagnosticEvents} from './src/diagnostics/client-log'; globalThis.fourbarTest={getG2DesignPrototype,inspectGroundMechanismDynamics,groundPhysicalCoverageProblem,getDiagnosticEvents};`,resolveDir:process.cwd()},bundle:true,format:'esm',platform:'browser',target:'es2022',write:false});

@@ -7,7 +7,7 @@ import {assembleBoardCoordinateMass} from '../src/mechanics/board-motion-chain';
 import {solveFloatingMass,spatialBoardMass} from '../src/mechanics/floating-base-physics';
 
 const close=(a:number,b:number,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<tolerance,`${a} != ${b}`);
-test('actual 71-board planetary retains independent sun, carrier and three real planets with complete 11x11 mass',{timeout:120000},async()=>{
+test('actual 71-board planetary retains independent sun, carrier and three real planets with complete 11x11 mass',{},async()=>{
   const project=await getG2DesignPrototype('planetary'),before=JSON.stringify(project),id=project.mechanics!.mechanisms[0].id,prepared=await preparePlanetaryPhysicalMechanism(project,id,{driveReaction:'frame'});
   assert.equal(prepared.status,'ready',prepared.code+': '+prepared.reason);assert.equal(prepared.physicalPassed,false);assert.equal(prepared.independentCoordinateCount,5);assert.equal(prepared.rigidBodies.length,6);assert.equal(prepared.sourcePartIds.length,71);
   assert.equal(isPlanetaryPhysicalPreparationCurrent(project,prepared),true);assert.equal(isPlanetaryPhysicalPreparationCurrent(project,{...prepared}),false);

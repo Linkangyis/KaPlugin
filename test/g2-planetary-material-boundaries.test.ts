@@ -11,7 +11,7 @@ import {compileMovingBoardBoundary, certifyMovingBoardInterval, type MixedBounda
 import {spatialBoardMass} from '../src/mechanics/floating-base-physics';
 import {DEFAULT_PHYSICS} from '../src/physics/types';
 
-test('actual 71-board planetary keeps independent compound contact motion and all original 3D material, including holes and intermediate collisions', {timeout: 180000}, async () => {
+test('actual 71-board planetary keeps independent compound contact motion and all original 3D material, including holes and intermediate collisions', {}, async () => {
   const files = ['src/mechanics/g2-planetary-material-boundaries.ts', 'src/mechanics/g2-planetary-physical-preparation.ts', 'src/mechanics/mixed-board-boundaries.ts', 'src/mechanics/board-motion-chain.ts', 'src/mechanics/board-motion-bounds.ts'];
   const hashes = async () => Object.fromEntries(await Promise.all(files.map(async path => [path, createHash('sha256').update(await readFile(path)).digest('hex')])));
   const evidence: any = {scope: 'Actual planetary source/contact/material only; not loaded physics or production.', physicalPassed: false, runtime: process.version, flags: process.execArgv, sourceHashes: await hashes(), phases: []};

@@ -17,15 +17,11 @@ import (
 	"time"
 )
 
-const CallTimeout = 5 * time.Minute
-
-// Video rendering is frame-count driven and may legitimately take longer than
-// five minutes. Keep the caller's cancellation/deadline and the control lane.
-func CallContext(parent context.Context, name string) (context.Context, context.CancelFunc) {
-	if name == "kap_export_video" {
-		return context.WithCancel(parent)
-	}
-	return context.WithTimeout(parent, CallTimeout)
+// Work is completion-driven. Never impose an application wall-clock deadline
+// on physics, geometry, saving or exports. Explicit caller cancellation and
+// caller-supplied deadlines are still inherited, as are host/connection errors.
+func CallContext(parent context.Context, _ string) (context.Context, context.CancelFunc) {
+	return context.WithCancel(parent)
 }
 
 const jsonLimit int64 = 16 << 20

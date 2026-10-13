@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {chromium, type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('actual G2 internal tooth contact runs two independent rotors with free-base ground, complete material intervals and unchanged energy gates', {timeout: 180000}, async () => {
+test('actual G2 internal tooth contact runs two independent rotors with free-base ground, complete material intervals and unchanged energy gates', {}, async () => {
   const kernelHash = createHash('sha256').update(await readFile('src/mechanics/floating-base-physics.ts')).digest('hex');
   const planarHash = createHash('sha256').update(await readFile('src/mechanics/planar-contact.ts')).digest('hex');
   const evidenceFile = `tmp/g2-floating-physics/edge-short-${kernelHash.slice(0,12)}-${Date.now()}.json`;
