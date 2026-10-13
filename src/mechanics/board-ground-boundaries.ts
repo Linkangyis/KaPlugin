@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type {Part,Vec3} from '../core/types';
 import type {FloatingContactConstraint,UnitQuaternion} from './floating-base-physics';
 import type {BoardCoordinateUnit,BoardMotionOperation} from './board-motion-chain';
-import {boardMotionPointBounds} from './board-motion-bounds';
+import {boardMotionPointBounds,boardMotionPointAnalyticBounds} from './board-motion-bounds';
+import {sampleBoardCoordinatePath,boundBoardCoordinatePath,type BoardCoordinatePath} from './board-coordinate-path';
 import {boardBoundaryVertices,boardPointFrame,compileMovingBoardBoundary,movingBoundaryPointState,
   type BoardBoundaryMotion,type BoardMaterialPoint,type MixedBoundaryPose,type MovingBoardBoundary} from './mixed-board-boundaries';
 
@@ -112,6 +113,15 @@ export interface BoardGroundIntervalResult {
  * beta² L+2 beta B1+B2. This covers every intermediate time. Subdivision only
  * proves this SAME path, never retries the integrator at a higher precision. */
 export function certifyBoardGroundInterval(registry:BoardGroundRegistry,from:MixedBoundaryPose,to:MixedBoundaryPose,groundYmm:number,options:{baseSweepAngleRad:number;maximumDepth?:number;maximumPointIntervals?:number;cancelled?:()=>boolean}):BoardGroundIntervalResult{
+  return certifyInterval(registry,from,to,groundYmm,options);
+}
+/** The same full world support proof for a compiled curved internal path.
+ * The free base still uses its declared linear/sub-pi trajectory. */
+export function certifyBoardGroundAnalyticPath(registry:BoardGroundRegistry,from:Pick<MixedBoundaryPose,'positionWorldMm'|'rotationWorld'>,to:Pick<MixedBoundaryPose,'positionWorldMm'|'rotationWorld'>,path:BoardCoordinatePath,groundYmm:number,options:Parameters<typeof certifyBoardGroundInterval>[4]):BoardGroundIntervalResult{
+  if(path.coordinateUnits.length!==registry.coordinateUnits.length||path.coordinateUnits.some((unit,i)=>unit!==registry.coordinateUnits[i]))throw new Error('Analytic ground path has incompatible actual coordinate units.');
+  return certifyInterval(registry,{...from,coordinates:sampleBoardCoordinatePath(path,0).coordinates},{...to,coordinates:sampleBoardCoordinatePath(path,1).coordinates},groundYmm,options,path);
+}
+function certifyInterval(registry:BoardGroundRegistry,from:MixedBoundaryPose,to:MixedBoundaryPose,groundYmm:number,options:{baseSweepAngleRad:number;maximumDepth?:number;maximumPointIntervals?:number;cancelled?:()=>boolean},path?:BoardCoordinatePath):BoardGroundIntervalResult{
   const surfaces=lookup(registry);poseValid(registry,from);poseValid(registry,to);finite([groundYmm,options.baseSweepAngleRad],2,'Ground interval parameters');
   const maximumDepth=options.maximumDepth??10,budget=options.maximumPointIntervals??250000;
   if(!Number.isSafeInteger(maximumDepth)||maximumDepth<0||maximumDepth>24||!Number.isSafeInteger(budget)||budget<1)throw new Error('Invalid explicit ground proof budget.');
@@ -119,8 +129,9 @@ export function certifyBoardGroundInterval(registry:BoardGroundRegistry,from:Mix
   if(options.baseSweepAngleRad<0||options.baseSweepAngleRad>=Math.PI||Math.abs(options.baseSweepAngleRad-angle)>1e-10)throw new Error('The actual base sweep must match the declared sub-pi shortest trajectory; wrapped full turns are not accepted.');
   const result:BoardGroundIntervalResult={status:'passed',physicalPassed:false,sourcePartIds:registry.sourcePartIds,certifiedPoints:0,certifiedPointIntervals:0,examinedPointIntervals:0,subdivisions:0,maximumDepth:0,minimumProvenGapMm:Infinity,maximumChordErrorMm:0,
     scope:'Every true finite-thickness exterior/hole vertex against a horizontal plane, over the entire affine independent-coordinate and declared shortest-base-rotation path. Ground geometry only; no contact force, joint, material-pair, energy or production pass.'};
+  if(path)result.scope='Every true finite-thickness exterior/hole vertex over the entire compiled analytic internal-coordinate path, with declared linear base translation and sub-pi base rotation. Analytic expression derivatives and whole-point curvature bounds retain the original ground tolerance and proof budgets. No force, material or production pass.';
   const interpolate=(fraction:number):MixedBoundaryPose=>({positionWorldMm:from.positionWorldMm.map((v,i)=>v+fraction*(to.positionWorldMm[i]-v)) as Vec3,
-    rotationWorld:new THREE.Quaternion(...from.rotationWorld).slerp(new THREE.Quaternion(...to.rotationWorld),fraction).toArray(),coordinates:from.coordinates.map((v,i)=>v+fraction*(to.coordinates[i]-v))});
+    rotationWorld:new THREE.Quaternion(...from.rotationWorld).slerp(new THREE.Quaternion(...to.rotationWorld),fraction).toArray(),coordinates:path?sampleBoardCoordinatePath(path,fraction).coordinates:from.coordinates.map((v,i)=>v+fraction*(to.coordinates[i]-v))});
   const fail=(surface:Surface,point:BoardGroundPoint,status:'failed'|'incomplete',code:string,t:number,gap?:number)=>{Object.assign(result,{status,code,partId:surface.boundary.part.id,pointId:point.id,atFraction:t,gapMm:gap});return false;};
   const height=(surface:Surface,point:BoardGroundPoint,pose:MixedBoundaryPose)=>rotate(pose.rotationWorld,boardPointFrame(surface.boundary.motion,point.pointInitialFrameMm,pose.coordinates))[1]+pose.positionWorldMm[1]-groundYmm;
   const prove=(surface:Surface,point:BoardGroundPoint,a:MixedBoundaryPose,b:MixedBoundaryPose,t0:number,t1:number,depth:number):boolean=>{
@@ -128,12 +139,12 @@ export function certifyBoardGroundInterval(registry:BoardGroundRegistry,from:Mix
     if(++result.examinedPointIntervals>budget)return fail(surface,point,'incomplete','GROUND_PROOF_BUDGET_EXHAUSTED',t0);
     result.maximumDepth=Math.max(result.maximumDepth,depth);const ga=height(surface,point,a),gb=height(surface,point,b);
     finite([ga,gb],2,'Actual ground gap');if(ga< -EPS)return fail(surface,point,'failed','ACTUAL_GROUND_OVERLAP',t0,ga);if(gb< -EPS)return fail(surface,point,'failed','ACTUAL_GROUND_OVERLAP',t1,gb);
-    const stationary=surface.operations.every(op=>a.coordinates[op.coordinate]===b.coordinates[op.coordinate]);
+    const stationary=path?surface.operations.every(op=>boundBoardCoordinatePath(path,t0,t1).firstAbsolute[op.coordinate]===0):surface.operations.every(op=>a.coordinates[op.coordinate]===b.coordinates[op.coordinate]);
     if(stationary){const minimum=fixedGroundMinimum(rotate(a.rotationWorld,boardPointFrame(surface.boundary.motion,point.pointInitialFrameMm,a.coordinates)),b.positionWorldMm[1]-a.positionWorldMm[1],deltaRotation(a.rotationWorld,b.rotationWorld).toArray(),ga);
       if(minimum.minimumGapMm< -EPS)return fail(surface,point,'failed','ACTUAL_GROUND_OVERLAP',t0+(t1-t0)*minimum.atFraction,minimum.minimumGapMm);
       result.minimumProvenGapMm=Math.min(result.minimumProvenGapMm,minimum.minimumGapMm);result.certifiedPointIntervals++;return true;
     }
-    const bound=boardMotionPointBounds(registry.coordinateUnits,surface.operations,point.pointInitialFrameMm,a.coordinates,b.coordinates),beta=angle*(t1-t0),error=(beta*beta*bound.normMm+2*beta*bound.firstMm+bound.secondMm)/8,gap=Math.min(ga,gb)-error;
+    const bound=path?boardMotionPointAnalyticBounds(registry.coordinateUnits,surface.operations,point.pointInitialFrameMm,path,t0,t1):boardMotionPointBounds(registry.coordinateUnits,surface.operations,point.pointInitialFrameMm,a.coordinates,b.coordinates),beta=angle*(t1-t0),error=(beta*beta*bound.normMm+2*beta*bound.firstMm+bound.secondMm)/8,gap=Math.min(ga,gb)-error;
     finite([error,gap],2,'Whole ground curvature bound');result.maximumChordErrorMm=Math.max(result.maximumChordErrorMm,error);
     if(gap>=-EPS){result.minimumProvenGapMm=Math.min(result.minimumProvenGapMm,gap);result.certifiedPointIntervals++;return true;}
     const mid=t0+(t1-t0)/2,m=interpolate(mid),gm=height(surface,point,m);if(gm< -EPS)return fail(surface,point,'failed','ACTUAL_GROUND_OVERLAP',mid,gm);

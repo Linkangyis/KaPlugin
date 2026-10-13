@@ -4,7 +4,8 @@ import type {Part,Vec3} from '../core/types';
 import {convexPolygons} from '../physics/colliders';
 import type {UnitQuaternion} from './floating-base-physics';
 import {boardMotionPoint,type BoardCoordinateUnit,type BoardMotionOperation} from './board-motion-chain';
-import {boardMotionPointBounds} from './board-motion-bounds';
+import {boardMotionPointBounds,boardMotionPointAnalyticBounds} from './board-motion-bounds';
+import {sampleBoardCoordinatePath,type BoardCoordinatePath} from './board-coordinate-path';
 
 /** Geometry-only reusable contract. These raw helpers confer NO source,
  * dynamics or production capability. Admission remains with an actual-source
@@ -124,7 +125,7 @@ function curveError(b:MovingBoardBoundary,c:{radiusMm:number;vertices:Vec3[]},fr
   if(b.motion.kind==='chain'){const m=b.motion;let maximum=0;for(const p of c.vertices)maximum=Math.max(maximum,boardMotionPointBounds(m.coordinateUnits,m.operations,p,from,to).chordDeviationMm);return maximum;}
   if(b.motion.kind!=='rotation')return 0;const d=qvalue(b.motion,to)-qvalue(b.motion,from);return c.radiusMm*d*d/8;
 }
-function sweptBox(start:CellPose,end:CellPose,error:number):Box{return{min:[0,1,2].map(k=>Math.min(start.box.min[k],end.box.min[k])-(k===2?0:error)) as Vec3,max:[0,1,2].map(k=>Math.max(start.box.max[k],end.box.max[k])+(k===2?0:error)) as Vec3};}
+function sweptBox(start:CellPose,end:CellPose,error:number,zError=0):Box{return{min:[0,1,2].map(k=>Math.min(start.box.min[k],end.box.min[k])-(k===2?zError:error)) as Vec3,max:[0,1,2].map(k=>Math.max(start.box.max[k],end.box.max[k])+(k===2?zError:error)) as Vec3};}
 function separatedBoxes(a:Box,b:Box){return[0,1,2].some(k=>Math.min(a.max[k],b.max[k])-Math.max(a.min[k],b.min[k])<=EPS);}
 export interface BoardIntervalResult {
   status:'passed'|'failed'|'incomplete';physicalPassed:false;from:readonly number[];to:readonly number[];sourcePartIds:string[];
@@ -142,6 +143,16 @@ export interface BoardIntervalResult {
  * refines geometry proof: it never changes dynamics dt or coordinate values.
  * Common floating-base pose cancels from mutual material separation. */
 export function certifyMovingBoardInterval(boundaries:readonly MovingBoardBoundary[],from:readonly number[],to:readonly number[],options:{maximumDepth?:number;maximumCellIntervals?:number;cancelled?:()=>boolean}={}):BoardIntervalResult{
+  return certifyInterval(boundaries,from,to,options);
+}
+/** Whole real solids on one compiled analytic path, including hidden motion
+ * between equal endpoints. Bounds come from the expression compiler, never
+ * from an arbitrary caller callback, sampled chord or supplied tolerance. */
+export function certifyMovingBoardAnalyticPath(boundaries:readonly MovingBoardBoundary[],path:BoardCoordinatePath,options:Parameters<typeof certifyMovingBoardInterval>[3]={}):BoardIntervalResult{
+  const from=sampleBoardCoordinatePath(path,0).coordinates,to=sampleBoardCoordinatePath(path,1).coordinates;
+  return certifyInterval(boundaries,from,to,options,path);
+}
+function certifyInterval(boundaries:readonly MovingBoardBoundary[],from:readonly number[],to:readonly number[],options:{maximumDepth?:number;maximumCellIntervals?:number;cancelled?:()=>boolean},path?:BoardCoordinatePath):BoardIntervalResult{
   const maxDepth=options.maximumDepth??10,maxIntervals=options.maximumCellIntervals??250000;
   if(!boundaries.length||from.length!==to.length||!from.length||![...from,...to].every(Number.isFinite)||!Number.isInteger(maxDepth)||maxDepth<0||maxDepth>24||!Number.isInteger(maxIntervals)||maxIntervals<1)throw new Error('Invalid actual material interval or explicit proof budget.');
   const partIds=boundaries.map(b=>b.part.id);if(new Set(partIds).size!==partIds.length)throw new Error('Each actual Part must occur exactly once.');
@@ -149,16 +160,22 @@ export function certifyMovingBoardInterval(boundaries:readonly MovingBoardBounda
   for(const b of boundaries){const motion=JSON.stringify(b.motion),previous=bodyMotions.get(b.bodyId);if(previous&&previous!==motion)throw new Error('Parts of one rigid body must share the same actual motion.');bodyMotions.set(b.bodyId,motion);qvalue(b.motion,from);qvalue(b.motion,to);if(b.motion.kind==='chain')b.motion.coordinateUnits.forEach((value,index)=>unit(index,value));else if(b.motion.kind!=='fixed')unit(b.motion.coordinateIndex,b.motion.unit);}
   const result:BoardIntervalResult={status:'passed',physicalPassed:false,from:[...from],to:[...to],sourcePartIds:partIds,checkedBoardPairs:0,certifiedCellIntervals:0,subdivisions:0,maximumDepth:0,certifiedBoardEnvelopes:0,cachedRigidBoardPairs:0,cellPoseEvaluations:0,cellPoseCacheHits:0,hierarchyBoxTests:0,hierarchyCertifiedCellPairs:0,relativeFrameCellProofs:0,relativeFrameCellAttempts:0,scope:'Actual convex decompositions of every cut polygon, its holes and finite thickness; entire declared independent rad/mm straight coordinate interpolation only. Separated whole-board and swept-cell hierarchy envelopes are conservative supersets, never filled-hole collision geometry. A common inverse actual-body transform may prove the same full cell interval in relative coordinates, preserving all source material. Same-body immutable pairs retain their previously proved fixed relative geometry. This is not loaded dynamics, ground, energy, friction or production acceptance.'};
   let examined=0;
+  if(path){for(const[index,unit]of units)if(path.coordinateUnits[index]!==unit)throw new Error('Analytic material path has incompatible actual coordinate units.');result.scope='Every actual holed/thick convex material cell over the entire compiled analytic coordinate curve. Outward expression jets and serial B2 bounds cover between endpoints; the original SAT tolerance, subdivision depth and work budget are unchanged. No force, source, ground or production acceptance.';}
+  const pathError=(b:MovingBoardBoundary,c:{radiusMm:number;vertices:Vec3[]},q0:readonly number[],q1:readonly number[],t0:number,t1:number)=>{
+    if(!path)return{xy:curveError(b,c,q0,q1),z:0};if(b.motion.kind==='fixed')return{xy:0,z:0};
+    const m=b.motion,operations:readonly BoardMotionOperation[]=m.kind==='chain'?m.operations:m.kind==='rotation'?[{kind:'rotate-z',coordinate:m.coordinateIndex,axisFrameMm:m.axisFrameMm,direction:1}]:[{kind:'translate',coordinate:m.coordinateIndex,axisFrameUnit:m.axisFrameUnit}];
+    let xy=0,z=0;for(const point of c.vertices){const bound=boardMotionPointAnalyticBounds(path.coordinateUnits,operations,point,path,t0,t1);xy=Math.max(xy,bound.chordDeviationMm);z=Math.max(z,bound.chordDeviationZMm??0);}return{xy,z};
+  };
   // Scoped to THIS proof call and exact coordinate endpoints. No Part ID or
   // mutable Project is a cache key. A bounded set of interval caches avoids
   // retaining a full subdivision tree; eviction only recomputes geometry.
-  type PosePair={start:CellPose;end:CellPose;swept:Box;chordErrorMm:number};
+  type PosePair={start:CellPose;end:CellPose;swept:Box;chordErrorMm:number;chordErrorZMm:number};
   const intervalPoses=new Map<string,WeakMap<MovingBoardBoundary,WeakMap<BoardConvexCell,PosePair>>>();
-  const poses=(b:MovingBoardBoundary,c:BoardConvexCell,q0:readonly number[],q1:readonly number[]):PosePair=>{
-    const key=q0.join(',')+'>'+q1.join(',');let interval=intervalPoses.get(key);if(!interval){if(intervalPoses.size>=16)intervalPoses.delete(intervalPoses.keys().next().value!);interval=new WeakMap();intervalPoses.set(key,interval);}
+  const poses=(b:MovingBoardBoundary,c:BoardConvexCell,q0:readonly number[],q1:readonly number[],t0:number,t1:number):PosePair=>{
+    const key=t0+':'+t1+':'+q0.join(',')+'>'+q1.join(',');let interval=intervalPoses.get(key);if(!interval){if(intervalPoses.size>=16)intervalPoses.delete(intervalPoses.keys().next().value!);interval=new WeakMap();intervalPoses.set(key,interval);}
     let cells=interval.get(b);if(!cells){cells=new WeakMap();interval.set(b,cells);}const old=cells.get(c);if(old){result.cellPoseCacheHits++;return old;}
-    const start=cellPose(b,c,q0);result.cellPoseEvaluations++;const unchanged=b.motion.kind==='fixed'||q0.every((v,i)=>v===q1[i]),end=unchanged?start:cellPose(b,c,q1);if(!unchanged)result.cellPoseEvaluations++;
-    const chordErrorMm=curveError(b,c,q0,q1),value={start,end,swept:sweptBox(start,end,chordErrorMm),chordErrorMm};cells.set(c,value);return value;
+    const start=cellPose(b,c,q0);result.cellPoseEvaluations++;const unchanged=b.motion.kind==='fixed'||t0===t1||(!path&&q0.every((v,i)=>v===q1[i])),end=unchanged?start:cellPose(b,c,q1);if(!unchanged)result.cellPoseEvaluations++;
+    const error=pathError(b,c,q0,q1,t0,t1),value={start,end,swept:sweptBox(start,end,error.xy,error.z),chordErrorMm:error.xy,chordErrorZMm:error.z};cells.set(c,value);return value;
   };
   const fail=(status:'failed'|'incomplete',code:string,a:MovingBoardBoundary,b:MovingBoardBoundary,t:number,depth?:number)=>{result.status=status;result.code=code;result.partA=a.part.id;result.partB=b.part.id;result.atFraction=t;result.penetrationMm=depth;return false;};
   const relativePairs=new WeakMap<MovingBoardBoundary,WeakMap<MovingBoardBoundary,MovingBoardBoundary[]>>(),coordinateUnits=Array.from({length:from.length},(_,index)=>(units.get(index)??'rad') as BoardCoordinateUnit);
@@ -166,10 +183,10 @@ export function certifyMovingBoardInterval(boundaries:readonly MovingBoardBounda
   const prove=(a:MovingBoardBoundary,ca:BoardConvexCell,b:MovingBoardBoundary,cb:BoardConvexCell,q0:readonly number[],q1:readonly number[],t0:number,t1:number,depth:number,relative=false):boolean=>{
     if(options.cancelled?.())return fail('incomplete','MATERIAL_PROOF_CANCELLED',a,b,t0);
     if(++examined>maxIntervals)return fail('incomplete','MATERIAL_PROOF_BUDGET_EXHAUSTED',a,b,t0);
-    result.maximumDepth=Math.max(result.maximumDepth,depth);const ap=poses(a,ca,q0,q1),bp=poses(b,cb,q0,q1),a0=ap.start,a1=ap.end,b0=bp.start,b1=bp.end;
+    result.maximumDepth=Math.max(result.maximumDepth,depth);const ap=poses(a,ca,q0,q1,t0,t1),bp=poses(b,cb,q0,q1,t0,t1),a0=ap.start,a1=ap.end,b0=bp.start,b1=bp.end;
     if(separatedBoxes(ap.swept,bp.swept)){result.certifiedCellIntervals++;return true;}
     for(const[n,t]of[[0,t0],[1,t1]] as const){const overlap=penetration(n?a1:a0,n?b1:b0);if(overlap>EPS)return fail('failed','ACTUAL_MATERIAL_OVERLAP',a,b,t,overlap);}
-    for(const n of [...axes(a0,b0),...axes(a1,b1)]){const s=separation(a0,b0,n),e=separation(a1,b1,n),error=(ap.chordErrorMm+bp.chordErrorMm)*Math.hypot(n[0],n[1]);
+    for(const n of [...axes(a0,b0),...axes(a1,b1)]){const s=separation(a0,b0,n),e=separation(a1,b1,n),error=(ap.chordErrorMm+bp.chordErrorMm)*Math.hypot(n[0],n[1])+(ap.chordErrorZMm+bp.chordErrorZMm)*Math.abs(n[2]);
       if(Math.max(Math.min(s.forward,e.forward),Math.min(s.reverse,e.reverse))>=error-EPS){result.certifiedCellIntervals++;return true;}}
     // A touching finite face may rotate together with its opposing material.
     // A fixed world SAT axis then cannot separate BOTH endpoints, however
@@ -186,11 +203,11 @@ export function certifyMovingBoardInterval(boundaries:readonly MovingBoardBounda
       result.status='passed';delete result.code;delete result.partA;delete result.partB;delete result.atFraction;delete result.penetrationMm;
     }
     if(depth>=maxDepth)return fail('incomplete','MATERIAL_INTERVAL_UNPROVED',a,b,t0);
-    const mid=q0.map((v,i)=>v+(q1[i]-v)/2),tm=t0+(t1-t0)/2;result.subdivisions++;
+    const tm=t0+(t1-t0)/2,mid=path?sampleBoardCoordinatePath(path,tm).coordinates:q0.map((v,i)=>v+(q1[i]-v)/2);result.subdivisions++;
     return prove(a,ca,b,cb,q0,mid,t0,tm,depth+1,relative)&&prove(a,ca,b,cb,mid,q1,tm,t1,depth+1,relative);
   };
   const wholeBoxes=[new WeakMap<MovingBoardBoundary,Box>(),new WeakMap<MovingBoardBoundary,Box>()];
-  const wholeBox=(boundary:MovingBoardBoundary,sameBody:boolean)=>{const cache=wholeBoxes[sameBody?0:1],cached=cache.get(boundary);if(cached)return cached;const end=sameBody?from:to,points=[...boundary.outerEnvelope.vertices.map(p=>boardPointFrame(boundary.motion,p,from)),...boundary.outerEnvelope.vertices.map(p=>boardPointFrame(boundary.motion,p,end))],bound=box(points),error=curveError(boundary,boundary.outerEnvelope,from,end);bound.min[0]-=error;bound.min[1]-=error;bound.max[0]+=error;bound.max[1]+=error;cache.set(boundary,bound);return bound;};
+  const wholeBox=(boundary:MovingBoardBoundary,sameBody:boolean)=>{const cache=wholeBoxes[sameBody?0:1],cached=cache.get(boundary);if(cached)return cached;const end=sameBody?from:to,points=[...boundary.outerEnvelope.vertices.map(p=>boardPointFrame(boundary.motion,p,from)),...boundary.outerEnvelope.vertices.map(p=>boardPointFrame(boundary.motion,p,end))],bound=box(points),error=pathError(boundary,boundary.outerEnvelope,from,end,0,sameBody?0:1);for(let k=0;k<3;k++){bound.min[k]-=k===2?error.z:error.xy;bound.max[k]+=k===2?error.z:error.xy;}cache.set(boundary,bound);return bound;};
   type CellTree={box:Box;count:number;cell?:BoardConvexCell;left?:CellTree;right?:CellTree};
   // A node encloses every material cell for the ENTIRE requested interval.
   // Disjoint nodes therefore certify their complete Cartesian product at once;
@@ -198,7 +215,7 @@ export function certifyMovingBoardInterval(boundaries:readonly MovingBoardBounda
   const trees=[new WeakMap<MovingBoardBoundary,CellTree>(),new WeakMap<MovingBoardBoundary,CellTree>()];
   const treeFor=(boundary:MovingBoardBoundary,sameBody:boolean):CellTree=>{
     const cache=trees[sameBody?0:1],old=cache.get(boundary);if(old)return old;
-    const end=sameBody?from:to,leaves=boundary.cells.map(cell=>({cell,box:poses(boundary,cell,from,end).swept}));
+    const end=sameBody?from:to,leaves=boundary.cells.map(cell=>({cell,box:poses(boundary,cell,from,end,0,sameBody?0:1).swept}));
     const build=(items:typeof leaves):CellTree=>{
       const bounds:Box={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};for(const item of items)for(let k=0;k<3;k++){bounds.min[k]=Math.min(bounds.min[k],item.box.min[k]);bounds.max[k]=Math.max(bounds.max[k],item.box.max[k]);}
       if(items.length===1)return{box:bounds,count:1,cell:items[0].cell};
@@ -213,7 +230,7 @@ export function certifyMovingBoardInterval(boundaries:readonly MovingBoardBounda
     if(++examined>maxIntervals)return fail('incomplete','MATERIAL_PROOF_BUDGET_EXHAUSTED',a,b,0);
     result.hierarchyBoxTests++;
     if(separatedBoxes(ta.box,tb.box)){const pairs=ta.count*tb.count;result.hierarchyCertifiedCellPairs+=pairs;result.certifiedCellIntervals+=pairs;return true;}
-    if(ta.cell&&tb.cell)return prove(a,ta.cell,b,tb.cell,from,end,0,1,0);
+    if(ta.cell&&tb.cell)return prove(a,ta.cell,b,tb.cell,from,end,0,a.bodyId===b.bodyId?0:1,0);
     if(!ta.cell&&(tb.cell||ta.count>=tb.count))return proveTrees(a,ta.left!,b,tb,end)&&proveTrees(a,ta.right!,b,tb,end);
     return proveTrees(a,ta,b,tb.left!,end)&&proveTrees(a,ta,b,tb.right!,end);
   };
