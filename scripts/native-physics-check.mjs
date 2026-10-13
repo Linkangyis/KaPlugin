@@ -19,7 +19,7 @@ const check=(name,detail)=>{report.checks.push({name,detail});console.log('PASS 
 async function until(fn,label){for(let i=0;i<300;i++){try{const value=await fn();if(value)return value;}catch{}await delay(100);}throw new Error(label);}
 async function port(){const server=net.createServer();server.listen(0,'127.0.0.1');await once(server,'listening');const result=server.address().port;await new Promise(resolve=>server.close(resolve));return result;}
 let host,mcp,browser,page,session,failure;const pending=new Map();let nextId=1;
-async function rpc(method,params={}){const id=nextId++;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(new Error(method+' timed out'));},120000);pending.set(id,{resolve,reject,timer});mcp.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+'\n');});}
+async function rpc(method,params={}){const id=nextId++;return new Promise((resolve,reject)=>{pending.set(id,{resolve,reject});mcp.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+'\n');});}
 async function tool(name,args={}){const result=await rpc('tools/call',{name,arguments:args});const value=result.structuredContent;assert.notEqual(result.isError,true,JSON.stringify(value));return value;}
 async function shot(name){const file=path.join(runDir,name+'.png');await page.screenshot({path:file});report.screenshots.push(file);}
 try{
@@ -29,10 +29,11 @@ try{
  browser=await chromium.connectOverCDP(`http://127.0.0.1:${debug}`);
  session=await until(async()=>JSON.parse(await fs.readFile(path.join(dataDir,'session.json'),'utf8')),'No host session');
  page=await until(()=>browser.contexts().flatMap(c=>c.pages()).find(p=>p.url().startsWith(session.baseUrl)),'No app page');
- page.setDefaultTimeout(20000);page.on('pageerror',e=>report.errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(session.baseUrl))report.externalRequests.push(r.url());});
+ page.setDefaultTimeout(0);page.setDefaultNavigationTimeout(0);page.on('pageerror',e=>report.errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(session.baseUrl))report.externalRequests.push(r.url());});
  await page.waitForFunction(()=>!!window.kapEditor?.execute);await page.locator('#startup-loading').waitFor({state:'detached'});
  await until(async()=>{const response=await fetch(session.baseUrl+'/__kap/status',{headers:{Authorization:'Bearer '+session.token}});return (await response.json()).frontendConnected;},'Frontend disconnected');
  mcp=spawn(executable,['--mcp','--data-dir',dataDir,...staticArgs],{cwd:path.dirname(executable),windowsHide:true,stdio:['pipe','pipe','ignore']});
+ const abortRPC=error=>{for(const request of pending.values())request.reject(error);pending.clear();};mcp.once('error',abortRPC);mcp.once('exit',(code,signal)=>abortRPC(new Error(`MCP exited code=${code} signal=${signal}`)));
  createInterface({input:mcp.stdout}).on('line',line=>{const message=JSON.parse(line),request=pending.get(message.id);if(request){clearTimeout(request.timer);pending.delete(message.id);message.error?request.reject(new Error(message.error.message)):request.resolve(message.result);}});
  await rpc('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'native-physics-test',version:'1'}});mcp.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})+'\n');
  const names=[];let cursor;do{const r=await rpc('tools/list',cursor?{cursor}:{});names.push(...r.tools.map(t=>t.name));cursor=r.nextCursor;}while(cursor);

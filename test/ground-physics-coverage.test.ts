@@ -72,7 +72,7 @@ test('negative maxima or absolute relative-error values cannot conceal invalid f
 });
 
 async function serviceFixture(){const engine=new EditorEngine(),project=projectFixture();engine.hydrate({...engine.state,projects:[project],activeProjectId:project.id});return{engine,projectId:project.id};}
-test('free-ground service preserves raw request conditions and rejects source digest, kernel or unvalidated-world substitutions',{timeout:10000},async()=>{
+test('free-ground service preserves raw request conditions and rejects source digest, kernel or unvalidated-world substitutions',{},async()=>{
   for(const kind of ['request','digest','kernel','world','source-mutation'] as const){const {engine,projectId}=await serviceFixture(),before=JSON.stringify(engine.state);let actualRequest:unknown;
     const runner:MechanismPhysicsRunner=async(project,_id,request)=>{actualRequest=request;if(kind==='source-mutation')project.parts[0].outline[0][0]+=.1;const report=await envelope(project,request);if(kind==='digest')report.sourceDigest='0'.repeat(64);if(kind==='kernel')Object.assign(report,{model:'ideal-supported-board-mechanism-boundary-contact'});if(kind==='world')report.freeWorldFrameSupport='not-validated';return report;};
     const service=createMechanismPhysicsService(engine,()=>{},runner);

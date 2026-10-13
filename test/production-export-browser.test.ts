@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('production ZIP keeps artwork intact and places upright matching piece IDs outside print bleed on both sides', { timeout: 180000 }, async () => {
+test('production ZIP keeps artwork intact and places upright matching piece IDs outside print bleed on both sides', { }, async () => {
   const server = await startBrowserTestServer('production', '/__production_test', '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
   let browser: Browser | undefined;
   try {

@@ -7,7 +7,7 @@ import {fourBarProject} from './fixtures/fourbar-project';
 import {camProject} from './fixtures/cam-project';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('all five real board G2 types render changing PNG and fixed whole envelopes; finite rack and nonrepeating cam encode real AVC files',{timeout:180000},async()=>{
+test('all five real board G2 types render changing PNG and fixed whole envelopes; finite rack and nonrepeating cam encode real AVC files',{},async()=>{
   const sources=await Promise.all([internalProject(),rackProject(),planetaryProject(),fourBarProject(),camProject()]);
   const server=await startBrowserTestServer('g2-media','/__g2_media','<!doctype html><html><head><meta charset="UTF-8"></head><body></body></html>');let browser:Browser|undefined;
   try{

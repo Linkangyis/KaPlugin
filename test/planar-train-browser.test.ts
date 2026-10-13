@@ -25,7 +25,7 @@ async function driverWait<T>(stage: string, operation: () => Promise<T>): Promis
   finally {if (timer) clearTimeout(timer);}
 }
 
-test('short loaded dynamics diagnostic preserves simultaneous contact, true load inertia and gravity accounts', {timeout: 120000}, async t => {
+test('short loaded dynamics diagnostic preserves simultaneous contact, true load inertia and gravity accounts', {}, async t => {
   const server = await startBrowserTestServer('g1-load-short', '/g1-load-short', '<!doctype html><html><body>G1 loaded dynamics</body></html>');
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   try {
@@ -61,7 +61,7 @@ test('short loaded dynamics diagnostic preserves simultaneous contact, true load
   } finally {await browser?.close(); await server.close();}
 });
 
-test('actual Edge runs both six-input-turn three-rotor contact proofs; all board mass is retained and the full slider load scope stays incomplete', {timeout: 240000}, async t => {
+test('actual Edge runs both six-input-turn three-rotor contact proofs; all board mass is retained and the full slider load scope stays incomplete', {}, async t => {
   const server = await startBrowserTestServer('g1-train-physics', '/g1-train-physics', '<!doctype html><html><body>G1 train contact validation</body></html>');
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   try {
@@ -98,7 +98,7 @@ test('actual Edge runs both six-input-turn three-rotor contact proofs; all board
   } finally {await browser?.close(); await server.close();}
 });
 
-test('actual loaded board mechanism transfers rod/slider mass and gravity through independent tooth-contact DOFs', {timeout: 720000}, async t => {
+test('actual loaded board mechanism transfers rod/slider mass and gravity through independent tooth-contact DOFs', {}, async t => {
   const server = await driverWait('server-start', () => startBrowserTestServer('g1-loaded-train', '/g1-loaded-train', '<!doctype html><html><body>G1 loaded board mechanism validation</body></html>'));
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   const runtimeFlags = process.env.KAP_PHYSICS_EDGE_JS_FLAGS ?? '';

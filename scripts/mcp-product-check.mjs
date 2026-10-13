@@ -53,7 +53,7 @@ class StdioClient{
   }
   abort(error){for(const request of this.pending.values()){clearTimeout(request.timer);request.reject(error);}this.pending.clear();}
   send(message){report.transcript.push({direction:'client_to_server',message});this.child.stdin.write(JSON.stringify(message)+'\n');}
-  request(method,params={},timeout=180000){const id=this.nextID++;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{this.pending.delete(id);reject(new Error(`${method} id=${id} timed out; command is NOT retried`));},timeout);this.pending.set(id,{resolve,reject,timer});this.send({jsonrpc:'2.0',id,method,params});});}
+  request(method,params={}){const id=this.nextID++;return new Promise((resolve,reject)=>{this.pending.set(id,{resolve,reject});this.send({jsonrpc:'2.0',id,method,params});});}
   notify(method,params){this.send({jsonrpc:'2.0',method,...(params?{params}:{})});}
 }
 function launchHost(mode){

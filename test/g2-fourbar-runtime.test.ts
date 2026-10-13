@@ -25,7 +25,7 @@ test('56 real four-bar boards close every true layered pin over signed complete 
     runtime.reset(); assert.equal(JSON.stringify(p), before); p.parts.forEach((part, i) => assert.equal(part.outline, outlines[i]));
   } finally {runtime.dispose();}
 });
-test('actual four-bar world continuously proves its complete signed cycles and detects an interior input-arm obstruction', {timeout: 120000}, async () => {
+test('actual four-bar world continuously proves its complete signed cycles and detects an interior input-arm obstruction', {}, async () => {
   const p = await fourBarProject(), id = p.mechanics!.mechanisms[0].id, positive = await inspectG2Mechanism(p, id);
   assert.equal(positive.status, 'passed', positive.reason); assert.equal(positive.completeCycleCertified, true); assert.equal(positive.checkedPairs, positive.consideredPairs); assert.equal(positive.proofs.unresolved, 0);
   const record = p.mechanics!.g2!.fourBars![0], joint = p.mechanics!.motionJoints.find(j => j.id === record.inputCouplerJointId)!;

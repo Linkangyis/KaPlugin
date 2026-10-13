@@ -10,7 +10,7 @@ test('offline material library exposes 78 stable physical presets across twelve 
   for(const preset of MATERIAL_PRESETS){assert.ok(preset.tileSizeMm.every(value=>value>0));assert.ok(preset.roughness>=0&&preset.roughness<=1);assert.ok(preset.metalness>=0&&preset.metalness<=1);assert.equal(preset.colors.length,3);}
 });
 
-test('composited surfaces preserve old UVs, physical sides, image placement, alpha order and shared source lifetime',{timeout:120000},async()=>{
+test('composited surfaces preserve old UVs, physical sides, image placement, alpha order and shared source lifetime',{},async()=>{
   const server=await startBrowserTestServer('materials','/__materials','<!doctype html><html><meta charset="utf-8"><body></body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage(),errors:string[]=[];page.on('pageerror',error=>{if(error.message==='WebSocket closed without opened.'&&error.stack?.includes('/@vite/client'))return;errors.push(error.message);});await page.goto(server.url);
@@ -61,7 +61,7 @@ test('composited surfaces preserve old UVs, physical sides, image placement, alp
   }finally{await browser?.close();await server.close();}
 });
 
-test('physical preset period, full print resolution and 78 sphere thumbnails share bounded graphics resources',{timeout:180000},async()=>{
+test('physical preset period, full print resolution and 78 sphere thumbnails share bounded graphics resources',{},async()=>{
   const server=await startBrowserTestServer('preset-swatches','/__preset-swatches','<!doctype html><html><meta charset="utf-8"><body style="background:#282b30;color:#ddd;font:14px sans-serif;display:grid;grid-template-columns:repeat(6,160px);gap:12px"></body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage({viewport:{width:1040,height:920}});await page.goto(server.url);

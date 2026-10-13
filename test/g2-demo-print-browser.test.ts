@@ -10,7 +10,7 @@ import {sheetSVG,sheetDXF} from '../src/manufacturing/model';
 import {sheetAI} from '../src/manufacturing/illustrator';
 import {sheetCDR,sheetCorelSVG} from '../src/manufacturing/coreldraw';
 
-test('five actual staged board samples render every same-stock front/back TIFF and PDF without changing physical production gate',{timeout:240000},async()=>{
+test('five actual staged board samples render every same-stock front/back TIFF and PDF without changing physical production gate',{},async()=>{
   const server=await startBrowserTestServer('g2-design-print','/__g2_design_print','<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});

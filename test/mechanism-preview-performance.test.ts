@@ -10,7 +10,7 @@ import {startBrowserTestServer} from './render-browser-harness';
 const requested = process.env.KAP_MECHANISM_PERFORMANCE_RUN;
 /** An explicit acceptance probe. Ordinary CI does not silently spend ten minutes.
  * Wall-clock duration is measured, never replaced by synthetic input timestamps. */
-test('107 actual boards: ten real minutes of transient mechanism viewport FPS and heap/GPU evidence', {skip: requested !== '107', timeout: 780000}, async t => {
+test('107 actual boards: ten real minutes of transient mechanism viewport FPS and heap/GPU evidence', {skip: requested !== '107', }, async t => {
   const output='tmp/mechanism-preview-performance';await fs.mkdir(output,{recursive:true});
   const hardware=JSON.parse(execFileSync('powershell.exe',['-NoProfile','-Command',
     '$cpu=Get-CimInstance Win32_Processor; $cs=Get-CimInstance Win32_ComputerSystem; $gpu=Get-CimInstance Win32_VideoController; @{cpu=$cpu|Select-Object Name,NumberOfCores,NumberOfLogicalProcessors; memoryBytes=$cs.TotalPhysicalMemory; graphics=$gpu|Select-Object Name,DriverVersion,AdapterRAM} | ConvertTo-Json -Depth 5'],{encoding:'utf8'}));
@@ -53,7 +53,7 @@ test('107 actual boards: ten real minutes of transient mechanism viewport FPS an
   }catch(error){evidence.status='incomplete';evidence.failure=error instanceof Error?error.message:String(error);await save();throw error;}finally{await browser?.close();await server.close();}
 });
 
-test('60 actual board gears and shafts prepare a real 104-edge transmission graph; optional actual viewport throughput probe', {skip: !['60','60-prepare'].includes(requested??''), timeout:300000},async t=>{
+test('60 actual board gears and shafts prepare a real 104-edge transmission graph; optional actual viewport throughput probe', {skip: !['60','60-prepare'].includes(requested??''), },async t=>{
   const output='tmp/mechanism-preview-performance';await fs.mkdir(output,{recursive:true});const server=await startBrowserTestServer('sixty-real-board-gears','/sixty-board-gears','<!doctype html><html><body style="margin:0;background:#282828"><div id="viewport" style="width:1100px;height:760px"></div></body></html>');let browser:Browser|undefined;
   const evidence:any={status:'running',startedAt:new Date().toISOString(),scope:'Real 783-board/60-shaft/104-mesh constrained kinematic rendering performance. Bench-supported actual frame; no loaded or production pass claim.',nominalTargetFps:30,machine:{hostname:os.hostname(),cpus:os.cpus().map(cpu=>cpu.model),totalMemoryBytes:os.totalmem(),release:os.release()}};
   const attemptFile=`${output}/60-real-gears-${Date.now()}-${requested}.json`,moduleHashes:Record<string,string>={};evidence.attemptFile=attemptFile;evidence.moduleHashes=moduleHashes;

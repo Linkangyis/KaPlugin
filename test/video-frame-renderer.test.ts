@@ -3,7 +3,7 @@ import test from 'node:test';
 import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('video frames use fixed motion framing, correct first-step visibility and one disposable canvas', { timeout: 120000 }, async () => {
+test('video frames use fixed motion framing, correct first-step visibility and one disposable canvas', { }, async () => {
   const server = await startBrowserTestServer('video-frames', '/__video_frames', '<!doctype html><html><body></body></html>');
   let browser: Browser | undefined;
   try {

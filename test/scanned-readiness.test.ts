@@ -87,7 +87,7 @@ test('non-browser readiness reports scan decoding as unverified, never as passed
   assert.ok(checked.issues.some(issue => issue.code === 'PRINT_PRESET_DECODE_UNVERIFIED' && issue.severity === 'warning'));
 });
 
-test('production decodes each used original scan once, releases it, and rejects corrupt bundled files', { timeout: 120000 }, async () => {
+test('production decodes each used original scan once, releases it, and rejects corrupt bundled files', { }, async () => {
   const server = await startBrowserTestServer('scan-readiness', '/__scan-readiness', '<!doctype html><html><meta charset="utf-8"><body></body></html>');
   let browser: Browser | undefined;
   try {

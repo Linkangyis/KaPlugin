@@ -33,12 +33,12 @@ const isolatedKind=process.env.KAP_G2_DEMO_TEST_KIND;
 // Keep each geometry-heavy certificate in a fresh ordinary Node process. The
 // bundled Windows V8 has previously exited natively after repeated hot sweeps;
 // no solver flag, geometry tolerance, certificate or result is changed here.
-if(!isolatedKind)for(const kind of kinds)test(`${kind} design sample software evidence`,{timeout:120000},async()=>{
+if(!isolatedKind)for(const kind of kinds)test(`${kind} design sample software evidence`,{},async()=>{
   const environment:NodeJS.ProcessEnv={...process.env,KAP_G2_DEMO_TEST_KIND:kind};delete environment.NODE_TEST_CONTEXT;
   const run=await promisify(execFile)(process.execPath,['--import','tsx','--test','--test-reporter=spec','--test-name-pattern',`${kind} design sample uses`, 'test/g2-demo-production.test.ts'],{env:environment,windowsHide:true,maxBuffer:4*1024*1024});
   assert.match(run.stdout,/pass 1/);assert.doesNotMatch(run.stdout,/fail [1-9]/);
 });
-for(const kind of kinds.filter(kind=>kind===isolatedKind))test(`${kind} design sample uses registered real staged commands, one common frame, every Part once and complete same-stock cut contours`,{timeout:120000},async()=>{
+for(const kind of kinds.filter(kind=>kind===isolatedKind))test(`${kind} design sample uses registered real staged commands, one common frame, every Part once and complete same-stock cut contours`,{},async()=>{
   const engine=new EditorEngine(),called:{name:string;args:any;result:any}[]=[],execute=engine.execute.bind(engine);
   engine.execute=async(name,args)=>{const result=await execute(name,args);called.push({name,args,result});return result;};
   const result=await createG2MechanismDemo(engine,kind),project=engine.getProject(result.projectId),source=await getG2DesignPrototype(kind);

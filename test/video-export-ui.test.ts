@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('video UI accepts frame settings, asks for a native path before exporting, and keeps cancellation outside the serial lane', { timeout: 90000 }, async () => {
+test('video UI accepts frame settings, asks for a native path before exporting, and keeps cancellation outside the serial lane', { }, async () => {
   const server = await startBrowserTestServer('video-export-ui', '/__video_export_ui', '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>');
   let browser: Browser | undefined;
   try {

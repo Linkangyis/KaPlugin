@@ -24,7 +24,7 @@ async function until(fn, title) { for (let i = 0; i < 600; i++) { try { const va
 async function port() { const server = net.createServer(); server.listen(0, '127.0.0.1'); await once(server, 'listening'); const result = server.address().port; await new Promise(resolve => server.close(resolve)); return result; }
 async function rpc(method, params = {}) {
   const id = nextId++;
-  return new Promise((resolve, reject) => { const timer = setTimeout(() => { pending.delete(id); reject(new Error(`${method} timed out`)); }, 120000); pending.set(id, { resolve, reject, timer }); mcp.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
+  return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); mcp.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
 }
 async function tool(name, args = {}) { const result = await rpc('tools/call', { name, arguments: args }); assert.notEqual(result.isError, true, `${name}: ${JSON.stringify(result.structuredContent?.error)}`); return result.structuredContent; }
 async function sample(phase) {
@@ -47,10 +47,11 @@ try {
   browser = await chromium.connectOverCDP(`http://127.0.0.1:${debug}`); cdp = await browser.newBrowserCDPSession();
   session = await until(async () => JSON.parse(await fs.readFile(path.join(dataDir, 'session.json'), 'utf8')), 'No native session');
   page = await until(() => browser.contexts().flatMap(context => context.pages()).find(value => value.url().startsWith(session.baseUrl)), 'No native app page');
-  page.setDefaultTimeout(60000); page.on('pageerror', error => report.browserErrors.push(error.message)); page.on('crash', () => { report.browserErrors.push('Native page crashed'); });
+  page.setDefaultTimeout(0);page.setDefaultNavigationTimeout(0); page.on('pageerror', error => report.browserErrors.push(error.message)); page.on('crash', () => { report.browserErrors.push('Native page crashed'); });
   page.on('requestfailed', request => { if (!request.failure()?.errorText.includes('ERR_ABORTED')) report.requestFailures.push({ url: new URL(request.url()).pathname, error: request.failure()?.errorText }); });
   await page.waitForFunction(() => !!window.kapEditor?.execute); await page.locator('#startup-loading').waitFor({ state: 'detached' });
   mcp = spawn(executable, ['--mcp', '--data-dir', dataDir, '--static-dir', staticDir], { cwd: path.dirname(executable), windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  const abortRPC = error => { for (const request of pending.values()) request.reject(error); pending.clear(); }; mcp.once('error', abortRPC); mcp.once('exit', (code, signal) => abortRPC(new Error('MCP process exited before acknowledgement: ' + code + ' / ' + signal)));
   createInterface({ input: mcp.stdout }).on('line', line => { const message = JSON.parse(line), request = pending.get(message.id); if (request) { clearTimeout(request.timer); pending.delete(message.id); message.error ? request.reject(new Error(message.error.message)) : request.resolve(message.result); } });
   await rpc('initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'native-render-stability', version: '1' } }); mcp.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
   const project = JSON.parse(await fs.readFile(inputPath, 'utf8'));

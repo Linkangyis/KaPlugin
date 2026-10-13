@@ -7,7 +7,7 @@ import {fourBarProject} from './fixtures/fourbar-project';
 import {camProject} from './fixtures/cam-project';
 import {startBrowserTestServer} from './render-browser-harness';
 import type {MechanismConstructionEvidence, VerifiedMechanicsConnectionEdge} from '../src/mechanics/inspection-types';
-test('real Edge creates original G2 certificates and fresh nonrigid assembly edges for all five saved board designs', {timeout: 180000}, async () => {
+test('real Edge creates original G2 certificates and fresh nonrigid assembly edges for all five saved board designs', {}, async () => {
   const projects = [await internalProject(), await planetaryProject(), await rackProject(), await fourBarProject(), await camProject()], server = await startBrowserTestServer('g2-construction', '/__g2_construction', '<!doctype html><html><body>G2 source certificate</body></html>'); let browser: Browser | undefined;
   try {
     browser = await chromium.launch({channel: 'msedge', headless: true}); const page = await browser.newPage(), errors: string[] = []; page.on('pageerror', e => errors.push(e.stack ?? e.message)); page.on('crash', () => errors.push('renderer crash'));

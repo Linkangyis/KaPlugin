@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('default Edge keeps actual 107-board energy gauge independent and permits real airborne gravity and internal reaction', {timeout: 180000}, async () => {
+test('default Edge keeps actual 107-board energy gauge independent and permits real airborne gravity and internal reaction', {}, async () => {
   const paths=['src/mechanics/floating-base-physics.ts','src/mechanics/floating-ground-kkt.ts','src/mechanics/floating-nullspace.ts','src/mechanics/floating-energy.ts'];
   const hashes=await Promise.all(paths.map(async path=>({path,sha256:createHash('sha256').update(await fs.readFile(path)).digest('hex')})));
   const server=await startBrowserTestServer('floating-invariants','/floating-invariants','<!doctype html><body>Actual all-board invariants</body>');

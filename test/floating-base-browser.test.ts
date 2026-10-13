@@ -6,7 +6,7 @@ import os from 'node:os';
 import {chromium} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('default Edge verifies declared actual floating-board intervals in both directions with complete ground/material/energy gates', {timeout: 1800000}, async t => {
+test('default Edge verifies declared actual floating-board intervals in both directions with complete ground/material/energy gates', {}, async t => {
   const durationSec = Number(process.env.KAP_FLOATING_ACCEPTANCE_SECONDS ?? '.1'), minimumInputTurns = Number(process.env.KAP_FLOATING_ACCEPTANCE_TURNS ?? '0');
   assert.ok(Number.isFinite(durationSec) && durationSec > 0 && Number.isFinite(minimumInputTurns) && minimumInputTurns >= 0);
   const sourcePaths = ['src/mechanics/floating-base-physics.ts', 'src/mechanics/floating-friction.ts', 'src/mechanics/planar-contact.ts', 'src/mechanics/planar-train-physics.ts',

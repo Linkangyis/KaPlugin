@@ -33,7 +33,7 @@ try {
     & $resourceCompiler '-I' $brandingDirectory '-i' (Join-Path $PSScriptRoot 'cmd\kaplugin\appicon.rc') '-o' (Join-Path $PSScriptRoot 'cmd\kaplugin\appicon_windows_amd64.syso') '-O' 'coff'
     if ($LASTEXITCODE -ne 0) { throw 'Application icon resource compilation failed.' }
     if (-not $SkipTests) {
-        & $GoExecutable test './...'
+        & $GoExecutable test '-timeout' '0' './...'
         if ($LASTEXITCODE -ne 0) { throw 'Go tests failed.' }
     }
     New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null

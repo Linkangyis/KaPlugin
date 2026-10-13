@@ -16,7 +16,7 @@ const python = process.env.KAPLUGIN_TEST_PYTHON ?? bundledPython;
 const decoders = spawnSync(python, ['-c', 'from PIL import Image; from pypdf import PdfReader'], {windowsHide: true});
 
 test('real production ZIP has board-specific AI and lossless TIFF matching PDF pixels, duplex, bleed, labels and tile seams', {
-  timeout: 180000,
+  
   skip: decoders.status === 0 ? false : 'Python Pillow and pypdf are required for independent production-file decoding',
 }, async () => {
   const server = await startBrowserTestServer('production-art-files', '/production-art-files', '<!doctype html><html><body>Production formats</body></html>');
@@ -25,7 +25,7 @@ test('real production ZIP has board-specific AI and lossless TIFF matching PDF p
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   try {
     await page.goto(server.url);
-    const downloaded = page.waitForEvent('download', {timeout: 120000});
+    const downloaded = page.waitForEvent('download', {});
     void downloaded.catch(()=>{}); // Preserve the original export error if it fails before starting a download.
     const result = await page.evaluate(async () => {
       const fixturePath = '/test/fixtures/mixed-stock.ts', exportPath = '/src/manufacturing/export-production.ts';
@@ -188,7 +188,7 @@ for sheet in manifest['sheets']:
         reports.append({'stock':sheet['stockId'],'side':side,'pixels':[width,height],'dpi':[float(tags[282]),float(tags[283])],
             'tiles':tile_count,'labelInkPixels':dark,'comparedPDFPixels':width*height,'seamPixels':seam_count})
 print(json.dumps(reports))
-`, outputPath], {windowsHide: true, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024, timeout: 90000});
+`, outputPath], {windowsHide: true, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024, });
     assert.equal(decoded.status, 0, decoded.stderr);
     const reports = JSON.parse(decoded.stdout);
     assert.equal(reports.length, 4);

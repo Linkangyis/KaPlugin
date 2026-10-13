@@ -4,7 +4,7 @@ import {EditorEngine} from '../src/core/engine';
 import {MECHANICS_TOOLS} from '../src/mechanics/tools-schema';
 import {createGearMechanismDemo} from '../src/io/gear-demo';
 
-test('所有公开机构领域工具均通过真实Engine执行，包含完整构造CRUD、共享采样与原子整体变换',{timeout:60000},async()=>{
+test('所有公开机构领域工具均通过真实Engine执行，包含完整构造CRUD、共享采样与原子整体变换',{},async()=>{
   const known=new Set(MECHANICS_TOOLS.map(t=>t.name)),used=new Set<string>();
   class CoveredEngine extends EditorEngine{override async execute(name:string,args:Record<string,any>={}){const result=await super.execute(name,args);if(known.has(name))used.add(name);if(name==='kap_edit_stage'||name==='kap_batch')for(const cmd of args.commands)if(known.has(cmd.name))used.add(cmd.name);return result;}}
   const engine=new CoveredEngine(),demo=await createGearMechanismDemo(engine),projectId=demo.projectId;

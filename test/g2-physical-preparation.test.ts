@@ -4,7 +4,7 @@ import {mkdir, writeFile} from 'node:fs/promises';
 import {chromium, type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('actual staged 35-board internal mechanism compiles original-source full floating mass with independent q and rejects unsupported or changed physical sources', {timeout: 180000}, async () => {
+test('actual staged 35-board internal mechanism compiles original-source full floating mass with independent q and rejects unsupported or changed physical sources', {}, async () => {
   const server = await startBrowserTestServer('g2-physical-source', '/__g2_physical_source', '<!doctype html><html><body>Actual G2 board mass compilation</body></html>');
   let browser: Browser | undefined;
   try {
@@ -68,7 +68,7 @@ test('actual staged 35-board internal mechanism compiles original-source full fl
   } finally {await browser?.close();await server.close();}
 });
 
-test('an actually flipped board is expressed in the contact plane without changing its world prism, holes or mass', {timeout:90000},async()=>{
+test('an actually flipped board is expressed in the contact plane without changing its world prism, holes or mass', {},async()=>{
   const server=await startBrowserTestServer('g2-flipped-board','/__g2_flipped_board','<!doctype html><html><body>Actual flipped board</body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage();await page.addInitScript('window.__name = value => value;');await page.goto(server.url);

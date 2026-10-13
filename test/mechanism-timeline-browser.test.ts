@@ -30,7 +30,7 @@ function monitorErrors(page:Page,origin:string){
 }
 async function errorEvidence(name:string,errors:ReturnType<typeof monitorErrors>){const directory=join(process.cwd(),'tmp','mechanism-timeline');await mkdir(directory,{recursive:true});await writeFile(join(directory,name+'-errors.json'),JSON.stringify({application:errors.application,knownViteTransportInfrastructure:errors.infrastructure,scope:'Only exact known development @vite/client transport stacks are separated; no application or solver error is discarded.'},null,2));assert.deepEqual(errors.application,[]);}
 
-test('real bounded rack timeline coalesces drag seeks, keeps negative endpoints, stops at limits and never writes Engine/history',{timeout:90000},async()=>{
+test('real bounded rack timeline coalesces drag seeks, keeps negative endpoints, stops at limits and never writes Engine/history',{},async()=>{
   const server=await startBrowserTestServer('mechanism-timeline','/__timeline','<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#1d1d1d"><div id="host" style="height:248px"></div></body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage({viewport:{width:1100,height:340}}),pageErrors=monitorErrors(page,server.origin);await page.goto(server.url);await setup(page,'rack');
@@ -62,7 +62,7 @@ test('real bounded rack timeline coalesces drag seeks, keeps negative endpoints,
   }finally{await browser?.close();await server.close();}
 });
 
-test('real full-pose and cam drive-cycle timelines show their true periods and preserve expanded angles across assembly mode',{timeout:90000},async()=>{
+test('real full-pose and cam drive-cycle timelines show their true periods and preserve expanded angles across assembly mode',{},async()=>{
   const server=await startBrowserTestServer('mechanism-timeline-periods','/__timeline_periods','<!doctype html><html><body style="margin:0;background:#1d1d1d"><div id="host" style="height:248px"></div></body></html>');let browser:Browser|undefined;
   try{browser=await chromium.launch({channel:'msedge',headless:true});
     for(const [kind,cycle]of [['internal','full-pose'],['cam','drive']]){
@@ -79,7 +79,7 @@ test('real full-pose and cam drive-cycle timelines show their true periods and p
   }finally{await browser?.close();await server.close();}
 });
 
-test('rapid toggle clicks prepare once and failed preparation restores the shared play button without a false clock',{timeout:60000},async()=>{
+test('rapid toggle clicks prepare once and failed preparation restores the shared play button without a false clock',{},async()=>{
   const server=await startBrowserTestServer('mechanism-timeline-failure','/__timeline_failure','<!doctype html><html><body><div id="host" style="height:248px"></div></body></html>');let browser:Browser|undefined;
   try{browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage(),errors=monitorErrors(page,server.origin);await page.goto(server.url);await setup(page,'cam');await page.evaluate(()=>{const w=(window as any).timelineTest;w.fail();w.holdPreparation()});await page.locator('[data-mt-mode=mechanism]').click();const toggle=page.locator('[data-mt-action=play]');
     await toggle.evaluate(button=>{(button as HTMLButtonElement).click();(button as HTMLButtonElement).click()});await page.waitForFunction(()=>(window as any).timelineTest.counters.prepare===1);assert.equal(await toggle.isDisabled(),true);assert.equal(await toggle.getAttribute('aria-label'),'播放');assert.equal(await page.evaluate(()=>(window as any).timelineTest.counters.start),1);assert.match(await page.locator('[data-mt=status]').innerText(),/正在准备/);

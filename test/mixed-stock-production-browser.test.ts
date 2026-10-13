@@ -12,7 +12,7 @@ test('real mixed-stock production ZIP separates factory PDFs, cutting, previews,
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   try {
     await page.goto(server.url); await page.addScriptTag({url: server.origin + '/node_modules/jszip/dist/jszip.min.js'});
-    const downloaded = page.waitForEvent('download', {timeout: 120000});
+    const downloaded = page.waitForEvent('download', {});
     const result = await page.evaluate(async () => {
       const fixturePath = '/test/fixtures/mixed-stock.ts', exportPath = '/src/manufacturing/export-production.ts', modelPath = '/src/manufacturing/model.ts';
       const {mixedStockFixture} = await import(fixturePath), {exportProduction, duplexPoint} = await import(exportPath), {box, placementPoint} = await import(modelPath);

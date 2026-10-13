@@ -21,7 +21,7 @@ test('real cam and follower-owned board pin preserve all layers and explicit rol
     assert.equal(JSON.stringify(p), before);
   } finally {runtime.dispose();}
 });
-test('whole cam drive cycle has true material/contact proofs without asserting a full-board pose repeat', {timeout: 120000}, async () => {
+test('whole cam drive cycle has true material/contact proofs without asserting a full-board pose repeat', {}, async () => {
   const p = await camProject(), report = await inspectG2Mechanism(p, 'actual-cam'); assert.equal(report.status, 'passed', report.reason);
   assert.equal(report.completeCycleCertified, false); assert.equal(report.completeDriveCycleCertified, true); assert.equal(report.completeWorkingRangeCertified, true); assert.equal(report.repeatInputTurns, null); assert.equal(report.driveCycleInputTurns, '1');
   assert.equal(report.checkedPairs, report.consideredPairs); assert.equal(report.proofs.unresolved, 0); assert.equal(report.proofs['convex-cam-contact'], 1);

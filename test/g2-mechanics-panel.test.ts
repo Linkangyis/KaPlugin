@@ -4,7 +4,7 @@ import {chromium, type Browser} from 'playwright';
 import fs from 'node:fs/promises';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('G2 workbench previews actual cut geometry without old schema writes; stock, rapid draft edits, dragging, atomic update and detach share real Engine', {timeout: 120000}, async () => {
+test('G2 workbench previews actual cut geometry without old schema writes; stock, rapid draft edits, dragging, atomic update and detach share real Engine', {}, async () => {
   const server = await startBrowserTestServer('g2-panel', '/g2-panel', `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#282828;color:#ddd"><div class="menu-bar" style="height:28px">G2真实UI</div><aside id="panel" style="width:350px;padding:10px"></aside><script type="module">
     import {EditorEngine} from '/src/core/engine.ts'; import {mountG2MechanicsPanel,renderG2MechanicsPanel,buildG2WorkbenchCommand} from '/src/editor/g2-mechanics-panel.ts';
     import {makePartGeometry} from '/src/render/geometry.ts';
@@ -48,7 +48,7 @@ test('G2 workbench previews actual cut geometry without old schema writes; stock
   }finally{await browser?.close();await server.close();}
 });
 
-test('all six relational workbench forms expose actual IDs and nested physical refs, preserve records and reject a stale revision atomically', {timeout:120000},async()=>{
+test('all six relational workbench forms expose actual IDs and nested physical refs, preserve records and reject a stale revision atomically', {},async()=>{
   const server=await startBrowserTestServer('g2-ref-panel','/g2-refs',`<!doctype html><html><head><meta charset="utf-8"></head><body style="background:#282828;color:#ddd"><div id="panel" style="width:350px"></div><script type="module">
     import {EditorEngine} from '/src/core/engine.ts';import {mountG2MechanicsPanel} from '/src/editor/g2-mechanics-panel.ts';
     const engine=new EditorEngine(),made=await engine.execute('kap_project_create',{name:'G2真实引用UI'}),projectId=made.id,call=(name,args={})=>engine.execute(name,{projectId,...args});

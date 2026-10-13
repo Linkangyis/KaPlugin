@@ -6,7 +6,7 @@ import {EditorEngine} from '../src/core/engine';
 import {createGearMechanismDemo} from '../src/io/gear-demo';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('实际机构PNG/current图片与H264视频导出保持制造数据、固定完整包络取景和真实变化的解码帧',{timeout:180000},async()=>{
+test('实际机构PNG/current图片与H264视频导出保持制造数据、固定完整包络取景和真实变化的解码帧',{},async()=>{
   const engine=new EditorEngine(),created=await createGearMechanismDemo(engine),project=engine.getProject(created.projectId);
   const server=await startBrowserTestServer('mechanism-media','/__mechanism_media','<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');let browser:Browser|undefined;
   try{

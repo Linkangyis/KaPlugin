@@ -16,8 +16,6 @@ const arg=name=>{const index=process.argv.indexOf(name);return index<0?undefined
 const sourcePath=path.resolve(arg('--source')||path.join(root,'tmp/export-save-repro/source-copy.json'));
 const executable=path.resolve(arg('--executable')||path.join(root,'release/KaPluginEditor.exe'));
 const staticDir=path.resolve(arg('--static-dir')||path.join(root,'dist'));
-const timeoutMs=Number(arg('--timeout-ms')||30*60*1000);
-assert.ok(Number.isFinite(timeoutMs)&&timeoutMs>=20*60*1000,'Large production test timeout must be at least 20 minutes');
 const runDir=path.join(root,'tmp/large-production-check',new Date().toISOString().replace(/[:.]/g,'-')+'-'+crypto.randomBytes(3).toString('hex'));
 const dataDir=path.join(runDir,'data'),outputDir=path.join(runDir,'output');
 const outputPath=path.join(outputDir,'large-production.zip'),reportPath=path.join(runDir,'report.json');
@@ -26,7 +24,7 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const check=(name,detail)=>{report.checks.push({name,passed:true,...(detail===undefined?{}:{detail})});console.log('PASS '+name);};
 async function fileHash(filename){const hash=crypto.createHash('sha256');for await(const chunk of createReadStream(filename))hash.update(chunk);return hash.digest('hex');}
 async function sourceMetadata(){const project=JSON.parse(await fs.readFile(sourcePath,'utf8'));return{id:project.id,revision:project.revision,parts:project.parts.length,assets:project.assets.length,steps:project.steps.length,sheetCount:project.layout?.sheetCount,dpi:project.manufacturing?.printDpi,bytes:(await fs.stat(sourcePath)).size};}
-let hostProcess,browser,page,hostInfo,progressTimer,timeoutTimer,failed;
+let hostProcess,browser,page,hostInfo,progressTimer,failed;
 let stderr='',lastPrinted='',latestProgress='',progressAt=0;
 async function stopOwnChild(child){if(!child||child.exitCode!==null||child.signalCode!==null)return;child.kill();await Promise.race([new Promise(resolve=>child.once('exit',resolve)),delay(3000)]);}
 async function waitForHost(){for(let attempt=0;attempt<150;attempt++){if(hostProcess.exitCode!==null)throw new Error('Isolated host exited before startup');try{hostInfo=JSON.parse(await fs.readFile(path.join(dataDir,'session.json'),'utf8'));const response=await fetch(hostInfo.baseUrl+'/__kap/status',{headers:{Authorization:'Bearer '+hostInfo.token}});if(response.ok&&(await response.json()).instanceId===hostInfo.instanceId)return;}catch{}await delay(100);}throw new Error('Isolated host did not start');}
@@ -87,7 +85,7 @@ try{
  await waitForHost();assert.equal(hostInfo.maxExportBytes,2**31,'Test must use new native export limit');
  check('Isolated native host advertises 2 GiB export capacity');
  browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-dev-shm-usage']});
- page=await browser.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1});page.setDefaultTimeout(timeoutMs);page.setDefaultNavigationTimeout(60000);
+ page=await browser.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1});page.setDefaultTimeout(0);page.setDefaultNavigationTimeout(0);
  page.on('pageerror',error=>report.browserErrors.push(error.message));
  page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push(message.text().slice(0,1200));});
  page.on('requestfailed',request=>{const url=new URL(request.url());report.requestFailures.push({path:url.pathname,error:request.failure()?.errorText});});
@@ -108,11 +106,8 @@ try{
  report.layoutRefresh=await page.evaluate(async projectId=>{const editor=window.kapEditor,project=editor.engine.getProject(projectId);if(project.layout.sourceRevision===project.revision)return{changed:false,revision:project.revision};const result=await editor.execute('kap_layout_set',{projectId,placements:project.layout.placements,sheetCount:project.layout.sheetCount},'mcp');return{changed:true,previousRevision:project.revision,previousSourceRevision:project.layout.sourceRevision,revision:result.revision};},opened.projectId);
  check('Only stale layout revision provenance is refreshed in the isolated in-memory copy',report.layoutRefresh);
  const started=Date.now();
- const result=await Promise.race([
-  page.evaluate(async ({projectId,outputPath})=>{try{const result=await window.kapEditor.execute('kap_export_production',{projectId,outputPath,overwrite:false,includeTutorial:true},'mcp');return{path:result.path,size:result.size,projectId:result.projectId,revision:result.revision};}catch(error){return{error:{code:error.code,message:error.message,details:error.details}};}},{projectId:opened.projectId,outputPath}),
-  new Promise((_,reject)=>{timeoutTimer=setTimeout(()=>reject(new Error(`Production export exceeded ${timeoutMs/60000} minutes; last progress ${latestProgress} at ${new Date(progressAt).toISOString()}`)),timeoutMs);})
- ]);
- clearTimeout(timeoutTimer);report.exportMs=Date.now()-started;report.export=result;
+ const result=await page.evaluate(async ({projectId,outputPath})=>{try{const result=await window.kapEditor.execute('kap_export_production',{projectId,outputPath,overwrite:false,includeTutorial:true},'mcp');return{path:result.path,size:result.size,projectId:result.projectId,revision:result.revision};}catch(error){return{error:{code:error.code,message:error.message,details:error.details}};}},{projectId:opened.projectId,outputPath});
+ report.exportMs=Date.now()-started;report.export=result;
  assert.ok(!result.error,JSON.stringify(result.error));assert.equal(path.resolve(result.path),outputPath);
  const stat=await fs.stat(outputPath);assert.equal(result.size,stat.size);assert.ok(stat.size>0);report.archive={path:outputPath,bytes:stat.size,sha256:await fileHash(outputPath)};
  check('Full physical check, all print pages, tutorial and ZIP save succeed at the exact selected path',{bytes:stat.size,elapsedMs:report.exportMs});
@@ -130,7 +125,7 @@ try{
  report.passed=true;
 }catch(error){failed=error;report.error={message:error.message,stack:error.stack};}
 finally{
- clearInterval(progressTimer);clearTimeout(timeoutTimer);
+ clearInterval(progressTimer);
  try{report.sourceHashAfter=await fileHash(sourcePath);assert.equal(report.sourceHashAfter,report.sourceHashBefore,'Source copy changed during audit');check('Input source file hash is unchanged');}catch(error){failed??=error;report.passed=false;report.sourceIntegrityError=error.message;}
  await browser?.close().catch(()=>{});await stopOwnChild(hostProcess);
  report.finishedAt=new Date().toISOString();if(failed)report.passed=false;

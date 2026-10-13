@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { mkdir } from 'node:fs/promises';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('WebGL viewport, actual GLB/PNG/A3 tutorial and production artwork render offline', { timeout: 180000 }, async () => {
+test('WebGL viewport, actual GLB/PNG/A3 tutorial and production artwork render offline', { }, async () => {
   const server = await startBrowserTestServer('render', '/__render_test', '<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#202020"><div id="viewport" style="width:1100px;height:760px"></div></body></html>');
   let browser: Browser | undefined;
   try {

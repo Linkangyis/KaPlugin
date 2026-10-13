@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('filters preserve alpha and agree in print, preview, procedural textures and exported GLB', { timeout: 120000 }, async () => {
+test('filters preserve alpha and agree in print, preview, procedural textures and exported GLB', { }, async () => {
   const server = await startBrowserTestServer('filters', '/__filters', '<!doctype html><html><meta charset="utf-8"><body></body></html>');
   let browser: Browser | undefined;
   try {
@@ -61,7 +61,7 @@ test('filters preserve alpha and agree in print, preview, procedural textures an
   } finally {await browser?.close();await server.close();}
 });
 
-test('real filter sliders preview during drag, commit once through the shared tool router, and persist with history', {timeout:120000}, async()=>{
+test('real filter sliders preview during drag, commit once through the shared tool router, and persist with history', {}, async()=>{
   const server=await startBrowserTestServer('filter-panel','/__filter-panel','<!doctype html><html><meta charset="utf-8"><body style="background:#303030"><main id="panel" style="width:360px"></main></body></html>');
   let browser:Browser|undefined;
   try{

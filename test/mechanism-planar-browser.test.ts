@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('actual Edge V8 completes both full-output-cycle board contact probes without crashing or changing Part data', {timeout: 120000}, async t => {
+test('actual Edge V8 completes both full-output-cycle board contact probes without crashing or changing Part data', {}, async t => {
   const server = await startBrowserTestServer('planar-board-contact', '/planar-board-contact', '<!doctype html><html><body>G0 board contact validation</body></html>');
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   try {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium, type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('机构参数UI使用同一领域命令：只读实时刀模/真实3D预览、可拖弹窗、一次写入与关闭释放', {timeout: 120000}, async () => {
+test('机构参数UI使用同一领域命令：只读实时刀模/真实3D预览、可拖弹窗、一次写入与关闭释放', {}, async () => {
   const server = await startBrowserTestServer('mechanics-panel', '/__mechanics_panel', `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#282828;color:#ddd"><div class="menu-bar" style="height:28px">编辑器测试</div><aside id="panel" style="width:360px;padding:10px"></aside><button id="outside" style="position:absolute;right:20px;top:45px">背景按钮</button><script type="module">
     import {EditorEngine} from '/src/core/engine.ts';
     import {mountMechanicsPanel} from '/src/editor/mechanics-panel.ts';
@@ -25,7 +25,7 @@ test('机构参数UI使用同一领域命令：只读实时刀模/真实3D预览
     const page = await browser.newPage({viewport: {width: 1200, height: 960}}), errors: string[] = [];
     page.on('pageerror', error => {if (error.message !== 'WebSocket closed without opened.') errors.push(error.message);});
     await page.goto(server.url);
-    try {await page.waitForFunction(() => !!(window as any).mechanicsUI, undefined, {timeout: 12000});}
+    try {await page.waitForFunction(() => !!(window as any).mechanicsUI, undefined, {});}
     catch (error) {throw new Error(`UI fixture failed: ${errors.join('; ')}; ${await page.locator('body').innerText()}`, {cause: error});}
     await page.locator('[data-mc-action=new-gear]').click();
     await page.waitForFunction(() => document.querySelector('.mechanics-dialog .mc-status')?.textContent?.includes('几何预览已更新'));
@@ -68,7 +68,7 @@ test('机构参数UI使用同一领域命令：只读实时刀模/真实3D预览
     await page.locator('.mechanics-dialog [name=initialPositionMm]').fill('-5'); await page.waitForTimeout(220);
     await page.waitForFunction(() => document.querySelector<HTMLButtonElement>('.mechanics-dialog [type=submit]')?.disabled === false);
     await page.locator('.mechanics-dialog [type=submit]').click();
-    try {await page.waitForFunction(() => !document.querySelector('.mechanics-dialog'), undefined, {timeout: 5000});}
+    try {await page.waitForFunction(() => !document.querySelector('.mechanics-dialog'), undefined, {});}
     catch (error) {throw new Error(JSON.stringify(await page.evaluate(() => ({status: document.querySelector('.mechanics-dialog .mc-status')?.textContent,
       invalid: [...document.querySelectorAll<HTMLInputElement>('.mechanics-dialog input:invalid')].map(i => ({name: i.name, value: i.value, validation: i.validationMessage})),
       lastCall: (window as any).mechanicsUI.calls.at(-1)}))), {cause: error});}

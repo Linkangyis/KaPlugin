@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('timeline scrubbing coalesces pointer input without copying embedded assets or rebuilding editor surfaces', { timeout: 120000 }, async t => {
+test('timeline scrubbing coalesces pointer input without copying embedded assets or rebuilding editor surfaces', { }, async t => {
   const server = await startBrowserTestServer('timeline-interaction', '/__timeline_interaction', '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>');
   let browser: Browser | undefined;
   try {

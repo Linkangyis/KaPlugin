@@ -78,7 +78,11 @@ func (b *Bridge) disconnect(message string) {
 	b.notify()
 }
 func (b *Bridge) expire() {
-	if b.session != "" && time.Since(b.lastSeen) > b.ttl {
+	// A busy frontend may spend arbitrarily long computing before it can
+	// service another heartbeat. Elapsed silence is not a calculation error.
+	// Only expire a truly idle session; active/queued ownership remains until
+	// acknowledgement, explicit cancellation, reconnect or host closure.
+	if b.session != "" && b.active == nil && b.controlActive == nil && len(b.queue) == 0 && len(b.controlQueue) == 0 && time.Since(b.lastSeen) > b.ttl {
 		b.disconnect("编辑器心跳已断开；命令不会自动重放")
 	}
 }

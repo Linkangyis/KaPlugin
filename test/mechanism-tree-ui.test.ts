@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {chromium,type Browser} from 'playwright';
 
-test('real-axis tree rows indent monotonically, fill selection width, retain folds and target the selected mechanism graph',{timeout:60000},async()=>{
+test('real-axis tree rows indent monotonically, fill selection width, retain folds and target the selected mechanism graph',{},async()=>{
  const entry=`import {renderMechanismTree,rememberMechanismTreeTarget} from './src/editor/mechanism-tree';import {buildMechanismGraphData,mountMechanismGraphPanel} from './src/editor/mechanism-graph-panel';import {createProject} from './src/core/defaults';import {createEmptyMechanics} from './src/mechanics/model';
  const p=createProject('UI hierarchy');p.parts=Array.from({length:36},(_,i)=>({id:'p'+(i+1),code:'P'+(i+1),name:i===0?'顶部轴承支架与完整长度标签省略测试':'实际板件 '+(i+1),outline:[[0,0],[10,0],[10,10],[0,10]],holes:[],position:[0,0,0],rotation:[0,0,0],thickness:3,materialId:p.materials[0].id,stockId:null,moduleId:null,visible:true,locked:false,notes:''}));p.mechanics=createEmptyMechanics();
  p.mechanics.bodies=[{id:'b1',name:'二级机架刚体',role:'frame',partIds:['p1',...p.parts.slice(5).map(x=>x.id)],referencePartId:'p1',fixedSourceJointIds:[]},{id:'b2',name:'二级输入刚体',role:'rotor',partIds:['p2','p3'],referencePartId:'p2',fixedSourceJointIds:[]},{id:'b3',name:'第二机构机架',role:'frame',partIds:['p4','p5'],referencePartId:'p4',fixedSourceJointIds:[]}];

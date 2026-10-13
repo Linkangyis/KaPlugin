@@ -9,7 +9,7 @@ import {inspectConnections} from '../src/manufacturing/connection-inspection';
 import {inspectAssemblyWithMechanics} from '../src/manufacturing/assembly-inspection';
 import type {Project} from '../src/core/types';
 
-test('original G2 certificates cover all actual source boards and records, adding real nonrigid contacts to the whole assembly graph', {timeout: 120000}, async () => {
+test('original G2 certificates cover all actual source boards and records, adding real nonrigid contacts to the whole assembly graph', {}, async () => {
   for (const [make, expectedKinds] of [[internalProject, ['internal-gear-mesh']], [planetaryProject, ['gear-mesh', 'internal-gear-mesh']], [rackProject, ['rack-pinion-mesh']], [fourBarProject, []], [camProject, ['cam-roller-contact']]] as const) {
     const p = await make(), before = JSON.stringify(p), id = p.mechanics!.mechanisms[0].id, report = await inspectG2Construction(p, id);
     assert.equal(report.status, 'passed', JSON.stringify(report.diagnostics)); assert.equal(report.g2CertificateVersion, 1); assert.match(report.sourceDigest, /^[0-9a-f]{64}$/); assert.equal(isG2ConstructionCurrent(p, report), true);

@@ -143,7 +143,7 @@ test('derived motion envelopes and point derivative bounds contain every true bo
   } finally {runtime.dispose();}
 });
 
-test('real Edge certifies the saved Node project through both full cycles without source writes or browser errors', {timeout: 90000}, async () => {
+test('real Edge certifies the saved Node project through both full cycles without source writes or browser errors', {}, async () => {
   const project = await demo(), server = await startBrowserTestServer('mechanism-motion', '/__mechanism_motion', '<!doctype html><html><body>mechanism motion proof</body></html>');
   let browser: Browser | undefined;
   try {

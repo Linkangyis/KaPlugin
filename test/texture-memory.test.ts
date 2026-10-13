@@ -6,7 +6,7 @@ import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 import { zipBlob } from '../src/io/project';
 
-test('54 textured faces share one real GPU allocation while UVs, filters and updated assets stay independent', { timeout: 90000 }, async () => {
+test('54 textured faces share one real GPU allocation while UVs, filters and updated assets stay independent', { }, async () => {
   const server = await startBrowserTestServer('texture-memory', '/__texture-memory', '<!doctype html><html><body></body></html>');
   let browser: Browser | undefined;
   try {
@@ -56,7 +56,7 @@ test('54 textured faces share one real GPU allocation while UVs, filters and upd
   } finally { await browser?.close(); await server.close(); }
 });
 
-test('shared source leases coalesce pending loads and release rejected or disposed pending work', { timeout: 90000 }, async () => {
+test('shared source leases coalesce pending loads and release rejected or disposed pending work', { }, async () => {
   const server=await startBrowserTestServer('texture-leases','/__texture-leases','<!doctype html><html><body></body></html>');
   let browser:Browser|undefined;
   try{

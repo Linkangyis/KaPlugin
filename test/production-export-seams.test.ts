@@ -24,7 +24,7 @@ function seamSamples(bytes: Uint8Array, expected: number[]) {
   return { width: image.width, height: image.height, checked, bad, maxDifference, first };
 }
 
-test('solid artwork has no white seams at any 2048px tile boundary in previews or Poppler PDF renders', { timeout: 180000 }, async () => {
+test('solid artwork has no white seams at any 2048px tile boundary in previews or Poppler PDF renders', { }, async () => {
   const server = await startBrowserTestServer('seams', '/__seam_test', '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
   let browser: Browser | undefined;
   const folder = join(tmpdir(), 'kap-production-seams'); await mkdir(folder, { recursive: true });

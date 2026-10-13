@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {chromium,type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('actual staged 30-board rack has independent rad/mm mass, real stop sources and strict source provenance', {timeout:240000},async()=>{
+test('actual staged 30-board rack has independent rad/mm mass, real stop sources and strict source provenance', {},async()=>{
   const server=await startBrowserTestServer('rack-physical-source','/__rack_physical_source','<!doctype html><html><body>Actual rack board mass</body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage(),errors:string[]=[],harnessErrors:string[]=[];

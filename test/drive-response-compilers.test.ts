@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium,type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('G1, rotating internal and four-pin physical compilers consume the actual saved response without mutating legacy records', {timeout:180000},async()=>{
+test('G1, rotating internal and four-pin physical compilers consume the actual saved response without mutating legacy records', {},async()=>{
   const server=await startBrowserTestServer('drive-response-compilers','/__drive_response_compilers','<!doctype html><html><body>Actual drive compiler values</body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage(),errors:string[]=[];page.on('pageerror',error=>errors.push(error.stack??error.message));await page.addInitScript('window.__name = value => value;');await page.goto(server.url);

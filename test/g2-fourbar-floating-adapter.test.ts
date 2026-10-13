@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {chromium,type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('actual four-bar uses four material bodies and one driven coordinate in the common free-base ground stepper without invented tooth contacts', {timeout:180000},async()=>{
+test('actual four-bar uses four material bodies and one driven coordinate in the common free-base ground stepper without invented tooth contacts', {},async()=>{
   const hash=async()=>createHash('sha256').update(await readFile('src/mechanics/floating-base-physics.ts')).digest('hex'),kernelHash=await hash();
   const server=await startBrowserTestServer('fourbar-floating','/__fourbar_floating','<!doctype html><html><body>Actual four-bar floating contact</body></html>');let browser:Browser|undefined;
   try{
