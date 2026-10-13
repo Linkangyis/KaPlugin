@@ -1,4 +1,5 @@
 import type {Project} from '../core/types';
+import {mechanismPhysicsExecutionError,recordMechanismPhysicsExecutionError} from './physics-execution-error';
 import {getPhysicsSettings} from '../physics/types';
 import {prepareFloatingBoardMechanism,createFloatingBoardStepper,type FloatingPhysicsReport,type FloatingPhysicsOptions} from './floating-base-physics';
 import {prepareG2FloatingBoardMechanism,createG2FloatingBoardStepper} from './g2-floating-adapter';
@@ -20,6 +21,7 @@ export async function inspectGroundMechanismDynamics(project:Project,mechanismId
     scope:'真实全板件质量、孔洞和三维惯量，六个自由机架坐标与独立轴坐标，实际齿面和地面同时接触；声明的地面库仑摩擦。当前支持可验证的平行轴外齿轮与全板件曲柄滑块，以及双独立转轴的内齿圈/小齿轮、由四个真实板销闭合的四杆；每次结果以所列实际区间为准，机架必须有实际胶接路径。孔轴/导轨保持理想居中刚性，材料密度、地面摩擦及胶水/木料强度尚未经实物标定。结果仅证明所列模型和时长，不能作为实物承载或耐久证明。'};
   const finish=()=>{report.elapsedMs=performance.now()-started;return report;};
   const cancelled=()=>{if(!options.signal?.aborted)return false;report.status='cancelled';report.reason='受载检查已取消，缺失的区间不能算通过';return true;};
+  let phase='preparation',currentDirection:'forward'|'reverse'|undefined,simulatedSeconds=0,steps=0;
   try{
     if(cancelled())return finish();
     if(!['forward','reverse','both'].includes(options.direction??'both'))throw new Error('受载方向无效');
@@ -47,20 +49,22 @@ export async function inspectGroundMechanismDynamics(project:Project,mechanismId
     if(!Number.isFinite(turns)||turns<=0||!Number.isFinite(speed)||speed<=0||!Number.isFinite(duration)||duration<=0)throw new Error('必须有有限的驱动转速、正覆盖圈数和时长');
     const directions:('forward'|'reverse')[]=options.direction==='forward'?['forward']:options.direction==='reverse'?['reverse']:['forward','reverse'];
     for(const [index,direction] of directions.entries()){
+      phase='simulation';currentDirection=direction;simulatedSeconds=0;steps=0;
       let lastProgress=-Infinity;
       const stepper=openStepper({durationSec:duration,groundYmm:settings.groundYmm,groundFrictionCoefficient:settings.friction,targetAngularVelocityRadPerSec:(direction==='forward'?1:-1)*speed,minimumInputTurns:turns,signal:options.signal,
-        onStep:sample=>{const now=performance.now();if(now-lastProgress<50&&sample.timeSec!==duration)return;lastProgress=now;options.onProgress?.(.2+.8*(index+sample.timeSec/duration)/directions.length,`${direction==='forward'?'正向':'反向'}自由机架受载 ${sample.timeSec.toFixed(3)}/${duration.toFixed(3)} s`);}});
+        onStep:sample=>{simulatedSeconds=sample.timeSec;steps++;const now=performance.now();if(now-lastProgress<50&&sample.timeSec!==duration)return;lastProgress=now;options.onProgress?.(.2+.8*(index+sample.timeSec/duration)/directions.length,`${direction==='forward'?'正向':'反向'}自由机架受载 ${sample.timeSec.toFixed(3)}/${duration.toFixed(3)} s`);}});
       let physical:FloatingPhysicsReport;
       while(true){const batch=stepper.advance(200);if(batch.done){physical=batch.report!;break;}await new Promise<void>(resolve=>setTimeout(resolve,0));}
       report.directions.push({direction,physical});
       if(physical.status!=='passed'){report.status=physical.status;report.reason=physical.problem?.message;return finish();}
       if(cancelled())return finish();
     }
-    if(sourceJSON(project)!==before)throw new Error('检查期间源工程发生改变');
+    phase='coverage';if(sourceJSON(project)!==before)throw new Error('检查期间源工程发生改变');
     const problem=groundPhysicalCoverageProblem(report,project,options);
     if(problem){report.status='incomplete';report.reason=problem;return finish();}
     report.status='passed';report.freeWorldFrameSupport='validated-declared-model';options.onProgress?.(1,'声明模型下的自由机架完整受载与稳定性已核验');
     if(cancelled())report.freeWorldFrameSupport='not-validated';
     return finish();
-  }catch(error){report.status=options.signal?.aborted?'cancelled':'incomplete';report.reason=error instanceof Error?error.message:String(error);return finish();}
+  }catch(error){report.status=options.signal?.aborted?'cancelled':'incomplete';report.reason=error instanceof Error?error.message:String(error);
+    if(!options.signal?.aborted){report.executionError=mechanismPhysicsExecutionError(error,{phase,direction:currentDirection,simulatedSeconds,steps});report.reason=`受载计算异常，尚不能判断模型是否通过：${report.executionError.message}`;if(typeof document!=='undefined')recordMechanismPhysicsExecutionError(report);}return finish();}
 }

@@ -85,6 +85,7 @@ export async function checkMechanismProduction(project:Project,onProgress:(messa
     controller.signal.throwIfAborted();
     if(physical.model!=='ideal-free-ground-board-mechanism-boundary-contact')throw new Error('生产受载返回了错误的支撑模型');row.physics=physical;row.physicsStatus=physical.status;row.physicsReason=physical.reason;
     if(physical.sourceDigest!==sourceDigest||await groundPhysicsSourceDigest(project)!==sourceDigest)throw new Error('生产受载源轮廓、板材、连接或参数已改变');
+    if(physical.executionError){report.status='incomplete';row.physicsStatus='incomplete';row.physicsReason=physical.reason;reject(physical.executionError.code,physical.reason??physical.executionError.message,{mechanismId:mechanism.id});return finish();}
     const problem=groundPhysicalCoverageProblem(physical,project,request);
     if(physical.status!=='passed'||physical.freeWorldFrameSupport!=='validated-declared-model'||problem){report.status=physical.status==='failed'?'failed':physical.status==='cancelled'?'cancelled':'incomplete';row.physicsStatus=report.status;row.physicsReason=physical.reason??problem??'完整自由机架受载尚未通过';reject('MECHANISM_PRODUCTION_PHYSICS_UNVERIFIED',row.physicsReason,{mechanismId:mechanism.id});return finish();}
     progress(1,'完整机构材料、正反受载与稳定性通过');report.status='passed';finish();cache.set(key,structuredClone(report));while(cache.size>4)cache.delete(cache.keys().next().value!);return report;

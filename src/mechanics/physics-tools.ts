@@ -1,5 +1,6 @@
 import type {Project,ToolDefinition} from '../core/types';
 import {EditorError} from '../core/types';
+import {recordMechanismPhysicsExecutionError} from './physics-execution-error';
 import type {EditorEngine} from '../core/engine';
 import type {MechanismLoadedDynamicsOptions} from './planar-train-physics';
 import {beginExportProgress} from '../io/export-progress';
@@ -21,7 +22,7 @@ export const runMechanismPhysicsWorker:MechanismPhysicsRunner=(project,mechanism
   if(signal.aborted)return Promise.reject(new EditorError('MECHANISM_PHYSICS_CANCELLED','受载检查已取消'));
   return new Promise((resolve,reject)=>{
     const worker=new Worker(new URL('./physics.worker.ts',import.meta.url),{type:'module'});let settled=false;
-    const finish=(error?:unknown,report?:MechanismPhysicsEnvelope)=>{if(settled)return;settled=true;signal.removeEventListener('abort',abort);worker.terminate();if(error)reject(error);else resolve(report!);};
+    const finish=(error?:unknown,report?:MechanismPhysicsEnvelope)=>{if(settled)return;settled=true;signal.removeEventListener('abort',abort);worker.terminate();if(error)reject(error);else {if(report?.model==='ideal-free-ground-board-mechanism-boundary-contact')recordMechanismPhysicsExecutionError(report);resolve(report!);}};
     const abort=()=>finish(new EditorError('MECHANISM_PHYSICS_CANCELLED','受载检查已取消'));
     signal.addEventListener('abort',abort,{once:true});worker.onerror=event=>finish(new EditorError('MECHANISM_PHYSICS_WORKER_FAILED',event.message||'受载Worker失败'));worker.onmessageerror=()=>finish(new EditorError('MECHANISM_PHYSICS_WORKER_FAILED','受载结果无法读取'));
     worker.onmessage=event=>{try{const m=event.data;if(m.type==='progress')onProgress(m.ratio,m.message);else if(m.type==='result')finish(undefined,m.report);else if(m.type==='error')finish(new EditorError(m.code||'MECHANISM_PHYSICS_FAILED',m.message));}catch(error){finish(error);}};
@@ -50,6 +51,7 @@ export function createMechanismPhysicsService(engine:EditorEngine,progress:(mess
       if(j.report.projectId!==p.id||j.report.revision!==p.revision||j.report.mechanismId!==j.mechanismId)throw new EditorError('MECHANISM_PHYSICS_SOURCE_MISMATCH','受载报告与实际源快照不一致');
       if((j.report.model==='ideal-free-ground-board-mechanism-boundary-contact')!==(mode==='free-ground'))throw new EditorError('MECHANISM_PHYSICS_SOURCE_MISMATCH','受载结果的计算模式与请求不一致');
       if(j.report.model==='ideal-free-ground-board-mechanism-boundary-contact'&&(j.report.sourceDigest!==capturedDigest||await groundPhysicsSourceDigest(p)!==capturedDigest))throw new EditorError('MECHANISM_PHYSICS_SOURCE_MISMATCH','受载轮廓、板材或连接摘要与实际请求快照不一致');
+      if(j.report.model==='ideal-free-ground-board-mechanism-boundary-contact'&&j.report.executionError)throw new EditorError(j.report.executionError.code,j.report.reason??j.report.executionError.message);
       if(j.report.status==='passed'){
         if(j.report.model==='ideal-free-ground-board-mechanism-boundary-contact'){
           const problem=groundPhysicalCoverageProblem(j.report,p,request);

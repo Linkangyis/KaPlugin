@@ -2,6 +2,7 @@ import type {Project} from '../core/types';
 import {getPhysicsSettings} from '../physics/types';
 import type {FloatingPhysicsReport,FloatingDriveReaction} from './floating-base-physics';
 import type {PublicMechanismPhysicsReport} from './physics-report';
+import type {MechanismPhysicsExecutionError} from './physics-execution-error';
 import {G2_MEMBER_FIELDS} from './g2-model';
 import {assessFloatingTrajectoryEnergy} from './floating-energy';
 /** Admission is only a backend selection. Real source and joint compilation
@@ -25,6 +26,7 @@ export interface GroundMechanismPhysicsReport {
   directions:{direction:'forward'|'reverse';physical:FloatingPhysicsReport}[];
   preparation:PublicMechanismPhysicsReport['preparation'];
   elapsedMs:number;reason?:string;sourceDigest:string;
+  executionError?:MechanismPhysicsExecutionError;
   freeWorldFrameSupport:'validated-declared-model'|'not-validated';materialStrength:'not-validated';scope:string;
   stabilityLimits:{displacementMm:number;dropMm:number;rotationDeg:number};
 }
