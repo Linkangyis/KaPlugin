@@ -13,3 +13,4 @@
 - 多 Agent 并行按目录所有权协作；改变共享类型和接口前通知相关 Agent。禁止覆盖他人正在修改的文件。
 - 用户明确要求允许长时间计算：物理、几何、生产检查、导出及其长计算验证不得设置固定 wall-clock 超时上限。保留主动取消、真实异常、源失效和进程退出处理；不得把耗时长当作失败。观察工具可以分段返回进度，但观察窗口不是计算截止时间。优先优化计算方法、缓存与重复工作，不能用超时限制替代性能优化。
 - 2026-10-13 用户要求先收敛到可交付版本。已发布 build `1b8f4e7`，交付分支 `release/delivery-20261013`，独立源码在本目录 `tmp/delivery-worktree`；基于已发布的 `5b578f1` 加入长任务与生产资料修复，未纳入研发中的新受载求解器。不要直接用研发 HEAD 覆盖此发布版。当前安装验收与样件见 `D:\XListCom\KaPluginUserApp\docs\delivery-verification.json` 和 `examples/delivery-mixed-stock-house-*`；复杂机构完整受载/生产验收仍未完成。
+- 同日后续受载异常诊断修补已发布为 `ae148f9`，源码仍在 `tmp/delivery-worktree`。保留跨 Worker 的异常堆栈/阶段/已接受进度，3 项回归和新版生产 bundle 的正向 0.5 s / 1000 步通过；旧 bundle 短测 renderer 退出，原 `t.reduce` 根因尚未确认。用户要求本次只跑 0.5 s，不跑完整 12.5 s。当前证据见安装目录 `docs/mechanism-exception-hotfix.json`。不得把诊断改善说成已经修复原数值异常。
