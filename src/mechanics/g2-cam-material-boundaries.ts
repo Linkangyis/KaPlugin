@@ -4,6 +4,7 @@ import type {Part,Project,Vec2,Vec3} from '../core/types';
 import {planarBoundaryGeometry,type PlanarWorldShape} from './planar-contact';
 import {isCamPhysicalPreparationCurrent,type CamPhysicalPreparation,type CamPhysicalState} from './g2-cam-physical-preparation';
 import {boardPointFrame,compileMovingBoardBoundary,rebaseMovingBoardBoundaries,certifyMovingBoardInterval,movingBoundaryNormalJacobian,type MovingBoardBoundary,type BoardMaterialPoint,type MixedBoundaryPose} from './mixed-board-boundaries';
+import {preciseSumProducts} from './floating-precise-sums';
 
 export interface CamMaterialBoundaryRegistry {kind:'actual-cam-moving-boundary';projectId:string;revision:number;mechanismId:string;sourceDigest:string;sourcePartIds:readonly string[];coordinateUnits:readonly ['rad','mm','rad'];materialReferenceBodyId:string;physicalPassed:false}
 export interface CamBoundaryContact {
@@ -41,19 +42,29 @@ function contact(pair:ContactPair,pose:MixedBoundaryPose,kind:CamBoundaryContact
   return{kind,partA:pair.a.part.id,partB:pair.b.part.id,bodyA:pair.a.bodyId,bodyB:pair.b.bodyId,gapMm:gapMm??row.signedPointGapMm,normalFrameAtoB:[...pair.normal],normalWorldAtoB,normalJacobian:row.normalJacobian,
     pointA:{...pair.pa,pointInitialFrameMm:[...pair.pa.pointInitialFrameMm]},pointB:{...pair.pb,pointInitialFrameMm:[...pair.pb.pointInitialFrameMm]},impulseConvention:'lambda >= 0; generalized impulse = J^T lambda'};
 }
-/** At exact touching, a closest-point connector has zero length and cannot
- * define a normal. Recover a real supporting cut-edge normal instead. Testing
- * every exterior vertex on its proper side proves the separating support
- * plane; no nominal circle, averaged normal or invented penetration is used. */
-function touchingCamRows(a:PlanarWorldShape,b:PlanarWorldShape){
-  const result:{pa:Vec2;pb:Vec2;normal:Vec2;gap:number}[]=[],eps=1e-10;
-  if(Math.min(a.zmax,b.zmax)-Math.max(a.zmin,b.zmin)<=eps)return result;
-  const append=(owner:PlanarWorldShape,other:PlanarWorldShape,reverse:boolean)=>{for(const edge of owner.edges){if(edge.ringIndex!==0)continue;const dx=edge.b[0]-edge.a[0],dy=edge.b[1]-edge.a[1],length=Math.hypot(dx,dy);if(!length)continue;const n:Vec2=[dy/length,-dx/length],distance=(p:Vec2)=>(p[0]-edge.a[0])*n[0]+(p[1]-edge.a[1])*n[1];
-    for(const p of other.rings[0]){if(p[0]<Math.min(edge.a[0],edge.b[0])-eps||p[0]>Math.max(edge.a[0],edge.b[0])+eps||p[1]<Math.min(edge.a[1],edge.b[1])-eps||p[1]>Math.max(edge.a[1],edge.b[1])+eps)continue;
-      const t=Math.max(0,Math.min(1,((p[0]-edge.a[0])*dx+(p[1]-edge.a[1])*dy)/(length*length))),projected:Vec2=[edge.a[0]+t*dx,edge.a[1]+t*dy];if(Math.hypot(p[0]-projected[0],p[1]-projected[1])>eps||owner.rings[0].some(v=>distance(v)>eps)||other.rings[0].some(v=>distance(v)<-eps))continue;
-      const normal:Vec2=reverse?[-n[0],-n[1]]:n,pa=reverse?p:projected,pb=reverse?projected:p,gap=(pb[0]-pa[0])*normal[0]+(pb[1]-pa[1])*normal[1];if(!result.some(row=>Math.hypot(row.pa[0]-pa[0],row.pa[1]-pa[1],row.normal[0]-normal[0],row.normal[1]-normal[1])<eps))result.push({pa:[...pa],pb:[...pb],normal,gap});
+/** At (near) touching, normalizing a difference of almost identical closest
+ * points amplifies subtraction error. A genuine finite vertex/face feature
+ * has its normal in the actual cut edge itself. Keep the original 1e-8 contact
+ * admission, prove both real support planes and the finite edge projection,
+ * and never substitute a nominal circle or a smoothed/averaged normal. */
+function finiteCamFaceRows(a:PlanarWorldShape,b:PlanarWorldShape,searchDistanceMm:number){
+  const result:{pa:Vec2;pb:Vec2;normal:Vec2;gap:number;roundoff:number}[]=[],range=Math.min(searchDistanceMm,1e-8);
+  if(Math.min(a.zmax,b.zmax)-Math.max(a.zmin,b.zmin)<=1e-10)return result;
+  const append=(owner:PlanarWorldShape,other:PlanarWorldShape,reverse:boolean)=>{
+    let scale=1;for(const shape of[owner,other])for(const p of shape.rings[0])for(const value of p)scale=Math.max(scale,Math.abs(value));const roundoff=512*Number.EPSILON*scale,origin=owner.rings[0][0],ring=owner.rings[0];
+    const orientation=Math.sign(preciseSumProducts(ring.flatMap((p,i)=>{const next=ring[(i+1)%ring.length];return[[(p[0]-origin[0]),(next[1]-origin[1])],[-(p[1]-origin[1]),(next[0]-origin[0])]];})));if(!orientation)return;
+    for(const edge of owner.edges){
+      if(edge.ringIndex!==0)continue;const dx=edge.b[0]-edge.a[0],dy=edge.b[1]-edge.a[1],length=Math.hypot(dx,dy);if(!length)continue;
+      const n:Vec2=[orientation*dy/length,-orientation*dx/length],tangent:Vec2=[dx/length,dy/length],distance=(p:Vec2)=>preciseSumProducts([[p[0]-edge.a[0],n[0]],[p[1]-edge.a[1],n[1]]]);
+      for(const p of other.rings[0]){
+        if(p[0]<Math.min(edge.a[0],edge.b[0])-range-roundoff||p[0]>Math.max(edge.a[0],edge.b[0])+range+roundoff||p[1]<Math.min(edge.a[1],edge.b[1])-range-roundoff||p[1]>Math.max(edge.a[1],edge.b[1])+range+roundoff)continue;
+        const along=preciseSumProducts([[p[0]-edge.a[0],tangent[0]],[p[1]-edge.a[1],tangent[1]]]),gap=distance(p);
+        if(along< -roundoff||along>length+roundoff||Math.abs(gap)>range+roundoff||ring.some(v=>distance(v)>roundoff)||other.rings[0].some(v=>distance(v)<gap-roundoff))continue;
+        const t=Math.max(0,Math.min(length,along)),projected:Vec2=[edge.a[0]+t*tangent[0],edge.a[1]+t*tangent[1]],normal:Vec2=reverse?[-n[0],-n[1]]:n,pa=reverse?p:projected,pb=reverse?projected:p;
+        if(!result.some(row=>Math.hypot(row.pa[0]-pa[0],row.pa[1]-pa[1],row.normal[0]-normal[0],row.normal[1]-normal[1])<roundoff))result.push({pa:[...pa],pb:[...pb],normal,gap,roundoff});
+      }
     }
-  }};append(a,b,false);append(b,a,true);return result;
+  };append(a,b,false);append(b,a,true);return result;
 }
 
 /** Every original board supplies its full extruded, holed 3D cells. Planar
@@ -92,8 +103,12 @@ function query(project:Project,registry:CamMaterialBoundaryRegistry,state:CamPhy
   for(const boundary of cache.boundaries)if(cache.initialPlanar.has(boundary))posed.set(boundary,shapes(cache,boundary,q));
   for(let i=0;i<cache.boundaries.length;i++)for(let j=i+1;j<cache.boundaries.length;j++){const a=cache.boundaries[i],b=cache.boundaries[j],aa=posed.get(a),bb=posed.get(b);if(a.bodyId===b.bodyId||!aa||!bb)continue;parallelBoardPairs++;const candidate=planarBoundaryGeometry.query(aa,bb,searchDistanceMm);overlap||=candidate.overlap;const z=(Math.max(aa[0].zmin,bb[0].zmin)+Math.min(aa[0].zmax,bb[0].zmax))/2;
     const camRoller=(a.part.id===source.contactSource!.camPartId&&source.contactSource!.rollerPartIds.includes(b.part.id))||(b.part.id===source.contactSource!.camPartId&&source.contactSource!.rollerPartIds.includes(a.part.id));
-    for(const[target,rows]of[[contacts,candidate.contacts],[penetrating,candidate.penetrating]] as const)for(const row of rows)target.push(contact({a,b,pa:initialPoint(a,[...row.pa,z],q),pb:initialPoint(b,[...row.pb,z],q),normal:[...row.normal,0]},pose,camRoller?'cam-roller':'material-boundary',row.gap));
-    if(camRoller)for(const sa of aa)for(const sb of bb)for(const row of touchingCamRows(sa,sb))contacts.push(contact({a,b,pa:initialPoint(a,[...row.pa,z],q),pb:initialPoint(b,[...row.pb,z],q),normal:[...row.normal,0]},pose,'cam-roller',row.gap));
+    const stable=camRoller?aa.flatMap(sa=>bb.flatMap(sb=>finiteCamFaceRows(sa,sb,searchDistanceMm))).filter(row=>row.gap>=-1e-10||candidate.overlap):[];
+    for(const[target,rows]of[[contacts,candidate.contacts],[penetrating,candidate.penetrating]] as const)for(const row of rows){
+      const replaced=stable.some(face=>Math.hypot(face.pa[0]-row.pa[0],face.pa[1]-row.pa[1])<=face.roundoff&&Math.hypot(face.pb[0]-row.pb[0],face.pb[1]-row.pb[1])<=face.roundoff);if(replaced)continue;
+      target.push(contact({a,b,pa:initialPoint(a,[...row.pa,z],q),pb:initialPoint(b,[...row.pb,z],q),normal:[...row.normal,0]},pose,camRoller?'cam-roller':'material-boundary',row.gap));
+    }
+    for(const row of stable)(row.gap< -1e-10?penetrating:contacts).push(contact({a,b,pa:initialPoint(a,[...row.pa,z],q),pb:initialPoint(b,[...row.pb,z],q),normal:[...row.normal,0]},pose,'cam-roller',row.gap));
   }
   for(const stop of cache.stops){const row=contact(stop,pose,'actual-end-stop');if(row.gapMm<=searchDistanceMm+1e-10)contacts.push({...row,stopSide:stop.side,limitMm:stop.limitMm,sourceGuideJointId:stop.sourceGuideJointId});}
   return{physicalPassed:false as const,materialPassed:false as const,trialCandidate:trial,withinDeclaredTravel,sourceDigest:registry.sourceDigest,sourcePartIds:registry.sourcePartIds,contacts,penetrating,overlap,parallelBoardPairs,scope:'Actual parallel-plane exterior/hole contacts and actual guide-stop edges at independent cam/lift/roller coordinates. No contact force, friction or gravity-return pass is claimed; complete holed/thick 3D material intervals are separately certified.'};

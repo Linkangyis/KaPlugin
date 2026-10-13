@@ -549,6 +549,12 @@ function frozenConstrainedFloatingKick(system: FloatingMassSystem, velocity: rea
     scope: 'Instantaneous complete floating force/normal/declared-Coulomb velocity operator only; no consumed pose interval or whole-machine pass.'};
 }
 
+/** Pure instantaneous force algebra, with the original full contact/energy
+ * gates. It does not classify a contact as continuing and grants NO source,
+ * geometry, time-interval or production capability. Source-bound integrators
+ * must privately prove that classification before calling this primitive. */
+export {frozenConstrainedFloatingKick as solveFrozenContactForce};
+
 // Only the source-registered integrator can issue this single-use capability,
 // after its unchanged whole-material/ground interval certificates have passed.
 // Pure geometry decisions, query indices and caller-supplied objects grant no
