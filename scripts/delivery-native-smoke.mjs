@@ -9,8 +9,8 @@ import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
 import JSZip from 'jszip';
 
-const executable='D:/XListCom/KaPluginUserApp/KaPluginEditor.exe',staticDir='D:/XListCom/KaPluginUserApp/static';
-const expectedExe='d55fe30bcedb373d5e822fdb2ced77db0b5bff79072bbedb6f75a2abc354f614';
+const appDir=path.resolve(process.argv[2]||'release'),executable=path.join(appDir,'KaPluginEditor.exe'),staticDir=path.join(appDir,'static');
+const manifest=JSON.parse(await fs.readFile(path.join(appDir,'frontend-manifest.json'),'utf8')),native=JSON.parse(await fs.readFile(path.join(appDir,'runtime-manifest.json'),'utf8')),expectedBuild=manifest.buildId,expectedExe=native.executableSHA256;
 const runDir=path.resolve('tmp/g1-production-acceptance','native-delivery-'+expectedBuild+'-'+Date.now()),dataDir=path.join(runDir,'data');
 const report={startedAt:new Date().toISOString(),executable,staticDir,runDir,dataDir,passed:false,checks:[],browserErrors:[],mode:'actual-native-WebView2',buildId:expectedBuild,mechanismFullProductionAccepted:false,physicsRun:false};
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms)),hash=value=>createHash('sha256').update(value).digest('hex');

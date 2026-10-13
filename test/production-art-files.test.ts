@@ -16,7 +16,7 @@ const python = process.env.KAPLUGIN_TEST_PYTHON ?? bundledPython;
 const decoders = spawnSync(python, ['-c', 'from PIL import Image; from pypdf import PdfReader'], {windowsHide: true});
 
 test('real production ZIP has board-specific AI and lossless TIFF matching PDF pixels, duplex, bleed, labels and tile seams', {
-  
+
   skip: decoders.status === 0 ? false : 'Python Pillow and pypdf are required for independent production-file decoding',
 }, async () => {
   const server = await startBrowserTestServer('production-art-files', '/production-art-files', '<!doctype html><html><body>Production formats</body></html>');
