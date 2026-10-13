@@ -21,7 +21,7 @@ type Interval=readonly [number,number];
 type Jet={value:Interval;first:Interval;second:Interval};
 type ScalarJet={value:number;first:number;second:number};
 export interface BoardCoordinatePath {readonly kind:'analytic-board-coordinate-path';readonly coordinateUnits:readonly BoardCoordinateUnit[];readonly physicalPassed:false}
-export interface BoardCoordinatePathBounds {readonly coordinateBounds:readonly Interval[];readonly firstAbsolute:readonly number[];readonly secondAbsolute:readonly number[];readonly parameterFrom:number;readonly parameterTo:number;readonly physicalPassed:false}
+export interface BoardCoordinatePathBounds {readonly coordinateBounds:readonly Interval[];readonly firstBounds:readonly Interval[];readonly secondBounds:readonly Interval[];readonly firstAbsolute:readonly number[];readonly secondAbsolute:readonly number[];readonly parameterFrom:number;readonly parameterTo:number;readonly physicalPassed:false}
 const paths=new WeakMap<BoardCoordinatePath,readonly CoordinateExpression[]>(),bits=new DataView(new ArrayBuffer(8));
 const boundCaches=new WeakMap<BoardCoordinatePath,Map<string,BoardCoordinatePathBounds>>();
 const zero:Interval=[0,0],one:Interval=[1,1];
@@ -111,6 +111,6 @@ export function sampleBoardCoordinatePath(path:BoardCoordinatePath,t:number){dom
 export function boundBoardCoordinatePath(path:BoardCoordinatePath,from:number,to:number):BoardCoordinatePathBounds{
   domain(from,to);const expressions=lookup(path),key=from+':'+to;let cache=boundCaches.get(path);if(!cache){cache=new Map();boundCaches.set(path,cache);}const old=cache.get(key);if(old)return old;
   const memo=new Map<CoordinateExpression,Jet>(),jets=expressions.map(expression=>intervalJet(expression,[from,to],memo)),abs=(v:Interval)=>Math.max(Math.abs(v[0]),Math.abs(v[1]));
-  const result=Object.freeze({coordinateBounds:Object.freeze(jets.map(j=>Object.freeze([...j.value] as [number,number]))),firstAbsolute:Object.freeze(jets.map(j=>abs(j.first))),secondAbsolute:Object.freeze(jets.map(j=>abs(j.second))),parameterFrom:from,parameterTo:to,physicalPassed:false as const});
+  const result=Object.freeze({coordinateBounds:Object.freeze(jets.map(j=>Object.freeze([...j.value] as [number,number]))),firstBounds:Object.freeze(jets.map(j=>Object.freeze([...j.first] as [number,number]))),secondBounds:Object.freeze(jets.map(j=>Object.freeze([...j.second] as [number,number]))),firstAbsolute:Object.freeze(jets.map(j=>abs(j.first))),secondAbsolute:Object.freeze(jets.map(j=>abs(j.second))),parameterFrom:from,parameterTo:to,physicalPassed:false as const});
   if(cache.size>=64)cache.delete(cache.keys().next().value!);cache.set(key,result);return result;
 }

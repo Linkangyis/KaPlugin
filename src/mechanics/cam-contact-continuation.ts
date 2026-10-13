@@ -21,7 +21,7 @@ export interface CamContinuationWitness {
   contact:Readonly<CamBoundaryContact>;features:readonly CamFiniteContactFeature[];physicalPassed:false;
 }
 type Body=CamPhysicalPreparation['rigidBodies'][number];
-type RegistryData={source:CamPhysicalPreparation;material:CamMaterialBoundaryRegistry;boundaries:MovingBoardBoundary[];relative:Map<string,MovingBoardBoundary[]>;bodies:Map<string,Body>;parts:Map<string,Part>};
+type RegistryData={source:CamPhysicalPreparation;material:CamMaterialBoundaryRegistry;boundaries:MovingBoardBoundary[];relative:Map<string,MovingBoardBoundary[]>;bodies:Map<string,Body>;parts:Map<string,Part>;outlines:Map<string,Vec3[]>};
 const registries=new WeakMap<CamContinuationRegistry,RegistryData>();
 const witnesses=new WeakMap<CamContinuationWitness,{registry:CamContinuationRegistry;data:RegistryData}>();
 const decisions=new WeakMap<object,{registry:CamContinuationRegistry;data:RegistryData}>();
@@ -38,7 +38,8 @@ function turn(point:Vec3,a:number):Vec3{return[Math.cos(a)*point[0]-Math.sin(a)*
 export function createCamContinuationGeometry(project:Project,source:CamPhysicalPreparation):CamContinuationRegistry{
   if(!isCamPhysicalPreparationCurrent(project,source)||!source.sourceDigest||!source.contactSource)throw new Error('Cam continuation needs the original independent source preparation.');
   const boundaries=source.rigidBodies.flatMap(body=>body.parts.map(part=>compileMovingBoardBoundary(body.id,part,{kind:'chain',coordinateUnits:body.motion.coordinateUnits,operations:body.motion.operations}))),registry:CamContinuationRegistry=freeze({kind:'actual-cam-continuation-geometry',sourceDigest:source.sourceDigest,sourcePartIds:[...source.sourcePartIds],physicalPassed:false});
-  registries.set(registry,{source,material:createCamMaterialBoundaries(project,source),boundaries,relative:new Map(),bodies:new Map(source.rigidBodies.map(body=>[body.id,body])),parts:new Map(source.rigidBodies.flatMap(body=>body.parts.map(part=>[part.id,part] as const)))});return registry;
+  const parts=new Map(source.rigidBodies.flatMap(body=>body.parts.map(part=>[part.id,part] as const))),outlines=new Map([...parts.values()].map(part=>[part.id,freeze(part.outline.map(xy=>localToWorld(part,[xy[0],xy[1],0])))]));
+  registries.set(registry,{source,material:createCamMaterialBoundaries(project,source),boundaries,relative:new Map(),bodies:new Map(source.rigidBodies.map(body=>[body.id,body])),parts,outlines});return registry;
 }
 
 /** Recover the finite EXTERIOR face and the other board's extruded polygon
@@ -48,12 +49,12 @@ function features(data:RegistryData,state:CamPhysicalState,row:CamBoundaryContac
   const result:CamFiniteContactFeature[]=[];
   for(const side of['a','b'] as const){
     const ownerId=side==='a'?row.partA:row.partB,incidentId=side==='a'?row.partB:row.partA,owner=data.parts.get(ownerId)!,incident=data.parts.get(incidentId)!,ownerBody=data.bodies.get(side==='a'?row.bodyA:row.bodyB)!,incidentBody=data.bodies.get(side==='a'?row.bodyB:row.bodyA)!,anchor=(side==='a'?row.pointA:row.pointB).pointInitialFrameMm,particle=(side==='a'?row.pointB:row.pointA).pointInitialFrameMm;
-    const ring=owner.outline.map(xy=>localToWorld(owner,[xy[0],xy[1],0])),other=incident.outline.map(xy=>localToWorld(incident,[xy[0],xy[1],0])),origin=ring[0],area=ring.reduce((sum,p,i)=>{const next=ring[(i+1)%ring.length];return sum+(p[0]-origin[0])*(next[1]-origin[1])-(p[1]-origin[1])*(next[0]-origin[0]);},0),orientation=Math.sign(area);
+    const ring=data.outlines.get(ownerId)!,other=data.outlines.get(incidentId)!,origin=ring[0],area=ring.reduce((sum,p,i)=>{const next=ring[(i+1)%ring.length];return sum+(p[0]-origin[0])*(next[1]-origin[1])-(p[1]-origin[1])*(next[0]-origin[0]);},0),orientation=Math.sign(area);
     if(!orientation)continue;let scale=1;for(const points of[ring,other,[anchor,particle]])for(const point of points)for(const value of point)scale=Math.max(scale,Math.abs(value));const positionRoundoffMm=512*Number.EPSILON*scale;
     const vertices=other.flatMap((p,index)=>Math.hypot(p[0]-particle[0],p[1]-particle[1])<=positionRoundoffMm?[index]:[]);if(!vertices.length)continue;
     for(let index=0;index<ring.length;index++){
       const a=ring[index],b=ring[(index+1)%ring.length],dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);if(!(length>0))continue;
-      const tangent:Vec3=[dx/length,dy/length,0],normal:Vec3=[orientation*dy/length,-orientation*dx/length,0],relative=sub(anchor,a),along=dot(relative,tangent),distance=Math.abs(dot(relative,normal));if(distance>positionRoundoffMm||along<0||along>length)continue;
+      const tangent:Vec3=[dx/length,dy/length,0],normal:Vec3=[orientation*dy/length,-orientation*dx/length,0],relative=sub(anchor,a),along=dot(relative,tangent),distance=Math.abs(dot(relative,normal));if(distance>positionRoundoffMm||along< -positionRoundoffMm||along>length+positionRoundoffMm)continue;
       const normalRoundoff=512*Number.EPSILON*Math.max(1,scale/length);if(normalRoundoff>=1e-6)continue;const posedNormal=turn(normal,angle(ownerBody,state)),given=row.normalFrameAtoB.map(v=>v*(side==='a'?1:-1));if(Math.hypot(...posedNormal.map((v,i)=>v-given[i]))>normalRoundoff)continue;
       const corners=[owner.outline[index],owner.outline[(index+1)%ring.length]].flatMap(xy=>[-owner.thickness/2,owner.thickness/2].map(z=>localToWorld(owner,[xy[0],xy[1],z]))),faceMinimumZ=Math.min(...corners.map(p=>p[2])),faceMaximumZ=Math.max(...corners.map(p=>p[2]));
       if(anchor[2]<faceMinimumZ-positionRoundoffMm||anchor[2]>faceMaximumZ+positionRoundoffMm)continue;
@@ -161,7 +162,79 @@ export function evaluateCamFiniteFaceCoordinates(project:Project,registry:CamCon
     // covector from the SAME exact cut-plane equation as the mass embedding;
     // subtracting two rounded coincident anchors would add false base torque.
     normalJacobian:[0,0,0,0,0,0,-denominator*gradient[0],denominator,-denominator*gradient[1]],
-    finiteFaceInside:along>=0&&along<=length&&z>=feature.faceMinimumZ&&z<=feature.faceMaximumZ&&lift>=limits[0]&&lift<=limits[1],alongMm:along,edgeLengthMm:length,sourceDigest:registry.sourceDigest,physicalPassed:false as const};
+    finiteFaceInside:along>=-feature.positionRoundoffMm&&along<=length+feature.positionRoundoffMm&&z>=feature.faceMinimumZ-feature.positionRoundoffMm&&z<=feature.faceMaximumZ+feature.positionRoundoffMm&&lift>=limits[0]&&lift<=limits[1],alongMm:along,edgeLengthMm:length,sourceDigest:registry.sourceDigest,physicalPassed:false as const};
+}
+
+/** First loss of the incident vertex's real supporting-plane inequality.
+ * Every outer vertex participates. Relative angle follows the SAME frozen
+ * first-force endpoint polynomial q0 + v0*t + .5*a*t²; this is event location,
+ * not trial substepping or higher-precision integration. */
+export function locateCamIncidentVertexEvent(project:Project,registry:CamContinuationRegistry,witness:CamContinuationWitness,initialReducedVelocity:readonly number[],halfVelocity:readonly number[],durationSec:number,featureIndex=0){
+  const data=lookup(project,registry),record=witnesses.get(witness),feature=witness.features[featureIndex];
+  if(!record||record.registry!==registry||record.data!==data||!feature)throw new Error('Vertex event location requires a live actual finite feature.');
+  if(!finite(initialReducedVelocity,8)||!finite(halfVelocity,8)||!Number.isFinite(durationSec)||durationSec<=0)throw new Error('Vertex event location needs the complete actual force stage.');
+  const ownerCam=data.bodies.get(feature.ownerBodyId)!.role==='cam',direction=data.source.coordinates[2].axisFrameUnit[2],sign=ownerCam?1:-1;
+  const relative=sign*(direction*witness.state.rollerAngleDeltaRad-witness.state.camAngleDeltaRad),speed=sign*(direction*initialReducedVelocity[7]-initialReducedVelocity[6]),accelerationHalf=sign*(direction*(halfVelocity[7]-initialReducedVelocity[7])-(halfVelocity[6]-initialReducedVelocity[6]))/durationSec;
+  const endRelative=relative+speed*durationSec+accelerationHalf*durationSec*durationSec,ownerPart=data.parts.get(feature.ownerPartId)!,ring=data.outlines.get(feature.incidentPartId)!,normal=feature.normalInitialFrame,vertex=ring[feature.incidentVertexIndex],events:{kind:'incident-vertex-support-change';atSeconds:number;ownerPartId:string;incidentPartId:string;ownerEdgeIndex:number;ownerVertexIndices:number[];incidentEdgeIndex:number|null;oldVertexIndex:number;newVertexIndex:number;relativeAngleRad:number;gapAtRequestedEndMm:number;endpointWithinMaterialTolerance:boolean}[]=[];
+  const quadraticRoots=(displacement:number)=>{
+    if(accelerationHalf===0)return speed===0?[]:[displacement/speed];
+    const discriminant=speed*speed+4*accelerationHalf*displacement;if(discriminant<0)return[];
+    const value=-.5*(speed+(speed>=0?1:-1)*Math.sqrt(discriminant));return value===0?[-speed/(2*accelerationHalf)]:[value/accelerationHalf,-displacement/value];
+  };
+  for(let index=0;index<ring.length;index++){
+    if(index===feature.incidentVertexIndex)continue;const d=sub(ring[index],vertex),length=Math.hypot(d[0],d[1]);if(!length)continue;
+    const A=dot(normal,d),B=dot(normal,[-d[1],d[0],0]),value=(angle:number)=>A*Math.cos(angle)+B*Math.sin(angle);
+    // A non-convex/non-supporting global feature needs a different material
+    // event proof; never manufacture a normal cone from its bounding hull.
+    if(value(relative)<-feature.positionRoundoffMm)return null;
+    const root=Math.atan2(-A,B),nearest=Math.floor((relative-root)/Math.PI);
+    for(const k of[nearest-1,nearest,nearest+1,nearest+2]){
+      const angle=root+k*Math.PI;
+      for(const time of quadraticRoots(angle-relative)){
+        const endpointRoundoff=128*Number.EPSILON*(Math.abs(relative)+Math.abs(angle)+Math.abs(speed*durationSec)+Math.abs(accelerationHalf*durationSec*durationSec));
+        if(!(time>0)||time>durationSec&&Math.abs(endRelative-angle)>endpointRoundoff)continue;
+        const derivative=(-A*Math.sin(angle)+B*Math.cos(angle))*(speed+2*accelerationHalf*time);if(!(derivative<0))continue;
+        const incidentEdgeIndex=(index+1)%ring.length===feature.incidentVertexIndex?index:(feature.incidentVertexIndex+1)%ring.length===index?feature.incidentVertexIndex:null;
+        events.push({kind:'incident-vertex-support-change',atSeconds:time,ownerPartId:feature.ownerPartId,incidentPartId:feature.incidentPartId,ownerEdgeIndex:feature.ownerEdgeIndex,ownerVertexIndices:[feature.ownerEdgeIndex,(feature.ownerEdgeIndex+1)%ownerPart.outline.length],incidentEdgeIndex,oldVertexIndex:feature.incidentVertexIndex,newVertexIndex:index,relativeAngleRad:angle,gapAtRequestedEndMm:value(endRelative),endpointWithinMaterialTolerance:Math.abs(endRelative-angle)*length<=1e-10});
+      }
+    }
+  }
+  events.sort((a,b)=>a.atSeconds-b.atSeconds);return events[0]??null;
+}
+
+/** Locate an actual finite owner-edge endpoint. Eliminating guide travel
+ * leaves a scalar equation perpendicular to the REAL guide: the incident
+ * vertex and owner endpoint must coincide in that projection. Interval jets
+ * isolate the first root of the same frozen-force endpoint polynomial. */
+export function locateCamOwnerEdgeEvent(project:Project,registry:CamContinuationRegistry,witness:CamContinuationWitness,initialReducedVelocity:readonly number[],halfVelocity:readonly number[],durationSec:number,featureIndex=0){
+  const data=lookup(project,registry),record=witnesses.get(witness),feature=witness.features[featureIndex];
+  if(!record||record.registry!==registry||record.data!==data||!feature||!finite(initialReducedVelocity,8)||!finite(halfVelocity,8)||!Number.isFinite(durationSec)||durationSec<=0)throw new Error('Owner-edge event requires the live actual feature and complete frozen force stage.');
+  const e=expression,c=e.constant,t=e.parameter(),scale=(k:number,v:CoordinateExpression)=>e.multiply(c(k),v),sum=e.add,minus=(a:CoordinateExpression,b:CoordinateExpression)=>sum(a,e.negate(b));
+  const angle=(start:number,index:number)=>sum(c(start),sum(scale(initialReducedVelocity[index]*durationSec,t),scale((halfVelocity[index]-initialReducedVelocity[index])*durationSec,e.multiply(t,t))));
+  const cam=angle(witness.state.camAngleDeltaRad,6),roller=scale(data.source.coordinates[2].axisFrameUnit[2],angle(witness.state.rollerAngleDeltaRad,7)),ownerCam=data.bodies.get(feature.ownerBodyId)!.role==='cam',ownerAngle=ownerCam?cam:roller,incidentAngle=ownerCam?roller:cam;
+  const ownerPivot=ownerCam?data.source.camAxisFrameMm!:data.source.rollerPinFrameMm!,incidentPivot=ownerCam?data.source.rollerPinFrameMm!:data.source.camAxisFrameMm!,guide=data.source.guideAxisFrameUnit!,perpendicular:Vec3=[guide[1],-guide[0],0],particle=sub(feature.incidentParticle,incidentPivot),axisDelta=sub(incidentPivot,ownerPivot),edgeVector=sub(feature.edgeEnd,feature.edgeStart),edgeLength=Math.hypot(edgeVector[0],edgeVector[1]),tangent:Vec3=[edgeVector[0]/edgeLength,edgeVector[1]/edgeLength,0];
+  const projection=(v:Vec3,a:CoordinateExpression)=>sum(scale(dot(perpendicular,v),e.cos(a)),scale(dot(perpendicular,[-v[1],v[0],0]),e.sin(a))),common=sum(c(dot(perpendicular,axisDelta)),projection(particle,incidentAngle)),count=data.parts.get(feature.ownerPartId)!.outline.length;
+  const events:{kind:'owner-edge-end';atSeconds:number;ownerPartId:string;incidentPartId:string;ownerEdgeIndex:number;newOwnerEdgeIndex:number;ownerVertexIndex:number;incidentVertexIndex:number;side:'start'|'end';incidentAdjacentEdgeIndices:number[];endpointWithinMaterialTolerance:boolean}[]=[];
+  for(const side of['start','end'] as const){
+    const endpoint=side==='start'?feature.edgeStart:feature.edgeEnd,ownerLever=sub(endpoint,ownerPivot),expressionPath=compileBoardCoordinatePath(['mm','rad','rad'],[minus(common,projection(ownerLever,ownerAngle)),ownerAngle,incidentAngle]),at=(u:number)=>sampleBoardCoordinatePath(expressionPath,u),pending=[{a:0,b:1,depth:0}];let examined=0,root:number|undefined;
+    const K=(u:number)=>dot(perpendicular,turn(tangent,at(u).coordinates[1]));
+    while(pending.length&&++examined<=512){
+      const segment=pending.pop()!,bounds=boundBoardCoordinatePath(expressionPath,segment.a,segment.b),range=bounds.coordinateBounds[0];if(range[0]>0||range[1]<0)continue;
+      const left=at(segment.a),right=at(segment.b),derivative=bounds.firstBounds[0],monotone=derivative[0]>0||derivative[1]<0;
+      if(monotone){
+        const sign=side==='start'?1:-1;if(sign*left.first[0]/K(segment.a)>=0)continue;
+        let a=segment.a,b=segment.b,fa=left.coordinates[0],fb=right.coordinates[0];
+        if(fa*fb>0){if(segment.b===1&&Math.abs(fb/K(1))<=feature.positionRoundoffMm){root=1;break;}continue;}
+        for(let iteration=0;iteration<64;iteration++){const middle=a+(b-a)/2;if(middle===a||middle===b)break;const fm=at(middle).coordinates[0];if(Math.abs(fm/K(middle))<=feature.positionRoundoffMm/8){a=b=middle;break;}if((fa<=0)===(fm<=0)){a=middle;fa=fm;}else{b=middle;fb=fm;}}
+        root=a+(b-a)/2;break;
+      }
+      if(segment.depth>=24)continue;const middle=segment.a+(segment.b-segment.a)/2;pending.push({a:middle,b:segment.b,depth:segment.depth+1},{a:segment.a,b:middle,depth:segment.depth+1});
+    }
+    if(root===undefined||root<=0)continue;
+    const end=at(1),hit=at(root),travel=Math.abs(end.coordinates[1]-hit.coordinates[1])*Math.hypot(ownerLever[0],ownerLever[1])+Math.abs(end.coordinates[2]-hit.coordinates[2])*Math.hypot(particle[0],particle[1]);
+    events.push({kind:'owner-edge-end',atSeconds:root*durationSec,ownerPartId:feature.ownerPartId,incidentPartId:feature.incidentPartId,ownerEdgeIndex:feature.ownerEdgeIndex,newOwnerEdgeIndex:(feature.ownerEdgeIndex+(side==='start'?-1:1)+count)%count,ownerVertexIndex:(feature.ownerEdgeIndex+(side==='start'?0:1))%count,incidentVertexIndex:feature.incidentVertexIndex,side,incidentAdjacentEdgeIndices:[feature.incidentVertexIndex,(feature.incidentVertexIndex-1+data.parts.get(feature.incidentPartId)!.outline.length)%data.parts.get(feature.incidentPartId)!.outline.length],endpointWithinMaterialTolerance:travel<=1e-10});
+  }
+  events.sort((a,b)=>a.atSeconds-b.atSeconds);return events[0]??null;
 }
 /** Parametrize ONE real active face/vertex contact, with independently chosen
  * cam and roller angles. The guide displacement solves that actual plane
@@ -191,9 +264,16 @@ export function createCamFiniteFaceCoordinatePath(project:Project,registry:CamCo
   const edgeVector=sub(feature.edgeEnd,feature.edgeStart),length=Math.hypot(edgeVector[0],edgeVector[1]),along=e.add(scaled(edgeVector[0]/length,relativeX),scaled(edgeVector[1]/length,relativeY)),z=e.add(c(feature.incidentParticle[2]),scaled(shift*guide[2],lift));
   const projection=compileBoardCoordinatePath(['mm','mm'],[along,z]),limits=data.source.coordinates[1].limits!,pending=[{a:0,b:1,depth:0}];let finiteFeatureIntervals=0;
   while(pending.length){
-    const segment=pending.pop()!,p=boundBoardCoordinatePath(projection,segment.a,segment.b).coordinateBounds,q=boundBoardCoordinatePath(coordinatePath,segment.a,segment.b).coordinateBounds;
-    if(p[0][0]>=0&&p[0][1]<=length&&p[1][0]>=feature.faceMinimumZ&&p[1][1]<=feature.faceMaximumZ&&q[1][0]>=limits[0]&&q[1][1]<=limits[1]){finiteFeatureIntervals++;continue;}
-    if(segment.depth>=10)throw new Error('The analytic contact leaves its finite cut face, thickness or real guide domain; a feature/stop event is required.');
+    const segment=pending.pop()!,projectionBound=boundBoardCoordinatePath(projection,segment.a,segment.b),p=projectionBound.coordinateBounds.map(range=>[...range] as [number,number]),q=boundBoardCoordinatePath(coordinatePath,segment.a,segment.b).coordinateBounds;
+    // Natural interval expressions lose correlations at an exactly reached
+    // endpoint. A signed derivative bound proves monotonicity over the WHOLE
+    // interval; then its actual endpoint extrema suffice, with the existing
+    // source-coordinate roundoff. No extra subdivision or wider tolerance.
+    for(let i=0;i<p.length;i++)if(projectionBound.firstBounds[i][0]>=0||projectionBound.firstBounds[i][1]<=0){
+      const a=sampleBoardCoordinatePath(projection,segment.a).coordinates[i],b=sampleBoardCoordinatePath(projection,segment.b).coordinates[i];p[i]=[Math.min(a,b)-feature.positionRoundoffMm,Math.max(a,b)+feature.positionRoundoffMm];
+    }
+    if(p[0][0]>=-feature.positionRoundoffMm&&p[0][1]<=length+feature.positionRoundoffMm&&p[1][0]>=feature.faceMinimumZ-feature.positionRoundoffMm&&p[1][1]<=feature.faceMaximumZ+feature.positionRoundoffMm&&q[1][0]>=limits[0]&&q[1][1]<=limits[1]){finiteFeatureIntervals++;continue;}
+    if(segment.depth>=10)throw Object.assign(new Error('The analytic contact leaves its finite cut face, thickness or real guide domain; a feature/stop event is required.'),{details:{parameterRange:[segment.a,segment.b],projectionBounds:p,coordinateBounds:q,edgeLengthMm:length,faceZ:[feature.faceMinimumZ,feature.faceMaximumZ],guideLimits:limits}});
     const middle=(segment.a+segment.b)/2;pending.push({a:middle,b:segment.b,depth:segment.depth+1},{a:segment.a,b:middle,depth:segment.depth+1});
   }
   const start=sampleBoardCoordinatePath(coordinatePath,0).coordinates,path:CamFiniteFaceCoordinatePath=freeze({kind:'actual-cam-finite-face-coordinate-path',sourceDigest:registry.sourceDigest,sourcePartIds:[...registry.sourcePartIds],coordinatePath,feature:structuredClone(feature),startFollowerCorrectionMm:start[1]-previous.state.followerDisplacementMm,finiteFeatureIntervals,physicalPassed:false});

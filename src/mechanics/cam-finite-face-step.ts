@@ -3,7 +3,7 @@ import type {Project,Vec3} from '../core/types';
 import type {CamPhysicalPreparation} from './g2-cam-physical-preparation';
 import {isCamPhysicalPreparationCurrent} from './g2-cam-physical-preparation';
 import type {CamFloatingPose} from './cam-floating-dynamics';
-import {captureCamContinuationWitnesses,createCamFiniteFaceCoordinatePath,certifyCamFiniteFaceMaterialPath,type CamContinuationRegistry,type CamContinuationWitness} from './cam-contact-continuation';
+import {captureCamContinuationWitnesses,createCamFiniteFaceCoordinatePath,certifyCamFiniteFaceMaterialPath,evaluateCamFiniteFaceCoordinates,locateCamIncidentVertexEvent,locateCamOwnerEdgeEvent,type CamContinuationRegistry,type CamContinuationWitness} from './cam-contact-continuation';
 import {sampleBoardCoordinatePath} from './board-coordinate-path';
 import {evaluateCamFiniteFaceMass,embedCamFiniteFaceVelocity,restrictCamFiniteFaceCovector,reconstructCamFiniteFaceReaction} from './cam-finite-face-mass';
 import {compileBoardGroundBoundaries,boardGroundContacts,certifyBoardGroundAnalyticPath,type BoardGroundRegistry} from './board-ground-boundaries';
@@ -26,6 +26,7 @@ export function proposeCamFiniteFaceStep(project:Project,source:CamPhysicalPrepa
   if(!feature||Object.entries(witness.state).some(([key,value])=>initial.mechanism[key as keyof typeof initial.mechanism]!==value))return reject('CAM_FACE_WITNESS_POSE_MISMATCH');
   let ground=grounds.get(source);if(!ground){ground=compileBoardGroundBoundaries(source.rigidBodies.flatMap(body=>body.parts.map(part=>({bodyId:body.id,part,motion:{kind:'chain' as const,coordinateUnits:body.motion.coordinateUnits,operations:body.motion.operations}}))),source.coordinateUnits);grounds.set(source,ground);}
   const independent=[...velocity.slice(0,6),velocity[6],velocity[8]],massAt=(pose:CamFloatingPose,v:readonly number[])=>evaluateCamFiniteFaceMass(project,source,registry,witness,pose.mechanism.camAngleDeltaRad,pose.mechanism.rollerAngleDeltaRad,pose.rotationWorld,v,featureIndex);
+  if(!evaluateCamFiniteFaceCoordinates(project,registry,witness,initial.mechanism.camAngleDeltaRad,initial.mechanism.rollerAngleDeltaRad,featureIndex).finiteFaceInside)return reject('CAM_FACE_INITIAL_FEATURE_BOUNDARY');
   const firstMass=massAt(initial,independent),embedded=embedCamFiniteFaceVelocity(firstMass.face,independent);
   if(Math.abs(embedded[7]-velocity[7])>1e-9)return reject('CAM_FACE_INITIAL_NORMAL_VELOCITY');
   if(Math.abs(firstMass.face.state.followerDisplacementMm-initial.mechanism.followerDisplacementMm)>1e-10)return reject('CAM_FACE_INITIAL_GAP');
@@ -46,9 +47,11 @@ export function proposeCamFiniteFaceStep(project:Project,source:CamPhysicalPrepa
   if(firstRows.reduced.some(row=>dot(row.normalJacobian,independent)<-1e-9))return reject('CAM_FACE_INITIAL_GROUND_IMPACT');
   const first=kick(initial,independent,firstMass,firstRows);if(first.status!=='passed')return reject('CAM_FACE_FIRST_FORCE_UNRESOLVED',first);
   const firstReaction=reaction(initial,firstMass,firstRows,first);if(firstReaction?.status!=='compressive')return reject('CAM_FACE_FIRST_REACTION_NOT_COMPRESSIVE',firstReaction);
+  const events=[locateCamIncidentVertexEvent(project,registry,witness,independent,first.velocity,h,featureIndex),locateCamOwnerEdgeEvent(project,registry,witness,independent,first.velocity,h,featureIndex)].filter(event=>event!==null).sort((a,b)=>a.atSeconds-b.atSeconds),endingEvent=events[0]??null;
+  if(endingEvent&&!endingEvent.endpointWithinMaterialTolerance)return{status:'event' as const,physicalPassed:false as const,event:endingEvent};
   const middleVelocity=first.velocity,angular=new THREE.Vector3(...middleVelocity.slice(3,6) as Vec3).multiplyScalar(h),baseSweep=angular.length();if(baseSweep>=Math.PI)return reject('CAM_FACE_BASE_SWEEP');
   let path:ReturnType<typeof createCamFiniteFaceCoordinatePath>;
-  try{path=createCamFiniteFaceCoordinatePath(project,registry,witness,initial.mechanism.camAngleDeltaRad+middleVelocity[6]*h,initial.mechanism.rollerAngleDeltaRad+middleVelocity[7]*h,featureIndex);}catch(error){return reject('CAM_FACE_FEATURE_EVENT_UNLOCATED',String(error));}
+  try{path=createCamFiniteFaceCoordinatePath(project,registry,witness,initial.mechanism.camAngleDeltaRad+middleVelocity[6]*h,initial.mechanism.rollerAngleDeltaRad+middleVelocity[7]*h,featureIndex);}catch(error){return reject('CAM_FACE_FEATURE_EVENT_UNLOCATED',{reason:String(error),geometry:(error as {details?:unknown})?.details,feature,firstFace:firstMass.face,proposedFace:evaluateCamFiniteFaceCoordinates(project,registry,witness,initial.mechanism.camAngleDeltaRad+middleVelocity[6]*h,initial.mechanism.rollerAngleDeltaRad+middleVelocity[7]*h,featureIndex),endingEvent});}
   const end=sampleBoardCoordinatePath(path.coordinatePath,1).coordinates,rotation=new THREE.Quaternion(...initial.rotationWorld);if(baseSweep)rotation.premultiply(new THREE.Quaternion().setFromAxisAngle(angular.clone().divideScalar(baseSweep),baseSweep));
   const finalPose:CamFloatingPose={positionWorldMm:initial.positionWorldMm.map((x,i)=>x+middleVelocity[i]*h) as Vec3,rotationWorld:rotation.normalize().toArray(),mechanism:{camAngleDeltaRad:end[0],followerDisplacementMm:end[1],rollerAngleDeltaRad:end[2]}};
   const material=certifyCamFiniteFaceMaterialPath(project,registry,path),groundProof=certifyBoardGroundAnalyticPath(ground,initial,finalPose,path.coordinatePath,options.groundYmm,{baseSweepAngleRad:baseSweep});
@@ -65,6 +68,6 @@ export function proposeCamFiniteFaceStep(project:Project,source:CamPhysicalPrepa
   return{status:'candidate' as const,physicalPassed:false as const,sourceDigest:source.sourceDigest,sourcePartIds:[...source.sourcePartIds],durationSec:h,initialPose:structuredClone(initial),finalPose,initialVelocity:[...velocity],finalVelocity,
     initialKineticEnergy:initialK,finalKineticEnergy:finalK,
     actualMotorWork:dot(floatingDriveForce(3,0,options.torqueNmm,axis(initial),source.driveReaction),displacement),forceMotorWork:first.motorWorkKgMm2PerSec2+second.motorWorkKgMm2PerSec2,forceGravityWork:first.gravityWorkKgMm2PerSec2+second.gravityWorkKgMm2PerSec2,
-    contactWork:first.contactWorkKgMm2PerSec2+second.contactWorkKgMm2PerSec2,positiveContactWork:Math.max(0,first.contactWorkKgMm2PerSec2)+Math.max(0,second.contactWorkKgMm2PerSec2),firstReaction,secondReaction,material,ground:groundProof,path,
+    contactWork:first.contactWorkKgMm2PerSec2+second.contactWorkKgMm2PerSec2,positiveContactWork:Math.max(0,first.contactWorkKgMm2PerSec2)+Math.max(0,second.contactWorkKgMm2PerSec2),firstReaction,secondReaction,material,ground:groundProof,path,secondContactCount:secondRows.full.length+1,endingEvent,
     scope:'Unconsumed local finite-face KDK candidate with full original source/mass, free base, actual curvature bias, compressive stage reactions and analytic material/ground path. The caller still owes true step/cumulative energy, source freshness, event chronology and atomic acceptance. No production pass.'};
 }

@@ -31,3 +31,9 @@ test('ground checks every actual point of a curved path, including an intermedia
   const clear=certifyBoardGroundAnalyticPath(registry,base,base,compileBoardCoordinatePath(['mm'],[wave(.1)]),0,{baseSweepAngleRad:0});assert.equal(clear.status,'passed');assert.equal(clear.certifiedPoints,registry.pointCount);assert.equal(clear.physicalPassed,false);
   const cancelled=certifyBoardGroundAnalyticPath(registry,base,base,compileBoardCoordinatePath(['mm'],[wave(.1)]),0,{baseSweepAngleRad:0,cancelled:()=>true});assert.equal(cancelled.status,'incomplete');
 });
+
+test('a curved guide cannot bend its stationary normal axis and needs no interval subdivision against that face',()=>{
+  const moving=compileMovingBoardBoundary('slider',part('slider'),{kind:'translation',unit:'mm',coordinateIndex:0,axisFrameUnit:[0,1,0]}),wall=compileMovingBoardBoundary('wall',part('wall',[1,0,0],[],rectangle(-.5,-10,1,20)),{kind:'fixed'}),path=compileBoardCoordinatePath(['mm'],[wave(3)]);
+  const result=certifyMovingBoardAnalyticPath([moving,wall],path,{maximumDepth:0});assert.equal(result.status,'passed',JSON.stringify(result));assert.equal(result.subdivisions,0);assert.equal(result.checkedBoardPairs,1);
+  const overlap=compileMovingBoardBoundary('wall',{...wall.part,position:[.999,0,0]},{kind:'fixed'});assert.equal(certifyMovingBoardAnalyticPath([moving,overlap],path,{maximumDepth:0}).status,'failed');
+});

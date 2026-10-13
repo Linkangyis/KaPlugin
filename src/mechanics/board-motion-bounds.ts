@@ -10,6 +10,8 @@ export interface BoardMotionPointBounds {
   chordDeviationMm:number;
   /** Separate Z bound for analytic paths; parallel-Z rotations never bend Z. */
   chordDeviationZMm?:number;
+  /** Component bounds preserve exact stationary directions in a real guide. */
+  chordDeviationAxisMm?:Vec3;
   scope:'affine-independent-coordinate-path'|'analytic-coordinate-path';physicalPassed:false;
 }
 const bits=new DataView(new ArrayBuffer(8));
@@ -88,7 +90,7 @@ export function boardMotionBodyPointBounds(body:Pick<BoardMotionBody,'coordinate
 export function boardMotionPointAnalyticBounds(units:readonly BoardCoordinateUnit[],operations:readonly BoardMotionOperation[],pointFrameMm:Vec3,path:BoardCoordinatePath,from:number,to:number):BoardMotionPointBounds{
   if(units.length!==path.coordinateUnits.length||units.some((unit,i)=>unit!==path.coordinateUnits[i]))fail('INVALID','Analytic path units disagree with the actual body chain.');
   finite(pointFrameMm,3,'Actual source point');const values=boundBoardCoordinatePath(path,from,to),duration=difference(to,from);
-  let center:[number,number]=[pointFrameMm[0],pointFrameMm[1]],radius=0,z=Math.abs(pointFrameMm[2]),first=0,second=0,secondZ=0;
+  let center:[number,number]=[pointFrameMm[0],pointFrameMm[1]],radius=0,z=Math.abs(pointFrameMm[2]),first=0,second=0,secondX=0,secondY=0,secondZ=0;
   for(const operation of operations){
     const k=operation.coordinate;if(!Number.isSafeInteger(k)||k<0||k>=units.length)fail('INVALID','A motion operation references an out-of-range coordinate.');
     const speed=times(values.firstAbsolute[k],duration),acceleration=times(values.secondAbsolute[k],times(duration,duration));
@@ -96,12 +98,12 @@ export function boardMotionPointAnalyticBounds(units:readonly BoardCoordinateUni
       if(units[k]!=='mm')fail('INVALID','Translations must use millimetre coordinates.');finite(operation.axisFrameUnit,3,'Actual guide direction');const axis=operation.axisFrameUnit;
       if(Math.abs(Math.hypot(...axis)-1)>1e-12)fail('INVALID','Actual guide direction must be unit length.');
       const maximum=Math.max(...values.coordinateBounds[k].map(Math.abs));radius=plus(radius,times(maximum,norm(axis.slice(0,2))));z=plus(z,times(maximum,Math.abs(axis[2])));
-      first=plus(first,times(speed,norm(axis)));second=plus(second,times(acceleration,norm(axis)));secondZ=plus(secondZ,times(acceleration,Math.abs(axis[2])));
+      first=plus(first,times(speed,norm(axis)));second=plus(second,times(acceleration,norm(axis)));secondX=plus(secondX,times(acceleration,Math.abs(axis[0])));secondY=plus(secondY,times(acceleration,Math.abs(axis[1])));secondZ=plus(secondZ,times(acceleration,Math.abs(axis[2])));
     }else if(operation.kind==='rotate-z'){
       if(units[k]!=='rad'||operation.direction!==1&&operation.direction!==-1)fail('INVALID','A rotation requires radians and a unit signed parallel-Z axis.');finite(operation.axisFrameMm,3,'Actual pin center');
       const lever=plus(radius,norm([difference(center[0],operation.axisFrameMm[0]),difference(center[1],operation.axisFrameMm[1])]));
-      second=plus(second,plus(times(times(2,speed),first),times(plus(times(speed,speed),acceleration),lever)));first=plus(first,times(speed,lever));center=[operation.axisFrameMm[0],operation.axisFrameMm[1]];radius=lever;
+      second=plus(second,plus(times(times(2,speed),first),times(plus(times(speed,speed),acceleration),lever)));secondX=secondY=second;first=plus(first,times(speed,lever));center=[operation.axisFrameMm[0],operation.axisFrameMm[1]];radius=lever;
     }else fail('UNSUPPORTED','Unsupported analytic board motion operation.');
   }
-  return Object.freeze({normMm:norm([plus(norm(center),radius),z]),firstMm:first,secondMm:second,chordDeviationMm:times(second,.125),chordDeviationZMm:times(secondZ,.125),scope:'analytic-coordinate-path' as const,physicalPassed:false as const});
+  return Object.freeze({normMm:norm([plus(norm(center),radius),z]),firstMm:first,secondMm:second,chordDeviationMm:times(second,.125),chordDeviationZMm:times(secondZ,.125),chordDeviationAxisMm:Object.freeze([times(secondX,.125),times(secondY,.125),times(secondZ,.125)]) as Vec3,scope:'analytic-coordinate-path' as const,physicalPassed:false as const});
 }
