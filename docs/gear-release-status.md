@@ -1,5 +1,13 @@
 # 2026-10-13 可交付版本
 
+## 可配置机构受载时长
+
+机构生产预检和生产包默认正反每向模拟 1 秒。生产参数中的“机构受载范围”和“机构每向时长”随工程保存，可选择按时长或完整输入周期；旧工程没有这些字段时默认按 1 秒处理，没有新增时长上限或 wall-clock 超时。机构完整周期的几何检查仍按完整工作域执行。
+
+MCP 使用 `kap_physics_settings_set` 的 `changes.mechanismLoadMode`（`duration` / `full-cycle`）及 `changes.mechanismDurationSec`；独立 `kap_mechanism_physics_check` 也可传 `durationSec:1`，不传最低圈数时只核验这一时段。报告和生产包记录实际覆盖时长，不把短时受载称为完整受载周期。
+
+用户决定本次先部署时长配置，STATUS_ACCESS_VIOLATION 排查暂停；本次没有发布 JS 运行时开关或崩溃修复。
+
 ## 受载异常诊断修补
 
 修正受载异常跨 Worker 返回时丢失调用栈的问题。计算异常保留错误类型、脱敏堆栈、阶段、方向和最后已接受的时间/步数；写入本机诊断日志，并在受载详情中显示。生产检查将程序异常标记为 MECHANISM_PHYSICS_RUNTIME_ERROR，保持未完成，避免将它误读为板件结构检查不合格。原数值求解器、精度、时长和生产门槛未改变。

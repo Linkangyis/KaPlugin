@@ -384,6 +384,19 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
               "minimum": 50,
               "maximum": 3000,
               "description": "用于按真实体积计算刚体质量的统一密度，kg/m³。"
+            },
+            "mechanismLoadMode": {
+              "type": "string",
+              "enum": [
+                "duration",
+                "full-cycle"
+              ],
+              "description": "机构受载范围：duration 按设定时长（默认），full-cycle 正反完整输入周期。"
+            },
+            "mechanismDurationSec": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "按时长模式每个方向的模拟秒数，默认 1 秒，无上限；不是计算超时。"
             }
           },
           "required": [
@@ -1864,6 +1877,19 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
               "minimum": 50,
               "maximum": 3000,
               "description": "用于按真实体积计算刚体质量的统一密度，kg/m³。"
+            },
+            "mechanismLoadMode": {
+              "type": "string",
+              "enum": [
+                "duration",
+                "full-cycle"
+              ],
+              "description": "机构受载范围：duration 按设定时长（默认），full-cycle 正反完整输入周期。"
+            },
+            "mechanismDurationSec": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "按时长模式每个方向的模拟秒数，默认 1 秒，无上限；不是计算超时。"
             }
           },
           "required": [
@@ -19605,7 +19631,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_production_preflight
 
-完整生产门禁：实体穿模（含胶接组）、真实孔槽和全件连接、逐片装入路径、编号/步骤/印刷/刀线/拼板；静态产品检查重力稳定性，机构产品检查完整材料周期及正反完整输入周期的自由机架受载。机构全部真实板件必须纳入同一受载模型；尚无完整后端、取消或覆盖不足会明确阻止生产。
+完整生产门禁：实体穿模（含胶接组）、真实孔槽和全件连接、逐片装入路径、编号/步骤/印刷/刀线/拼板；静态产品检查重力稳定性，机构产品检查完整材料周期及工程配置的正反自由机架受载：physics.mechanismLoadMode=duration（默认）时每向physics.mechanismDurationSec秒（默认1秒，无上限），full-cycle则核验完整输入周期。短时通过只代表所列受载时段。机构全部真实板件必须纳入同一受载模型；尚无完整后端、取消或覆盖不足会明确阻止生产。
 
 ```json
 {
@@ -19736,6 +19762,19 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
           "minimum": 50,
           "maximum": 3000,
           "description": "用于按真实体积计算刚体质量的统一密度，kg/m³。"
+        },
+        "mechanismLoadMode": {
+          "type": "string",
+          "enum": [
+            "duration",
+            "full-cycle"
+          ],
+          "description": "机构受载范围：duration 按设定时长（默认），full-cycle 正反完整输入周期。"
+        },
+        "mechanismDurationSec": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "按时长模式每个方向的模拟秒数，默认 1 秒，无上限；不是计算超时。"
         }
       },
       "required": [],
@@ -19809,6 +19848,19 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
           "minimum": 50,
           "maximum": 3000,
           "description": "用于按真实体积计算刚体质量的统一密度，kg/m³。"
+        },
+        "mechanismLoadMode": {
+          "type": "string",
+          "enum": [
+            "duration",
+            "full-cycle"
+          ],
+          "description": "机构受载范围：duration 按设定时长（默认），full-cycle 正反完整输入周期。"
+        },
+        "mechanismDurationSec": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "按时长模式每个方向的模拟秒数，默认 1 秒，无上限；不是计算超时。"
         }
       },
       "required": [],
@@ -20371,7 +20423,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_mechanism_physics_check
 
-独立Worker执行真实板件受载。mode=supported-frame（默认）为理想外部机架支撑；mode=free-ground为6自由度机架、实际齿面与地面联合接触，摩擦/密度/稳定性门槛取project.physics。只驱动输入，无强迫齿比或自动精度重算；每接受步核验材料、连续轨迹和能量。当前free-ground后端覆盖平行轴外齿/曲柄滑块、双转轴内齿对与四个真实板销闭合的四杆；实际结果以本次完整报告为准，机架需实际胶接，其他结构明确未完成。默认正反完整周期，durationSec无60s上限；minimumInputTurns可明确覆盖圈数。driveReaction仅free-ground使用，frame是输入与机架的内部反力，external-world是外部手摇力矩；不生成额外硬件。所有passed均限声明的理想孔轴/导轨与未经实物标定的材料条件，不代表木料胶水强度或自动生产放行。默认background=true返回jobId，用status/cancel；report省略轮廓/贴图。
+独立Worker执行真实板件受载。mode=supported-frame（默认）为理想外部机架支撑；mode=free-ground为6自由度机架、实际齿面与地面联合接触，摩擦/密度/稳定性门槛取project.physics。只驱动输入，无强迫齿比或自动精度重算；每接受步核验材料、连续轨迹和能量。当前free-ground后端覆盖平行轴外齿/曲柄滑块、双转轴内齿对与四个真实板销闭合的四杆；实际结果以本次完整报告为准，机架需实际胶接，其他结构明确未完成。未传时长时默认正反完整周期；durationSec可设为1秒且无上限，明确时长且未传minimumInputTurns时只检查该时段，不强制完整圈数。minimumInputTurns可额外明确覆盖圈数。driveReaction仅free-ground使用，frame是输入与机架的内部反力，external-world是外部手摇力矩；不生成额外硬件。所有passed均限声明的理想孔轴/导轨与未经实物标定的材料条件，不代表木料胶水强度或自动生产放行。默认background=true返回jobId，用status/cancel；report省略轮廓/贴图。
 
 ```json
 {

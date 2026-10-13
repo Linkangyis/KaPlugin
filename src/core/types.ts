@@ -88,6 +88,7 @@ export interface CutLayout {
 export interface PhysicsSettings {
   durationSec:number; displacementThresholdMm:number; dropThresholdMm:number;
   rotationThresholdDeg:number; groundYmm:number; friction:number; densityKgM3:number;
+  mechanismLoadMode?:'duration'|'full-cycle'; mechanismDurationSec?:number;
 }
 export interface Project {
   schemaVersion: 1; id: string; name: string; revision: number;

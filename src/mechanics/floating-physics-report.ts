@@ -45,8 +45,8 @@ export async function inspectGroundMechanismDynamics(project:Project,mechanismId
     // A reference rpm is a bounded drive target, not the achieved loaded speed.
     // Reserve one conservative interval up front; never retry precision or
     // label missing actual turns as completed. An explicit duration is exact.
-    const turns=options.minimumInputTurns??completeTurns,speed=Math.abs(prepared.motor!.targetAngularVelocityRadPerSec),duration=options.durationSec??2*turns*2*Math.PI/speed+.5;
-    if(!Number.isFinite(turns)||turns<=0||!Number.isFinite(speed)||speed<=0||!Number.isFinite(duration)||duration<=0)throw new Error('必须有有限的驱动转速、正覆盖圈数和时长');
+    const turns=options.minimumInputTurns??(options.durationSec!==undefined?0:completeTurns),speed=Math.abs(prepared.motor!.targetAngularVelocityRadPerSec),duration=options.durationSec??2*turns*2*Math.PI/speed+.5;
+    if(!Number.isFinite(turns)||turns<0||turns===0&&options.durationSec===undefined||!Number.isFinite(speed)||speed<=0||!Number.isFinite(duration)||duration<=0)throw new Error('必须有有限的驱动转速和正时长；完整周期模式须有正覆盖圈数');
     const directions:('forward'|'reverse')[]=options.direction==='forward'?['forward']:options.direction==='reverse'?['reverse']:['forward','reverse'];
     for(const [index,direction] of directions.entries()){
       phase='simulation';currentDirection=direction;simulatedSeconds=0;steps=0;

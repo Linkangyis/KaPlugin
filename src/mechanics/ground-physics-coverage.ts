@@ -72,7 +72,8 @@ export function groundPhysicalCoverageProblem(report:GroundMechanismPhysicsRepor
     if(p.model!=='ideal-pin-floating-board-mechanism-ground-contact'||p.projectId!==project.id||p.revision!==project.revision||p.mechanismId!==report.mechanismId||!sameIds(p.sourcePartIds,members))return '方向报告的实际板件来源或计算模型不一致';
     if(!hasCompleteGroundPhysicsInterval(p)||p.conditions.stepSec!==1/2000)return '真实地面、材料及能量连续区间未覆盖请求的全部时长';
     if(options.durationSec!==undefined&&p.requestedSeconds!==options.durationSec)return '模拟没有执行请求的完整时长';
-    if(!Number.isFinite(p.requiredInputTurns)||p.requiredInputTurns<=0||(direction==='forward'?p.inputTurns:-p.inputTurns)+1e-12<Math.max(p.requiredInputTurns,options.minimumInputTurns??0))return '实际输入没有完成请求方向的完整圈数';
+    const timedOnly=options.durationSec!==undefined&&(options.minimumInputTurns??0)===0;
+    if(!Number.isFinite(p.requiredInputTurns)||p.requiredInputTurns<0||p.requiredInputTurns===0&&!timedOnly||(direction==='forward'?p.inputTurns:-p.inputTurns)+1e-12<Math.max(p.requiredInputTurns,options.minimumInputTurns??0))return '实际输入没有完成请求方向的完整圈数';
     const drive=project.mechanics!.drives.find(item=>mechanism.driveIds.includes(item.id));
     if(p.conditions.groundYmm!==settings.groundYmm||p.conditions.groundFrictionCoefficient!==settings.friction||p.conditions.densityKgM3!==settings.densityKgM3||p.conditions.driveReaction!==(options.driveReaction??'frame')||p.conditions.controller!=='bounded-proportional-velocity'||p.conditions.velocityGainPerSec!==(drive?.velocityGainPerSec??40))return '地面、摩擦、密度、驱动反力或调速条件与实际请求不一致';
     const numbers=[p.maximumBaseDisplacementMm,p.maximumBaseDropMm,p.maximumBaseRotationRad,p.maximumCorrectionMm,p.maximumAcceptedMaterialOverlapMm,p.relativePhysicalEnergyResidual,p.relativeProjectionPositiveEnergy,p.discreteEnergyResidualKgMm2PerSec2,p.inputTurns,p.motorWorkKgMm2PerSec2,p.acceptedToothImpulseTicks,p.maximumAcceptedToothNormalImpulseKgMmPerSec];

@@ -1,6 +1,6 @@
 import type {Diagnostic,Joint,Module,Part,PhysicsSettings,Project,Vec3} from '../core/types';
 import type {PhysicsContactQuality} from './contact-quality';
-export const DEFAULT_PHYSICS:PhysicsSettings={durationSec:3,displacementThresholdMm:5,dropThresholdMm:5,rotationThresholdDeg:15,groundYmm:0,friction:.6,densityKgM3:700};
+export const DEFAULT_PHYSICS:PhysicsSettings={durationSec:3,displacementThresholdMm:5,dropThresholdMm:5,rotationThresholdDeg:15,groundYmm:0,friction:.6,densityKgM3:700,mechanismLoadMode:'duration',mechanismDurationSec:1};
 export const PHYSICS_STEP_SEC=1/120;
 export type PhysicsPart=Pick<Part,'id'|'code'|'name'|'moduleId'|'outline'|'holes'|'thickness'|'position'|'rotation'|'visible'|'locked'>;
 export interface PhysicsInput {projectId:string;revision:number;parts:PhysicsPart[];modules:Module[];joints:Joint[];settings:PhysicsSettings}
@@ -41,8 +41,10 @@ export function makePhysicsInput(project:Project,overrides:Partial<PhysicsSettin
     modules:project.modules,joints:project.joints};
 }
 export function validatePhysicsSettings(s:PhysicsSettings){
-  const ranges:Record<keyof PhysicsSettings,[number,number]>={durationSec:[.5,10],displacementThresholdMm:[.1,100],dropThresholdMm:[.1,100],rotationThresholdDeg:[1,180],groundYmm:[-100000,100000],friction:[0,2],densityKgM3:[50,3000]};
-  for(const key of Object.keys(ranges) as (keyof PhysicsSettings)[]){const [min,max]=ranges[key];if(!Number.isFinite(s[key])||s[key]<min||s[key]>max)throw Object.assign(new Error(`物理参数 ${key} 须在 ${min}–${max} 范围内`),{code:'INVALID_PHYSICS_SETTINGS'});}
+  const ranges={durationSec:[.5,10],displacementThresholdMm:[.1,100],dropThresholdMm:[.1,100],rotationThresholdDeg:[1,180],groundYmm:[-100000,100000],friction:[0,2],densityKgM3:[50,3000]};
+  for(const key of Object.keys(ranges) as (keyof typeof ranges)[]){const [min,max]=ranges[key];if(!Number.isFinite(s[key])||s[key]<min||s[key]>max)throw Object.assign(new Error(`物理参数 ${key} 须在 ${min}–${max} 范围内`),{code:'INVALID_PHYSICS_SETTINGS'});}
+  if(s.mechanismLoadMode!==undefined&&!['duration','full-cycle'].includes(s.mechanismLoadMode))throw Object.assign(new Error('机构受载范围无效'),{code:'INVALID_PHYSICS_SETTINGS'});
+  if(s.mechanismDurationSec!==undefined&&(!Number.isFinite(s.mechanismDurationSec)||s.mechanismDurationSec<=0))throw Object.assign(new Error('机构受载时长须为有限正数'),{code:'INVALID_PHYSICS_SETTINGS'});
 }
 export function physicsError(input:PhysicsInput,error:unknown):PhysicsReport {
   const e=(error??{}) as {code?:string;message?:string;stack?:string;cleanupMessage?:string;physicsContext?:PhysicsFailureContext};const code=e.code||'PHYSICS_ENGINE_ERROR',message=e.message||String(error),context=e.physicsContext;

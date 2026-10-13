@@ -19,6 +19,15 @@ function projectFixture():Project {
   m.bodies=[{id:'frame',name:'真实字段机架',role:'frame',referencePartId:'base-board',partIds:['base-board'],fixedSourceJointIds:[]},{id:'rotor',name:'真实字段转动成员',role:'rotor',referencePartId:'rotor-board',partIds:['rotor-board'],fixedSourceJointIds:[]}];
   m.mechanisms=[{id:'scope',name:'仅测试报告边界',bodyIds:['frame','rotor'],shaftIds:[],gearIds:[],meshIds:[],motionJointIds:[],driveIds:[],sliderCrankIds:[],generatedModuleIds:[],frameBodyIds:['frame']}];return project;
 }
+
+test('an explicitly requested one-second load interval accepts only its complete interval and never claims a full cycle',async()=>{
+  const project=projectFixture(),report=await envelope(project);
+  for(const {physical:p}of report.directions){p.requestedSeconds=p.simulatedSeconds=1;p.steps=p.groundCertifiedIntervals=p.materialCertifiedIntervals=p.singleStepEnergyCertifiedIntervals=p.trajectoryWorkCertifiedIntervals=2000;p.requiredInputTurns=0;p.inputTurns=Math.sign(p.inputTurns)*.25;p.acceptedToothImpulseTicks=1000;}
+  assert.equal(groundPhysicalCoverageProblem(report,project,{durationSec:1}),null);
+  reject(report,project,{},/圈数/);reject(report,project,{durationSec:1,minimumInputTurns:6},/圈数/);
+  reject(report,project,{durationSec:2},/时长/);
+  report.directions[0].physical.materialCertifiedIntervals--;reject(report,project,{durationSec:1},/覆盖/);
+});
 function physical(project:Project,direction:'forward'|'reverse',options:GroundMechanismPhysicsOptions={}):FloatingPhysicsReport {
   const settings=getPhysicsSettings(project),duration=options.durationSec??65,sign=direction==='forward'?1:-1;
   return{model:'ideal-pin-floating-board-mechanism-ground-contact',status:'passed',projectId:project.id,revision:project.revision,mechanismId:'scope',sourcePartIds:project.parts.map(part=>part.id),
