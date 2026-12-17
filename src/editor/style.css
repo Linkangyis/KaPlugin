@@ -2,7 +2,7 @@
 .tree-row{display:flex;align-items:center;gap:8px;min-height:80px;height:auto;border-top:1px solid transparent;border-bottom:1px solid #393939;padding:10px 8px;cursor:pointer}
 .tree-row:hover{background:#353535}
 .tree-row.selected{background:#31424c;border-color:#426a80}
-.part-kind{flex:none;color:#9cc2d5}
+.part-kind{flex:none;margin-inline:4px;color:#9cc2d5}
 .tree-row svg{display:block;width:16px;height:16px;stroke-width:1.6;pointer-events:none}
 .part-actions{display:flex;align-items:center;gap:2px;flex:none}
 .part-actions>button{display:grid;place-items:center;width:24px;height:26px;background:none;border:0;padding:0;color:#a7b1b7}
@@ -15,7 +15,8 @@
 .tree-metrics{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 #left-content{container-type:inline-size}
 @container (max-width:235px){
-  .tree-row[data-part]{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:3px 6px;padding:7px 6px}
+  .tree-row[data-part]{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:3px 6px;padding:7px 6px}
+  .part-kind{margin-inline:2px}
   .tree-name{display:contents}
   .part-actions{grid-column:3;grid-row:1}
   .tree-name>small{grid-column:2/-1}
