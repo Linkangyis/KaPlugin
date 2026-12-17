@@ -1,6 +1,6 @@
 import {isImmediateControlTool} from './control-tools';
 type Failure = {code:string;message:string;details?:unknown};
-export interface HostInfo {baseUrl:string;token:string;instanceId:string;appName:string;appVersion:string;protocolVersion:number;exportDir:string;maxExportBytes?:number;logDir?:string}
+export interface HostInfo {baseUrl:string;token:string;instanceId:string;appName:string;appVersion:string;protocolVersion:number;exportDir:string;maxExportBytes?:number;logDir?:string;executablePath?:string}
 declare global {interface Window {__KAP_HOST__?:HostInfo;kapHostWindowCommand?:(command:string)=>Promise<unknown>;kapHostCloseApproved?:()=>Promise<void>;kapHostCloseHandled?:()=>Promise<void>;kapHostChooseSave?:(filename:string,requestId:string)=>Promise<void>}}
 let host:HostInfo|undefined;
 export const nativeHost=()=>host;

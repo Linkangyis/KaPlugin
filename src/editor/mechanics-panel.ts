@@ -128,7 +128,7 @@ export function mountMechanicsPanel(container: HTMLElement, options: MechanicsPa
     const cut = window.body.querySelector<HTMLElement>('.mc-cut-preview')!, threeHost = window.body.querySelector<HTMLElement>('.mc-3d-preview')!, readouts = window.body.querySelector<HTMLElement>('.mc-readouts')!, status = window.body.querySelector<HTMLElement>('.mc-status')!;
     let generation = 0, timer: ReturnType<typeof setTimeout> | undefined, renderer: ReturnType<typeof preview3D> | undefined;
     let completedSignature = '';
-    const signature = () => JSON.stringify([...window.body.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input,select,textarea')].map(input => [input.name, input.value, input instanceof HTMLInputElement && input.type === 'checkbox' ? input.checked : false]));
+    const signature = () => JSON.stringify([...window.body.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input,select,textarea')].map(input => [input.name, input.value, 'checked' in input && input.type === 'checkbox' ? input.checked : false]));
     const run = async () => {
       const token = ++generation; const submit = window.body.querySelector<HTMLButtonElement>('[type=submit]')!; submit.disabled = true;
       try {

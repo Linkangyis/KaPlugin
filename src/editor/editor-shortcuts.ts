@@ -1,4 +1,5 @@
 import {folderIndex} from '../core/folders';
+import {panelElement} from './native-panels';
 import type {Project, WorkspaceState} from '../core/types';
 import type {EditorViewport} from '../render/viewport';
 import type {FlatEditor} from './flat-editor';
@@ -31,7 +32,6 @@ type MoveTarget={partIds:string[]}|{folderId:string};
 const item=(label:string,action:()=>unknown,disabled=false,shortcut?:string):Shortcut=>({label,action,disabled,shortcut});
 const button=(label:string,el:HTMLButtonElement|null,disabled=false)=>item(label,()=>el?.click(),disabled||!el||el.disabled);
 const menu=(title:string,...items:(Shortcut|null)[]):ShortcutMenu=>({title,items});
-const byButton=(selector:string)=>document.querySelector<HTMLButtonElement>(selector);
 
 export function installEditorShortcuts(o:Options){
   const {action,run,ask,tree,flat,viewport}=o;
@@ -50,7 +50,7 @@ export function installEditorShortcuts(o:Options){
   };
   async function textPrompt(title:string,value:string){
     const result=ask(title,o.field('名称','name',value,'text','required maxlength="256"'));
-    const input=document.querySelector<HTMLInputElement>('#dialog-fields input[name=name]');
+    const input=(document.getElementById('dialog-fields')??panelElement('dialog-fields'))?.querySelector<HTMLInputElement>('input[name=name]');
     input?.focus();input?.select();
     const name=(await result)?.name?.trim();
     if(name==='')throw new Error('名称不能为空');
@@ -107,6 +107,7 @@ export function installEditorShortcuts(o:Options){
     o.closeMenus();
     const {target}=point,p=o.project(),s=o.state(),ids=s.selection,view=s.view;
     const at=(selector:string)=>target.closest<HTMLElement>(selector);
+    const byButton=(selector:string)=>target.ownerDocument.querySelector<HTMLButtonElement>(selector);
     const cmd=(label:string,name:string,disabled=false,shortcut?:string,id?:string)=>item(label,()=>action(name,id),disabled,shortcut);
     const viewItem=(label:string,changes:Partial<typeof view>,disabled=false)=>item(label,()=>run('kap_view_set',{changes}),disabled);
     const clear=item('清除选择',()=>selectParts([]),!ids.length,'Esc');
@@ -323,7 +324,7 @@ export function installEditorShortcuts(o:Options){
       cmd('导入 SVG 轮廓…','import-svg'),cmd('导入工程包…','open',false,'Ctrl+O'));
     return;
   };
-  const context=installContextMenu(point=>{
+  const contextFor=(doc:Document)=>installContextMenu(point=>{
     const project=o.project(),result=show(point);
     if(!result)return;
     for(const entry of result.items){
@@ -336,6 +337,9 @@ export function installEditorShortcuts(o:Options){
       };
     }
     return result;
-  },o.error);
-  return {create,group,rename,close:context.close,toggleTimeline};
+  },o.error,doc);
+  const context=contextFor(document);
+  const attached=new WeakSet<Document>([document]);
+  const attach=(doc:Document)=>{if(!attached.has(doc)){contextFor(doc);attached.add(doc);}};
+  return {create,group,rename,close:context.close,toggleTimeline,attach};
 }

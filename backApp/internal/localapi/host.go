@@ -249,6 +249,10 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.recoveryHTTP(w, r)
 		return
 	}
+	if r.URL.Path == "/__kap/windows" {
+		h.panelHTTP(w, r)
+		return
+	}
 	if strings.HasPrefix(r.URL.Path, "/__kap/diagnostics") {
 		h.diagnosticsHTTP(w, r)
 		return

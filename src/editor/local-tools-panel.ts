@@ -80,9 +80,9 @@ export function createLocalToolsPanel(options: LocalToolsPanelOptions): LocalToo
       if (!disposed) feedback('已复制');
     } catch {
       if (disposed) return;
-      const range = document.createRange();
+      const range = element.ownerDocument.createRange();
       range.selectNodeContents(find('[data-role="configuration"]'));
-      const selection = window.getSelection();
+      const selection = element.ownerDocument.getSelection();
       selection?.removeAllRanges(); selection?.addRange(range);
       find('pre').focus();
       feedback('请按 Ctrl+C 复制已选中的配置');

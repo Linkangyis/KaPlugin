@@ -4,6 +4,22 @@ package desktop
 
 import "testing"
 
+func TestFitPanelAfterMonitorChange(t *testing.T) {
+	area := panelRect{-1920, 30, 0, 1080}
+	for _, tc := range []struct {
+		x, y, w, h int32
+		want       panelRect
+	}{
+		{-1540, 50, 720, 610, panelRect{-1540, 50, -820, 660}},
+		{2400, -500, 600, 500, panelRect{-600, 30, 0, 530}},
+		{-2500, 1900, 4000, 2000, area},
+	} {
+		if got := fitPanel(tc.x, tc.y, tc.w, tc.h, area); got != tc.want {
+			t.Errorf("fitPanel: got %v want %v", got, tc.want)
+		}
+	}
+}
+
 func TestCloseNeedsExplicitApproval(t *testing.T) {
 	gate := &nativeCloseGate{}
 	if gate.approve() {

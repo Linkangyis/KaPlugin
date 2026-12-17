@@ -5,8 +5,8 @@ export const WINDOW_ICONS={
   restore:svg('<path d="M4.5 4.5V1.5h6v6H7.5"/><rect x="1.5" y="4.5" width="6" height="6"/>'),
   close:svg('<path d="M2 2l8 8M10 2l-8 8"/>'),
 };
-export function setWindowState(state?:{maximized?:boolean}){
-  const min=document.querySelector<HTMLElement>('[data-window="minimize"]'),max=document.querySelector<HTMLElement>('[data-window="maximize"],[data-window="restore"]'),close=document.querySelector<HTMLElement>('[data-window="close"]');
+export function setWindowState(state?:{maximized?:boolean},root:ParentNode=document){
+  const min=root.querySelector<HTMLElement>('[data-window="minimize"]'),max=root.querySelector<HTMLElement>('[data-window="maximize"],[data-window="restore"]'),close=root.querySelector<HTMLElement>('[data-window="close"]');
   if(min){min.innerHTML=WINDOW_ICONS.minimize;min.title='最小化';}
   if(max){const maximized=!!state?.maximized;max.dataset.window=maximized?'restore':'maximize';max.innerHTML=maximized?WINDOW_ICONS.restore:WINDOW_ICONS.maximize;max.setAttribute('aria-label',maximized?'还原':'最大化');max.title=maximized?'还原':'最大化';}
   if(close){close.innerHTML=WINDOW_ICONS.close;close.title='关闭';}

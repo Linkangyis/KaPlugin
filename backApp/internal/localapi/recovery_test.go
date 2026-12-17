@@ -100,7 +100,7 @@ func TestRecoveryPersistsAcrossHostPortChanges(t *testing.T) {
 	if err != nil || !bytes.Contains(saved.Snapshot, []byte("persistent")) {
 		t.Fatalf("not recovered: %s %v", saved.Snapshot, err)
 	}
-	if _, err = os.Stat(filepath.Join(directory, "recovery.json")); err != nil {
+	if _, err = os.Stat(filepath.Join(directory, databaseName)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = newRecoveryStore(`D:\XListCom\EditorMOX\Ht\must-not-create`); err == nil {

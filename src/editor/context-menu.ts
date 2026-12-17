@@ -5,7 +5,8 @@ export type ShortcutMenu={title:string;items:(Shortcut|null)[]};
 export interface MenuPoint {target:Element;clientX:number;clientY:number}
 const editable='textarea,select,input:not([type=checkbox]):not([type=range]),[contenteditable=true]';
 
-export function installContextMenu(resolve:(point:MenuPoint)=>ShortcutMenu|undefined,onError:(error:unknown)=>void){
+export function installContextMenu(resolve:(point:MenuPoint)=>ShortcutMenu|undefined,onError:(error:unknown)=>void,document:Document=globalThis.document){
+  const window=document.defaultView!;
   let panel:HTMLElement|undefined,previous:HTMLElement|undefined;
   let press:(MenuPoint&{id:number;dragged:boolean;deferred:boolean})|undefined;
   const close=(restore=false)=>{
@@ -15,7 +16,7 @@ export function installContextMenu(resolve:(point:MenuPoint)=>ShortcutMenu|undef
   };
   function open(menu:ShortcutMenu,x:number,y:number){
     close();
-    previous=document.activeElement instanceof HTMLElement?document.activeElement:undefined;
+    previous=(document.activeElement as HTMLElement|null)??undefined;
     const root=panel=document.createElement('div');
     root.className='kap-menu-panel kap-context-menu';root.tabIndex=-1;
     root.setAttribute('role','menu');root.setAttribute('aria-label',menu.title);
@@ -40,8 +41,8 @@ export function installContextMenu(resolve:(point:MenuPoint)=>ShortcutMenu|undef
     }
     document.body.append(root);
     const rect=root.getBoundingClientRect();
-    root.style.left=Math.max(6,Math.min(x,innerWidth-rect.width-6))+'px';
-    root.style.top=Math.max(6,Math.min(y,innerHeight-rect.height-6))+'px';
+    root.style.left=Math.max(6,Math.min(x,window.innerWidth-rect.width-6))+'px';
+    root.style.top=Math.max(6,Math.min(y,window.innerHeight-rect.height-6))+'px';
     root.focus({preventScroll:true});
   }
   const show=(point:MenuPoint)=>{

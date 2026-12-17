@@ -245,6 +245,14 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 		return err
 	}
 	defer window.Unbind("kapHostWindowCommand")
+	panelsEnabled, stopPanels := installPanels(window, hwnd, dispatch)
+	defer stopPanels()
+	if err := window.Bind("kapHostPanelInfo", func() map[string]any {
+		return map[string]any{"executablePath": options.Executable, "customFrame": panelsEnabled}
+	}); err != nil {
+		return err
+	}
+	defer window.Unbind("kapHostPanelInfo")
 
 	var original uintptr
 	attached := true
@@ -252,15 +260,10 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 		switch message {
 		case nativeWMNCCalcSize:
 			if customFrame && wParam != 0 && lParam != 0 {
-				// NCCALCSIZE_PARAMS starts with the proposed window RECT. Keep
-				// native side/bottom sizing borders, but reclaim the top padding.
-				bounds := (*struct{ Left, Top, Right, Bottom int32 })(unsafe.Pointer(lParam))
-				top, bottom := bounds.Top, bounds.Bottom
-				result, _, _ := nativeCallWndProc.Call(original, handle, uintptr(message), wParam, lParam)
-				// Maximize keeps only the sizing-frame inset, never the caption
-				// inset. This also keeps the menu clear of offscreen frame clipping.
-				bounds.Top = customClientTop(top, bottom, bounds.Bottom, windowState(hwnd).Maximized)
-				return result
+				return customFrameCalc(hwnd, lParam, func() uintptr {
+					result, _, _ := nativeCallWndProc.Call(original, handle, uintptr(message), wParam, lParam)
+					return result
+				})
 			}
 		case nativeWMSize:
 			if customFrame && windowState(hwnd) != lastWindowState {

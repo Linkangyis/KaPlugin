@@ -51,12 +51,24 @@ window.__KAP_HOST__ = {
 | `POST /__kap/focus` | `{}` | `{ok:true}` |
 | `GET /__kap/recovery` | 无 | `{snapshot:null}` 或 `{snapshot:object}`，不存在仍为200 |
 | `PUT /__kap/recovery` | `{snapshot:object|null}`，最多128MB | `{ok:true}` |
+| `GET /__kap/windows` | 无 | `{windows:[{kind,x,y,width,height}]}`，按窗口类型读取最近布局 |
+| `PUT /__kap/windows` | `{kind,x,y,width,height}` | 白名单类型与整数范围校验后更新一项 |
 
 前端生成 8–128 位字母、数字、下划线或短横线 sessionId，推荐 `crypto.randomUUID()`。先 connect，然后 10 秒一次 heartbeat，并保持单个 poll。只有一个当前页面会话；新的 sessionId 替代旧连接并让旧请求以 `EDITOR_OFFLINE` 结束，任何已发出的命令不重放。同会话不要重复并行 poll。
 
-命令最长 5 分钟，队列最多 128 项。超时前未派发的请求移除；已经派发的请求保留占位，直到页面回执或会话失效，避免后续命令越过仍在执行的变更。超时错误 details 含 `{sent,replayed:false}`。45 秒没有心跳则会话失效。JSON 请求/响应上限 16MB；大型资源使用文件通道。
+普通命令队列和控制队列各最多 128 项。应用内的长任务没有固定计算截止时间，支持显式取消。客户端断开不会自动重放写入命令。空闲会话连续 45 秒没有心跳会失效。大型资源使用文件通道。
 
-自动恢复单独使用128MB上限，在独立 dataDir 的 `recovery.json` 中保存工作区与文件路径映射。写入前完整验证JSON，使用 `os.Root` 内同目录临时文件、Sync和Rename提交，坏请求不覆盖旧记录。浏览器启动时从认证恢复接口读取，避免随机HTTP端口改变 origin 后无法读取旧 localStorage。接口不暴露存储文件路径，不增添MCP工具。
+### 本机工作区
+
+桌面主机在 `dataDir/workspace.sqlite3` 中保存自动恢复快照和独立窗口布局，SQLite 随 EXE 静态编译。恢复请求沿用原有 128 MiB 限制。Go 按 2 MiB 分块，用最多四个 goroutine 并行压缩或解压。每次恢复前检查块顺序、长度、SHA-256 和 JSON。内容未变化时跳过重复写入。所有块和摘要在同一个事务里提交，写入失败仍能读取上一份快照。数据库尚无记录时会导入原有 `recovery.json`，原文件不变。显式清空后不会再次导入。
+
+浏览器版保留原有 localStorage 方案。桌面版通过同源认证的本机接口读取工作区和布局，独立窗口不直接访问数据库。没有面向前端或 MCP 的任意 SQL 执行接口。
+
+### WebView2 子窗口
+
+`backApp/internal/desktop/panel_windows.cc` 在当前 WebView 的环境中接管编辑器创建的 `about:blank#kap-<UUID>` 请求。它用异步 deferral 等待新控制器，主 UI 线程不运行嵌套消息循环。控制器绑定到 Go 管理的顶级 HWND。升级 webview_go 时，需要复核 Win32 后端在 GWLP_USERDATA 保存实例和 C API 取得控制器的约定。随源代码提供的 SDK 头文件和许可证来自锁定的 webview_go 版本中的 `libs/mswebview2`。相关 API 见 [Microsoft NewWindowRequested 参数](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2newwindowrequestedeventargs?view=webview2-1.0.3537.50)。
+
+主窗口与子窗口共用边框计算、图标和窗口命令。前端把原有对话框控件移入子窗口，仍由主编辑器处理草稿、命令、撤销和 MCP 会话。每次打开都分配独立标识，窗口命令只能操作当前实例管理的标识。关闭时先处理取消或保存，再释放 WebView 控制器。布局使用虚拟桌面像素坐标和 96 DPI 的客户区尺寸，最大化和最小化不会覆盖正常布局。恢复时会检查可用工作区。浏览器或旧版主机继续使用页内浮窗。
 
 ## 文件通道
 
@@ -96,4 +108,4 @@ window.__KAP_HOST__ = {
 
 2026-09-30（本地时间）已对最终 `D:\XListCom\KaPluginUserApp\KaPluginEditor.exe` 做真实可见 WebView2 窗口验收，非 Chrome 替代页面、非 `--serve`，最新11项检查全部通过：本次进程专用CDP连接、启动Loading节点退场、UI新建/修改、world/local坐标和变换控件开关、贴图tab正反面/导入/预览/UV字段、原生最大化/还原、三按钮关闭确认取消、明确不保存工程文件但保留自动恢复退出、跨HTTP端口重启恢复。两次原生进程均正常退出0，浏览器异常与控制台错误为0，没有本次残留窗口或WebView2进程。
 
-重放脚本为 `scripts/native-ui-check.mjs`；记录为 `test/native-ui-report.json`。成功截图位于 `tmp/native-ui/2026-09-29T16-46-16-146Z-230095/`：`01-native-created-product.png`、`01b-native-texture-panel.png`、`02-native-close-confirmation.png`、`03-native-restored-after-restart.png`。第一次HTTP端口56915，重开后56148，项目ID/零件ID/几何/备注一致。测试只对自己的隔离dataDir与子进程启用调试，用户全局设置不变。连接方法依据[Playwright官方 WebView2 文档](https://playwright.dev/docs/webview2)。
+当前可运行 `node scripts/native-ui-check.mjs --executable <EXE路径>`。脚本只对隔离测试实例启用 WebView2 调试，报告和截图保存在 `tmp/native-ui/<运行标识>/`。覆盖多窗口标题栏、最小化和重开、关闭取消、创建板件、两个端口之间恢复工作区及窗口布局。连接方法见 [Playwright WebView2 文档](https://playwright.dev/docs/webview2)。

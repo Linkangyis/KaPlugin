@@ -2,7 +2,10 @@ package localapi
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"kaplugineditor/internal/filestore"
 	"net/http"
@@ -18,6 +21,7 @@ type recoveryEnvelope struct {
 type recoveryStore struct {
 	mu   sync.Mutex
 	root *os.Root
+	db   *sql.DB
 }
 
 func newRecoveryStore(dataDir string) (*recoveryStore, error) {
@@ -32,9 +36,19 @@ func newRecoveryStore(dataDir string) (*recoveryStore, error) {
 	if err != nil {
 		return nil, Failure("RECOVERY_UNAVAILABLE", "无法打开自动恢复存储")
 	}
-	return &recoveryStore{root: root}, nil
+	db, err := openWorkspaceDB(directory)
+	if err != nil {
+		root.Close()
+		return nil, fmt.Errorf("打开工作区数据库失败: %w", err)
+	}
+	return &recoveryStore{root: root, db: db}, nil
 }
-func (s *recoveryStore) Close() { s.mu.Lock(); defer s.mu.Unlock(); _ = s.root.Close() }
+func (s *recoveryStore) Close() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_ = s.db.Close()
+	_ = s.root.Close()
+}
 func decodeRecovery(reader io.Reader) (recoveryEnvelope, error) {
 	var value recoveryEnvelope
 	decoder := json.NewDecoder(reader)
@@ -56,6 +70,13 @@ func (s *recoveryStore) Load() (recoveryEnvelope, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	empty := recoveryEnvelope{Snapshot: json.RawMessage("null")}
+	data, err := restoreSnapshot(s.db)
+	if err == nil {
+		return recoveryEnvelope{Snapshot: data}, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return empty, Failure("RECOVERY_INVALID", "无法读取 SQLite 恢复记录，原数据已保留")
+	}
 	file, err := s.root.Open("recovery.json")
 	if os.IsNotExist(err) {
 		return empty, nil
@@ -72,31 +93,20 @@ func (s *recoveryStore) Load() (recoveryEnvelope, error) {
 	if err != nil {
 		return empty, Failure("RECOVERY_INVALID", "自动恢复文件内容无效，原文件已保留")
 	}
+	// Migrate once. Keep the old JSON untouched for the previous application.
+	if err = persistSnapshot(s.db, value.Snapshot); err != nil {
+		return empty, Failure("RECOVERY_UNAVAILABLE", "迁移失败，旧恢复文件已保留")
+	}
 	return value, nil
 }
 func (s *recoveryStore) Save(value recoveryEnvelope) error {
-	encoded, err := json.Marshal(value)
-	if err != nil || int64(len(encoded)) > recoveryLimit {
+	data := bytes.TrimSpace(value.Snapshot)
+	if len(data) == 0 || int64(len(data)) > recoveryLimit || !json.Valid(data) || (data[0] != '{' && !bytes.Equal(data, []byte("null"))) {
 		return Failure("INVALID_ARGUMENT", "自动恢复快照无效或超过128MB")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	name := ".recovery-" + randomID() + ".tmp"
-	file, err := s.root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-	if err != nil {
-		return Failure("RECOVERY_UNAVAILABLE", "无法写入自动恢复临时文件")
-	}
-	defer s.root.Remove(name)
-	_, writeErr := file.Write(encoded)
-	if writeErr == nil {
-		writeErr = file.Sync()
-	}
-	closeErr := file.Close()
-	if writeErr != nil || closeErr != nil {
-		return Failure("RECOVERY_UNAVAILABLE", "自动恢复写入失败，上一版记录保持不变")
-	}
-	// One rooted same-directory rename replaces the complete file atomically.
-	if err = s.root.Rename(name, "recovery.json"); err != nil {
+	if err := persistSnapshot(s.db, data); err != nil {
 		return Failure("RECOVERY_UNAVAILABLE", "无法提交自动恢复快照，上一版记录保持不变")
 	}
 	return nil
@@ -110,7 +120,11 @@ func (h *Host) recoveryHTTP(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 500, err)
 			return
 		}
-		writeJSON(w, 200, value)
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = io.WriteString(w, `{"snapshot":`)
+		_, _ = w.Write(value.Snapshot)
+		_, _ = io.WriteString(w, "}")
 	case http.MethodPut:
 		reader := http.MaxBytesReader(w, r.Body, recoveryLimit)
 		value, err := decodeRecovery(reader)
