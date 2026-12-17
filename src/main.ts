@@ -188,9 +188,12 @@ function renderLeft(){const p=project(),query=($('part-search') as HTMLInputElem
   if(leftTab==='parts')$('left-content').innerHTML=p.parts.filter(item=>(item.name+' '+item.code).toLowerCase().includes(query)).map(item=>{
     const bounds=box(item),stockId=getPartStockId(item),stock=getStockManufacturing(p,stockId),metrics=`${item.code} · ${bounds.w.toFixed(1)} × ${bounds.h.toFixed(1)} mm`;
     return `<div class="tree-row ${state.selection.includes(item.id)?'selected':''}" data-part="${item.id}">
-      <button class="visibility" data-visible="${item.id}" aria-label="显示 ${esc(item.code)}" aria-pressed="${item.visible}" title="${item.locked?'请先解锁零件':item.visible?'隐藏零件':'显示零件'}">${item.visible?partIcons.visible:partIcons.hidden}</button>
+      <span class="part-kind" aria-hidden="true">${partIcons.part}</span>
       <span class="tree-name"><span class="tree-title" title="${esc(item.name)}">${esc(item.name)}</span><small class="tree-metrics" title="${esc(metrics)}">${esc(metrics)}</small><small class="stock-part-note" title="${esc(stockLabel(p,stockId))}"><span class="stock-part-label">${stockId===null?'默认 · ':''}${esc(stock.materialName)}</span><span class="stock-part-thickness">${stock.materialThickness} mm</span></small></span>
-      <button data-lock="${item.id}" aria-label="锁定 ${esc(item.code)}" aria-pressed="${item.locked}" title="${item.locked?'解锁零件':'锁定零件'}">${item.locked?partIcons.locked:partIcons.unlocked}</button>
+      <span class="part-actions">
+        <button class="visibility" data-visible="${item.id}" aria-label="显示 ${esc(item.code)}" aria-pressed="${item.visible}" title="${item.locked?'请先解锁零件':item.visible?'隐藏零件':'显示零件'}">${item.visible?partIcons.visible:partIcons.hidden}</button>
+        <button data-lock="${item.id}" aria-label="锁定 ${esc(item.code)}" aria-pressed="${item.locked}" title="${item.locked?'解锁零件':'锁定零件'}">${item.locked?partIcons.locked:partIcons.unlocked}</button>
+      </span>
     </div>`;
   }).join('')||'<div class="empty-panel">这里还没有零件<br><button data-action="add-rectangle">＋ 添加矩形卡纸</button></div>';
   if(leftTab==='modules')$('left-content').innerHTML=p.modules.map(m=>`<button class="module-row" data-module="${m.id}"><span style="background:${esc(m.color)}"></span><div>${esc(m.name)}<small>${m.partIds.length} 个零件</small></div></button>`).join('')+'<button class="add-row" data-action="add-module">＋ 新建模块</button>';
