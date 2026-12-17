@@ -1,0 +1,12 @@
+# Keep the imported converter byte-identical to its provenance manifest.
+src/vendor/ccx-writer/** text eol=lf
+src/vendor/ccx-writer/upstream/src/svg-colors.ts -text whitespace=cr-at-eol
+backApp/vendor-webview2/WebView2-LICENSE.txt -whitespace
+src/vendor/ccx-writer/upstream/src/py2names.ts text eol=crlf
+*.kaproj binary
+*.dll binary
+*.ico binary
+*.png binary
+*.jpg binary
+*.zip binary
+.github/workflows/*.yml text eol=lf

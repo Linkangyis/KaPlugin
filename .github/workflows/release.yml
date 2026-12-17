@@ -1,0 +1,44 @@
+name: Publish release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  build:
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docs/releases
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-x64
+          path: packages
+      - name: Verify checksum and publish both files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          notes="docs/releases/$tag.md"
+          test -s "$notes"
+          archive="KaPluginEditor-$tag-windows-x64.zip"
+          (cd packages && sha256sum -c "$archive.sha256" && unzip -tq "$archive")
+          gh release create "$tag" "packages/$archive" "packages/$archive.sha256" \
+            --verify-tag --title "KaPlugin Editor $tag" --notes-file "$notes" --latest

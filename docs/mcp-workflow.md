@@ -1,12 +1,12 @@
 # 通过 MCP 制作、检查和导出卡纸产品
 
-客户端最终位置为 `D:\XListCom\KaPluginUserApp\KaPluginEditor.exe`。先手动打开客户端，再让 AI 使用 `kaplugin-editor-local` 服务；工具不会自动启动窗口。配置样例是发布目录中的 `mcp-config.example.json`，不会自动写入用户全局配置。
+以下假设客户端解压到 `C:\KaPluginEditor\KaPluginEditor.exe`。先手动打开客户端，再让 AI 使用 `kaplugin-editor-local` 服务；工具不会自动启动窗口。配置样例是发布目录中的 `mcp-config.example.json`，不会自动写入用户全局配置。
 
 ```json
 {
   "mcpServers": {
     "kaplugin_editor": {
-      "command": "D:\\XListCom\\KaPluginUserApp\\KaPluginEditor.exe",
+      "command": "C:\\KaPluginEditor\\KaPluginEditor.exe",
       "args": ["--mcp"]
     }
   }
@@ -188,7 +188,7 @@ KAPROJ 保存全部工程与图像资源。完整生产 ZIP 包括印刷、切�
 cd D:\XListCom\KaPluginEditor
 node scripts/mcp-product-check.mjs
 # 最终目录验收也可显式指定：
-node scripts/mcp-product-check.mjs --executable D:\XListCom\KaPluginUserApp\KaPluginEditor.exe --static-dir D:\XListCom\KaPluginUserApp\static
+node scripts/mcp-product-check.mjs --executable C:\KaPluginEditor\KaPluginEditor.exe --static-dir D:\XListCom\KaPluginUserApp\static
 ```
 
 测试启动自己的隐藏 `--serve` 主机和 `--mcp` 子进程，使用隔离 Playwright 浏览器打开真实产品页面。所有领域编辑走真实 STDIO 工具，HTTP 轮询由产品前端完成；不会调用内置示例，也不修改全局 MCP 配置或正常客户端数据。

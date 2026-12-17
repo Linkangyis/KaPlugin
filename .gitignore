@@ -3,4 +3,7 @@ dist/
 tmp/
 proof/native/proof.exe
 release/*.previous-*.exe
+release/
+backApp/test-output/
+backApp/cmd/kaplugin/*.syso
 *.log

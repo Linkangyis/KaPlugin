@@ -1,9 +1,0 @@
-Poly Haven texture assets - CC0 1.0 Universal
-
-These downloaded texture maps may be used, modified and redistributed, including within commercial products.
-Source license: https://polyhaven.com/license
-Full CC0 legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
-
-Only original asset maps are bundled; website logos, preview renders and promotional images are not included.
-See sources.json for exact source pages, authors, original URLs and file checksums.
-KaPlugin Editor is not made by or endorsed by Poly Haven.

@@ -1,0 +1,17 @@
+# KaPlugin Editor 文档
+
+[项目首页](../README.md) · [下载便携版](https://github.com/Linkangyis/KaPlugin/releases/latest) · [版本记录](../CHANGELOG.md)
+
+| 你想完成的工作 | 从这里开始 |
+| --- | --- |
+| 第一次制作 | [安装与小屋教程](getting-started.md) · [示例工程](../examples/README.md) |
+| 从空白工程画一套零件 | [两板观测台](production-workflow.md) · [操作与快捷键](user-guide.md) |
+| 配置不同厚度、工艺和印刷 | [多板材](multiple-stocks.md) · [真实材质](real-materials.md) · [法线贴图](normal-maps.md) |
+| 查看装配为何失败 | [完整预检](production-preflight.md) · [物理稳定性](physics-check.md) · [诊断日志](diagnostic-logs.md) |
+| 检查运动机构 | [发布范围](gear-release-status.md) · [实物标定和打样记录](gear-prototype-calibration.md) |
+| 准备工厂资料 | [生产包结构](production-exports.md) · [刀线与印刷](production-art-files.md) · [兼容 CDR](cdr-export.md) |
+| 制作展示素材 | [图片导出](image-export.md) · [视频导出](video-export.md) |
+| 用 MCP 自动化 | [连接和排错](mcp.md) · [完整工作流](mcp-workflow.md) · [按工具名查参数](mcp-tool-index.md) |
+| 修改源码、发布版本 | [开发与发布](development.md) · [v0.1.0 说明](releases/v0.1.0.md) |
+
+文档中的旧验证报告只记录当时的样件和软件版本。对修改过的设计，请在当前工程重新执行生产前检查。

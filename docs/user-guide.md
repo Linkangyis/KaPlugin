@@ -6,7 +6,7 @@ KaPlugin Editor 的基本对象是一片有厚度的平面卡纸。零件可以�
 
 ## 1. 启动、工程与保存
 
-桌面入口为 `D:\XListCom\KaPluginUserApp\KaPluginEditor.exe`。Windows 电脑需安装 WebView2 Runtime。应用目录中的 EXE、Loader DLL 和 `static` 文件夹应一起保留。启动显示 Loading/载入状态，准备完成后进入编辑器；载入失败或等待过久时提供重新载入按钮。
+假设解压在 C:\KaPluginEditor，桌面入口为 `C:\KaPluginEditor\KaPluginEditor.exe`。Windows 电脑需安装 WebView2 Runtime。应用目录中的 EXE、Loader DLL 和 `static` 文件夹应一起保留。启动显示 Loading/载入状态，准备完成后进入编辑器；载入失败或等待过久时提供重新载入按钮。
 
 使用 **文件 → 新建工程** 或顶部 `＋` 新建。**文件 → 打开工程** 接受 `.kaproj`、`.zip` 和完整工程 `.json`；也可以把工程文件拖进编辑器。工程标签之间可以切换，标签的 `×` 关闭该工程。打开包含相同稳定 ID 的工程时不会静默覆盖现有工程；可先切换到已打开的标签，确需重新载入时先保存并关闭原标签。
 
@@ -158,7 +158,7 @@ Shift 多选片件，使用 **模块 → 选择创建模块**。模块页签可�
 
 ## 8. AI 与常见问题
 
-按 [README](../README.md) 配置 `kaplugin_editor`，先手动打开桌面客户端。251 个工具覆盖领域编辑、机构、文件、制造、贴图和输出。AI 与 UI 同步使用同一工程状态和撤销记录；重要修改可带 expectedRevision 防止使用旧数据覆盖当前编辑。
+按 [MCP 指南](mcp.md) 配置 `kaplugin_editor`，先手动打开桌面客户端。251 个工具覆盖领域编辑、机构、文件、制造、贴图和输出。AI 与 UI 同步使用同一工程状态和撤销记录；重要修改可带 expectedRevision 防止使用旧数据覆盖当前编辑。
 
 AI 默认按底座、墙体、屋顶等层逐步制作：每层用 `kap_edit_stage` 真正提交，完成后界面显示本层变化，再继续下一层；撤销一次可退回一层。它可通过 `kap_scene_query` 按名称或编号查找零件，使用 `kap_module_transform` 整体调整模块，并用 `kap_view_focus` 聚焦当前镜头。新建对象可在同一层中用别名互相引用，减少重复查找 ID。旧的大批处理和整包导入仍按一次事务出现，不会伪装成逐步创建。
 
@@ -194,4 +194,4 @@ AI 默认按底座、墙体、屋顶等层逐步制作：每层用 `kap_edit_sta
 空闲与大图片编辑的内存修复及实测范围见[内存说明](idle-memory.md)。
 
 
-每板目录现包含AI切割路径与正反TIFF印刷文件；`kap_export_sheet`支持`format:ai`。无外部转换依赖，原生CDR暂未提供。详见[生产文件格式](production-art-files.md)。
+每板目录含 AI 和兼容 CDR 刀线、正反 TIFF 印刷文件。`kap_export_sheet` 支持 `ai` 和 `cdr`，详见[生产文件格式](production-art-files.md)和[CDR 交换格式](cdr-export.md)。
