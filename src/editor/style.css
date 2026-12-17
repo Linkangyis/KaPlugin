@@ -3,9 +3,11 @@
 .tree-row:hover{background:#353535}
 .tree-row.selected{background:#31424c;border-color:#426a80}
 .tree-row>button{display:grid;place-items:center;flex:0 0 22px;width:22px;height:26px;background:none;border:0;padding:0;font-size:12px;color:#a7b1b7}
+.tree-row>button svg{display:block;width:16px;height:16px;stroke-width:1.6;pointer-events:none}
+.tree-row>[data-visible][aria-pressed=false]{color:#808a91}
+.tree-row>[data-lock][aria-pressed=true]{color:var(--amber)}
 .tree-row>button:hover{background:#47535a;border-radius:3px;color:#e4f3fb}
 .tree-row>button:last-child{margin-left:auto}
-.part-kind{flex-shrink:0;color:#9cc2d5;font-size:19px}
 .tree-name{display:flex;flex-direction:column;flex:1;gap:3px;min-width:0;overflow:hidden;font-size:12px}
 .tree-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:500;line-height:18px;color:#edf1f3}
 .tree-name>small{display:block;margin:0;font-size:11px;line-height:16px;color:#9ba7af}
@@ -52,8 +54,6 @@
 
 .tool-rail>button{display:grid;place-items:center;line-height:1}
 .tool-rail svg{width:16px;height:16px;display:block;pointer-events:none}
-.part-kind{display:grid;place-items:center;width:19px;min-width:19px;height:21px}
-.part-kind svg{width:15px;height:15px;pointer-events:none}
 .document-file-icon{display:grid;place-items:center;width:9px;height:12px}
 .document-file-icon svg{width:8px;height:8px;stroke-width:1.5}
 #play-button{display:inline-flex;align-items:center;gap:4px}

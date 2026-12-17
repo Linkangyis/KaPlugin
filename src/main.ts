@@ -8,7 +8,7 @@ import {getPhysicsSettings,validatePhysicsSettings,type PhysicsReport} from './p
 import {mountTexturePanel,applyTextureFileToPart} from './editor/texture-panel';
 import {mountMaterialLibrary} from './editor/material-library';
 import {applyTextureFilesAsLayers} from './editor/texture-layer-import';
-import {installEditorIcons,updateTreeIcons,updatePlayIcon} from './editor/icons';
+import {installEditorIcons,createPartIcons,updateDocumentIcons,updatePlayIcon} from './editor/icons';
 import {createLocalToolsPanel,LOCAL_TOOLS_DIALOG_WIDTH,type LocalToolsPanel,type LocalToolsConnection} from './editor/local-tools-panel';
 import {confirmSave} from './editor/save-confirmation';
 import {installMenus} from './editor/menus';
@@ -50,6 +50,7 @@ import {MANUFACTURING_TOOLS} from './manufacturing/tools';
 import {SCENE_QUERY_TOOLS} from './mcp/scene-query';
 
 const $=(id:string)=>document.getElementById(id)!;
+const partIcons=createPartIcons();
 const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const icon=(s:string)=>`<span class="glyph" aria-hidden="true">${s}</span>`;
 document.querySelector('#app')!.innerHTML=`<div class="editor-app">
@@ -172,7 +173,7 @@ function render(next:WorkspaceState,persist=true){state=next;const p=project();m
   const mode=state.view.mode;$('viewport').hidden=mode==='2d';$('flat-viewport').hidden=mode==='3d';document.querySelector('.canvas-pair')!.classList.toggle('split',mode==='split');['3d','2d','split'].forEach(m=>$('mode-'+m).classList.toggle('active',m===mode));viewport.resize();flat.setPart(sel,p);
   document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',(b as HTMLElement).dataset.tool===state.view.tool));document.querySelectorAll('[data-space]').forEach(b=>{b.classList.toggle('active',(b as HTMLElement).dataset.space===state.view.space);b.setAttribute('aria-pressed',String((b as HTMLElement).dataset.space===state.view.space));});($('auto-select') as HTMLInputElement).checked=state.view.autoSelect!==false;($('show-transform') as HTMLInputElement).checked=state.view.showTransform!==false;($('snap-toggle') as HTMLInputElement).checked=p?.settings.snap??true;($('show-grid') as HTMLInputElement).checked=state.view.grid;($('show-labels') as HTMLInputElement).checked=state.view.labels;($('material-mode') as HTMLSelectElement).value=state.view.materialMode;($('explosion') as HTMLInputElement).value=String(state.view.explosion);$('explosion-value').textContent=Math.round(state.view.explosion*100)+'%';
   const pk=key+':'+state.selection.join(',')+':'+rightTab+':'+inspectedJoint+':'+inspectedModule+':'+inspectedMaterial+':'+(p?selectedStock(p):'');if(propsKey!==pk){propsKey=pk;renderLeft();renderProperties();$('camera-select').innerHTML='<option value="">全局镜头</option>'+(p?.cameras||[]).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');}
-  ($('show-mechanism-guides') as HTMLInputElement).checked=state.view.mechanismGuides===true;($('camera-select') as HTMLSelectElement).value=state.view.cameraId||'';renderTimeline();mechanismTimeline?.refresh();mechanismGraph?.refresh();updateTreeIcons();
+  ($('show-mechanism-guides') as HTMLInputElement).checked=state.view.mechanismGuides===true;($('camera-select') as HTMLSelectElement).value=state.view.cameraId||'';renderTimeline();mechanismTimeline?.refresh();mechanismGraph?.refresh();updateDocumentIcons();
   document.querySelectorAll<HTMLElement>('[data-physics-report-project]').forEach(el=>{const stale=el.querySelector<HTMLElement>('.physics-stale');if(stale)stale.hidden=!!p&&el.dataset.physicsReportProject===p.id&&Number(el.dataset.physicsReportRevision)===p.revision;});
   document.querySelectorAll<HTMLElement>('[data-production-report-project]').forEach(el=>{const stale=el.querySelector<HTMLElement>('.preflight-stale');if(stale)stale.hidden=!!p&&el.dataset.productionReportProject===p.id&&Number(el.dataset.productionReportRevision)===p.revision;});
   document.querySelectorAll<HTMLElement>('[data-mechanism-report-project]').forEach(el=>{const stale=el.querySelector<HTMLElement>('.mechanics-stale');if(stale)stale.hidden=!!p&&el.dataset.mechanismReportProject===p.id&&Number(el.dataset.revision)===p.revision;});
@@ -186,7 +187,11 @@ function renderLeft(){const p=project(),query=($('part-search') as HTMLInputElem
   }
   if(leftTab==='parts')$('left-content').innerHTML=p.parts.filter(item=>(item.name+' '+item.code).toLowerCase().includes(query)).map(item=>{
     const bounds=box(item),stockId=getPartStockId(item),stock=getStockManufacturing(p,stockId),metrics=`${item.code} · ${bounds.w.toFixed(1)} × ${bounds.h.toFixed(1)} mm`;
-    return `<div class="tree-row ${state.selection.includes(item.id)?'selected':''}" data-part="${item.id}"><button class="visibility" data-visible="${item.id}" title="显示/隐藏">${item.visible?'◉':'○'}</button><span class="part-kind" aria-hidden="true">▱</span><span class="tree-name"><span class="tree-title" title="${esc(item.name)}">${esc(item.name)}</span><small class="tree-metrics" title="${esc(metrics)}">${esc(metrics)}</small><small class="stock-part-note" title="${esc(stockLabel(p,stockId))}"><span class="stock-part-label">${stockId===null?'默认 · ':''}${esc(stock.materialName)}</span><span class="stock-part-thickness">${stock.materialThickness} mm</span></small></span><button data-lock="${item.id}" title="锁定/解锁">${item.locked?'▣':'◇'}</button></div>`;
+    return `<div class="tree-row ${state.selection.includes(item.id)?'selected':''}" data-part="${item.id}">
+      <button class="visibility" data-visible="${item.id}" aria-label="显示 ${esc(item.code)}" aria-pressed="${item.visible}" title="${item.locked?'请先解锁零件':item.visible?'隐藏零件':'显示零件'}">${item.visible?partIcons.visible:partIcons.hidden}</button>
+      <span class="tree-name"><span class="tree-title" title="${esc(item.name)}">${esc(item.name)}</span><small class="tree-metrics" title="${esc(metrics)}">${esc(metrics)}</small><small class="stock-part-note" title="${esc(stockLabel(p,stockId))}"><span class="stock-part-label">${stockId===null?'默认 · ':''}${esc(stock.materialName)}</span><span class="stock-part-thickness">${stock.materialThickness} mm</span></small></span>
+      <button data-lock="${item.id}" aria-label="锁定 ${esc(item.code)}" aria-pressed="${item.locked}" title="${item.locked?'解锁零件':'锁定零件'}">${item.locked?partIcons.locked:partIcons.unlocked}</button>
+    </div>`;
   }).join('')||'<div class="empty-panel">这里还没有零件<br><button data-action="add-rectangle">＋ 添加矩形卡纸</button></div>';
   if(leftTab==='modules')$('left-content').innerHTML=p.modules.map(m=>`<button class="module-row" data-module="${m.id}"><span style="background:${esc(m.color)}"></span><div>${esc(m.name)}<small>${m.partIds.length} 个零件</small></div></button>`).join('')+'<button class="add-row" data-action="add-module">＋ 新建模块</button>';
   if(leftTab==='assets')$('left-content').innerHTML=`<div class="panel-section-title">印刷图像 <button data-action="import-image">＋</button></div><div class="asset-grid">${p.assets.map(a=>`<button data-asset="${a.id}"><img src="${esc(a.dataUrl)}" alt="${esc(a.name)}"><span>${esc(a.name)}</span></button>`).join('')}</div><div class="panel-section-title">材质 <button data-action="add-material">＋</button></div>${p.materials.map(m=>`<button class="material-row" data-material="${m.id}"><i style="background:${esc(m.color)}"></i><span>${esc(m.name)}</span><small>${m.type}</small></button>`).join('')}`;
