@@ -19,12 +19,16 @@ type recoveryEnvelope struct {
 	Snapshot json.RawMessage `json:"snapshot"`
 }
 type recoveryStore struct {
-	mu   sync.Mutex
-	root *os.Root
-	db   *sql.DB
+	mu     sync.Mutex
+	root   *os.Root
+	db     *sql.DB
+	legacy bool
 }
 
 func newRecoveryStore(dataDir string) (*recoveryStore, error) {
+	return newRecoveryStoreNamed(dataDir, databaseName, true)
+}
+func newRecoveryStoreNamed(dataDir, name string, legacy bool) (*recoveryStore, error) {
 	directory, err := filestore.SafeWriteDirectory(dataDir)
 	if err != nil {
 		return nil, err
@@ -36,12 +40,12 @@ func newRecoveryStore(dataDir string) (*recoveryStore, error) {
 	if err != nil {
 		return nil, Failure("RECOVERY_UNAVAILABLE", "无法打开自动恢复存储")
 	}
-	db, err := openWorkspaceDB(directory)
+	db, err := openWorkspaceDB(directory, name)
 	if err != nil {
 		root.Close()
 		return nil, fmt.Errorf("打开工作区数据库失败: %w", err)
 	}
-	return &recoveryStore{root: root, db: db}, nil
+	return &recoveryStore{root: root, db: db, legacy: legacy}, nil
 }
 func (s *recoveryStore) Close() {
 	s.mu.Lock()
@@ -76,6 +80,9 @@ func (s *recoveryStore) Load() (recoveryEnvelope, error) {
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
 		return empty, Failure("RECOVERY_INVALID", "无法读取 SQLite 恢复记录，原数据已保留")
+	}
+	if !s.legacy {
+		return empty, nil
 	}
 	file, err := s.root.Open("recovery.json")
 	if os.IsNotExist(err) {

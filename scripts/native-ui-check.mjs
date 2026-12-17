@@ -48,9 +48,9 @@ async function state(session){return session.page.evaluate(()=>window.kapEditor.
 async function readRecovery(session){const response=await fetch(session.info.baseUrl+'/__kap/recovery',{headers:{Authorization:'Bearer '+session.info.token}});assert.equal(response.status,200);return response.json();}
 // WebView2 swaps in the new controller when resolving NewWindowRequested.
 // Discover the new target from this test process, never a user browser.
-async function openPanel(session,selector,title){
+async function openPanel(session,selector,title,origin=session.page){
   const endpoint='http://127.0.0.1:'+session.cdpPort;
-  await session.page.locator(selector).first().click();
+  await origin.locator(selector).first().click();
   const target=await waitUntil(async()=>{
     const list=await (await fetch(endpoint+'/json/list')).json();
     return list.find(item=>item.url.startsWith('about:blank#kap-')&&item.title.includes(title));
@@ -117,6 +117,29 @@ try{
   assert.ok(!(await state(first)).projects.some(p=>p.name==='不要提交'));
   assert.equal(tools.isClosed(),false);
   await screenshot({page:tools},'00-native-tools');
+  const preferences=await openPanel(first,'[data-action=app-paths]','应用配置',tools);
+  const exportsDir=path.join(runDir,'分类导出'),imagesDir=path.join(runDir,'图片预览'),recoveryDir=path.join(runDir,'恢复文件'),profileDir=path.join(runDir,'新环境');
+  await preferences.locator('input[name=export]').fill('relative');
+  await preferences.locator('[data-save]').click();
+  await preferences.locator('[role=status].error').waitFor();
+  assert.equal(await tools.locator('[data-role=exports]').textContent(),path.join(dataDir,'exports'));
+  await preferences.locator('input[name=export]').fill(exportsDir);
+  await preferences.locator('input[name=executable]').fill(executable);
+  await preferences.locator('[data-category="1"]').click();
+  await preferences.locator('input[name=image]').fill(imagesDir);
+  await preferences.locator('[data-category="2"]').click();
+  await preferences.locator('input[name=profile]').fill(profileDir);
+  await preferences.locator('input[name=workspace]').fill(recoveryDir);
+  await preferences.locator('[data-save]').click();
+  await preferences.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('已应用'));
+  assert.equal(await tools.locator('[data-role=exports]').textContent(),exportsDir);
+  const config=JSON.parse(await tools.locator('code').textContent()).mcpServers.kaplugin_editor;
+  assert.equal(config.command,executable.replaceAll('\\','/'));
+  assert.deepEqual(config.args,['--mcp','--data-dir',dataDir.replaceAll('\\','/')]);
+  await preferences.locator('[data-category="0"]').click();
+  await screenshot({page:preferences},'00-native-paths');
+  await finish(preferences,'[data-window=close]');
+  check('Path validation protects old preferences and valid changes update the open MCP panel');
   await finish(tools,'.native-controls [data-window=close]');
   check('Independent Go-framed WebViews minimize, refocus and restore. Closing a draft leaves other windows intact');
   const create=await openPanel(first,'.document-tab-add','新建卡纸');
@@ -135,6 +158,15 @@ try{
   const expected=await state(first);report.expectedProject=expected.projects.find(project=>project.id===projectId);
   await waitUntil(async()=>{const recovery=await readRecovery(first);return recovery.snapshot?.workspace?.projects.find(project=>project.id===projectId)?.revision===report.expectedProject.revision;},'Debounced recovery was not persisted');
   check('A new toy is created and changed in the native UI; host recovery persists the workspace');
+  const exported=await first.page.evaluate(async id=>{
+    const app=window.kapEditor;
+    return [(await app.execute('kap_export_bom',{projectId:id})).path,(await app.execute('kap_export_image',{projectId:id,width:480,height:320})).path];
+  },projectId);
+  for(const [i,dir] of [exportsDir,imagesDir].entries()){
+    assert.equal(path.dirname(exported[i]),dir);
+    assert.ok((await fs.stat(exported[i])).size>0);
+  }
+  check('Default output and a per-format override write CSV and PNG to distinct chosen directories');
   await first.page.locator('[data-space="local"]').click();await first.page.waitForFunction(()=>window.kapEditor.state.view.space==='local');
   await first.page.locator('[data-space="world"]').click();await first.page.waitForFunction(()=>window.kapEditor.state.view.space==='world');
   await first.page.locator('#show-transform').uncheck();await first.page.waitForFunction(()=>window.kapEditor.state.view.showTransform===false);
@@ -187,6 +219,19 @@ try{
   assert.ok(await second.page.locator('body').innerText().then(text=>text.includes('原生客户端重启恢复玩具')&&text.includes('自动恢复卡纸')));
   await screenshot(second,'03-native-restored-after-restart');
   const reopened=await openPanel(second,'#connection-status','本地工具');
+  assert.equal(await reopened.locator('[data-role=exports]').textContent(),exportsDir);
+  await second.page.locator('[data-kap-menu=file]').click();
+  const paths=await openPanel(second,'[data-action=app-paths]:visible','应用配置');
+  await paths.locator('[data-category="3"]').click();
+  assert.equal(await paths.locator('[data-current=profile]').textContent(),profileDir);
+  assert.equal(path.dirname(await paths.locator('[data-current=db]').textContent()),recoveryDir);
+  await paths.locator('[data-reset-all]').click();
+  await paths.locator('[data-save]').click();
+  await paths.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('已应用'));
+  assert.equal(await reopened.locator('[data-role=exports]').textContent(),path.join(dataDir,'exports'));
+  assert.equal(path.dirname(await paths.locator('[data-current=db]').textContent()),dataDir);
+  await finish(paths,'[data-cancel]');
+  check('Path preferences survive restart, use the new WebView profile and reset without losing work');
   assert.deepEqual(await reopened.evaluate(()=>[innerWidth,innerHeight]),original);
   const savedLayout=await (await fetch(second.info.baseUrl+'/__kap/windows',{headers:{Authorization:'Bearer '+second.info.token}})).json();
   assert.ok(savedLayout.windows.some(w=>w.kind==='tools'));

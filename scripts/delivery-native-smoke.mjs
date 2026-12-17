@@ -82,6 +82,14 @@ finally{
 if(error)process.exitCode=1;
 
 async function verifyStaticDelivery(){
+  // This host has a disposable data directory. The MCP proxy never receives
+  // permission to mutate application preferences.
+  const routed={export:path.join(runDir,'导出'),production:path.join(runDir,'生产包'),image:path.join(runDir,'预览图')};
+  const settingsURL=new URL('/__kap/paths',session.baseUrl);
+  const headers={Authorization:'Bearer '+session.token,'Content-Type':'application/json'};
+  const prefs=await (await fetch(settingsURL,{headers})).json();
+  const response=await fetch(settingsURL,{headers,method:'PUT',body:JSON.stringify({revision:prefs.revision,overrides:{...prefs.overrides,...routed}})});
+  assert.equal(response.status,200);
   const loaded=await tool('kap_load_example',{preset:'validated-house'}),projectId=loaded.projectId;
   const original=await page.evaluate(projectId=>window.kapEditor.engine.getProject(projectId),projectId);assert.equal(original.parts.length,6);
   // Two real stock identities and both processes, keeping the actual sample geometry.
@@ -92,8 +100,11 @@ async function verifyStaticDelivery(){
   async function waitJob(name,jobId){let last='';for(;;){const state=await tool(name,{projectId,jobId,includeResult:true});const summary=JSON.stringify({status:state.status,progress:state.progress});if(summary!==last){last=summary;console.log('PROGRESS '+name+' '+summary);}if(!['running','writing','cancelling'].includes(state.status))return state;await delay(250);}}
   const start=await tool('kap_production_preflight',{projectId,background:true}),preflight=await waitJob('kap_production_preflight_status',start.jobId);
   assert.equal(preflight.status,'completed',JSON.stringify(preflight));assert.equal(preflight.result.valid,true,JSON.stringify(preflight.result.diagnostics));report.physicsRun=true;
-  const zipPath=path.join(runDir,'mixed-stock-house-production.zip'),exportStart=await tool('kap_export_production',{projectId,background:true,includeTutorial:true,outputPath:zipPath,overwrite:false}),exported=await waitJob('kap_export_production_status',exportStart.jobId);
-  assert.equal(exported.status,'completed',JSON.stringify(exported));assert.equal(exported.result.path,zipPath);const bytes=await fs.readFile(zipPath),zip=await JSZip.loadAsync(bytes,{checkCRC32:true}),manifest=JSON.parse(await zip.file('manifest.json').async('string')),project=JSON.parse(await zip.file('project.json').async('string'));
+  const exportStart=await tool('kap_export_production',{projectId,background:true,includeTutorial:true,overwrite:false}),exported=await waitJob('kap_export_production_status',exportStart.jobId);
+  assert.equal(exported.status,'completed',JSON.stringify(exported));
+  const zipPath=exported.result.path;
+  assert.equal(path.dirname(zipPath),routed.production);
+  const bytes=await fs.readFile(zipPath),zip=await JSZip.loadAsync(bytes,{checkCRC32:true}),manifest=JSON.parse(await zip.file('manifest.json').async('string')),project=JSON.parse(await zip.file('project.json').async('string'));
   const checks=JSON.parse(await zip.file('production-checks.json').async('string'));assert.equal(checks.valid,true);
   for(const file of manifest.files){const value=await zip.file(file.path).async('nodebuffer');assert.equal(value.length,file.bytes,file.path);assert.equal(hash(value),file.sha256,file.path);}
   const cuts=Object.keys(zip.files).filter(name=>name.endsWith('/CUT.svg'));assert.ok(cuts.length>=2);const folders=new Set(),cutPartIds=[];
@@ -109,6 +120,12 @@ async function verifyStaticDelivery(){
   const guide=await zip.file('tutorial/assembly.pdf').async('nodebuffer');assert.equal(guide.toString('ascii',0,5),'%PDF-');
   const projectPath=path.join(runDir,'mixed-stock-house.kaproj');await tool('kap_project_save',{projectId,outputPath:projectPath,overwrite:false});assert.ok((await fs.stat(projectPath)).size>0);
   const imagePath=path.join(runDir,'mixed-stock-house.png');await tool('kap_export_image',{projectId,outputPath:imagePath,width:1200,height:900,labels:true});const image=await fs.readFile(imagePath);assert.equal(image.readUInt32BE(16),1200);assert.equal(image.readUInt32BE(20),900);
+  const autoImage=await tool('kap_export_image',{projectId,width:320,height:240});
+  const autoList=await tool('kap_export_bom',{projectId});
+  assert.equal(path.dirname(autoImage.path),routed.image);
+  assert.equal(path.dirname(autoList.path),routed.export);
+  for(const file of [autoImage.path,autoList.path])assert.ok((await fs.stat(file)).size>0);
+  check('MCP uses configured output and production directories and respects explicit overrides');
   const after=await page.evaluate(projectId=>window.kapEditor.engine.getProject(projectId),projectId);assert.equal(after.revision,project.revision);assert.deepEqual(after,project);
   check('Actual native MCP writes mixed-stock 300 DPI package, tutorial, saved project and preview',{zipPath,bytes:bytes.length,sha256:hash(bytes),projectId,revision:project.revision,partCount:project.parts.length,folders:[...folders],filesVerified:manifest.files.length,projectPath,imagePath,physicalPrototypeTested:false});
 }

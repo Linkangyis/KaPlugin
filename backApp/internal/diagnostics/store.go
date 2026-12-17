@@ -56,8 +56,10 @@ func New(dataDir string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("diagnostics directory: %w", err)
 	}
-	directory := filepath.Join(absolute, "logs")
-	if err = os.MkdirAll(directory, 0700); err != nil {
+	return NewDirectory(filepath.Join(absolute, "logs"))
+}
+func NewDirectory(directory string) (*Store, error) {
+	if err := os.MkdirAll(directory, 0700); err != nil {
 		return nil, fmt.Errorf("create diagnostics directory: %w", err)
 	}
 	info, err := os.Lstat(directory)
@@ -70,7 +72,19 @@ func New(dataDir string) (*Store, error) {
 	return &Store{directory: directory, fileBytes: maxFileBytes}, nil
 }
 
-func (s *Store) Directory() string { return s.directory }
+func (s *Store) Directory() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.directory
+}
+
+// Use a directory validated by NewDirectory. Files in the previous directory
+// are left untouched, including any archived logs.
+func (s *Store) UseDirectory(next *Store) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.directory = next.directory
+}
 func logName(index int) string {
 	if index == 0 {
 		return "app.jsonl"

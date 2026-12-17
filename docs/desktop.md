@@ -53,6 +53,8 @@ window.__KAP_HOST__ = {
 | `PUT /__kap/recovery` | `{snapshot:object|null}`，最多128MB | `{ok:true}` |
 | `GET /__kap/windows` | 无 | `{windows:[{kind,x,y,width,height}]}`，按窗口类型读取最近布局 |
 | `PUT /__kap/windows` | `{kind,x,y,width,height}` | 白名单类型与整数范围校验后更新一项 |
+| `GET /__kap/paths` | 无 | 返回覆盖值、实际目录、程序路径、当前工作区位置及版本号 |
+| `PUT /__kap/paths` | `{revision, overrides}` | 校验当前配置版本与本地路径，写入成功后返回完整配置 |
 
 前端生成 8–128 位字母、数字、下划线或短横线 sessionId，推荐 `crypto.randomUUID()`。先 connect，然后 10 秒一次 heartbeat，并保持单个 poll。只有一个当前页面会话；新的 sessionId 替代旧连接并让旧请求以 `EDITOR_OFFLINE` 结束，任何已发出的命令不重放。同会话不要重复并行 poll。
 
@@ -60,7 +62,11 @@ window.__KAP_HOST__ = {
 
 ### 本机工作区
 
-桌面主机在 `dataDir/workspace.sqlite3` 中保存自动恢复快照和独立窗口布局，SQLite 随 EXE 静态编译。恢复请求沿用原有 128 MiB 限制。Go 按 2 MiB 分块，用最多四个 goroutine 并行压缩或解压。每次恢复前检查块顺序、长度、SHA-256 和 JSON。内容未变化时跳过重复写入。所有块和摘要在同一个事务里提交，写入失败仍能读取上一份快照。数据库尚无记录时会导入原有 `recovery.json`，原文件不变。显式清空后不会再次导入。
+桌面主机默认在 `dataDir/workspace.sqlite3` 中保存自动恢复快照和独立窗口布局，SQLite 随 EXE 静态编译。恢复请求沿用原有 128 MiB 限制。Go 按 2 MiB 分块，用最多四个 goroutine 并行压缩或解压。每次恢复前检查块顺序、长度、SHA-256 和 JSON。内容未变化时跳过重复写入。所有块和摘要在同一个事务里提交，写入失败仍能读取上一份快照。数据库尚无记录时会导入原有 `recovery.json`，原文件不变。显式清空后不会再次导入。
+
+应用级路径保存在 `dataDir/settings.sqlite3`，与可迁移的工作区分开。通过 `--data-dir` 选择独立环境时，应用内生成的 MCP 配置会带上该参数。启动程序、资源根目录和引导数据库由进程启动参数决定。修改 MCP 可执行文件仅影响应用生成的配置文本。设置不会自动改写 Codex 的配置，也不会执行选中的文件。
+
+变更自动恢复目录会在目标目录新建唯一的 `workspace-*.sqlite3`。本机服务串行复制已提交的恢复快照和窗口布局，提交新配置后切换当前数据库。先前数据库保留，目标文件不覆盖。原磁盘离线时独立使用 `workspace-offline.sqlite3`，主库路径保留到用户主动修改。WebView2 的用户数据目录在创建运行环境之前确定。
 
 浏览器版保留原有 localStorage 方案。桌面版通过同源认证的本机接口读取工作区和布局，独立窗口不直接访问数据库。没有面向前端或 MCP 的任意 SQL 执行接口。
 
@@ -73,8 +79,8 @@ window.__KAP_HOST__ = {
 ## 文件通道
 
 - `POST /__kap/files/import`，JSON `{path}`，响应 `{ticket,url,name,mime,size}`。传入显式本机绝对路径；票据 15 分钟有效，最多 128 个，保持原文件句柄。`GET url` 需要 Bearer，返回原始二进制；前端 fetch 后转 Blob URL 使用。
-- `POST /__kap/files/export?filename=...&outputPath=...&overwrite=false`，请求体为原始二进制，响应 `{path,size}`。filename 必填。省略 outputPath 时在 exports 目录生成带时间和随机后缀的唯一文件名。显式路径已存在默认返回 `OUTPUT_EXISTS`，只有 overwrite=true 才替换。
-- 支持 JSON、ZIP、KAPROJ、SVG、DXF、PNG、JPEG、WebP、GLB、CSV、HTML、PDF，单文件最多 256MB。拒绝 UNC、设备路径、备用数据流、设备名、不合规文件名和非普通文件。输出校验解析目录链接，禁止写入参考 Ht 或静态资源根目录。
+- `POST /__kap/files/export?filename=...&outputPath=...&overwrite=false`，请求体为原始二进制，响应 `{path,size}`。filename 必填。省略 outputPath 时在对应的分类目录或默认导出目录生成带时间和随机后缀的唯一文件名。显式路径已存在默认返回 `OUTPUT_EXISTS`，只有 overwrite=true 才替换。
+- 支持 JSON、ZIP、KAPROJ、SVG、DXF、AI、CDR、TIF、PNG、JPEG、WebP、GLB、CSV、HTML、MP4 和 PDF。导入上限为 256 MiB，流式导出上限为 2 GiB。导出前检查目录链接与文件名，禁止写入参考项目和静态资源目录。
 - 导出先写同目录临时文件、同步并关闭，再执行同目录原子替换；失败清理临时文件。显式输出文件夹须已存在，不静默覆盖现有文件。
 
 文件错误通过 `{error:{code,message}}` 返回，HTTP 为 400/401/403/404；领域工具错误使用工具调用响应的 error，并映射为 MCP `isError:true`，不能仅检查 HTTP 200。
@@ -87,6 +93,7 @@ window.__KAP_HOST__ = {
 - 关闭窗口触发 `kap-host-close-request`。前端收到后调用 `kapHostCloseHandled()`，完成保存或确认放弃后才调用 `kapHostCloseApproved()`。用户取消时不调用 Approved。3 秒未响应时原生弹出默认“否”的备用警告，保护未保存修改。
 - 当前前端关闭确认使用独立可拖动的 `.save-confirmation` 浮窗，直接提供“保存全部并退出 / 不保存文件并退出 / 继续编辑”三个按钮，不再用下拉框选择后点确定。正文12px/1.6、标题13px/600。保存过程中按钮禁用；失败或原生保存对话框取消时保留窗口和工作。此确认窗独立于普通属性表单，不会被表单内容替换。
 - `kapHostChooseSave(filename,requestId)` 打开系统保存对话框，结果通过 `kap-host-save-result` 回报 `{id,path,error?}`。取消时 path 为空。选择路径不写文件，实际内容通过文件导出接口写入；已存在路径的覆盖须在导出参数中明确说明。
+- `kapHostChoosePaths(request,id)` 支持选择目录、MCP 启动程序、工程、SVG 或图片。回调事件为 `kap-host-pick-result`。桌面版通过 Windows 文件选择器指定初始目录，文件内容仍经过认证文件通道。
 
 ## MCP 工具目录和配置
 

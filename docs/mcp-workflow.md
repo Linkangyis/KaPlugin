@@ -169,7 +169,7 @@ AI 建模优先使用 **查询→完成一层→观察→继续下一层**，让
 {"name":"kap_export_production","arguments":{"projectId":"$project","outputPath":"D:\\Designs\\production.zip"}}
 ```
 
-指定文件夹须存在，已有文件默认拒绝覆盖。确有覆盖意图时显式传入 `overwrite:true`。省略 outputPath 则导出到 `%LOCALAPPDATA%\KaPluginEditor\exports` 的唯一文件名。参考 `D:\XListCom\EditorMOX\Ht` 为只读，导出到其内部会返回 `READ_ONLY_REFERENCE`。
+指定文件夹须存在，已有文件默认拒绝覆盖。确有覆盖意图时显式传入 `overwrite:true`。省略 `outputPath` 时，按「文件 → 应用配置 → 路径」中的分类目录保存，未指定分类时使用默认导出目录。初始默认值为 `%LOCALAPPDATA%\KaPluginEditor\exports`。以工具回执中的 `path` 为准。参考 `D:\XListCom\EditorMOX\Ht` 为只读，导出到其内部会返回 `READ_ONLY_REFERENCE`。
 
 KAPROJ 保存全部工程与图像资源。完整生产 ZIP 包括印刷、切割、BOM、工程、工艺、校准和装配说明相关文件，以实际清单为准。重开保存包使用：
 

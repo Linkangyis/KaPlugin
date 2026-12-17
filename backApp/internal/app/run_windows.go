@@ -84,6 +84,18 @@ func Run() error {
 		if info.Mode == "window" {
 			return localapi.RequestJSON(ctx, info, http.MethodPost, "/__kap/focus", map[string]any{}, nil)
 		}
+		var paths struct {
+			Effective     filestore.Paths `json:"effective"`
+			ActiveProfile string          `json:"activeProfile"`
+		}
+		load := func() error { return localapi.RequestJSON(ctx, info, http.MethodGet, "/__kap/paths", nil, &paths) }
+		if load() == nil {
+			windowOptions.ProfileDir = paths.ActiveProfile
+			windowOptions.OutputDirectory = func(name string) string {
+				_ = load()
+				return paths.Effective.Output(name)
+			}
+		}
 		return desktop.Run(ctx, windowOptions, info.BaseURL, nil)
 	}
 	lock, err := desktop.LockDataDirectory(options.DataDir)
@@ -109,5 +121,7 @@ func Run() error {
 		<-ctx.Done()
 		return nil
 	}
+	windowOptions.ProfileDir = host.ProfileDirectory()
+	windowOptions.OutputDirectory = host.OutputDirectory
 	return desktop.Run(ctx, windowOptions, host.Info().BaseURL, host.SetFocusHandler)
 }

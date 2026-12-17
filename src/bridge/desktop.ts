@@ -31,11 +31,11 @@ const post=(path:string,body:unknown)=>hostRequest(path,{method:'POST',headers:{
 export async function readNativeFile(path:string):Promise<File>{
   const info=await post('/__kap/files/import',{path});const response=await fetch(info.url,{headers:{Authorization:`Bearer ${host!.token}`}});if(!response.ok)throw new Error(`本地文件读取失败 ${response.status}`);return new File([await response.blob()],info.name,{type:info.mime});
 }
-export async function writeOutput(blob:Blob,filename:string,options:{outputPath?:string;overwrite?:boolean}={}){
+export async function writeOutput(blob:Blob,filename:string,options:{outputPath?:string;overwrite?:boolean;category?:'project'}={}){
   if(host){
     const advertised=host.maxExportBytes,limit=typeof advertised==='number'&&Number.isSafeInteger(advertised)&&advertised>0?advertised:256*1024*1024;
     if(blob.size>limit)throw Object.assign(new Error(`导出文件为 ${(blob.size/1048576).toFixed(1)} MiB，超过当前本地服务 ${(limit/1048576).toFixed(0)} MiB 的写出上限。${advertised===undefined?'请重新打开已更新的客户端后导出。':'请拆分生产工程后分别导出。'}`),{code:'FILE_TOO_LARGE',details:{bytes:blob.size,maxExportBytes:limit}});
-    const q=new URLSearchParams({filename,overwrite:String(options.overwrite===true)});if(options.outputPath)q.set('outputPath',options.outputPath);return hostRequest('/__kap/files/export?'+q,{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});
+    const q=new URLSearchParams({filename,overwrite:String(options.overwrite===true)});if(options.category==='project')q.set('category','project');if(options.outputPath)q.set('outputPath',options.outputPath);return hostRequest('/__kap/files/export?'+q,{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});
   }
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);return {filename,size:blob.size,downloaded:true};
 }
