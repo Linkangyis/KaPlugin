@@ -72,7 +72,7 @@ test('video UI accepts frame settings, asks for a native path before exporting, 
     await page.evaluate(path => (window as any).videoUI.respond(path), chosen);
     await page.waitForFunction(() => (window as any).videoUI.exports.length === 1);
     const args = await page.evaluate(() => (window as any).videoUI.exports[0]);
-    assert.deepEqual({ ...args, projectId: undefined, expectedRevision: undefined }, { projectId: undefined, expectedRevision: undefined, width: 1024, height: 768, fps: 60, bitrateMbps: 18, startTime: .5, endTime: 2.5, cameraId: 'current', outputPath: chosen, overwrite: true });
+    assert.deepEqual({ ...args, projectId: undefined, expectedRevision: undefined }, { projectId: undefined, expectedRevision: undefined, poseMode: 'assembly', width: 1024, height: 768, fps: 60, bitrateMbps: 18, startTime: .5, endTime: 2.5, cameraId: 'current', outputPath: chosen, overwrite: true });
     const control = await page.evaluate(async () => {
       const editor = (window as any).kapEditor, fixture = (window as any).videoUI;
       return Promise.race([

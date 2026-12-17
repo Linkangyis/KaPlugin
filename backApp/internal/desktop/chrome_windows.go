@@ -132,6 +132,16 @@ func windowSystemCommand(command string, state nativeWindowState) uintptr {
 	return 0
 }
 
+// NCCALCSIZE_PARAMS begins with the proposed RECT. Keep native sizing
+// borders on the other three sides and reclaim the caption for the UI.
+func customFrameCalc(hwnd, lParam uintptr, original func() uintptr) uintptr {
+	bounds := (*panelRect)(unsafe.Pointer(lParam))
+	top, bottom := bounds.Top, bounds.Bottom
+	result := original()
+	bounds.Top = customClientTop(top, bottom, bounds.Bottom, windowState(hwnd).Maximized)
+	return result
+}
+
 func customClientTop(top, bottom, clientBottom int32, maximized bool) int32 {
 	if maximized {
 		return top + max(0, bottom-clientBottom)

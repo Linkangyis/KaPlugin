@@ -1,4 +1,5 @@
 import './floating-dialogs.css';
+import {showNativePanel,releasePanel} from './native-panels';
 
 interface DialogState {
   dialog: HTMLDialogElement;
@@ -23,7 +24,7 @@ function viewportBounds() {
 }
 
 function bringToFront(state: DialogState) {
-  if (!state.dialog.open) return;
+  if (!state.dialog.open||state.dialog.ownerDocument!==document) return;
   if (topZ > 100_000) {
     const open = [...states.values()].filter(s => s.dialog.open).sort((a, b) => Number(a.dialog.style.zIndex) - Number(b.dialog.style.zIndex));
     topZ = 300;
@@ -47,7 +48,7 @@ function place(state: DialogState, x: number, y: number) {
 }
 
 function fit(state: DialogState) {
-  if (!state.dialog.open) return;
+  if (!state.dialog.open||state.dialog.ownerDocument!==document) return;
   if (!state.positioned || !state.movedByUser) {
     const viewport = viewportBounds(), rect = state.dialog.getBoundingClientRect();
     place(state, viewport.x + (viewport.width - rect.width) / 2, viewport.y + (viewport.height - rect.height) / 2);
@@ -64,7 +65,7 @@ function stopDrag(state: DialogState) {
 
 function handleEscape(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.isComposing) return;
-  const top = [...states.values()].filter(s => s.dialog.open && s.dialog.isConnected).sort((a, b) => Number(a.dialog.style.zIndex) - Number(b.dialog.style.zIndex)).at(-1);
+  const top = [...states.values()].filter(s => s.dialog.open && s.dialog.isConnected && s.dialog.ownerDocument===document).sort((a, b) => Number(a.dialog.style.zIndex) - Number(b.dialog.style.zIndex)).at(-1);
   if (!top) return;
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -142,6 +143,7 @@ export function installFloatingDialog(dialog: HTMLDialogElement): () => void {
   window.visualViewport?.addEventListener('resize', resize);
   window.visualViewport?.addEventListener('scroll', resize);
   state.dispose = () => {
+    releasePanel(dialog);
     stopDrag(state);
     sizeObserver.disconnect();
     openObserver.disconnect();
@@ -170,6 +172,7 @@ export function installFloatingDialog(dialog: HTMLDialogElement): () => void {
 /** Open without a modal backdrop or inert page; remember a user-dragged position for this dialog. */
 export function showFloatingDialog(dialog: HTMLDialogElement): void {
   installFloatingDialog(dialog);
+  if(showNativePanel(dialog))return;
   // Accommodate an existing modal instance during a live integration refresh.
   if (dialog.open && dialog.matches(':modal')) dialog.close();
   if (!dialog.open) dialog.show();

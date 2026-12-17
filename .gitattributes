@@ -2,6 +2,8 @@
 src/vendor/ccx-writer/** text eol=lf
 src/vendor/ccx-writer/upstream/src/svg-colors.ts -text whitespace=cr-at-eol
 backApp/vendor-webview2/WebView2-LICENSE.txt -whitespace
+backApp/vendor-webview2/WebView2.h -text -whitespace linguist-vendored
+backApp/vendor-webview2/SDK-LICENSE.txt -text -whitespace
 src/vendor/ccx-writer/upstream/src/py2names.ts text eol=crlf
 *.kaproj binary
 *.dll binary

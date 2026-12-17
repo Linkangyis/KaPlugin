@@ -4,6 +4,7 @@ go 1.26.1
 
 require (
 	github.com/google/jsonschema-go v0.4.3
+	github.com/mattn/go-sqlite3 v1.14.37
 	github.com/modelcontextprotocol/go-sdk v1.7.0
 	github.com/webview/webview_go v0.0.0-20240831120633-6173450d4dd6
 	golang.org/x/sys v0.41.0
