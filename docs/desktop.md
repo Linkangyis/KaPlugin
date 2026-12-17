@@ -33,7 +33,7 @@ cd D:\XListCom\KaPluginEditor\backApp
 
 ```js
 window.__KAP_HOST__ = {
-  protocolVersion: 1, appName: 'KaPluginEditor', appVersion: '0.1.0',
+  protocolVersion: 1, appName: 'KaPluginEditor', appVersion: '0.1.1',
   instanceId, baseUrl, token, pid, mode, catalogHash, exportDir
 };
 ```

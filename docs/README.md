@@ -12,6 +12,6 @@
 | 准备工厂资料 | [生产包结构](production-exports.md) · [刀线与印刷](production-art-files.md) · [兼容 CDR](cdr-export.md) |
 | 制作展示素材 | [图片导出](image-export.md) · [视频导出](video-export.md) |
 | 用 MCP 自动化 | [连接和排错](mcp.md) · [完整工作流](mcp-workflow.md) · [按工具名查参数](mcp-tool-index.md) |
-| 修改源码、发布版本 | [开发与发布](development.md) · [v0.1.0 说明](releases/v0.1.0.md) |
+| 修改源码、发布版本 | [开发与发布](development.md) · [v0.1.1 说明](releases/v0.1.1.md) |
 
 文档中的旧验证报告只记录当时的样件和软件版本。对修改过的设计，请在当前工程重新执行生产前检查。

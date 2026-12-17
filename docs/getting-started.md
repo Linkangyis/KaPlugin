@@ -6,7 +6,7 @@
 
 从 [GitHub Releases](https://github.com/Linkangyis/KaPlugin/releases/latest) 选择 Windows x64 ZIP，完整解压到可写目录。运行 `KaPluginEditor.exe`，让同目录的 `WebView2Loader.dll` 和 `static` 保持原位。如果提示缺少 WebView2，安装 [Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 后再启动。升级时先保存工程，再解压到新目录。
 
-要核对下载文件，在下载目录打开 PowerShell，运行 `Get-FileHash .\KaPluginEditor-v0.1.0-windows-x64.zip -Algorithm SHA256`。将结果与同名 `.sha256` 文件首列比较。
+要核对下载文件，在下载目录打开 PowerShell，运行 `Get-FileHash .\KaPluginEditor-v0.1.1-windows-x64.zip -Algorithm SHA256`。将结果与同名 `.sha256` 文件首列比较。
 
 ## 从六片板件开始
 
