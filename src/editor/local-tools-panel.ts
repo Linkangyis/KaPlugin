@@ -7,11 +7,13 @@ export interface LocalToolsPanelState {
   toolCount: number;
   detail?: string;
   executablePath?: string;
+  dataDir?: string;
   exportDir?: string;
 }
 export interface LocalToolsPanelOptions {
   state: LocalToolsPanelState;
   onReconnect?: () => Promise<void>;
+  onPaths?: () => void;
   onCopyConfig?: (configuration: string) => Promise<void>;
 }
 export interface LocalToolsPanel {
@@ -21,11 +23,12 @@ export interface LocalToolsPanel {
 }
 
 export const LOCAL_TOOLS_DIALOG_WIDTH = 540;
-const defaultExecutable = 'D:/XListCom/KaPluginUserApp/KaPluginEditor.exe';
-export function localToolsConfiguration(state: Pick<LocalToolsPanelState, 'executablePath'>, format: 'toml' | 'json' = 'toml'): string {
+const defaultExecutable = 'KaPluginEditor.exe';
+export function localToolsConfiguration(state: Pick<LocalToolsPanelState, 'executablePath'|'dataDir'>, format: 'toml' | 'json' = 'toml'): string {
   const command = (state.executablePath || defaultExecutable).replaceAll('\\', '/');
-  if (format === 'json') return JSON.stringify({ mcpServers: { kaplugin_editor: { command, args: ['--mcp'] } } }, null, 2);
-  return `[mcp_servers.kaplugin_editor]\ncommand = ${JSON.stringify(command)}\nargs = ["--mcp"]\nstartup_timeout_sec = 30\ntool_timeout_sec = 300`;
+  const args=state.dataDir?['--mcp','--data-dir',state.dataDir.replaceAll('\\','/')]:['--mcp'];
+  if (format === 'json') return JSON.stringify({ mcpServers: { kaplugin_editor: { command, args } } }, null, 2);
+  return `[mcp_servers.kaplugin_editor]\ncommand = ${JSON.stringify(command)}\nargs = ${JSON.stringify(args)}\nstartup_timeout_sec = 30\ntool_timeout_sec = 300`;
 }
 
 /** Content only. The caller owns the window, its positioning and its close button. */
@@ -39,7 +42,7 @@ export function createLocalToolsPanel(options: LocalToolsPanelOptions): LocalToo
     <p class="kap-local-tools__detail" data-role="detail" hidden></p>
     <div class="kap-local-tools__config-heading"><span>连接配置</span><div class="kap-local-tools__formats" role="group" aria-label="配置格式"><button type="button" data-format="toml" aria-pressed="true">Codex · TOML</button><button type="button" data-format="json" aria-pressed="false">通用 JSON</button></div></div>
     <pre class="kap-local-tools__config" tabindex="0" aria-label="可复制的 MCP 连接配置"><code data-role="configuration"></code></pre>
-    <dl class="kap-local-tools__metadata"><div data-role="program-row"><dt>程序位置</dt><dd data-role="program"></dd></div><div><dt>默认导出</dt><dd data-role="exports"></dd></div></dl>
+    <dl class="kap-local-tools__metadata"><div data-role="program-row"><dt>MCP 程序</dt><dd data-role="program"></dd></div><div><dt>默认导出</dt><dd data-role="exports"></dd></div></dl>
     <p class="kap-local-tools__hint">先打开编辑器，再从 AI 客户端调用工具。断线后的操作不会自动重放。</p>
     <div class="kap-local-tools__actions"><span class="kap-local-tools__feedback" data-role="feedback" role="status" aria-live="polite"></span><button type="button" class="kap-local-tools__button" data-action="copy">复制配置</button><button type="button" class="kap-local-tools__button kap-local-tools__button--reconnect" data-action="reconnect">重新连接</button></div>`;
 
@@ -47,6 +50,12 @@ export function createLocalToolsPanel(options: LocalToolsPanelOptions): LocalToo
   const text = (role: string, value: string) => { find(`[data-role="${role}"]`).textContent = value; };
   const reconnect = find<HTMLButtonElement>('[data-action="reconnect"]');
   const copy = find<HTMLButtonElement>('[data-action="copy"]');
+  if(options.onPaths&&state.mode==='desktop'){
+    const paths=document.createElement('button');
+    paths.className='kap-local-tools__button';
+    paths.type='button';paths.dataset.action='app-paths';paths.textContent='配置路径…';
+    paths.onclick=options.onPaths;copy.before(paths);
+  }
   const formatButtons = [...element.querySelectorAll<HTMLButtonElement>('[data-format]')];
   function feedback(message: string, error = false) {
     text('feedback', message);

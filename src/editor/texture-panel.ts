@@ -1,4 +1,5 @@
 import './texture-panel.css';
+import {pickInput} from '../bridge/application-paths';
 import type { Material, Part, Project, TextureFilters, TextureLayer, Vec2 } from '../core/types';
 import { createPrintCanvas } from '../io/render-exports';
 import { fileDataUrl } from '../io/project';
@@ -297,13 +298,17 @@ export function mountTexturePanel(host: HTMLElement, options: TexturePanelOption
       } catch { /* An incomplete number is reported on commit, without interrupting typing. */ }
     }, 120);
   }, { signal });
+  function pickTexture(selector:string){
+    const input=host.querySelector<HTMLInputElement>(selector);
+    if(input)void pickInput(input,'image').catch((error:Error)=>{session.message=error.message;session.error=true;status();});
+  }
   host.addEventListener('click', event => {
     const button = (event.target as Element).closest<HTMLButtonElement>('button'); if (!button || button.disabled) return;
     if (button.dataset.textureSide) { session.side = button.dataset.textureSide as Side; render(); return; }
     if (button.dataset.textureMode) { session.mode = button.dataset.textureMode as PanelSession['mode']; render(); return; }
     if (button.dataset.normalAction) {
       const action = button.dataset.normalAction;
-      if (action === 'import-normal' || action === 'import-height') { host.querySelector<HTMLInputElement>(`[data-normal-file="${action === 'import-height' ? 'height' : 'normal'}"]`)?.click(); return; }
+      if (action === 'import-normal' || action === 'import-height') { pickTexture(`[data-normal-file="${action === 'import-height' ? 'height' : 'normal'}"]`); return; }
       if (action === 'reset') void work(() => applyNormal({ ...DEFAULT_NORMAL_MAP }), normalSuccess);
       return;
     }
@@ -311,7 +316,7 @@ export function mountTexturePanel(host: HTMLElement, options: TexturePanelOption
     if (button.dataset.layerToggle) { const layer = layers().find(item => item.id === button.dataset.layerToggle); if (layer) void work(async () => { await layerCommand('kap_texture_layer_update', { layerId: layer.id, changes: { visible: !layer.visible } }); }); return; }
     if (button.dataset.layerAction) {
       const action = button.dataset.layerAction, layer = selected();
-      if (action === 'import') { host.querySelector<HTMLInputElement>('[data-layer-files]')?.click(); return; }
+      if (action === 'import') { pickTexture('[data-layer-files]'); return; }
       if (!layer) return;
       void work(async () => {
         if (action === 'duplicate') { const result = await layerCommand('kap_texture_layer_duplicate', { layerId: layer.id }); session.selectedLayer = result.id; }
@@ -320,7 +325,7 @@ export function mountTexturePanel(host: HTMLElement, options: TexturePanelOption
       }); return;
     }
     const action = button.dataset.textureAction;
-    if (action === 'import') { host.querySelector<HTMLInputElement>('[data-texture-file]')?.click(); return; }
+    if (action === 'import') { pickTexture('[data-texture-file]'); return; }
     if (action === 'preview') {
       if (ignorePreviewClick || session.mode === 'layers' && !(event.target as Element).closest('.tp-preview-zoom')) { ignorePreviewClick = false; return; }
       void work(async () => { const latest = await current(), side = session.side, canvas = await renderClippedTexture(latest.project, latest.part, side, 1600); const url = canvas.toDataURL('image/png'); canvas.width = canvas.height = 1; showPreview(`${part!.code} · ${side === 'front' ? '正面' : '背面'}印刷图`, `<div class="tp-large-preview"><img src="${url}" alt="${esc(part!.name)}贴图裁切预览"></div><p class="tp-large-caption">按纸片轮廓和孔洞裁切。开启「印刷明暗」时包含固定的凹凸明暗；三维视口的实时光照不直接打印。</p>`); }); return;

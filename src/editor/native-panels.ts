@@ -4,7 +4,7 @@ import {setWindowState} from './window-controls';
 import icon from '../../assets/branding/kaplugin-icon.ico?url';
 import './native-panels.css';
 
-export type PanelKind='tools'|'help'|'diagnostics'|'graph'|'report'|'layout'|'preview'|'tutorial'|'image'|'form'|'small-form'|'video'|'mechanics'|'confirm';
+export type PanelKind='paths'|'tools'|'help'|'diagnostics'|'graph'|'report'|'layout'|'preview'|'tutorial'|'image'|'form'|'small-form'|'video'|'mechanics'|'confirm';
 type Bounds={x:number;y:number;width:number;height:number};
 type Placement=Partial<Bounds>&{title?:string;restore?:boolean};
 type PanelEvent={id:string;event:'state'|'close'|'failed';state:{maximized:boolean;minimized:boolean};bounds?:Bounds};
@@ -93,7 +93,7 @@ function defaultSize(kind:PanelKind,dialog:HTMLDialogElement){
     kind==='mechanics'?960:kind==='image'?655:kind==='confirm'?540:480
   );
   const rows=dialog.querySelectorAll('input,select,textarea').length;
-  const height=kind==='tools'?505:kind==='confirm'?195:kind==='small-form'?195:
+  const height=kind==='paths'?680:kind==='tools'?505:kind==='confirm'?195:kind==='small-form'?195:
     kind==='form'?Math.min(620,135+Math.ceil(rows/2)*60):kind==='video'?575:
     kind==='diagnostics'?610:kind==='help'?650:kind==='mechanics'||kind==='image'?800:740;
   return {width,height};

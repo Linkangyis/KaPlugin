@@ -161,8 +161,8 @@ func crashException(path string) string {
 	return ""
 }
 
-func (h *Host) watchCrashReports(dataDir string) {
-	folder := filepath.Join(dataDir, "profile", "EBWebView", "Crashpad", "reports")
+func (h *Host) watchCrashReports(profile string) {
+	folder := filepath.Join(profile, "EBWebView", "Crashpad", "reports")
 	seen := map[string]time.Time{}
 	scan := func(initial bool) {
 		entries, err := os.ReadDir(folder)

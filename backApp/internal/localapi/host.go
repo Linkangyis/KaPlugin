@@ -41,20 +41,23 @@ type SessionInfo struct {
 	LogDir          string `json:"logDir"`
 }
 type Host struct {
-	info     SessionInfo
-	catalog  *Catalog
-	bridge   *Bridge
-	files    *filestore.Store
-	recovery *recoveryStore
-	journal  *diagnostics.Store
-	root     *os.Root
-	static   http.Handler
-	server   *http.Server
-	listener net.Listener
-	stop     chan struct{}
-	once     sync.Once
-	focusMu  sync.Mutex
-	focus    func()
+	paths       *pathSettings
+	pathWrite   sync.Mutex
+	workspaceMu sync.RWMutex
+	info        SessionInfo
+	catalog     *Catalog
+	bridge      *Bridge
+	files       *filestore.Store
+	recovery    *recoveryStore
+	journal     *diagnostics.Store
+	root        *os.Root
+	static      http.Handler
+	server      *http.Server
+	listener    net.Listener
+	stop        chan struct{}
+	once        sync.Once
+	focusMu     sync.Mutex
+	focus       func()
 }
 
 func StartHost(staticDir, dataDir, mode string) (*Host, error) {
@@ -72,20 +75,32 @@ func StartHost(staticDir, dataDir, mode string) (*Host, error) {
 		return nil, err
 	}
 	baseURL := "http://" + listener.Addr().String()
-	files, err := filestore.New(dataDir, baseURL, staticDir)
+	paths, err := newPaths(dataDir, staticDir)
 	if err != nil {
 		root.Close()
 		listener.Close()
 		return nil, err
 	}
-	recovery, err := newRecoveryStore(dataDir)
+	initialized := false
+	defer func() {
+		if !initialized {
+			paths.db.Close()
+		}
+	}()
+	files, err := filestore.NewWithOutput(paths.active.Export, baseURL, staticDir, paths.output)
+	if err != nil {
+		root.Close()
+		listener.Close()
+		return nil, err
+	}
+	recovery, err := newRecoveryStoreNamed(paths.active.Workspace, paths.database, paths.database == databaseName)
 	if err != nil {
 		files.Close()
 		root.Close()
 		listener.Close()
 		return nil, err
 	}
-	journal, err := diagnostics.New(dataDir)
+	journal, err := diagnostics.NewDirectory(paths.active.Logs)
 	if err != nil {
 		recovery.Close()
 		files.Close()
@@ -96,6 +111,8 @@ func StartHost(staticDir, dataDir, mode string) (*Host, error) {
 	h := &Host{catalog: catalog, bridge: NewBridge(), files: files, recovery: recovery, journal: journal, root: root, static: http.FileServerFS(root.FS()), listener: listener, stop: make(chan struct{})}
 	h.info = SessionInfo{ProtocolVersion: 1, AppName: AppName, AppVersion: AppVersion, InstanceID: randomID(), BaseURL: baseURL, Token: randomID(), PID: os.Getpid(), Mode: mode, CatalogHash: catalog.Hash, ExportDir: files.ExportsDir(), MaxExportBytes: filestore.MaxExportBytes}
 	h.info.LogDir = journal.Directory()
+	h.paths = paths
+	initialized = true
 	h.record("info", "host", "started", "本机服务已启动", map[string]any{"mode": mode, "pid": os.Getpid(), "version": AppVersion, "toolCount": len(catalog.Tools)})
 	h.server = &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() { _ = h.server.Serve(listener) }()
@@ -120,10 +137,17 @@ func StartHost(staticDir, dataDir, mode string) (*Host, error) {
 			}
 		}
 	}()
-	go h.watchCrashReports(dataDir)
+	go h.watchCrashReports(paths.active.Profile)
 	return h, nil
 }
-func (h *Host) Info() SessionInfo { return h.info }
+func (h *Host) Info() SessionInfo {
+	info := h.info
+	info.ExportDir = h.files.ExportsDir()
+	info.LogDir = h.journal.Directory()
+	return info
+}
+func (h *Host) ProfileDirectory() string           { return h.paths.view().ActiveProfile }
+func (h *Host) OutputDirectory(name string) string { return h.paths.output(name) }
 func (h *Host) SetFocusHandler(handler func()) {
 	h.focusMu.Lock()
 	h.focus = handler
@@ -136,7 +160,12 @@ func (h *Host) Close() {
 		h.bridge.Close()
 		_ = h.server.Close()
 		h.files.Close()
+		h.pathWrite.Lock()
+		h.workspaceMu.Lock()
 		h.recovery.Close()
+		h.paths.db.Close()
+		h.workspaceMu.Unlock()
+		h.pathWrite.Unlock()
 		_ = h.root.Close()
 	})
 }
@@ -205,7 +234,7 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, Failure("FORBIDDEN", "bootstrap只能由编辑器同源页面读取"))
 			return
 		}
-		data, _ := json.Marshal(h.info)
+		data, _ := json.Marshal(h.Info())
 		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		fmt.Fprintf(w, "window.__KAP_HOST__=%s;", data)
@@ -244,6 +273,14 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if len(auth) != len(h.info.Token) || subtle.ConstantTimeCompare([]byte(auth), []byte(h.info.Token)) != 1 {
 		writeError(w, http.StatusUnauthorized, Failure("UNAUTHORIZED", "本机认证失败"))
 		return
+	}
+	if r.URL.Path == "/__kap/paths" {
+		h.pathsHTTP(w, r)
+		return
+	}
+	if r.URL.Path == "/__kap/recovery" || r.URL.Path == "/__kap/windows" {
+		h.workspaceMu.RLock()
+		defer h.workspaceMu.RUnlock()
 	}
 	if r.URL.Path == "/__kap/recovery" {
 		h.recoveryHTTP(w, r)
@@ -390,7 +427,11 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, filestore.MaxExportBytes+1)
 		started := time.Now()
-		result, err := h.files.Export(r.Body, query.Get("filename"), query.Get("outputPath"), overwrite == "true")
+		write := h.files.Export
+		if query.Get("category") == "project" {
+			write = h.files.ExportProject
+		}
+		result, err := write(r.Body, query.Get("filename"), query.Get("outputPath"), overwrite == "true")
 		if err != nil {
 			h.record("error", "files", "export_failed", err.Error(), map[string]any{"bytes": r.ContentLength, "durationMs": time.Since(started).Milliseconds()})
 			writeError(w, 400, err)

@@ -146,10 +146,16 @@ type Store struct {
 	exports, baseURL, static string
 	closed                   bool
 	writeMu                  sync.Mutex
+	outputDir                func(string) string
 }
 
 func New(dataDir, baseURL, staticDir string) (*Store, error) {
-	exports, err := SafeWriteDirectory(filepath.Join(dataDir, "exports"))
+	return NewWithOutput(filepath.Join(dataDir, "exports"), baseURL, staticDir, nil)
+}
+
+// The host owns application preferences. Resolve once when the write starts.
+func NewWithOutput(directory, baseURL, staticDir string, resolver func(string) string) (*Store, error) {
+	exports, err := SafeWriteDirectory(directory)
 	if err != nil {
 		return nil, err
 	}
@@ -157,9 +163,15 @@ func New(dataDir, baseURL, staticDir string) (*Store, error) {
 		return nil, err
 	}
 	static, _ := filepath.EvalSymlinks(staticDir)
-	return &Store{tickets: map[string]*ticket{}, exports: exports, baseURL: strings.TrimRight(baseURL, "/"), static: static}, nil
+	return &Store{tickets: map[string]*ticket{}, exports: exports, baseURL: strings.TrimRight(baseURL, "/"), static: static, outputDir: resolver}, nil
 }
-func (s *Store) ExportsDir() string { return s.exports }
+func (s *Store) directory(name string) string {
+	if s.outputDir != nil {
+		return s.outputDir(name)
+	}
+	return s.exports
+}
+func (s *Store) ExportsDir() string { return s.directory("") }
 func (s *Store) Close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -235,6 +247,20 @@ func (s *Store) Export(reader io.Reader, filename, outputPath string, overwrite 
 }
 
 func (s *Store) exportLimited(reader io.Reader, filename, outputPath string, overwrite bool, limit int64) (Export, error) {
+	return s.exportWithRoute(reader, filename, outputPath, overwrite, limit, filename)
+}
+
+// Project names may end with "-production". Route project archives by the
+// producing command so a user-supplied name can't select another category.
+func (s *Store) ExportProject(reader io.Reader, filename, outputPath string, overwrite bool) (Export, error) {
+	switch strings.ToLower(filepath.Ext(filename)) {
+	case ".zip", ".kaproj", ".json":
+		return s.exportWithRoute(reader, filename, outputPath, overwrite, MaxExportBytes, "project.kaproj")
+	}
+	return Export{}, fail("INVALID_ARGUMENT", "工程文件格式不受支持")
+}
+
+func (s *Store) exportWithRoute(reader io.Reader, filename, outputPath string, overwrite bool, limit int64, route string) (Export, error) {
 	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
 	if err := ValidateName(filename); err != nil {
@@ -246,7 +272,7 @@ func (s *Store) exportLimited(reader io.Reader, filename, outputPath string, ove
 	unique := outputPath == ""
 	if unique {
 		extension := filepath.Ext(filename)
-		outputPath = filepath.Join(s.exports, strings.TrimSuffix(filename, extension)+"-"+time.Now().Format("20060102-150405")+"-"+id()[:8]+extension)
+		outputPath = filepath.Join(s.directory(route), strings.TrimSuffix(filename, extension)+"-"+time.Now().Format("20060102-150405")+"-"+id()[:8]+extension)
 	}
 	clean, err := LocalPath(outputPath)
 	if err != nil {

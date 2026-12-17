@@ -21,10 +21,10 @@ import (
 
 const databaseName = "workspace.sqlite3"
 
-func openWorkspaceDB(directory string) (*sql.DB, error) {
+func openLocalDB(directory, name string) (*sql.DB, error) {
 	// Don't allow SQLite or its sidecar files to follow a user-created link.
 	for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
-		info, err := os.Lstat(filepath.Join(directory, databaseName+suffix))
+		info, err := os.Lstat(filepath.Join(directory, name+suffix))
 		if err != nil && !os.IsNotExist(err) {
 			return nil, err
 		}
@@ -32,12 +32,20 @@ func openWorkspaceDB(directory string) (*sql.DB, error) {
 			return nil, errors.New("工作区数据库路径无效")
 		}
 	}
-	location := url.URL{Scheme: "file", Path: "/" + filepath.ToSlash(filepath.Join(directory, databaseName))}
+	location := url.URL{Scheme: "file", Path: "/" + filepath.ToSlash(filepath.Join(directory, name))}
 	db, err := sql.Open("sqlite3", location.String()+"?_journal_mode=WAL&_synchronous=FULL&_foreign_keys=on")
 	if err != nil {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
+	return db, nil
+}
+
+func openWorkspaceDB(directory, name string) (*sql.DB, error) {
+	db, err := openLocalDB(directory, name)
+	if err != nil {
+		return nil, err
+	}
 	_, err = db.Exec(`
  CREATE TABLE IF NOT EXISTS panel_layout (
    kind TEXT PRIMARY KEY, x INTEGER NOT NULL,y INTEGER NOT NULL,
@@ -202,7 +210,7 @@ type panelBounds struct {
 
 func (b panelBounds) valid() bool {
 	switch b.Kind {
-	case "tools", "diagnostics", "help", "report", "graph", "tutorial", "layout", "preview", "form", "small-form", "image", "video", "mechanics", "confirm":
+	case "paths", "tools", "diagnostics", "help", "report", "graph", "tutorial", "layout", "preview", "form", "small-form", "image", "video", "mechanics", "confirm":
 	default:
 		return false
 	}

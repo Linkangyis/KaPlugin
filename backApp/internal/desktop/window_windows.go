@@ -22,6 +22,8 @@ import (
 type Options struct {
 	Debug                          bool
 	StaticDir, DataDir, Executable string
+	ProfileDir                     string
+	OutputDirectory                func(string) string
 }
 
 var (
@@ -110,7 +112,10 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 	if _, err := loader.FindProc("CreateCoreWebView2EnvironmentWithOptions"); err != nil {
 		return fmt.Errorf("WebView2Loader.dll 不完整，请重新发布：%w", err)
 	}
-	profilePath := filepath.Join(options.DataDir, "profile")
+	profilePath := options.ProfileDir
+	if profilePath == "" {
+		profilePath = filepath.Join(options.DataDir, "profile")
+	}
 	if err := os.MkdirAll(profilePath, 0700); err != nil {
 		return err
 	}
@@ -204,7 +209,11 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 		// Return from WebView's binding callback before starting a modal loop.
 		dispatch(func() {
 			defer func() { saveDialogOpen = false }()
-			path, err := chooseNativeSavePath(hwnd, name, filepath.Join(options.DataDir, "exports"))
+			directory := filepath.Join(options.DataDir, "exports")
+			if options.OutputDirectory != nil {
+				directory = options.OutputDirectory(name)
+			}
+			path, err := chooseNativeSavePath(hwnd, name, directory)
 			result := map[string]string{"id": id, "path": path}
 			if err != nil {
 				result["error"] = err.Error()
@@ -217,6 +226,10 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 		return err
 	}
 	defer window.Unbind("kapHostChooseSave")
+	if err := installFilePicker(window, hwnd, dispatch, &saveDialogOpen); err != nil {
+		return err
+	}
+	defer window.Unbind("kapHostChoosePaths")
 	customFrame := false
 	lastWindowState := windowState(hwnd)
 	announceWindowState := func() {
