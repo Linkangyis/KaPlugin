@@ -1,3 +1,4 @@
+import {listFolders,mutateFolder} from './folders';
 import * as THREE from 'three';
 import { EditorError,type WorkspaceState,type ViewState,type PlaybackState,type Project,type Part,type Material,type Module,type Joint,type AssemblyStep,type CameraPreset,type Asset,type BoardStock,type Vec2,type Vec3 } from './types';
 import { createProject,createWorkspace,defaultMaterial,newId } from './defaults';
@@ -138,6 +139,11 @@ export class EditorEngine {
       }else result={results,...(aliases.size?{idMap:aliases.idMap}:{})};
     }else result=await this.mutate(draft,name,args);
     await reconcileMechanicsPartChanges(current,draft);
+    if(draft.folders?.length){
+      // Generated mechanisms can also retire parts. Keep organizational references in sync.
+      const retained=new Set(draft.parts.map(part=>part.id));
+      for(const folder of draft.folders)folder.partIds=folder.partIds.filter(id=>retained.has(id));
+    }
     this.commit(current,draft,name==='kap_edit_stage'?`建模阶段 · ${args.label}`:name==='kap_batch'?`批量编辑 · ${args.commands.length} 项`:name);
     if(Array.isArray(result.results))result.results=result.results.map((entry:Args)=>({...entry,projectId:draft.id,revision:draft.revision}));
     return this.result(draft,result);
@@ -173,6 +179,7 @@ export class EditorEngine {
     const g2=await readG2Command(project,name,args);if(g2)return this.result(project,g2);
     const mechanics=await readMechanicsCommand(project,name,args);
     if(mechanics!==null)return this.result(project,mechanics);
+    if(name==='kap_folder_list')return this.result(project,listFolders(project));
     if(name==='kap_part_normal_get'){
       const part=getPart(project,args.partId),material=partMaterial(project,part),side=args.side??'front';
       const back=normalMapKey(part,side)==='backNormalMap';
@@ -250,10 +257,11 @@ export class EditorEngine {
     getPart(project,id,true);project.parts=project.parts.filter(p=>p.id!==id);for(const m of project.modules)m.partIds=m.partIds.filter(p=>p!==id);project.joints=project.joints.filter(j=>j.partA!==id&&j.partB!==id);for(const step of project.steps)step.partIds=step.partIds.filter(p=>p!==id);if(project.layout)project.layout.placements=project.layout.placements.filter(p=>p.partId!==id);
   }
   private copyPart(project:Project,source:Part,name?:string,offset:Vec3=[10,0,0],moduleId=source.moduleId){
-    const part=clone(source);part.id=newId('part');part.name=name??`${source.name} 副本`;part.code=this.nextCode(project);part.position=part.position.map((n,i)=>n+offset[i]) as Vec3;part.locked=false;part.moduleId=moduleId;project.parts.push(part);if(moduleId)find(project.modules,moduleId).partIds.push(part.id);return part;
+    const part=clone(source);part.id=newId('part');part.name=name??`${source.name} 副本`;part.code=this.nextCode(project);part.position=part.position.map((n,i)=>n+offset[i]) as Vec3;part.locked=false;part.moduleId=moduleId;project.parts.push(part);if(moduleId)find(project.modules,moduleId).partIds.push(part.id);const folder=project.folders?.find(f=>f.partIds.includes(source.id));if(folder)folder.partIds.push(part.id);return part;
   }
   private nextCode(project:Project){let n=1;while(project.parts.some(p=>p.code===`P${String(n).padStart(2,'0')}`))n++;return`P${String(n).padStart(2,'0')}`;}
   private async mutate(project:Project,name:string,args:Args):Promise<Args>{
+    if(name.startsWith('kap_folder_'))return mutateFolder(project,name,args);
     const g2=await mutateG2Command(project,name,args);if(g2)return g2;
     const mechanics=await mutateMechanicsCommand(project,name,args);
     if(mechanics!==null)return mechanics;

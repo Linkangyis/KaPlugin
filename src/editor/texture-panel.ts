@@ -364,6 +364,7 @@ export function mountTexturePanel(host: HTMLElement, options: TexturePanelOption
   host.addEventListener('submit', event => { if ((event.target as Element).matches('[data-layer-form]')) { event.preventDefault(); event.stopPropagation(); void work(() => changeLayer()); } }, { signal });
   host.addEventListener('submit', event => { if ((event.target as Element).matches('[data-normal-form]')) { event.preventDefault(); event.stopPropagation(); void work(() => applyNormal(normalPanelChanges(host)), normalSuccess); } }, { signal });
   host.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
     const layer = selected(), target = event.target as Element;
     if (!layer || session.mode !== 'layers' || session.busy || part!.locked || !target.closest('.tp-layer-outline')) return;
     const canvas = host.querySelector<HTMLCanvasElement>('.tp-artwork'); if (!canvas) return;

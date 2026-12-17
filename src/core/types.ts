@@ -18,6 +18,8 @@ export interface Part {
   flipPrint?: boolean; printFeatures?: PrintFeature[];
 }
 export interface Module { id: string; name: string; color: string; partIds: string[]; notes: string }
+/** Organizational only. A part outside all folders appears at the root. */
+export interface LayerFolder { id:string; name:string; parentId:string|null; partIds:string[] }
 export interface Joint {
   id: string; name: string; type: 'tab-slot' | 'cross-lap' | 'glue';
   partA: string; partB: string; anchorA: Vec3; anchorB: Vec3;
@@ -94,6 +96,7 @@ export interface Project {
   schemaVersion: 1; id: string; name: string; revision: number;
   createdAt: string; updatedAt: string; settings: ProjectSettings;
   parts: Part[]; modules: Module[]; joints: Joint[];
+  folders?: LayerFolder[];
   materials: Material[]; assets: Asset[]; steps: AssemblyStep[]; cameras: CameraPreset[];
   manufacturing?: ManufacturingSettings; layout?: CutLayout;
   stocks?: BoardStock[];
