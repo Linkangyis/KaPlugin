@@ -31,6 +31,14 @@ args = ['--mcp']
 
 ## 自动化顺序
 
+### 层级文件夹
+
+`kap_folder_list` 返回直接成员、上级文件夹和根目录零件。先用 `kap_folder_create` 建组，传入 `name`、可选的 `parentId` 和 `partIds`。嵌套组可以在同一个 `kap_edit_stage` 中用 `as` 和 `$ref` 引用父目录。`kap_scene_query` 指定 `folderId` 可读取包含子目录的零件。
+
+`kap_folder_move` 指定 `folderId` 或 `partIds`，目标 `parentId` 为 null 表示根目录。`kap_folder_update` 可修改名称。`kap_folder_set_state` 可递归设置 `visible` 或 `locked`。`kap_folder_delete` 解散文件夹且保留全部零件。每次写入都建议传入刚读到的 `expectedRevision`。
+
+### 设计和导出
+
 1. 用 `kap_scene_query` 获取 `projectId`、`revision` 和目标 ID。只在需要时取详细几何。
 2. 每个模块调用一次 `kap_edit_stage`，写入前传 `expectedRevision`。各阶段之间用 `kap_preview_image` 查看结果。版本冲突时重新读取，断线后先核对上次写入状态。
 3. 用 `kap_physics_settings_set` 设置 `changes` 中的 `mechanismLoadMode` 和 `mechanismDurationSec`。按时长模式取 `duration`，完整输入周期取 `full-cycle`。独立受载检查可明确指定 `durationSec`。

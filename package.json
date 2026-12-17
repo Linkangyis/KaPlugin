@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4183 --strictPort",
     "catalog": "tsx scripts/generate-catalog.ts",
-    "test:ci": "tsx --test --test-concurrency=2 test/core.test.ts test/scene-query.test.ts test/multi-stock-domain.test.ts test/multi-stock-manufacturing.test.ts test/assembly-paths.test.ts test/production-preflight.test.ts test/production-export.test.ts test/illustrator-cut.test.ts test/coreldraw-cut.test.ts test/gear-profile.test.ts test/gear-demo-production.test.ts test/ground-physics-coverage.test.ts test/mechanism-load-settings.test.ts test/mechanism-execution-error.test.ts test/physics-glue-groups.test.ts test/print-label-settings.test.ts test/client-log.test.ts",
+    "test:ci": "tsx --test --test-concurrency=2 test/core.test.ts test/scene-query.test.ts test/folder-context-browser.test.ts test/multi-stock-domain.test.ts test/multi-stock-manufacturing.test.ts test/assembly-paths.test.ts test/production-preflight.test.ts test/production-export.test.ts test/illustrator-cut.test.ts test/coreldraw-cut.test.ts test/gear-profile.test.ts test/gear-demo-production.test.ts test/ground-physics-coverage.test.ts test/mechanism-load-settings.test.ts test/mechanism-execution-error.test.ts test/physics-glue-groups.test.ts test/print-label-settings.test.ts test/client-log.test.ts",
     "package:windows": "pwsh -NoProfile -File scripts/package-windows.ps1",
     "test": "tsx --test --test-concurrency=4 test/*.test.ts"
   },

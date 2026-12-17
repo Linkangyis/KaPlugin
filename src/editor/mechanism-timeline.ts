@@ -137,7 +137,7 @@ export function mountMechanismTimeline(container:HTMLElement,options:MechanismTi
     });
   },{signal:abort.signal});
   selector.addEventListener('change',()=>{cancelScrub();selected=selector.value;try{const controller=readController();controller.reset();update(controller.state);}catch(error){report(error);}},{signal:abort.signal});
-  slider.addEventListener('pointerdown',()=>{if(slider.disabled)return;dragging=true;run(()=>{readController().pause();update(readController().state);});},{signal:abort.signal});
+  slider.addEventListener('pointerdown',event=>{if(event.button!==0||slider.disabled)return;dragging=true;run(()=>{readController().pause();update(readController().state);});},{signal:abort.signal});
   slider.addEventListener('input',()=>{if(slider.disabled||!ready())return;const controller=readController(),range=state!.timeRangeSec;
     // Native range values use a shorter decimal serialization. Reapply the
     // exact declared endpoints before invoking the strict physical-domain seek.

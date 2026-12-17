@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {zipProject,decodeProject} from '../src/io/project';
+import {sceneQuery} from '../src/mcp/scene-query';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { EditorEngine,DOMAIN_TOOLS } from '../src/core/engine';
@@ -237,6 +239,50 @@ test('normal maps execute through the same core entry',async()=>{
   const {engine,projectId}=await setup(),part=await call(engine,'kap_part_create',partArgs(projectId));
   await call(engine,'kap_part_normal_set',{projectId,partId:part.id,changes:{source:'height',heightMm:.5,printEnabled:true}});
   const result=await call(engine,'kap_part_normal_get',{projectId,partId:part.id});assert.equal(result.settings.source,'height');assert.equal(result.settings.printEnabled,true);
+});
+
+test('nested folders are atomic, persist independently of production modules and support stage references',async()=>{
+  const {engine,projectId}=await setup();
+  const run=(name:string,args:Record<string,unknown>={})=>call(engine,'kap_'+name,{projectId,...args});
+  const a=(await run('part_create',{code:'A'})).id,b=(await run('part_create',{code:'B'})).id;
+  const module=(await run('module_create',{partIds:[a,b]})).id;
+  const initial=engine.getProject(projectId);
+  const stage=await run('edit_stage',{label:'整理墙体',expectedRevision:initial.revision,commands:[
+    {name:'kap_folder_create',as:'house',args:{name:'小屋',partIds:[a]}},
+    {name:'kap_folder_create',as:'wall',args:{name:'墙体',parentId:{$ref:'house'},partIds:[b]}}
+  ]});
+  const {house,wall}=stage.idMap;
+  await run('folder_update',{folderId:wall,name:'侧墙'});
+  assert.deepEqual(sceneQuery(engine,{projectId,folderId:house}).parts.map(p=>p.code),['A','B']);
+  assert.deepEqual(engine.getProject(projectId).modules,initial.modules);
+  assert.equal(engine.getProject(projectId).parts[1].moduleId,module);
+  const before=engine.getProject(projectId);
+  await assert.rejects(run('folder_move',{folderId:house,parentId:wall}),{code:'INVALID_REFERENCE'});
+  await assert.rejects(run('folder_move',{partIds:[a],parentId:'expired'}),{code:'NOT_FOUND'});
+  await assert.rejects(run('folder_update',{folderId:wall,name:'过期',expectedRevision:0}),{code:'REVISION_CONFLICT'});
+  assert.deepEqual(engine.getProject(projectId),before);
+  const reopened=await decodeProject(await zipProject(before),'house.kaproj');
+  assert.deepEqual(reopened.folders,before.folders);
+  await run('folder_set_state',{folderId:house,visible:false});
+  assert.ok(engine.getProject(projectId).parts.every(p=>!p.visible));
+  await run('folder_set_state',{folderId:wall,locked:true});
+  await assert.rejects(run('folder_set_state',{folderId:house,visible:true}),{code:'LOCKED'});
+  assert.ok(engine.getProject(projectId).parts.every(p=>!p.visible));
+  await run('folder_set_state',{folderId:house,locked:false});
+  await run('folder_move',{partIds:[a],parentId:wall});
+  const copy=(await run('part_duplicate',{partId:a})).id;
+  assert.ok((await run('folder_list')).folders[1].partIds.includes(copy));
+  await run('part_delete',{partId:copy});
+  await run('folder_delete',{folderId:house});
+  assert.deepEqual((await run('folder_list')).folders,[{id:wall,name:'侧墙',parentId:null,partIds:[b,a]}]);
+  await run('history_undo');assert.equal((await run('folder_list')).folders[1].parentId,house);
+  await run('history_redo');await run('folder_delete',{folderId:wall});
+  assert.deepEqual((await run('folder_list')).rootPartIds,[a,b]);
+  for(const folders of [
+    [{id:'bad',name:'A',parentId:'bad',partIds:[]}],
+    [{id:'bad',name:'A',parentId:null,partIds:['missing']}],
+    [{id:'a',name:'A',parentId:null,partIds:[a]},{id:'b',name:'B',parentId:null,partIds:[a]}]
+  ])await assert.rejects(run('project_import_data',{project:{...initial,folders},replace:true}),{code:'INVALID_REFERENCE'});
 });
 
 test('every advertised legacy core tool has been executed; mechanics has a separate real-engine complete inventory suite',()=>{

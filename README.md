@@ -10,7 +10,7 @@
 
 [![Windows CI](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml)
 [![Windows x64](https://img.shields.io/badge/Windows-x64-1676BD)](https://github.com/Linkangyis/KaPlugin/releases/latest)
-[![MCP](https://img.shields.io/badge/MCP-251%20tools-287A61)](docs/mcp.md)
+[![MCP](https://img.shields.io/badge/MCP-257%20tools-287A61)](docs/mcp.md)
 
 [下载 Windows 便携版](https://github.com/Linkangyis/KaPlugin/releases/latest)　·　[入门教程](docs/getting-started.md)　·　[文档目录](docs/README.md)　·　[更新记录](CHANGELOG.md)
 

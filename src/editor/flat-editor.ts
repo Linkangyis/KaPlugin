@@ -11,10 +11,15 @@ export class FlatEditor {
     this.svg=el('svg',{class:'flat-svg',role:'img','aria-label':'二维卡纸刀模编辑器',tabindex:0}) as SVGSVGElement;this.hint=document.createElement('div');this.hint.className='flat-hint';this.hint.setAttribute('aria-live','polite');host.append(this.svg,this.hint);
     this.svg.addEventListener('pointerdown',e=>this.pointerDown(e));this.svg.addEventListener('pointermove',e=>this.pointerMove(e));this.svg.addEventListener('pointerup',e=>this.pointerUp(e));this.svg.addEventListener('pointercancel',e=>this.pointerUp(e));this.svg.addEventListener('dblclick',e=>this.addPoint(e));this.svg.addEventListener('contextmenu',e=>e.preventDefault());
     this.svg.addEventListener('wheel',e=>this.zoomAt(e),{passive:false});
-    this.svg.addEventListener('keydown',e=>{if(e.key==='Enter'&&this.drawPoints){e.preventDefault();this.finishDrawing();}if(e.key==='Escape'){this.drawPoints=null;this.render();}if(e.key==='0'){e.preventDefault();this.viewBox=null;this.render();}});
+    this.svg.addEventListener('keydown',e=>{if(e.key==='Enter'&&this.drawPoints){e.preventDefault();this.finishDrawing();}if(e.key==='Escape'&&this.drawPoints){e.preventDefault();this.cancelDrawing();}if(e.key==='0'){e.preventDefault();this.resetView();}});
   }
   setPart(part:Part|null,project:Project|null){const changed=this.part?.id!==part?.id||this.project?.id!==project?.id;this.part=part;this.project=project;if(changed)this.viewBox=null;this.render();}
   beginPolygon(onDone:(outline:Vec2[])=>void){this.drawPoints=[];this.onDraw=onDone;this.render();this.svg.focus();}
+  get drawingCount(){return this.drawPoints?.length;}
+  resetView(){this.viewBox=null;this.render();}
+  cancelDrawing(){this.drawPoints=null;this.onDraw=undefined;this.render();}
+  undoPoint(){this.drawPoints?.pop();this.render();this.svg.focus();}
+  insertAt(x:number,y:number){return this.addPoint(new MouseEvent('dblclick',{clientX:x,clientY:y}));}
   finishDrawing(){if(this.drawPoints&&this.drawPoints.length>=3){const points=this.drawPoints;this.drawPoints=null;this.onDraw?.(points);}this.render();}
   private point(e:PointerEvent|MouseEvent):Vec2{const p=this.svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const local=p.matrixTransform(this.svg.getScreenCTM()!.inverse());const snap=this.project?.settings.snap?this.project.settings.gridSize:0;return [snap?Math.round(local.x/snap)*snap:+local.x.toFixed(3),snap?Math.round(-local.y/snap)*snap:+(-local.y).toFixed(3)];}
   private zoomAt(e:WheelEvent){

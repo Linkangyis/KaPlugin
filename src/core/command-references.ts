@@ -4,7 +4,7 @@ export interface CommandCreatorDefinition {primary: 'id';outputs: readonly strin
 export type CommandCreatorRegistry = Readonly<Record<string, CommandCreatorDefinition>>;
 type ReferenceOutput = string | string[];
 type CommandResult = Record<string, unknown>;
-const legacyCreator = /^kap_(?:(part|module|joint|material|asset|step|camera|stock)_(create|duplicate)|texture_layer_(add|duplicate))$/;
+const legacyCreator = /^kap_(?:folder_create|(part|module|joint|material|asset|step|camera|stock)_(create|duplicate)|texture_layer_(add|duplicate))$/;
 
 /** Stage-only named outputs. No object paths, indexing, forward references or evaluation. */
 export class StageCommandReferences {

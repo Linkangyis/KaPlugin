@@ -1,0 +1,9 @@
+.kap-context-menu.kap-menu-panel{width:230px;min-width:0;max-height:calc(100vh - 12px);z-index:12000;outline:0;user-select:none}
+.kap-context-menu .context-title{margin:0 8px;padding:5px 2px 2px;font:11px/16px "Segoe UI","Microsoft YaHei",sans-serif;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kap-context-menu .kap-menu-item{padding:5px 10px;font-size:12px;min-height:29px}
+.kap-context-menu .kap-menu-item kbd{font-size:10px}
+.kap-context-menu .kap-menu-separator{margin:4px 6px;background:#484848}
+.kap-context-menu .kap-menu-item:disabled{opacity:.43}
+.kap-context-menu .kap-menu-item:focus-visible{outline:1px solid #6ca4bf;outline-offset:-1px}
+.editor-app.hide-timeline{grid-template-rows:28px 44px 34px minmax(190px,1fr) 0 0 24px}
+.editor-app.hide-timeline .timeline,.editor-app.hide-timeline .timeline-resizer{visibility:hidden;overflow:hidden;padding:0;border:0}

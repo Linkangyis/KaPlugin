@@ -1,6 +1,6 @@
 # KaPlugin Editor MCP 工具目录
 
-共 251 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
+共 257 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
 
 ## kap_scene_query
 
@@ -41,6 +41,12 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
       "type": "string",
       "minLength": 1,
       "maxLength": 256
+    },
+    "folderId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "只查看该层级文件夹及子目录里的零件。由 kap_folder_list 获取 ID。"
     },
     "offset": {
       "type": "integer",
@@ -714,6 +720,55 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
               "visible",
               "locked",
               "notes"
+            ]
+          },
+          "minItems": 0
+        },
+        "folders": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "pattern": "\\S"
+              },
+              "parentId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "partIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "minItems": 0,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "parentId",
+              "partIds"
             ]
           },
           "minItems": 0
@@ -8308,6 +8363,240 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     "projectId",
     "cameraId",
     "changes"
+  ]
+}
+```
+
+## kap_folder_list
+
+列出层级树的文件夹、上级 ID、直接成员 partIds 及根目录零件 rootPartIds。层级与生产模块独立。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_folder_create
+
+创建层级文件夹，parentId 为空时建在根目录。传入 partIds 可直接将零件编组，不改变模块和装配。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "\\S"
+    },
+    "parentId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "partIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "projectId",
+    "name"
+  ]
+}
+```
+
+## kap_folder_update
+
+重命名层级文件夹。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "folderId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "projectId",
+    "folderId",
+    "name"
+  ]
+}
+```
+
+## kap_folder_move
+
+将 folderId 所指的整个文件夹，或 partIds 中的零件移到 parentId 指定的目录。二选一，parentId 为 null 时移至根目录。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "folderId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "parentId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "projectId",
+    "parentId"
+  ]
+}
+```
+
+## kap_folder_delete
+
+解散文件夹。其直属零件和子文件夹移回上一级，所有零件保留。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "folderId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  },
+  "required": [
+    "projectId",
+    "folderId"
+  ]
+}
+```
+
+## kap_folder_set_state
+
+整组显示、隐藏、锁定或解锁，包含全部子文件夹。一次仅指定 visible 或 locked。锁定零件需要先解锁才能修改可见性。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "folderId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "visible": {
+      "type": "boolean"
+    },
+    "locked": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "folderId"
   ]
 }
 ```

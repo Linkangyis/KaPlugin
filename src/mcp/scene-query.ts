@@ -1,4 +1,5 @@
 import Ajv from 'ajv';
+import {folderIndex} from '../core/folders';
 import type {EditorEngine} from '../core/engine';
 import {measureParts,partBounds} from '../core/geometry';
 import {EditorError,type Part,type ToolDefinition} from '../core/types';
@@ -15,6 +16,7 @@ export const SCENE_QUERY_TOOLS:ToolDefinition[]=[{
       partIds:{type:'array',items:id,uniqueItems:true},
       codes:{type:'array',items:{type:'string'},uniqueItems:true},
       moduleId:id,
+      folderId:{...id,description:'只查看该层级文件夹及子目录里的零件。由 kap_folder_list 获取 ID。'},
       offset:{type:'integer',minimum:0},
       limit:{type:'integer',minimum:1,maximum:100},
       includeGeometry:{type:'boolean'},
@@ -23,13 +25,15 @@ export const SCENE_QUERY_TOOLS:ToolDefinition[]=[{
   annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
 }];
 const validate=new Ajv({allErrors:true}).compile(SCENE_QUERY_TOOLS[0].inputSchema);
-type QueryArguments={projectId?:string;query?:string;partIds?:string[];codes?:string[];moduleId?:string;offset?:number;limit?:number;includeGeometry?:boolean};
+type QueryArguments={projectId?:string;query?:string;partIds?:string[];codes?:string[];moduleId?:string;folderId?:string;offset?:number;limit?:number;includeGeometry?:boolean};
 const candidate=(part:Part)=>({id:part.id,code:part.code,name:part.name,moduleId:part.moduleId});
 
 /** Read-only, DOM-free projection. The project and any returned arrays are snapshots. */
 export function sceneQuery(engine:EditorEngine,args:QueryArguments={}){
   if(!validate(args))throw new EditorError('INVALID_ARGUMENT','场景查询参数无效',validate.errors?.map(error=>({path:error.instancePath,message:error.message,params:error.params})));
   const project=engine.getProject(args.projectId),state=engine.state;
+  const folders=folderIndex(project);
+  const inFolder=args.folderId?new Set(folders.descendants(args.folderId).flatMap(folder=>folder.partIds)):null;
   const byId=new Map(project.parts.map(part=>[part.id,part]));
   if(args.moduleId!==undefined&&!project.modules.some(module=>module.id===args.moduleId))throw new EditorError('NOT_FOUND','查询模块不存在',{moduleId:args.moduleId});
   const missingPartIds=args.partIds?.filter(partId=>!byId.has(partId));
@@ -42,7 +46,7 @@ export function sceneQuery(engine:EditorEngine,args:QueryArguments={}){
   if(ambiguous?.length)throw new EditorError('AMBIGUOUS_CODE','零件编号重复，请选择候选 ID 后使用 partIds 查询',{codes:ambiguous,candidates:ambiguous.flatMap(code=>byCode.get(code)!.map(candidate))});
 
   const partIds=args.partIds===undefined?null:new Set(args.partIds),codes=args.codes===undefined?null:new Set(args.codes),query=args.query?.trim().toLocaleLowerCase();
-  const matches=project.parts.filter(part=>(!partIds||partIds.has(part.id))&&(!codes||codes.has(part.code))&&(args.moduleId===undefined||part.moduleId===args.moduleId)&&(!query||part.name.toLocaleLowerCase().includes(query)||part.code.toLocaleLowerCase().includes(query)));
+  const matches=project.parts.filter(part=>(!inFolder||inFolder.has(part.id))&&(!partIds||partIds.has(part.id))&&(!codes||codes.has(part.code))&&(args.moduleId===undefined||part.moduleId===args.moduleId)&&(!query||part.name.toLocaleLowerCase().includes(query)||part.code.toLocaleLowerCase().includes(query)));
   const offset=args.offset??0,limit=args.limit??30,page=matches.slice(offset,offset+limit);
   const jointIds=new Map<string,string[]>(),stepIds=new Map<string,string[]>();
   for(const joint of project.joints)for(const partId of new Set([joint.partA,joint.partB])){const entries=jointIds.get(partId)??[];entries.push(joint.id);jointIds.set(partId,entries);}
@@ -58,6 +62,7 @@ export function sceneQuery(engine:EditorEngine,args:QueryArguments={}){
       bounds:'localBounds 为局部毫米包围盒，worldBounds 包含实际轮廓顶点旋转后的厚度范围。',
     },
     selection:selected,
+    folders:(project.folders??[]).map(({id,name,parentId,partIds})=>({id,name,parentId,directPartCount:partIds.length})),
     counts:{parts:project.parts.length,modules:project.modules.length,joints:project.joints.length,steps:project.steps.length,materials:project.materials.length,assets:project.assets.length},
     settings:{defaultThickness:project.settings.defaultThickness,clearance:project.settings.clearance,gridSize:project.settings.gridSize,snap:project.settings.snap},
     ...(project.manufacturing?{manufacturing:project.manufacturing}:{}),
@@ -66,7 +71,7 @@ export function sceneQuery(engine:EditorEngine,args:QueryArguments={}){
     parts:page.map(part=>{
       const bounds=partBounds(part);
       return{
-        id:part.id,code:part.code,name:part.name,moduleId:part.moduleId,materialId:part.materialId,
+        id:part.id,code:part.code,name:part.name,moduleId:part.moduleId,folderId:folders.owner.get(part.id)??null,materialId:part.materialId,
         visible:part.visible,locked:part.locked,position:part.position,rotation:part.rotation,thickness:part.thickness,
         localBounds:{min:[bounds.x,bounds.y,-part.thickness/2],max:[bounds.maxX,bounds.maxY,part.thickness/2],size:[bounds.width,bounds.height,part.thickness]},
         worldBounds:measureParts([part]).bounds,holeCount:part.holes.length,

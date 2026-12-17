@@ -116,7 +116,7 @@ export class EditorViewport {
     for (const part of project.parts) {
       let button = this.labelNodes.get(part.id);
       if (!button) {
-        button = document.createElement('button'); button.type = 'button';
+        button = document.createElement('button'); button.type = 'button'; button.dataset.viewportPart = part.id;
         button.style.cssText = 'position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;border:1px solid #707070;border-radius:3px;background:#292929df;color:#ddd;font:10px Arial,sans-serif;padding:3px 5px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
         button.addEventListener('click', e => { e.stopPropagation(); this.callbacks.onSelect(e.shiftKey ? [...new Set([...this.selection, part.id])] : [part.id]); });
         this.labelNodes.set(part.id, button); this.labels.appendChild(button);
@@ -226,15 +226,17 @@ export class EditorViewport {
     if (this.transformed) { this.transformed = false; return; }
     if (this.view.autoSelect === false && this.view.tool !== 'select') return;
     if (!start || event.button !== 0 || Math.hypot(event.clientX - start[0], event.clientY - start[1]) > CLICK_DISTANCE_PX || !this.assembly) return;
-    const rect = this.renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
-    ray.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), this.camera);
-    const hit = ray.intersectObjects([...this.assembly.parts.values()].filter(r => r.group.visible).map(r => r.mesh), false)[0];
-    const id = hit?.object.userData.partId as string | undefined;
+    const id = this.partAt(event);
     const multiple=event.shiftKey||event.ctrlKey||event.metaKey;
     if (!id) { if (!multiple) this.callbacks.onSelect([]); return; }
     this.callbacks.onSelect(multiple ? this.selection.includes(id) ? this.selection.filter(x => x !== id) : [...this.selection, id] : [id]);
   }
-  private pointerRay(event:PointerEvent){const rect=this.renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1),this.camera);return ray;}
+  partAt(event:Pick<MouseEvent,'clientX'|'clientY'>):string|undefined{
+    if(!this.assembly)return;
+    const objects=[...this.assembly.parts.values()].filter(r=>r.group.visible).map(r=>r.mesh);
+    return this.pointerRay(event).intersectObjects(objects,false)[0]?.object.userData.partId;
+  }
+  private pointerRay(event:Pick<MouseEvent,'clientX'|'clientY'>){const rect=this.renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1),this.camera);return ray;}
   private beginInputDrag(event:PointerEvent){
     if(event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||this.inputDrag||!this.currentMechanism||!this.callbacks.onMechanismInput||!this.assembly||!this.project?.mechanics||this.view.mode==='2d')return;
     const data=this.project.mechanics,mechanism=data.mechanisms.find(m=>m.id===this.currentMechanism!.mechanismId),drives=data.drives.filter(d=>mechanism?.driveIds.includes(d.id));if(drives.length!==1)return;

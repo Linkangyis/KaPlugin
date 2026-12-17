@@ -1,3 +1,4 @@
+import {folderIssue} from './folders';
 import { EditorError,type Diagnostic,type Project,type WorkspaceState } from './types';
 import { normalizeProfile,partArea,jointCheck } from './geometry';
 import { validateProjectSchema,validateWorkspaceSchema } from './schema';
@@ -10,7 +11,8 @@ export function validateProject(project:Project):Diagnostic[]{
   if(!validateProjectSchema(project))return(validateProjectSchema.errors??[]).map(error=>({severity:'error',code:'INVALID_ARGUMENT',message:`工程结构不合法：${error.instancePath} ${error.message}`,field:error.instancePath}));
   const add=(code:string,message:string,extra:Partial<Diagnostic>={})=>diagnostics.push({severity:'error',code,message,...extra});
   const ids=new Set<string>();
-  for(const entity of [project,...project.parts,...project.modules,...project.joints,...project.materials,...project.assets,...project.steps,...project.cameras,...(project.stocks??[])]){if(ids.has(entity.id))add('INVALID_REFERENCE',`重复ID：${entity.id}`);ids.add(entity.id);}
+  for(const entity of [project,...project.parts,...(project.folders??[]),...project.modules,...project.joints,...project.materials,...project.assets,...project.steps,...project.cameras,...(project.stocks??[])]){if(ids.has(entity.id))add('INVALID_REFERENCE',`重复ID：${entity.id}`);ids.add(entity.id);}
+  const issue=folderIssue(project);if(issue)add('INVALID_REFERENCE',issue,{field:'folders'});
   const parts=new Map(project.parts.map(p=>[p.id,p])),modules=new Map(project.modules.map(m=>[m.id,m])),materials=new Map(project.materials.map(m=>[m.id,m])),assets=new Map(project.assets.map(a=>[a.id,a])),cameras=new Map(project.cameras.map(c=>[c.id,c])),stocks=new Map((project.stocks??[]).map(stock=>[stock.id,stock]));
   diagnostics.push(...validateMechanics(project));
   if(!project.materials.length)add('INVALID_REFERENCE','工程至少需要一种材质');
