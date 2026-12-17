@@ -185,10 +185,8 @@ KAPROJ 保存全部工程与图像资源。完整生产 ZIP 包括印刷、切�
 在静态构建完成后运行：
 
 ```powershell
-cd D:\XListCom\KaPluginEditor
-node scripts/mcp-product-check.mjs
-# 最终目录验收也可显式指定：
-node scripts/mcp-product-check.mjs --executable C:\KaPluginEditor\KaPluginEditor.exe --static-dir D:\XListCom\KaPluginUserApp\static
+# 从源码根目录验证便携包
+node scripts/mcp-product-check.mjs --executable .\tmp\portable\KaPluginEditor\KaPluginEditor.exe --static-dir .\tmp\portable\KaPluginEditor\static
 ```
 
 测试启动自己的隐藏 `--serve` 主机和 `--mcp` 子进程，使用隔离 Playwright 浏览器打开真实产品页面。所有领域编辑走真实 STDIO 工具，HTTP 轮询由产品前端完成；不会调用内置示例，也不修改全局 MCP 配置或正常客户端数据。
