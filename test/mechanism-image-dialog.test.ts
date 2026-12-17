@@ -5,7 +5,7 @@ import {EditorEngine} from '../src/core/engine';
 import {createGearMechanismDemo} from '../src/io/gear-demo';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('图片窗口选择真实机构/current/独立秒数，PNG质量明确灰态并丢弃过期预览',{timeout:90000},async()=>{
+test('图片窗口选择真实机构/current/独立秒数，PNG质量明确灰态并丢弃过期预览',{},async()=>{
   const engine=new EditorEngine(),demo=await createGearMechanismDemo(engine),project=engine.getProject(demo.projectId);
   const server=await startBrowserTestServer('mechanism-image-dialog','/__mechanism_image_dialog','<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/src/editor/style.css"></head><body></body></html>');let browser:Browser|undefined;
   try{

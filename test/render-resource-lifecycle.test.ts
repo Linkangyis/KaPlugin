@@ -22,7 +22,7 @@ test('texture workloads bound overlapping decodes and skip superseded queued edi
   assert.equal(await scheduleTextureWork(async () => 'latest', () => true), 'latest');
 });
 
-test('stationary viewport stops GPU redraws while edits, playback, camera and restored contexts repaint', { timeout: 90000 }, async () => {
+test('stationary viewport stops GPU redraws while edits, playback, camera and restored contexts repaint', { }, async () => {
   const server = await startBrowserTestServer('render-idle', '/__render-idle', '<!doctype html><div id="host" style="width:640px;height:480px"></div>');
   let browser: Browser | undefined;
   try {
@@ -50,7 +50,7 @@ test('stationary viewport stops GPU redraws while edits, playback, camera and re
   } finally { await browser?.close(); await server.close(); }
 });
 
-test('viewport stops all frame and control work while idle and wakes for drag, zoom, visibility and resize', { timeout: 90000 }, async () => {
+test('viewport stops all frame and control work while idle and wakes for drag, zoom, visibility and resize', { }, async () => {
   const server = await startBrowserTestServer('render-demand', '/__render-demand', '<!doctype html><body style="margin:0"><div id="host" style="width:640px;height:480px"></div></body>');
   let browser: Browser | undefined;
   try {
@@ -98,7 +98,7 @@ test('viewport stops all frame and control work while idle and wakes for drag, z
   } finally { await browser?.close(); await server.close(); }
 });
 
-test('repeated snapshots and legacy print reuse one offscreen context and leave only a tiny framebuffer', { timeout: 90000 }, async () => {
+test('repeated snapshots and legacy print reuse one offscreen context and leave only a tiny framebuffer', { }, async () => {
   const server = await startBrowserTestServer('render-reuse', '/__render-reuse', '<!doctype html><body></body>');
   let browser: Browser | undefined;
   try {

@@ -1,4 +1,5 @@
 import type {Diagnostic,Project} from '../core/types';
+import {getPhysicsSettings} from '../physics/types';
 import {beginExportProgress} from '../io/export-progress';
 import {prepareIsolatedUnifiedMechanismRuntime} from './unified-runtime';
 import {runConstructionWorker} from './check-tools';
@@ -41,13 +42,13 @@ export function aggregateMechanismProductionStage(report:MechanismProductionRepo
 const cache=new Map<string,MechanismProductionReport>();
 export function clearMechanismProductionCache(){cache.clear();}
 
-/** A production pass consumes a whole actual source product, original material
- * geometry and BOTH complete loaded working cycles. No short playback/pilot or
- * supported-frame report can satisfy this boundary. */
+/** Full source/material geometry, plus both loaded intervals selected in the
+ * project. Duration-only coverage is explicit and never called a full cycle. */
 export async function checkMechanismProduction(project:Project,onProgress:(message:string)=>void=()=>{},signal?:AbortSignal,options:{skipPhysicsReason?:string}={}):Promise<MechanismProductionReport>{
   const started=performance.now(),sourceDigest=await groundPhysicsSourceDigest(project),key=sourceDigest;
+  const settings=getPhysicsSettings(project),timed=settings.mechanismLoadMode!=='full-cycle',durationSec=settings.mechanismDurationSec??1;
   const report:MechanismProductionReport={projectId:project.id,revision:project.revision,status:'incomplete',sourceDigest,sourcePartIds:project.parts.map(part=>part.id),diagnostics:[],checks:[],elapsedMs:0,
-    scope:'完整真实板件、原始构造与运动工作域，加正反完整实际输入周期的自由机架受载及稳定性。孔轴/导轨为理想刚性居中，材料密度与地面摩擦为声明参数；不证明真实木料、胶水强度、加工误差或耐久。'};
+    scope:`完整真实板件、原始构造与运动工作域，加${timed?`正反每向 ${durationSec} 秒（仅该时段，非完整受载周期）`:'正反完整实际输入周期'}的自由机架受载及稳定性。孔轴/导轨为理想刚性居中，材料密度与地面摩擦为声明参数；不证明真实木料、胶水强度、加工误差或耐久。`};
   const finish=()=>{report.elapsedMs=performance.now()-started;return report;};
   const reject=(code:string,message:string,extra:Partial<Diagnostic>={})=>{report.diagnostics.push({severity:'error',code,message,...extra});};
   if(signal?.aborted){report.status='cancelled';reject('MECHANISM_PHYSICS_CANCELLED','机构生产检查已取消');return finish();}
@@ -77,17 +78,19 @@ export async function checkMechanismProduction(project:Project,onProgress:(messa
     if(members.length!==memberSet.size||members.length!==project.parts.length||project.parts.some(part=>!memberSet.has(part.id)))return blockPhysics('MECHANISM_PHYSICS_MATERIAL_COVERAGE_MISSING','受载机构必须覆盖本产品的全部真实板件，每片只能属于一个实际刚体；没有归属的板件不能在生产中忽略。');
     if(groundPhysicsFamily(project,mechanism.id)==='unsupported')return blockPhysics('MECHANISM_LOAD_CHECK_UNAVAILABLE','该扩展机构的完整受载后端尚未完成；构造与运动检查结果已保留，但不能代替自由机架的物理生产检查。');
     row.physicsStatus='incomplete';
-    const runtime=await prepareIsolatedUnifiedMechanismRuntime(project,mechanism.id);
-    try{row.requiredInputTurns=Number(runtime.reset().fullPoseRepeatInputTurns);}finally{runtime.dispose();}
-    if(!Number.isFinite(row.requiredInputTurns)||row.requiredInputTurns<=0)throw new Error('生产受载没有可验证的完整输入周期');
-    const request={mode:'free-ground' as const,driveReaction:'frame' as const,direction:'both' as const,minimumInputTurns:row.requiredInputTurns};
+    if(timed){if(!Number.isFinite(durationSec)||durationSec<=0)throw new Error('机构受载时长必须为正数');row.requiredInputTurns=0;}
+    else{const runtime=await prepareIsolatedUnifiedMechanismRuntime(project,mechanism.id);
+      try{row.requiredInputTurns=Number(runtime.reset().fullPoseRepeatInputTurns);}finally{runtime.dispose();}
+      if(!Number.isFinite(row.requiredInputTurns)||row.requiredInputTurns<=0)throw new Error('生产受载没有可验证的完整输入周期');}
+    const request={mode:'free-ground' as const,driveReaction:'frame' as const,direction:'both' as const,...(timed?{durationSec}:{minimumInputTurns:row.requiredInputTurns})};
     const physical=typeof Worker!=='undefined'?await runMechanismPhysicsWorker(project,mechanism.id,request,controller.signal,(ratio,message)=>progress(.25+.75*ratio,message)):await (await import('./floating-physics-report')).inspectGroundMechanismDynamics(project,mechanism.id,{...request,signal:controller.signal,onProgress:(ratio,message)=>progress(.25+.75*ratio,message)});
     controller.signal.throwIfAborted();
     if(physical.model!=='ideal-free-ground-board-mechanism-boundary-contact')throw new Error('生产受载返回了错误的支撑模型');row.physics=physical;row.physicsStatus=physical.status;row.physicsReason=physical.reason;
     if(physical.sourceDigest!==sourceDigest||await groundPhysicsSourceDigest(project)!==sourceDigest)throw new Error('生产受载源轮廓、板材、连接或参数已改变');
+    if(physical.executionError){report.status='incomplete';row.physicsStatus='incomplete';row.physicsReason=physical.reason;reject(physical.executionError.code,physical.reason??physical.executionError.message,{mechanismId:mechanism.id});return finish();}
     const problem=groundPhysicalCoverageProblem(physical,project,request);
     if(physical.status!=='passed'||physical.freeWorldFrameSupport!=='validated-declared-model'||problem){report.status=physical.status==='failed'?'failed':physical.status==='cancelled'?'cancelled':'incomplete';row.physicsStatus=report.status;row.physicsReason=physical.reason??problem??'完整自由机架受载尚未通过';reject('MECHANISM_PRODUCTION_PHYSICS_UNVERIFIED',row.physicsReason,{mechanismId:mechanism.id});return finish();}
-    progress(1,'完整机构材料、正反受载与稳定性通过');report.status='passed';finish();cache.set(key,structuredClone(report));while(cache.size>4)cache.delete(cache.keys().next().value!);return report;
+    progress(1,timed?`机构材料与正反每向 ${durationSec} 秒受载检查通过`:'完整机构材料、正反受载与稳定性通过');report.status='passed';finish();cache.set(key,structuredClone(report));while(cache.size>4)cache.delete(cache.keys().next().value!);return report;
   }catch(error){report.status=controller.signal.aborted?'cancelled':'incomplete';const message=controller.signal.aborted?'机构生产检查已取消，缺失覆盖不能算通过':error instanceof Error?error.message:String(error);for(const row of report.checks){if(row.physicsStatus==='incomplete'||row.physicsStatus==='passed'||controller.signal.aborted){row.physicsStatus=report.status;row.physicsReason=message;}else row.physicsReason??=message;if(!row.construction)row.constructionError??=message;}reject(controller.signal.aborted?'MECHANISM_PHYSICS_CANCELLED':'MECHANISM_PRODUCTION_CHECK_INCOMPLETE',message);return finish();}
   finally{signal?.removeEventListener('abort',abort);task.signal.removeEventListener('abort',abort);task.finish();}
 }

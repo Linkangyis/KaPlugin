@@ -1,5 +1,0 @@
-当前完整预检通过的样件：glued-house-validation.kaproj。生产包：glued-house-die-cut-production.zip / glued-house-laser-production.zip。
-
-PR-02 147片旧工程在新检查中发现实体穿插与无效连接，未通过当前生产预检。其旧ZIP已标为 legacy-NOT-PRODUCTION，只供历史参考，不可把旧报告当作生产放行。诊断见 pr02-legacy-preflight.json。旧工程文件保留便于修订。
-
-软件验证不等于实物试产；需要实测材料、刀缝、胶接与装配。物理计算不再使用60/90秒墙钟超时，仍可手动取消；MCP客户端请求超时独立生效。

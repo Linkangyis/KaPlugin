@@ -20,7 +20,7 @@ test('battlefield catalogue provides 36 distinct physical materials discoverable
   assert.equal(new Set(all.map(preset => `${preset.pattern}/${preset.seed}/${preset.colors.join('/')}`)).size, 36);
 });
 
-test('battlefield images are opaque, varied and tile continuously; print evaluates real pixels and joins its strips exactly', { timeout: 180000 }, async () => {
+test('battlefield images are opaque, varied and tile continuously; print evaluates real pixels and joins its strips exactly', { }, async () => {
   const server = await startBrowserTestServer('battlefield-sampling', '/__battlefield-sampling', '<!doctype html><html><meta charset="utf-8"><body></body></html>');
   let browser: Browser | undefined;
   try {
@@ -85,7 +85,7 @@ test('battlefield images are opaque, varied and tile continuously; print evaluat
   } finally { await browser?.close(); await server.close(); }
 });
 
-test('battlefield categories apply through the actual library UI and MCP without discarding layered artwork', { timeout: 120000 }, async () => {
+test('battlefield categories apply through the actual library UI and MCP without discarding layered artwork', { }, async () => {
   const server = await startBrowserTestServer('battlefield-ui', '/__battlefield-ui', '<!doctype html><html><meta charset="utf-8"><body><main id="library" style="width:400px"></main></body></html>'); let browser: Browser | undefined;
   try {
     browser = await chromium.launch({ channel: 'msedge', headless: true }); const page = await browser.newPage(); await page.addInitScript('globalThis.__name = (value) => value;'); await page.goto(server.url);

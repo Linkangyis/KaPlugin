@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium,type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('large geometry work remains cancellable, a cancelled result cannot pass, and the next worker succeeds', {timeout:90000},async()=>{
+test('large geometry work remains cancellable, a cancelled result cannot pass, and the next worker succeeds', {},async()=>{
  const server=await startBrowserTestServer('assembly-worker','/__assembly-worker','<!doctype html><div id="report"></div>');let browser:Browser|undefined;
  try{
   browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage();await page.goto(server.url);

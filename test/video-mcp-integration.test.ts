@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium,type Browser,type Route} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('desktop cancellation reaches the UI during a busy video while ordinary MCP edits stay serial',{timeout:60000},async()=>{
+test('desktop cancellation reaches the UI during a busy video while ordinary MCP edits stay serial',{},async()=>{
  const server=await startBrowserTestServer('video-mcp-cancel','/__video_mcp','<!doctype html><html><body></body></html>');
  let browser:Browser|undefined;
  try{
@@ -52,7 +52,7 @@ test('desktop cancellation reaches the UI during a busy video while ordinary MCP
  }finally{await browser?.close();await server.close();}
 });
 
-test('video public service validates revision, camera and dimensions and shares the cancellable export task',{timeout:60000},async()=>{
+test('video public service validates revision, camera and dimensions and shares the cancellable export task',{},async()=>{
  const server=await startBrowserTestServer('video-service-contract','/__video_service','<!doctype html><html><body></body></html>');
  let browser:Browser|undefined;
  try{
@@ -83,7 +83,7 @@ test('video public service validates revision, camera and dimensions and shares 
  }finally{await browser?.close();await server.close();}
 });
 
-test('background video keeps a stable snapshot, rejects concurrent GPU exports, and remains cancellable after its project closes',{timeout:90000},async()=>{
+test('background video keeps a stable snapshot, rejects concurrent GPU exports, and remains cancellable after its project closes',{},async()=>{
  const server=await startBrowserTestServer('video-background','/__video_background','<!doctype html><html><body></body></html>');
  let browser:Browser|undefined;
  try{

@@ -1,5 +1,6 @@
 import type {Project,ToolDefinition} from '../core/types';
 import {EditorError} from '../core/types';
+import {recordMechanismPhysicsExecutionError} from './physics-execution-error';
 import type {EditorEngine} from '../core/engine';
 import type {MechanismLoadedDynamicsOptions} from './planar-train-physics';
 import {beginExportProgress} from '../io/export-progress';
@@ -11,7 +12,7 @@ export type {PublicMechanismPhysicsReport} from './physics-report';
 const id={type:'string',minLength:1},positive={type:'number',exclusiveMinimum:0};
 const define=(name:string,description:string,properties:Record<string,unknown>={},required:string[]=[]):ToolDefinition=>({name,description,inputSchema:{type:'object',properties:{projectId:id,expectedRevision:{type:'integer',minimum:0},...properties},required:['projectId',...required],additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}});
 export const MECHANISM_PHYSICS_TOOLS:ToolDefinition[]=[
-  define('kap_mechanism_physics_check','独立Worker执行真实板件受载。mode=supported-frame（默认）为理想外部机架支撑；mode=free-ground为6自由度机架、实际齿面与地面联合接触，摩擦/密度/稳定性门槛取project.physics。只驱动输入，无强迫齿比或自动精度重算；每接受步核验材料、连续轨迹和能量。当前free-ground后端覆盖平行轴外齿/曲柄滑块、双转轴内齿对与四个真实板销闭合的四杆；实际结果以本次完整报告为准，机架需实际胶接，其他结构明确未完成。默认正反完整周期，durationSec无60s上限；minimumInputTurns可明确覆盖圈数。driveReaction仅free-ground使用，frame是输入与机架的内部反力，external-world是外部手摇力矩；不生成额外硬件。所有passed均限声明的理想孔轴/导轨与未经实物标定的材料条件，不代表木料胶水强度或自动生产放行。默认background=true返回jobId，用status/cancel；report省略轮廓/贴图。',{mechanismId:id,mode:{type:'string',enum:['supported-frame','free-ground']},driveReaction:{type:'string',enum:['frame','external-world']},direction:{type:'string',enum:['forward','reverse','both']},durationSec:positive,minimumInputTurns:positive,background:{type:'boolean'}},['mechanismId']),
+  define('kap_mechanism_physics_check','独立Worker执行真实板件受载。mode=supported-frame（默认）为理想外部机架支撑；mode=free-ground为6自由度机架、实际齿面与地面联合接触，摩擦/密度/稳定性门槛取project.physics。只驱动输入，无强迫齿比或自动精度重算；每接受步核验材料、连续轨迹和能量。当前free-ground后端覆盖平行轴外齿/曲柄滑块、双转轴内齿对与四个真实板销闭合的四杆；实际结果以本次完整报告为准，机架需实际胶接，其他结构明确未完成。未传时长时默认正反完整周期；durationSec可设为1秒且无上限，明确时长且未传minimumInputTurns时只检查该时段，不强制完整圈数。minimumInputTurns可额外明确覆盖圈数。driveReaction仅free-ground使用，frame是输入与机架的内部反力，external-world是外部手摇力矩；不生成额外硬件。所有passed均限声明的理想孔轴/导轨与未经实物标定的材料条件，不代表木料胶水强度或自动生产放行。默认background=true返回jobId，用status/cancel；report省略轮廓/贴图。',{mechanismId:id,mode:{type:'string',enum:['supported-frame','free-ground']},driveReaction:{type:'string',enum:['frame','external-world']},direction:{type:'string',enum:['forward','reverse','both']},durationSec:positive,minimumInputTurns:positive,background:{type:'boolean'}},['mechanismId']),
   define('kap_mechanism_physics_status','读取指定或最新受载任务的模式、源版本、stale、进度与限定范围结果。includeReport=true保留接触/轨迹/能量账本和来源板件ID，省略材料轮廓与贴图。',{jobId:id,includeReport:{type:'boolean'}}),
   define('kap_mechanism_physics_cancel','终止指定或最新受载Worker，无需等待普通命令；取消不算通过、不改真实工程，已有完整结果仍保留。',{jobId:id})
 ];
@@ -21,7 +22,7 @@ export const runMechanismPhysicsWorker:MechanismPhysicsRunner=(project,mechanism
   if(signal.aborted)return Promise.reject(new EditorError('MECHANISM_PHYSICS_CANCELLED','受载检查已取消'));
   return new Promise((resolve,reject)=>{
     const worker=new Worker(new URL('./physics.worker.ts',import.meta.url),{type:'module'});let settled=false;
-    const finish=(error?:unknown,report?:MechanismPhysicsEnvelope)=>{if(settled)return;settled=true;signal.removeEventListener('abort',abort);worker.terminate();if(error)reject(error);else resolve(report!);};
+    const finish=(error?:unknown,report?:MechanismPhysicsEnvelope)=>{if(settled)return;settled=true;signal.removeEventListener('abort',abort);worker.terminate();if(error)reject(error);else {if(report?.model==='ideal-free-ground-board-mechanism-boundary-contact')recordMechanismPhysicsExecutionError(report);resolve(report!);}};
     const abort=()=>finish(new EditorError('MECHANISM_PHYSICS_CANCELLED','受载检查已取消'));
     signal.addEventListener('abort',abort,{once:true});worker.onerror=event=>finish(new EditorError('MECHANISM_PHYSICS_WORKER_FAILED',event.message||'受载Worker失败'));worker.onmessageerror=()=>finish(new EditorError('MECHANISM_PHYSICS_WORKER_FAILED','受载结果无法读取'));
     worker.onmessage=event=>{try{const m=event.data;if(m.type==='progress')onProgress(m.ratio,m.message);else if(m.type==='result')finish(undefined,m.report);else if(m.type==='error')finish(new EditorError(m.code||'MECHANISM_PHYSICS_FAILED',m.message));}catch(error){finish(error);}};
@@ -50,6 +51,7 @@ export function createMechanismPhysicsService(engine:EditorEngine,progress:(mess
       if(j.report.projectId!==p.id||j.report.revision!==p.revision||j.report.mechanismId!==j.mechanismId)throw new EditorError('MECHANISM_PHYSICS_SOURCE_MISMATCH','受载报告与实际源快照不一致');
       if((j.report.model==='ideal-free-ground-board-mechanism-boundary-contact')!==(mode==='free-ground'))throw new EditorError('MECHANISM_PHYSICS_SOURCE_MISMATCH','受载结果的计算模式与请求不一致');
       if(j.report.model==='ideal-free-ground-board-mechanism-boundary-contact'&&(j.report.sourceDigest!==capturedDigest||await groundPhysicsSourceDigest(p)!==capturedDigest))throw new EditorError('MECHANISM_PHYSICS_SOURCE_MISMATCH','受载轮廓、板材或连接摘要与实际请求快照不一致');
+      if(j.report.model==='ideal-free-ground-board-mechanism-boundary-contact'&&j.report.executionError)throw new EditorError(j.report.executionError.code,j.report.reason??j.report.executionError.message);
       if(j.report.status==='passed'){
         if(j.report.model==='ideal-free-ground-board-mechanism-boundary-contact'){
           const problem=groundPhysicalCoverageProblem(j.report,p,request);

@@ -274,7 +274,7 @@ test('staged 107-board 6:1 production demo samples both complete directions with
   assert.equal(engine.getProject(result.projectId).revision, project.revision);
 });
 
-test('actual browser scene reuses geometry/materials for mechanism frames and restores design poses on reset/revision', {timeout: 90000}, async () => {
+test('actual browser scene reuses geometry/materials for mechanism frames and restores design poses on reset/revision', {}, async () => {
   const project = await pairedFixture(), server = await startBrowserTestServer('mechanism-runtime', '/__mechanism_runtime', '<!doctype html><html><body><canvas id="render" width="640" height="480"></canvas></body></html>');
   let browser: Browser | undefined;
   try {

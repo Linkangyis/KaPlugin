@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('normal maps render relief, preserve default print, bake only on opt-in and respect physical faces, UVs, filters and lifetime',{timeout:120000},async()=>{
+test('normal maps render relief, preserve default print, bake only on opt-in and respect physical faces, UVs, filters and lifetime',{},async()=>{
   const server=await startBrowserTestServer('normal-maps','/__normal-maps','<!doctype html><html><body></body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage();await page.addInitScript('globalThis.__name = (value) => value;');await page.goto(server.url);

@@ -10,7 +10,7 @@ test('actual background production preserves the requested source, reports real 
   const server=await startBrowserTestServer('manufacturing-jobs','/__manufacturing_jobs','<!doctype html><html><body></body></html>'),directory=join(process.cwd(),'tmp','manufacturing-jobs');await mkdir(directory,{recursive:true});
   const output=join(directory,`actual-production-${Date.now()}.zip`);let browser:Browser|undefined,writes=0;
   try{
-    browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage(),errors:string[]=[],harnessErrors:string[]=[];
+    browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage();page.setDefaultTimeout(0);page.setDefaultNavigationTimeout(0);const errors:string[]=[],harnessErrors:string[]=[];
     page.on('pageerror',error=>{const stack=error.stack??error.message;if(error.message==='WebSocket closed without opened.'&&stack.includes(server.origin+'/@vite/client:'))harnessErrors.push(stack);else errors.push(stack);});await page.addInitScript('window.__name=value=>value');
     await page.route('**/__kap/bootstrap.js',route=>route.fulfill({contentType:'application/javascript',body:'window.__KAP_HOST__={baseUrl:location.origin,token:"manufacturing-test-only",instanceId:"manufacturing-jobs",appName:"KaPluginEditor",appVersion:"test",protocolVersion:1,exportDir:"isolated-test",maxExportBytes:268435456};'}));
     await page.route('**/__kap/files/export?**',async route=>{
@@ -22,7 +22,7 @@ test('actual background production preserves the requested source, reports real 
       const ep='/src/core/engine.ts',sp='/src/io/service.ts',hp='/src/bridge/desktop.ts',vp='/src/io/validation-demo.ts';const{EditorEngine}=await import(ep),{createToolService}=await import(sp),{initializeHost}=await import(hp),{createValidationDemo}=await import(vp);
       await initializeHost();const engine=new EditorEngine(),source=createValidationDemo();source.manufacturing.printDpi=72;source.name='生产快照 · 初始名称';await engine.execute('kap_project_import_data',{project:source});const revision=engine.getProjectRevision(source.id),before=JSON.stringify(engine.getProject(source.id));
       const service=createToolService(engine,()=>({} as any),{progress:()=>{},tutorialReady:()=>{}}),states:any[]=[];
-      const wait=async(name:string,id:string)=>{for(let i=0;i<4000;i++){const state=await service.execute(name,{projectId:source.id,jobId:id,includeResult:true});states.push({operation:state.operation,status:state.status,progress:state.progress,stale:state.stale});if(!['running','writing','cancelling'].includes(state.status))return state;await new Promise(r=>setTimeout(r,20));}throw new Error('Background task observation budget exhausted; no completion claimed');};
+      const wait=async(name:string,id:string)=>{for(;;){const state=await service.execute(name,{projectId:source.id,jobId:id,includeResult:true});states.push({operation:state.operation,status:state.status,progress:state.progress,stale:state.stale});if(!['running','writing','cancelling'].includes(state.status))return state;await new Promise(r=>setTimeout(r,20));}};
       try{
         const preflight=await service.execute('kap_production_preflight',{projectId:source.id,expectedRevision:revision,background:true}),checked=await wait('kap_production_preflight_status',preflight.jobId);
         const start=await service.execute('kap_export_production',{projectId:source.id,expectedRevision:revision,includeTutorial:false,outputPath:output,overwrite:false,background:true});

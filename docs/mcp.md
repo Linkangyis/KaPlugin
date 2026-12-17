@@ -1,0 +1,44 @@
+# 接入本机 MCP
+
+先启动桌面编辑器。客户端再启动一个带 `--mcp` 的进程，通过标准输入输出转发命令。编辑器只在本机回环地址提供服务。可在 **帮助 → 本地工具连接与配置** 查看连接状态。
+
+## 配置
+
+假设应用解压在 `C:\KaPluginEditor`。把下面的路径替换为你机器上的真实 EXE 路径，并合并到客户端已有配置。发布包根目录也提供 JSON 和 TOML 示例。
+
+```json
+{
+  "mcpServers": {
+    "kaplugin_editor": {
+      "command": "C:\\KaPluginEditor\\KaPluginEditor.exe",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+```toml
+[mcp_servers.kaplugin_editor]
+command = 'C:\KaPluginEditor\KaPluginEditor.exe'
+args = ['--mcp']
+```
+
+重连后，先让 AI 调用 `kap_scene_query`。如果没有打开的工程，先在编辑器中新建，或调用 `kap_load_example`，传入 `{"preset":"validated-house"}` 创建独立样例。
+
+## 一条可以直接试的指令
+
+> 打开插接小屋样例，列出六片板件的编号、板厚、所属板材与装配步骤。检查装配路径，自动拼板，再执行生产前检查。若有错误，告诉我对应板件和原因。先不要写出文件。
+
+## 自动化顺序
+
+1. 用 `kap_scene_query` 获取 `projectId`、`revision` 和目标 ID。只在需要时取详细几何。
+2. 每个模块调用一次 `kap_edit_stage`，写入前传 `expectedRevision`。各阶段之间用 `kap_preview_image` 查看结果。版本冲突时重新读取，断线后先核对上次写入状态。
+3. 用 `kap_physics_settings_set` 设置 `changes` 中的 `mechanismLoadMode` 和 `mechanismDurationSec`。按时长模式取 `duration`，完整输入周期取 `full-cycle`。独立受载检查可明确指定 `durationSec`。
+4. 用 `kap_layout_pack` 拼板。运行 `kap_production_preflight` 时传 `background: true`，用返回的 `jobId` 和工程 ID 查询 `kap_production_preflight_status`，设 `includeResult: true`。检查 `result.valid` 后再导出。
+5. 使用 `kap_export_production` 指定 `outputPath`、`includeTutorial` 及 `background`。用 `kap_export_production_status` 获取结果路径。需要中止时使用对应的 `_cancel` 工具。
+
+## 连接异常
+
+`EDITOR_NOT_STARTED` 表示客户端尚未打开。`EDITOR_OFFLINE` 时检查编辑器底栏是否已经连接，升级后重新启动编辑器和 MCP 会话。若任务中断，先读取 `kap_diagnostics_read` 的错误摘要，确认工程 ID 和版本后再继续。
+
+[按层建模的详细命令](mcp-workflow.md) · [完整工具参数](mcp-tool-index.md) · [诊断日志](diagnostic-logs.md)

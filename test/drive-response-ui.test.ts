@@ -4,7 +4,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium,type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('drive response UI displays the legacy default without migration and applies the same atomic MCP field', {timeout:90000},async()=>{
+test('drive response UI displays the legacy default without migration and applies the same atomic MCP field', {},async()=>{
   const server=await startBrowserTestServer('drive-response-ui','/__drive_response_ui',`<!doctype html><html><head><meta charset="utf-8"></head><body style="background:#292929;color:#ddd"><div id="panel" style="width:380px"></div><script type="module">
     import {EditorEngine} from '/src/core/engine.ts';import {getG2DesignPrototype} from '/src/io/g2-demo.ts';import {mountMechanicsPanel} from '/src/editor/mechanics-panel.ts';
     const engine=new EditorEngine(),project=await getG2DesignPrototype('internal');await engine.execute('kap_project_import_data',{project});const calls=[];

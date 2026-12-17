@@ -13,7 +13,7 @@ export interface DiagnosticOptions {
   retryDelayMs?: number;
 }
 const MAX_QUEUE = 100, MAX_BATCH = 20;
-const allowedContext = new Set(['toolName','projectId','revision','partCount','assetCount','durationMs','success','errorCode','heapUsedBytes','heapTotalBytes','heapLimitBytes','geometries','textures','programs','renderCalls','visible','online','width','height','eventType','source','line','column','stack','reasonCode','operationId','phase','fps','queued','dropped','attempt','sourceType']);
+const allowedContext = new Set(['toolName','projectId','revision','partCount','assetCount','durationMs','success','errorCode','heapUsedBytes','heapTotalBytes','heapLimitBytes','geometries','textures','programs','renderCalls','visible','online','width','height','eventType','source','line','column','stack','reasonCode','operationId','phase','fps','queued','dropped','attempt','sourceType','simulatedSeconds','steps','direction']);
 const name = (value: string) => /^[a-zA-Z0-9_.-]{1,64}$/.test(value) ? value : 'client';
 
 /** Diagnostic text is a bounded summary, never a payload transport or raw URL dump. */

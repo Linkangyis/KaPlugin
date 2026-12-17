@@ -534,7 +534,7 @@ export async function inspectMechanismLoadedDynamics(project: Project, mechanism
     if (cancelled()) return finish();
     if (project.id !== report.projectId || project.revision !== report.revision) {report.reason = 'Project snapshot changed during preparation.'; return finish();}
     if (preparation.status !== 'ready') {report.status = preparation.status === 'failed' ? 'failed' : 'incomplete'; report.reason = preparation.reason; return finish();}
-    const turns = options.minimumInputTurns ?? Number(preparation.loadGeometryEvidence?.inputTurnsPerCycle ?? 1), speed = Math.abs(preparation.motor!.targetAngularVelocityRadPerSec);
+    const turns = options.minimumInputTurns ?? (options.durationSec!==undefined?0:Number(preparation.loadGeometryEvidence?.inputTurnsPerCycle ?? 1)), speed = Math.abs(preparation.motor!.targetAngularVelocityRadPerSec);
     const duration = options.durationSec ?? (speed > 0 ? turns * TAU / speed + .5 : NaN);
     if (!Number.isFinite(turns) || turns < 0 || !Number.isFinite(duration) || duration <= 0) {report.reason = 'An explicit finite duration and coverage are required for the selected input.'; return finish();}
     const directions: ('forward' | 'reverse')[] = options.direction === 'forward' ? ['forward'] : options.direction === 'reverse' ? ['reverse'] : ['forward', 'reverse'];

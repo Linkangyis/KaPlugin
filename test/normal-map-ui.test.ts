@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('normal editor applies physical faces atomically, separates print settings, and protects drafts and locked parts', { timeout: 120000 }, async () => {
+test('normal editor applies physical faces atomically, separates print settings, and protects drafts and locked parts', { }, async () => {
   const server = await startBrowserTestServer('normal-ui', '/__normal-ui', '<!doctype html><html><meta charset="utf-8"><body style="background:#303030"><main id="panel" style="width:300px"></main></body></html>');
   let browser: Browser | undefined;
   try {

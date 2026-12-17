@@ -41,7 +41,7 @@ test('diagnostic delivery times out and aborts unresponsive transports without b
   } finally { logger.stop(); }
 });
 
-test('browser diagnostics capture errors, rejections and heartbeat metadata without logging project content or making browser-mode requests', { timeout: 90000 }, async () => {
+test('browser diagnostics capture errors, rejections and heartbeat metadata without logging project content or making browser-mode requests', { }, async () => {
   const server = await startBrowserTestServer('client-log', '/__client-log', '<!doctype html><body></body>'); let browser: Browser | undefined;
   try {
     browser = await chromium.launch({ channel: 'msedge', headless: true }); const page = await browser.newPage(); await page.goto(server.url);

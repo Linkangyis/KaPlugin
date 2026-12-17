@@ -29,7 +29,7 @@ export const MANUFACTURING_TOOLS:ToolDefinition[]=[
  define('kap_layout_get','读取当前生产拼板坐标。',{},[],true),
  define('kap_layout_set','编辑生产拼板；多板材必须提供与sheetCount等长的sheetStockIds（null代表默认板）。逐页检查板材匹配、边界、重复和实际补偿间距。',{placements:{type:'array',items:obj({partId:str,sheet:{type:'integer',minimum:0},x:num,y:num,rotation:{type:'integer',enum:[0,90]}},['partId','sheet','x','y','rotation'])},sheetCount:{type:'integer',minimum:1},sheetStockIds:{type:'array',items:stockId}},['placements','sheetCount']),
  define('kap_connector_create','在已正确定位的两片正交卡纸上原子生成插舌、承接槽和连接。A边缘需位于B朝向插舌的一侧板面。',{partA:str,partB:str,name:str,edgeCenter:v2,width:pos,depth:pos,angle:num,clearance:nonneg},['partA','partB','edgeCenter','width','depth','angle']),
- define('kap_production_preflight','完整生产门禁：实体穿模（含胶接组）、真实孔槽和全件连接、逐片装入路径、编号/步骤/印刷/刀线/拼板；静态产品检查重力稳定性，机构产品检查完整材料周期及正反完整输入周期的自由机架受载。机构全部真实板件必须纳入同一受载模型；尚无完整后端、取消或覆盖不足会明确阻止生产。',{},[],true),
+ define('kap_production_preflight','完整生产门禁：实体穿模（含胶接组）、真实孔槽和全件连接、逐片装入路径、编号/步骤/印刷/刀线/拼板；静态产品检查重力稳定性，机构产品检查完整材料周期及工程配置的正反自由机架受载：physics.mechanismLoadMode=duration（默认）时每向physics.mechanismDurationSec秒（默认1秒，无上限），full-cycle则核验完整输入周期。短时通过只代表所列受载时段。机构全部真实板件必须纳入同一受载模型；尚无完整后端、取消或覆盖不足会明确阻止生产。',{},[],true),
  define('kap_assembly_check','独立检查所有片件真实穿模、连接与孔槽、连通性和连续直线装配路径，无需先拼板；返回零件对、步骤及修复定位信息。',{},[],true),
  define('kap_physics_settings_get','读取重力模拟时长、位移/掉落/转动阈值、地面和摩擦参数。',{},[],true),
  define('kap_physics_settings_set','设置工程物理检查参数，单位mm、秒与度；生产前检查始终包含物理模拟。',{changes:obj(physicsProperties)},['changes']),

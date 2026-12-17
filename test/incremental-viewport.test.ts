@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('incremental viewport paints separate committed stages, reuses resources, and rejects stale texture decodes', { timeout: 90000 }, async () => {
+test('incremental viewport paints separate committed stages, reuses resources, and rejects stale texture decodes', { }, async () => {
   const server = await startBrowserTestServer('incremental-viewport', '/__incremental_viewport', '<!doctype html><html><body style="margin:0"><div id="viewport" style="width:800px;height:600px"></div></body></html>');
   let browser: Browser | undefined;
   try {

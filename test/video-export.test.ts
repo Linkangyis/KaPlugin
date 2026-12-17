@@ -4,7 +4,7 @@ import { chromium, type Browser, type Route } from 'playwright';
 import { Input, BufferSource, ALL_FORMATS, EncodedPacketSink } from 'mediabunny';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('real H.264 export preserves exact 60 fps, supports shared-card cancellation and keeps editor state intact', { timeout: 120000 }, async () => {
+test('real H.264 export preserves exact 60 fps, supports shared-card cancellation and keeps editor state intact', { }, async () => {
   const server = await startBrowserTestServer('video-export', '/__video_export', '<!doctype html><html><body></body></html>');
   let browser: Browser | undefined;
   try {

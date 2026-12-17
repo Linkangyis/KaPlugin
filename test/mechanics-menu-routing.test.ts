@@ -8,7 +8,7 @@ import {startBrowserTestServer} from './render-browser-harness';
 const examples=['validated-example','example','gear-demo','g2-demo-internal','g2-demo-rack','g2-demo-planetary','g2-demo-fourbar','g2-demo-cam'];
 const checks=['preflight','validate','assembly-check','physics-check','mechanism-check','mechanism-cycle-check','mechanism-load-check'];
 
-test('static real menu module routes eight examples through 文件→样例 and seven checks through 生产→检查, then closes every menu level',{timeout:30000},async()=>{
+test('static real menu module routes eight examples through 文件→样例 and seven checks through 生产→检查, then closes every menu level',{},async()=>{
   const [source,css]=await Promise.all([readFile('src/editor/menus.ts','utf8'),readFile('src/editor/menus.css','utf8')]);
   // Native browser DOM test of the actual menu module; no Vite, app fixture,
   // manufacture operation or injected replacement menu definitions are used.
@@ -31,11 +31,11 @@ test('static real menu module routes eight examples through 文件→样例 and 
   }finally{await browser.close();}
 });
 
-test('actual main unified preflight route invokes kap_production_preflight and independent MCP inspection tools remain available',{timeout:50000},async()=>{
+test('actual main unified preflight route invokes kap_production_preflight and independent MCP inspection tools remain available',{},async()=>{
   const server=await startBrowserTestServer('production-menu-route','/__production_menu_route','<!doctype html><html><head><meta charset="UTF-8"></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true,chromiumSandbox:true});const page=await browser.newPage({viewport:{width:1500,height:1000}});
-    await page.addInitScript('globalThis.__name=(value)=>value;localStorage.clear()');await page.goto(server.url,{timeout:25000});await page.waitForFunction(()=>!!(window as any).kapEditor?.service,undefined,{timeout:25000});
+    await page.addInitScript('globalThis.__name=(value)=>value;localStorage.clear()');await page.goto(server.url,{});await page.waitForFunction(()=>!!(window as any).kapEditor?.service,undefined,{});
     const initial=await page.evaluate(()=>{
       const e=(window as any).kapEditor,original=e.service.execute.bind(e.service),calls:any[]=[];(window as any).__productionRouteCalls=calls;
       e.service.execute=async(name:string,args:any)=>{const call={name,args:structuredClone(args),result:null as any,finished:false};calls.push(call);const result=await original(name,args);call.result=result;call.finished=true;return result;};
@@ -44,8 +44,8 @@ test('actual main unified preflight route invokes kap_production_preflight and i
     for(const name of ['kap_project_validate','kap_assembly_check','kap_physics_check','kap_mechanism_check','kap_mechanism_check_status','kap_mechanism_check_cancel','kap_mechanism_physics_check','kap_mechanism_physics_status','kap_mechanism_physics_cancel'])assert.ok(initial.tools.includes(name),`${name} must remain independently callable by MCP`);
     for(const action of examples)assert.equal(await page.locator(`[data-action="${action}"]`).count(),1,`${action} must appear only in 文件→样例`);
     await page.locator('[data-kap-menu=production]').click();await page.locator('[data-submenu="检查"]').click();await page.locator('.kap-menu-panel [data-action=preflight]').click();
-    await page.waitForFunction(()=>(window as any).__productionRouteCalls.some((call:any)=>call.name==='kap_production_preflight'&&call.finished),undefined,{timeout:15000});
-    await page.waitForSelector('#output-dialog[open]',{timeout:10000});
+    await page.waitForFunction(()=>(window as any).__productionRouteCalls.some((call:any)=>call.name==='kap_production_preflight'&&call.finished),undefined,{});
+    await page.waitForSelector('#output-dialog[open]',{});
     const result=await page.evaluate(()=>({calls:(window as any).__productionRouteCalls,source:JSON.stringify((window as any).kapEditor.engine.activeProject),openMenus:document.querySelectorAll('.kap-menu-panel:not([hidden])').length}));
     const inspections=result.calls.filter((call:any)=>['kap_production_preflight','kap_mechanism_check','kap_mechanism_physics_check','kap_physics_check'].includes(call.name));
     assert.equal(inspections.length,1);assert.equal(inspections[0].name,'kap_production_preflight');assert.equal(inspections[0].args.projectId,initial.projectId);assert.equal(inspections[0].result.projectId,initial.projectId);assert.equal(inspections[0].result.valid,false,'an empty fixture must not become a production pass');

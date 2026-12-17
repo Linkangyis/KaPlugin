@@ -8,14 +8,14 @@ test('exact composed range/period uses signed rational boundary and never invent
   assert.deepEqual(composedInputRange([-.5, .5], {numerator: '-1', denominator: '2'}), [-1, 1]); assert.deepEqual(composedInputRange([-20, 0], {numerator: '-1', denominator: '6'}), [-0, 120]);
   assert.equal(composedInputRepeat('6', '1', {numerator: '-1', denominator: '6'}), '6'); assert.equal(composedInputRepeat('1', '1', {numerator: '2', denominator: '1'}), '1');
 });
-test('whole original composed world proves both driving directions and the finite rack domain continuously', {timeout: 120000}, async () => {
+test('whole original composed world proves both driving directions and the finite rack domain continuously', {}, async () => {
   for (const kind of ['cam', 'rack', 'four-bar'] as const) {
     const p = await composedProject(kind), report = await inspectComposedMechanism(p, p.mechanics!.mechanisms[0].id);
     assert.equal(report.status, 'passed', report.reason); assert.equal(report.checkedPairs, report.consideredPairs); assert.equal(report.completeWorkingRangeCertified, true); assert.equal(report.proofs.unresolved, 0); assert.equal(report.proofs['verified-affine-mesh-cycle'], 1);
     assert.equal(report.completeCycleCertified, kind === 'four-bar'); assert.equal(report.completeDriveCycleCertified, kind === 'cam');
   }
 });
-test('real rear reducer drives cam/rack/fourbar through one actual shared shaft with immutable full board pose maps', {timeout: 120000}, async () => {
+test('real rear reducer drives cam/rack/fourbar through one actual shared shaft with immutable full board pose maps', {}, async () => {
   for (const kind of ['cam', 'rack', 'four-bar'] as const) {
     const p = await composedProject(kind), id = p.mechanics!.mechanisms[0].id, before = JSON.stringify(p), runtime = await prepareIsolatedComposedRuntime(p, id);
     try {

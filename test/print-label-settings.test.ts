@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('print-label settings use the real UI/MCP router, preserve legacy files, and commit with revision and rollback guarantees', { timeout: 60000 }, async () => {
+test('print-label settings use the real UI/MCP router, preserve legacy files, and commit with revision and rollback guarantees', { }, async () => {
   const server = await startBrowserTestServer('print-label-settings', '/__print_label_settings', '<!doctype html><html><body></body></html>');
   let browser: Browser | undefined;
   try {

@@ -111,4 +111,4 @@ ZIP 压缩结果按约 1 MiB 的块转存为 Blob，最后组合为输出文件�
 
 
 
-每板目录现包含AI切割路径与正反TIFF印刷文件；`kap_export_sheet`支持`format:ai`。无外部转换依赖，原生CDR暂未提供。详见[生产文件格式](production-art-files.md)。
+每板目录含 AI 和兼容 CDR 刀线、正反 TIFF 印刷文件。`kap_export_sheet` 支持 `ai` 和 `cdr`，详见[生产文件格式](production-art-files.md)和[CDR 交换格式](cdr-export.md)。

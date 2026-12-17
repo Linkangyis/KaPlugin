@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium,type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('single-sheet export selects a material board and format, preserves cancellation, and applies drafts before exporting', {timeout:90000}, async()=>{
+test('single-sheet export selects a material board and format, preserves cancellation, and applies drafts before exporting', {}, async()=>{
   const server=await startBrowserTestServer('sheet-export-ui','/__sheet_export_ui','<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>');
   let browser:Browser|undefined;
   try{

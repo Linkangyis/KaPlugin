@@ -4,7 +4,8 @@ import crypto from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {packageSource} from './package-source.mjs';
 const root=process.cwd(),destination=path.resolve(process.argv[2]||'D:/XListCom/KaPluginUserApp');
-const allowed=['D:/XListCom/KaPluginUserApp',path.join(root,'release')].map(p=>path.resolve(p).toLowerCase());
+const portableDir=path.join(root,'tmp','portable','KaPluginEditor'),portable=destination===portableDir;
+const allowed=['D:/XListCom/KaPluginUserApp',path.join(root,'release'),portableDir].map(p=>path.resolve(p).toLowerCase());
 if(!allowed.includes(destination.toLowerCase()))throw new Error('Publish destination must be the approved app folder or project release staging.');
 await fs.access(path.join(root,'dist','index.html'));await fs.access(path.join(root,'public','tool-catalog.json'));
 await fs.mkdir(destination,{recursive:true});await fs.cp(path.join(root,'dist'),path.join(destination,'static'),{recursive:true,force:true});
@@ -14,7 +15,10 @@ for(const name of ['cdr-export.md','cdr-export-validation.json'])await fs.copyFi
 for(const name of ['physics-contact-fix.md','physics-contact-validation.json','physics-numerical-probes.md'])await fs.copyFile(path.join(root,'docs',name),path.join(destination,'docs',name));
 for(const name of ['production-art-files.md','production-art-files-validation.json','idle-memory.md','idle-memory-validation.json','normal-maps.md','multiple-stocks.md','image-export.md','diagnostic-logs.md','large-geometry-validation.md','webview-crash-diagnostics.json','real-materials.md','battlefield-materials.md','video-export.md','video-native-acceptance.json','user-guide.md','production-workflow.md','mcp-workflow.md','mcp-tool-index.md','desktop.md','production-exports.md','export-save-acceptance.json','production-preflight.md','production-preflight-acceptance.json','physics-check.md','physics-compound-validation.json','physics-production-audit.md','physics-production-audit.json','core-api.md','render-api.md','reference-integrity.json','acceptance-report.md']){try{await fs.copyFile(path.join(root,'docs',name),path.join(destination,'docs',name));}catch(e){if(e.code!=='ENOENT')throw e;}}
 try{await fs.copyFile(path.join(root,'README.md'),path.join(destination,'README.md'));}catch(e){if(e.code!=='ENOENT')throw e;}
-const examples=path.join(root,'release','examples');if(path.resolve(examples)!==path.join(destination,'examples')){try{await fs.cp(examples,path.join(destination,'examples'),{recursive:true,force:true});}catch(e){if(e.code!=='ENOENT')throw e;}}
+await fs.cp(path.join(root,'examples'),path.join(destination,'examples'),{recursive:true,force:true});
+for(const name of ['CHANGELOG.md','docs/README.md','docs/getting-started.md','docs/development.md','docs/mcp.md','docs/images','docs/releases','docs/mixed-stock-house.kaproj','docs/gear-prototype-calibration.md','assets/branding/sizes/icon-128.png']){
+  await fs.cp(path.join(root,name),path.join(destination,name),{recursive:true,force:true});
+}
 const lock=JSON.parse(await fs.readFile(path.join(root,'package-lock.json'),'utf8')),notices=[];
 for(const [relative,info]of Object.entries(lock.packages||{})){
   if(!relative.startsWith('node_modules/')||info.dev)continue;const folder=path.join(root,relative),name=relative.split('node_modules/').at(-1),licenseDir=path.join(destination,'licenses','frontend',name.replaceAll('/','_'));
@@ -30,12 +34,13 @@ const catalog=JSON.parse(await fs.readFile(path.join(destination,'static','tool-
 await fs.cp(path.join(root,'src/vendor/ccx-writer'),path.join(destination,'licenses/frontend/ccx-writer-ts'),{recursive:true,force:true});
 await fs.appendFile(path.join(destination,'THIRD_PARTY_NOTICES.md'),'\nccx-writer-ts 0.2.0 — AGPL-3.0-or-later, derived from UniConvertor / Ihor E. Novikov and SharkFoto. Original and browser-adapted source, LICENSE, NOTICE and provenance are in licenses/frontend/ccx-writer-ts/. Application build source is included in source/KaPluginEditor-source.zip.\n');
 const sourceBundle=await packageSource(root,destination);
-await fs.writeFile(path.join(destination,'mcp-config.toml'),`[mcp_servers.kaplugin_editor]\ncommand = '${path.join(destination,'KaPluginEditor.exe')}'\nargs = ['--mcp']\ntool_timeout_sec = 180\n`);
+const command=portable?String.raw`C:\KaPluginEditor\KaPluginEditor.exe`:path.join(destination,'KaPluginEditor.exe');
+await fs.writeFile(path.join(destination,'mcp-config.toml'),`[mcp_servers.kaplugin_editor]\ncommand = '${command}'\nargs = ['--mcp']\n`);
 const digest=async name=>{const bytes=await fs.readFile(path.join(destination,name));return {path:name,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};};
 const staticPaths=[];
 async function collectStatic(relative){for(const entry of await fs.readdir(path.join(root,'dist',relative),{withFileTypes:true})){const name=path.posix.join(relative,entry.name);if(entry.isDirectory())await collectStatic(name);else staticPaths.push('static/'+name);}}
 await collectStatic('');
 const files=await Promise.all([...staticPaths,'mcp-config.toml',sourceBundle.path,'docs/gear-release-status.md'].map(digest));
 const buildId=execFileSync('git',['rev-parse','--short','HEAD'],{cwd:root,encoding:'utf8'}).trim();
-await fs.writeFile(path.join(destination,'frontend-manifest.json'),JSON.stringify({app:'KaPlugin Editor',version:'0.1.0',buildId,builtAt:new Date().toISOString(),toolCount:catalog.length,sourceRoot:root,files},null,2));
+await fs.writeFile(path.join(destination,'frontend-manifest.json'),JSON.stringify({app:'KaPlugin Editor',version:lock.version,buildId,builtAt:new Date().toISOString(),toolCount:catalog.length,sourceRoot:portable?'source/KaPluginEditor-source.zip':root,files},null,2));
 console.log(`Packaged ${catalog.length} tools and offline frontend at ${destination}`);

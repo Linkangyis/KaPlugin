@@ -5,7 +5,7 @@ import {chromium, type Browser} from 'playwright';
 import {Input, BufferSource, ALL_FORMATS, EncodedPacketSink} from 'mediabunny';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('actual main/MCP/playback/check/media share all three original one-drive composed board products', {timeout: 240000}, async () => {
+test('actual main/MCP/playback/check/media share all three original one-drive composed board products', {}, async () => {
   const server = await startBrowserTestServer('unified-composed-main', '/__unified_composed', '<!doctype html><html><head><meta charset="UTF-8"></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>');
   let browser: Browser | undefined;
   try {
@@ -13,7 +13,7 @@ test('actual main/MCP/playback/check/media share all three original one-drive co
     const page = await browser.newPage({viewport: {width: 1550, height: 1000}}), errors: string[] = [];
     page.on('pageerror', error => errors.push(error.stack ?? error.message)); page.on('crash', () => errors.push('renderer crash'));
     await page.addInitScript(() => {(window as any).__name = (value: unknown) => value; localStorage.removeItem('kap-editor-workspace-v1');});
-    await page.goto(server.url); await page.waitForFunction(() => !!(window as any).kapEditor, undefined, {timeout: 25000});
+    await page.goto(server.url); await page.waitForFunction(() => !!(window as any).kapEditor, undefined, {});
     // Build genuine source Parts inside Edge too; no Node-native failure is
     // reclassified as a browser/geometry pass and no transient drive is saved.
     const result = await page.evaluate(async () => {

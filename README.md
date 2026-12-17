@@ -1,57 +1,74 @@
+<div align="center">
+
+<img src="assets/branding/sizes/icon-128.png" alt="KaPlugin Editor" width="72">
+
 # KaPlugin Editor
 
-用于设计平面卡纸拼接玩具的独立 Windows 编辑器：从二维轮廓、孔槽和板厚建立零件，创建真实成对插接，配置正反印刷与装配步骤，再输出模切或激光工艺的生产资料。
+**为纸板与木板拼装玩具设计的 Windows 编辑器**
 
-## 启动
+从一张有厚度的板件开始，画出插槽，试装传动机构，再把刀线、印刷稿和装配图解交给制作人员。
 
-运行 `D:\XListCom\KaPluginUserApp\KaPluginEditor.exe`。保留同目录的 `WebView2Loader.dll` 和 `static` 资源目录；目标电脑需要 Microsoft Edge WebView2 Runtime。启动时显示加载状态，载入失败可重试。源码位于 `D:\XListCom\KaPluginEditor`。
+[![Windows CI](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-1676BD)](https://github.com/Linkangyis/KaPlugin/releases/latest)
+[![MCP](https://img.shields.io/badge/MCP-251%20tools-287A61)](docs/mcp.md)
 
-1. **文件 → 新建工程**，创建矩形、圆形或多边形卡纸。
-2. 在右侧调整真实毫米尺寸、板厚和姿态，用 **零件 → 生成成对插接连接** 同时生成插舌与承接槽。
-3. 选中纸片，在独立 **贴图** 页签为正背面导入或拖入图片，调整缩放、偏移和旋转，再安排装配步骤。
-4. 在 **生产** 面板设置工艺和板材，自动拼板、检查并导出整套生产 ZIP。
-5. 用 **Ctrl+S** 保存包含图片和排版的 `.kaproj` 工程包。
+[下载 Windows 便携版](https://github.com/Linkangyis/KaPlugin/releases/latest)　·　[入门教程](docs/getting-started.md)　·　[文档目录](docs/README.md)　·　[更新记录](CHANGELOG.md)
 
-桌面首次手动保存会打开系统保存窗口；随后 **Ctrl+S** 先应用当前属性表单的有效草稿，再复用已选路径。**Ctrl+Shift+S** 另存为，**Ctrl+W** 关闭当前工程。关闭使用独立的“保存 / 不保存 / 继续编辑”三按钮确认窗口，继续编辑会保留草稿。MCP 保存不弹窗：有 `outputPath` 时写到指定位置，否则写入 `%LOCALAPPDATA%\KaPluginEditor\exports`。生产导出默认也进入 exports；浏览器版通过浏览器下载。
+</div>
 
-桌面工作区会写入本机恢复文件，下次启动可恢复工程、保存路径和保存状态，不受本机端口变化影响。自动恢复不代替正式工程文件；撤销历史仍只保留在当前会话中。
+![编辑器中的两级齿轮滑块。左侧为轴系树，中间为三维装配，右侧是选中齿轮的参数，底部为运转时间轴](docs/images/editor.png)
 
-菜单支持二级项目和互斥展开。编辑浮窗可拖动、置顶并记住位置，不加暗色或模糊遮罩。坐标默认使用局部模式，顶部“世界 / 局部”“自动选择”“显示变换控件”直接控制画布交互。
+*图中是内置的 6:1 齿轮滑块。107 片板件组成机架、齿轮、叠片轴和连杆，滑块行程 20 mm。*
 
-## 生产输出
+## 第一次打开
 
-整套 ZIP 包含同版正反印刷 PDF、逐板 AI/SVG/DXF 刀线与正反 TIFF、BOM、制造参数、检查记录、工程包、校准条及装配图解。输出使用真实毫米尺寸，可作为印刷与切割资料；当前印刷 PDF/TIFF 为 **RGB**。如承印方要求 CMYK、专色或 ICC，应按其印前要求处理。
+1. 从 [Releases](https://github.com/Linkangyis/KaPlugin/releases/latest) 下载名称以 `windows-x64.zip` 结尾的压缩包，完整解压后运行 **KaPluginEditor.exe**。Windows 10 / 11 x64 需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
+2. 选 **文件 → 样例 → 插接小屋**，在底部时间轴播放装配。切到 **二维刀模**，选中墙板，查看门窗在轮廓上如何开孔。
+3. 选 **生产 → 自动拼板**，再运行 **生产 → 检查 → 生产前完整检查**。通过后，选 **导出 → 导出整套生产包**，指定 ZIP 保存位置。
 
-先按 100% 实际大小制作首板，检查纸板实测厚度、刀缝、套准和试插配合，再决定后续制作数量。软件几何检查不构成承载、耐久、量产或玩具安全认证。
+<table>
+<tr><td width="42%"><img src="docs/images/house.png" alt="六片双板材小屋预览，P01 至 P06 与说明书编号相同"></td>
+<td>
 
-## MCP 本机控制
+**想先看一套可编辑的样件？**
 
-先手动打开客户端。配置名为 `kaplugin_editor`，`--mcp` 只连接已经运行的编辑器，**不会自动启动窗口**。当前目录提供 251 个实际工具，AI 和手工操作共用命令、校验与撤销记录。点击底栏 **本地工具** 可打开专用连接面板，查看状态、复制配置或重新连接。机构功能和本次阶段发布范围见 [机构发布说明](docs/gear-release-status.md)。
+打开[双板材小屋工程](docs/mixed-stock-house.kaproj)，用三步装好六片板件。两种板材都厚 2 mm，一种模切，一种激光切割。导出后，在板材索引中找到每种工艺对应的印刷页和刀线。
 
-```json
-{
-  "mcpServers": {
-    "kaplugin_editor": {
-      "command": "D:\\XListCom\\KaPluginUserApp\\KaPluginEditor.exe",
-      "args": ["--mcp"]
-    }
-  }
-}
+[跟做一次完整导出 →](docs/getting-started.md)
+
+</td></tr>
+</table>
+
+## 设计与制作
+
+| 工作 | 编辑器能做什么 | 参考 |
+| --- | --- | --- |
+| 画板件 | 毫米轮廓、贯穿孔、插舌和卡槽，二维与三维共用几何 | [操作指南](docs/user-guide.md) |
+| 试装 | 记录胶接和插接关系，检查干涉、装入顺序、悬空与掉落 | [生产前检查](docs/production-preflight.md) |
+| 做表面 | 正反面分别叠图，材质可平铺，法线可预览或烘焙明暗 | [材质库](docs/real-materials.md) · [法线](docs/normal-maps.md) |
+| 做运动 | 齿轮组、齿条、内齿、行星、凸轮、四杆，轴系树和传动关系图 | [机构与打样](docs/gear-prototype-calibration.md) |
+| 交付工厂 | 按板材拼板，输出正反 PDF/TIFF、SVG/DXF/AI/兼容 CDR、BOM 和校准条 | [多板材](docs/multiple-stocks.md) · [CDR](docs/cdr-export.md) |
+| 说明与展示 | 装配教程、PNG/JPEG/WebP、GLB、MP4 | [图片](docs/image-export.md) · [视频](docs/video-export.md) |
+
+**制作前请核对**　激光刀线已补偿刀缝。按实际大小打印首板，检查尺寸、套准和试插间隙。机构受载默认正反每向各 1 秒，可在生产参数中切换到完整输入周期。实物强度和耐久需要另行打样。
+
+## 让 AI 协助建模
+
+先打开桌面编辑器，再把解压目录中的 `KaPluginEditor.exe` 以 `--mcp` 参数接入客户端。AI 可以读取工程版本、逐层创建模块、获取预览和检查报告，最后按指定路径保存。长任务有进度和取消接口。
+
+[配置与第一条指令](docs/mcp.md) · [分阶段建模实例](docs/mcp-workflow.md) · [工具目录](docs/mcp-tool-index.md)
+
+## 参与开发
+
+前端使用 TypeScript、Three.js 和 Vite，Windows 主机使用 Go 与 WebView2。安装 Node.js 24 后可先运行浏览器开发版。
+
+```powershell
+npm ci
+npm run dev
 ```
 
-`kap_part_texture_import` 可直接给指定纸片的指定面贴图。默认导出返回本机文件路径；明确调用 `kap_preview_image` 或 `kap_preview_texture` 才把场景/裁切贴图预览返回给 AI。
+在 Windows 上运行 `npm run test:ci` 执行发布回归。桌面构建、依赖、版本规则和自动发布流程见[开发与发布指南](docs/development.md)。[提交问题](https://github.com/Linkangyis/KaPlugin/issues/new/choose)时请附上底栏版本和最短复现步骤。
 
-## 文档
+## 素材与依赖
 
-- [操作指南](docs/user-guide.md)：界面、轮廓、材料、模块、步骤、保存与常见问题。
-- [生产工作流](docs/production-workflow.md)：从空工程制作两板插接观测台，双工艺、拼板、校准与交付文件。
-- [MCP 工作流](docs/mcp-workflow.md) · [完整工具目录](docs/mcp-tool-index.md)
-- [桌面构建与桥接](docs/desktop.md) · [核心 API](docs/core-api.md)
-- [参考目录完整性报告](docs/reference-integrity.json)：617 个参考文件与初始 SHA-256 基线一致。
-
-开发时在源码目录执行 `npm install`、`npm run dev`，浏览器打开 `http://127.0.0.1:4183`。`npm test` 执行测试；`npm run catalog` 生成工具目录；`npm run build` 生成前端资源。桌面封装及完整发布目录要求见 [desktop.md](docs/desktop.md)。
-
-
-装配视频现支持逐帧 MP4 导出、原生保存路径、进度取消及 MCP 后台任务，详见[装配视频说明](docs/video-export.md)。
-
-每板AI刀线、TIFF印刷格式与CDR支持状态见[生产文件说明](docs/production-art-files.md)。
+扫描材质来自 Poly Haven，逐项来源和 CC0 许可见[素材清单](https://github.com/Linkangyis/KaPlugin/blob/main/public/materials/polyhaven/sources.json)。用于 CDR 交换文件的 ccx-writer-ts 采用 AGPL-3.0-or-later，见[组件声明](https://github.com/Linkangyis/KaPlugin/blob/main/src/vendor/ccx-writer/NOTICE)。便携版内含对应源码、许可证与第三方声明。

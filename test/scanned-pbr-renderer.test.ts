@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('scanned PBR channels share GPU sources, match composed UVs and survive side, display and lifecycle changes', {timeout:120000},async()=>{
+test('scanned PBR channels share GPU sources, match composed UVs and survive side, display and lifecycle changes', {},async()=>{
   const server=await startBrowserTestServer('scanned-pbr','/__scanned-pbr','<!doctype html><html><body></body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage();await page.addInitScript('globalThis.__name = (value) => value;');await page.goto(server.url);

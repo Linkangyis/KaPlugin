@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium, type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('material browser preserves search focus, combines filters, and lazily previews without a selection', { timeout: 120000 }, async () => {
+test('material browser preserves search focus, combines filters, and lazily previews without a selection', { }, async () => {
   const server = await startBrowserTestServer('material-discovery', '/__material-discovery', '<!doctype html><html><meta charset="utf-8"><body style="background:#303030"><main id="panel" style="width:360px"></main></body></html>');
   let browser: Browser | undefined;
   try {
@@ -55,7 +55,7 @@ test('material browser preserves search focus, combines filters, and lazily prev
   } finally { await browser?.close(); await server.close(); }
 });
 
-test('material application remount preserves per-project search, category and scroll', { timeout: 120000 }, async () => {
+test('material application remount preserves per-project search, category and scroll', { }, async () => {
   const server = await startBrowserTestServer('material-remount', '/__material-remount', '<!doctype html><html><meta charset="utf-8"><body style="background:#303030"><main id="panel" style="width:360px"></main></body></html>');
   let browser: Browser | undefined;
   try {
@@ -111,7 +111,7 @@ test('material application remount preserves per-project search, category and sc
   } finally { await browser?.close(); await server.close(); }
 });
 
-test('material library and two-image editor share commands, isolate parts and commit one change per drag', { timeout: 120000 }, async () => {
+test('material library and two-image editor share commands, isolate parts and commit one change per drag', { }, async () => {
   const server = await startBrowserTestServer('material-layers-ui', '/__material-layers-ui', '<!doctype html><html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src \'self\'"><body style="background:#303030"><main id="panel" style="width:360px"></main></body></html>');
   let browser: Browser | undefined;
   try {

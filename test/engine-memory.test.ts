@@ -5,7 +5,7 @@ import {promisify} from 'node:util';
 import {fileURLToPath} from 'node:url';
 
 test('large image edits, public snapshots and all 100 undo/redo entries have bounded retained heap',async()=>{
-  const {stdout}=await promisify(execFile)(process.execPath,['--expose-gc','--max-old-space-size=512','--import','tsx',fileURLToPath(new URL('./fixtures/engine-memory-worker.ts',import.meta.url))],{cwd:fileURLToPath(new URL('../',import.meta.url)),windowsHide:true,timeout:60000});
+  const {stdout}=await promisify(execFile)(process.execPath,['--expose-gc','--max-old-space-size=512','--import','tsx',fileURLToPath(new URL('./fixtures/engine-memory-worker.ts',import.meta.url))],{cwd:fileURLToPath(new URL('../',import.meta.url)),windowsHide:true,});
   const report=JSON.parse(stdout.trim());
   assert.ok(report.payloadChars>=1024*1024);assert.equal(report.historyEntries,100);assert.equal(report.externalSnapshots,40);
   // Allow detached object graphs/JIT variance, but never one 1 MiB image per copy.

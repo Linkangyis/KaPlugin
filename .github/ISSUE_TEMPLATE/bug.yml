@@ -1,0 +1,25 @@
+name: 问题反馈
+description: 报告建模、检查、导出或 MCP 的异常
+title: "[Bug] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 编辑器版本与构建号
+      description: 见编辑器底栏，同时注明 Windows 版本
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 最短复现步骤
+      description: 可以从哪个样例开始？执行了哪些操作？
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: 预期与实际结果
+      description: 请附错误码、板件编号或脱敏日志摘要，避免粘贴访问令牌和私密工程。
+    validations:
+      required: true

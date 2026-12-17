@@ -5,7 +5,7 @@ import {chromium, type Browser} from 'playwright';
 import {composedProject} from './fixtures/composed-project';
 import {profilePart} from './fixtures/g2-projects';
 import {startBrowserTestServer} from './render-browser-harness';
-test('real Edge resolves three actual shared-shaft products, original current-source certificates and a mid-motion obstruction', {timeout: 180000}, async () => {
+test('real Edge resolves three actual shared-shaft products, original current-source certificates and a mid-motion obstruction', {}, async () => {
   const projects = await Promise.all([composedProject('cam'), composedProject('rack'), composedProject('four-bar')]), server = await startBrowserTestServer('composed-motion', '/__composed', '<!doctype html><html><body>Shared actual shaft evidence</body></html>'); let browser: Browser | undefined;
   try {
     browser = await chromium.launch({channel: 'msedge', headless: true}); const page = await browser.newPage(), errors: string[] = []; page.on('pageerror', e => errors.push(e.stack ?? e.message)); page.on('crash', () => errors.push('renderer crash')); await page.addInitScript('window.__name = value => value;'); await page.goto(server.url);

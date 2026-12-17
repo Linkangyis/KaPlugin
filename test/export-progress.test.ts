@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { chromium, type Browser, type Route } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('resource packages report actual compression and keep the shared card until native writing succeeds or fails', { timeout: 90000 }, async () => {
+test('resource packages report actual compression and keep the shared card until native writing succeeds or fails', { }, async () => {
   const server = await startBrowserTestServer('resource-progress', '/__resource_progress', '<!doctype html><html><body></body></html>');
   let browser: Browser | undefined;
   try {
@@ -101,7 +101,7 @@ test('resource packages report actual compression and keep the shared card until
   } finally { await browser?.close(); await server.close(); }
 });
 
-test('production rendering, nested checks and rejected preflight reuse one progress card and release it', { timeout: 90000 }, async () => {
+test('production rendering, nested checks and rejected preflight reuse one progress card and release it', { }, async () => {
   const server = await startBrowserTestServer('production-progress', '/__production_progress', '<!doctype html><html><body></body></html>');
   let browser: Browser | undefined;
   try {

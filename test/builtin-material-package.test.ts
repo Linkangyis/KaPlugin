@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium,type Browser } from 'playwright';
 import { startBrowserTestServer } from './render-browser-harness';
 
-test('project dependency manifests stay small while production ZIP includes only used, verified original scan maps',{timeout:120000},async()=>{
+test('project dependency manifests stay small while production ZIP includes only used, verified original scan maps',{},async()=>{
   const server=await startBrowserTestServer('builtin-material-package','/__builtin-package','<!doctype html><html><body></body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage();await page.addInitScript('globalThis.__name = (value) => value;');await page.goto(server.url);

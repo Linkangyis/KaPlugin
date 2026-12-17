@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium,type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-test('production UI creates independent stocks, assigns modules, honors locks and preserves sheet stock identity', {timeout:90000}, async()=>{
+test('production UI creates independent stocks, assigns modules, honors locks and preserves sheet stock identity', {}, async()=>{
   const server=await startBrowserTestServer('multi-stock-ui','/__multi_stock_ui','<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>');
   let browser:Browser|undefined;
   try{

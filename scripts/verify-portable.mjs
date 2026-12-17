@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFile, stat} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {resolve} from 'node:path';
+
+const app = resolve('tmp/portable/KaPluginEditor');
+const json = async file => JSON.parse(await readFile(resolve(app, file), 'utf8'));
+const hash = async file => createHash('sha256').update(await readFile(resolve(app, file))).digest('hex');
+const ui = await json('frontend-manifest.json');
+const native = await json('runtime-manifest.json');
+const catalog = await json('static/tool-catalog.json');
+const version = JSON.parse(await readFile('package.json', 'utf8')).version;
+assert.equal(ui.version, version);
+assert.equal(native.version, version);
+assert.equal(ui.buildId, execFileSync('git', ['rev-parse', '--short', 'HEAD'], {encoding:'utf8'}).trim());
+assert.equal(await hash(native.executable), native.executableSHA256);
+assert.equal(await hash('WebView2Loader.dll'), native.webView2LoaderSHA256);
+assert.equal(new Set(catalog.map(tool => tool.name)).size, ui.toolCount);
+assert.equal(catalog.length, ui.toolCount);
+for (const name of ['kap_scene_query','kap_export_production','kap_export_production_status','kap_mechanism_physics_check']) {
+  assert.ok(catalog.some(tool => tool.name === name), name);
+}
+for (const item of ui.files) assert.equal(await hash(item.path), item.sha256, item.path);
+for (const item of (await json('licenses/frontend/ccx-writer-ts/provenance.json')).files) {
+  assert.equal(await hash('licenses/frontend/ccx-writer-ts/' + item.path), item.sha256, item.path);
+}
+for (const file of ['KaPluginEditor.ico','licenses/WebView2-LICENSE.txt','docs/getting-started.md','docs/mixed-stock-house.kaproj','source/KaPluginEditor-source.zip','static/index.html']) {
+  assert.ok((await stat(resolve(app,file))).size > 0, file);
+}
+console.log('Verified Windows app', version, ui.buildId, ui.files.length, 'manifest files,', ui.toolCount, 'tools');

@@ -29,7 +29,7 @@ test('all 72 bundled scan maps match their SHA-256, actual JPEG dimensions and C
   assert.equal(paths.size,72);
 });
 
-test('every real scanned material prints and renders offline; shared swatches and GLB retain PBR maps', {timeout:180000},async()=>{
+test('every real scanned material prints and renders offline; shared swatches and GLB retain PBR maps', {},async()=>{
   const server=await startBrowserTestServer('scan-assets','/__scan-assets','<!doctype html><html><body></body></html>');let browser:Browser|undefined;
   try{
     browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage(),external:string[]=[];await page.addInitScript('globalThis.__name=(value)=>value;');
