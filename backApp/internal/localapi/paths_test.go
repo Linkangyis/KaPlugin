@@ -42,6 +42,18 @@ func callPaths(t *testing.T, h *Host, body string, auth bool) (int, pathView) {
 	}
 	return res.StatusCode, value
 }
+
+// Windows runners may expose TEMP via an 8.3 alias. Continue submitting
+// the raw alias, but compare write destinations to their actual long names.
+func resolvedTestDir(t *testing.T, dir string) string {
+	t.Helper()
+	resolved, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resolved
+}
+
 func TestPathUpdatesRouteRealOutputAndPreserveExplicitDestinations(t *testing.T) {
 	h := newTestHost(t)
 	if status, _ := callPaths(t, h, "", false); status != 401 {
@@ -56,7 +68,14 @@ func TestPathUpdatesRouteRealOutputAndPreserveExplicitDestinations(t *testing.T)
 	p := filestore.Paths{Executable: original.Defaults.Executable, Export: location("默认"), Project: location("工程"), Import: base, Production: location("生产"), Drawing: location("平面"), Document: location("清单"), Image: location("效果图"), Video: location("视频"), Model: location("模型"), Logs: location("诊断"), Profile: location("Web 数据")}
 	body, _ := json.Marshal(map[string]any{"revision": 0, "overrides": p})
 	status, value := callPaths(t, h, string(body), true)
-	if status != 200 || value.ActiveProfile != original.ActiveProfile || value.Effective.Profile != p.Profile || value.Revision != 1 {
+	if status != 200 {
+		t.Fatalf("changing paths returned HTTP %d", status)
+	}
+	// Import and executable paths are read-only and preserve their spelling.
+	for _, dir := range []*string{&p.Export, &p.Project, &p.Production, &p.Drawing, &p.Document, &p.Image, &p.Video, &p.Model, &p.Logs, &p.Profile} {
+		*dir = resolvedTestDir(t, *dir)
+	}
+	if value.Overrides != p || value.ActiveProfile != original.ActiveProfile || value.Effective.Profile != p.Profile || value.Revision != 1 {
 		t.Fatal("changing paths failed", status, value)
 	}
 	if status, _ := callPaths(t, h, string(body), true); status == 200 {
@@ -81,7 +100,7 @@ func TestPathUpdatesRouteRealOutputAndPreserveExplicitDestinations(t *testing.T)
 		t.Fatal("project name matched the production suffix", e)
 	}
 	saved, err := h.files.Export(bytes.NewBufferString("abc"), "x.png", explicit, false)
-	if err != nil || saved.Path != explicit {
+	if err != nil || saved.Path != filepath.Join(resolvedTestDir(t, base), "chosen.png") {
 		t.Fatal("manual selection ignored", err)
 	}
 	if _, err = h.files.Export(bytes.NewBufferString("new"), "x.png", explicit, false); err == nil {
@@ -142,6 +161,9 @@ func TestWorkspaceRelocationRestartAndOfflineRecovery(t *testing.T) {
 	if err := h.changePaths(p, 0); err != nil {
 		t.Fatal(err)
 	}
+	p.Workspace = resolvedTestDir(t, p.Workspace)
+	p.Profile = resolvedTestDir(t, p.Profile)
+	p.Image = resolvedTestDir(t, p.Image)
 	expect(`{"state":"first"}`)
 	contents, err := os.ReadFile(priorFile)
 	if err != nil || string(contents) != "other user" {
