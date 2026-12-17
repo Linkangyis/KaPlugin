@@ -22,6 +22,8 @@
 
 ## 第一次打开
 
+**[v0.1.1 更新](docs/releases/v0.1.1.md)**　用 `Ctrl + G` 整理板件，把传动图和检查报告拖到第二块屏幕。按 `Ctrl + ,` 打开路径配置，为生产包、刀线和预览图分别指定目录。
+
 1. 从 [Releases](https://github.com/Linkangyis/KaPlugin/releases/latest) 下载名称以 `windows-x64.zip` 结尾的压缩包，完整解压后运行 **KaPluginEditor.exe**。Windows 10 / 11 x64 需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 2. 选 **文件 → 样例 → 插接小屋**，在底部时间轴播放装配。切到 **二维刀模**，选中墙板，查看门窗在轮廓上如何开孔。
 3. 选 **生产 → 自动拼板**，再运行 **生产 → 检查 → 生产前完整检查**。通过后，选 **导出 → 导出整套生产包**，指定 ZIP 保存位置。
