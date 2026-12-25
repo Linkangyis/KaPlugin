@@ -2,6 +2,7 @@
 // and the WebView2 SDK shipped with the same pinned webview_go version.
 // All controller operations are on the main WebView's STA, with no nested loop.
 #define WIN32_LEAN_AND_MEAN
+#include <stdint.h>
 #include <windows.h>
 #include "../../vendor-webview2/WebView2.h"
 #include <memory>
