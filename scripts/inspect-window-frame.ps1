@@ -1,6 +1,5 @@
-# Inspect only the top-level HWNDs of the specified test process. A WebView
-# screenshot cannot detect a Windows caption drawn outside the client area.
-param([Parameter(Mandatory)][int]$HostProcess)
+# Only inspect or exercise HWNDs from the disposable test process.
+param([Parameter(Mandatory)][int]$HostProcess,[switch]$RaiseEditor)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -17,6 +16,7 @@ public static class KaFrameProbe {
     [DllImport("user32.dll")] static extern IntPtr GetWindowLongPtrW(IntPtr hwnd,int index);
     [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd,uint command);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll",SetLastError=true)] static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int w,int h,uint flags);
     [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
@@ -28,6 +28,23 @@ public static class KaFrameProbe {
     static int Hit(IntPtr hwnd,int x,int y){
         int point=(x & 65535) | ((y & 65535)<<16);
         return (int)SendMessageW(hwnd,0x84,IntPtr.Zero,new IntPtr(point));
+    }
+    public static void RaiseEditor(int hostPID){
+        IntPtr editor=IntPtr.Zero;
+        EnumWindows((hwnd,arg)=>{
+            int pid;
+            GetWindowThreadProcessId(hwnd,out pid);
+            if(pid!=hostPID)return true;
+            var name=new StringBuilder(100);
+            GetClassName(hwnd,name,name.Capacity);
+            if(name.ToString()!="KaPluginEditor.Main")return true;
+            editor=hwnd;
+            return false;
+        },IntPtr.Zero);
+        // HWND_TOP, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE. The test
+        // challenges the z-order without needing global foreground focus.
+        if(editor==IntPtr.Zero || !SetWindowPos(editor,IntPtr.Zero,0,0,0,0,0x13))
+            throw new InvalidOperationException("Failed to raise the isolated editor");
     }
     public static List<object> Inspect(int hostPID){
         var list=new List<object>();
@@ -69,5 +86,6 @@ public static class KaFrameProbe {
     }
 }
 '@
+if($RaiseEditor){[KaFrameProbe]::RaiseEditor($HostProcess)}
 $windows=[KaFrameProbe]::Inspect($HostProcess)
 ConvertTo-Json -InputObject @($windows) -Compress
