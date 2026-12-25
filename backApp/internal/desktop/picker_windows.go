@@ -106,6 +106,19 @@ func initialFolder(input string) string {
 		dir = parent
 	}
 }
+
+// A picker opened by a confirmation or a tool must stay above that panel
+// as well. Only accept a foreground HWND from this editor's own registry.
+func activeDialogOwner(editor uintptr) uintptr {
+	if panelManager != nil && panelManager.owner == editor {
+		foreground, _, _ := nativeUser.NewProc("GetForegroundWindow").Call()
+		if child := panelManager.byHandle[foreground]; child != nil && child.shown && !child.closing {
+			return child.hwnd
+		}
+	}
+	return editor
+}
+
 func installFilePicker(window webview.WebView, hwnd uintptr, dispatch func(func()), busy *bool) error {
 	return window.Bind("kapHostChoosePaths", func(request pickRequest, id string) error {
 		options, ok := pickTypes[request.Kind]
@@ -118,7 +131,7 @@ func installFilePicker(window webview.WebView, hwnd uintptr, dispatch func(func(
 		*busy = true
 		dispatch(func() {
 			defer func() { *busy = false }()
-			owner := hwnd
+			owner := activeDialogOwner(hwnd)
 			if panelManager != nil {
 				if child := panelManager.byID[request.Panel]; child != nil && child.shown && !child.closing {
 					owner = child.hwnd

@@ -190,9 +190,9 @@ extern "C" void kapDisposePanel(uintptr_t hwnd) {
 }
 // Both windows start hidden. Only the application can show them, after
 // applying the custom nonclient layout and installing the close handler.
-extern "C" void *kapNewFrame(int mainWindow, uint32_t style) {
+extern "C" void *kapNewFrame(uintptr_t owner, uint32_t style) {
     const auto app = GetModuleHandleW(nullptr);
-    const auto name = mainWindow ? L"KaPluginEditor.Main" : L"KaPluginEditor.Panel";
+    const auto name = owner ? L"KaPluginEditor.Panel" : L"KaPluginEditor.Main";
     WNDCLASSW wc{};
     wc.hInstance = app;
     wc.lpszClassName = name;
@@ -200,7 +200,9 @@ extern "C" void *kapNewFrame(int mainWindow, uint32_t style) {
     wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
     wc.hbrBackground = (HBRUSH)GetStockObject(DKGRAY_BRUSH);
     if (!RegisterClassW(&wc) && GetLastError()!=ERROR_CLASS_ALREADY_EXISTS) return nullptr;
-    return CreateWindowExW(0,name,L"",style,0,0,500,400,nullptr,nullptr,app,nullptr);
+    // WS_POPUP + owner keeps the panel above the editor without making
+    // it topmost over unrelated programs. The panel remains independently movable.
+    return CreateWindowExW(0,name,L"",style,0,0,500,400,(HWND)owner,nullptr,app,nullptr);
 }
 extern "C" void kapPanelEvent(uintptr_t hwnd, int event) {
     auto it = panels.find(hwnd);

@@ -21,8 +21,10 @@ func TestHiddenMainAndPanelHaveNoCaptionAtCreation(t *testing.T) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	visible := nativeUser.NewProc("IsWindowVisible")
-	for _, main := range []bool{true, false} {
-		hwnd := uintptr(newFrame(main))
+	getWindow := nativeUser.NewProc("GetWindow")
+	var owner uintptr
+	for _, kind := range []string{"main", "tool", "message"} {
+		hwnd := uintptr(newFrame(owner))
 		if hwnd == 0 {
 			t.Fatal("failed to create hidden frame")
 		}
@@ -31,13 +33,40 @@ func TestHiddenMainAndPanelHaveNoCaptionAtCreation(t *testing.T) {
 			style, _, _ := nativeGetStyle.Call(hwnd, ^uintptr(15))
 			shown, _, _ := visible.Call(hwnd)
 			if style == 0 || style&nativeWSCaption != 0 || style&nativeWSPopup == 0 || shown != 0 {
-				t.Fatalf("main=%t stage=%d hidden frame has style %#x visible=%d", main, stage, style, shown)
+				t.Fatalf("%s stage=%d hidden frame has style %#x visible=%d", kind, stage, style, shown)
+			}
+			if got, _, _ := getWindow.Call(hwnd, 4 /* GW_OWNER */); got != owner {
+				t.Fatalf("%s owner=%#x want %#x", kind, got, owner)
 			}
 			if stage == 0 {
-				if err := enableCustomWindowFrame(hwnd); err != nil {
+				if err := enableCustomWindowFrame(hwnd, kind == "message"); err != nil {
 					t.Fatal(err)
 				}
+			} else {
+				want := uintptr(nativeWSMinimizeBox | nativeWSMaximizeBox)
+				if kind == "message" {
+					want = 0
+				}
+				if style&(nativeWSMinimizeBox|nativeWSMaximizeBox) != want {
+					t.Fatalf("%s invalid size buttons %#x", kind, style)
+				}
 			}
+		}
+		if kind == "main" {
+			owner = hwnd
+		}
+	}
+}
+
+func TestMessageSystemCommands(t *testing.T) {
+	for _, command := range []uintptr{nativeSCMaximize, nativeSCMinimize, nativeSCMaximize | 2, nativeSCMinimize | 1} {
+		if !panelSizeCommand(command) {
+			t.Fatalf("missed command %#x", command)
+		}
+	}
+	for _, command := range []uintptr{0xF060 /* close */, 0xF012 /* move */, 0xF003 /* resize */, nativeSCRestore} {
+		if panelSizeCommand(command) {
+			t.Fatalf("blocked command %#x", command)
 		}
 	}
 }

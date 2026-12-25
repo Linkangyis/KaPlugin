@@ -15,6 +15,8 @@ public static class KaFrameProbe {
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out int pid);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd,StringBuilder value,int count);
     [DllImport("user32.dll")] static extern IntPtr GetWindowLongPtrW(IntPtr hwnd,int index);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd,uint command);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
@@ -44,10 +46,15 @@ public static class KaFrameProbe {
                 var origin=new Point();
                 if(!GetWindowRect(hwnd,out frame)||!GetClientRect(hwnd,out client)||!ClientToScreen(hwnd,ref origin))return true;
                 long style=GetWindowLongPtrW(hwnd,-16).ToInt64();
+                IntPtr owner=GetWindow(hwnd,4); // GW_OWNER
                 int top=origin.y-frame.top,bottom=frame.bottom-origin.y-client.bottom;
                 int left=origin.x-frame.left,right=frame.right-origin.x-client.right;
                 list.Add(new{
                     role,top,bottom,left,right,maximized=IsZoomed(hwnd),
+                    handle=hwnd.ToInt64(),owner=owner.ToInt64(),foreground=GetForegroundWindow()==hwnd,
+                    topmost=(GetWindowLongPtrW(hwnd,-20).ToInt64()&8)!=0,
+                    minimizeBox=(style&0x00020000)!=0,
+                    maximizeBox=(style&0x00010000)!=0,
                     caption=(style&0x00c00000)!=0,
                     popup=(style&0x80000000L)!=0,
                     resize=(style&0x00040000)!=0,

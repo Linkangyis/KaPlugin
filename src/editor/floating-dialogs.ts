@@ -170,9 +170,9 @@ export function installFloatingDialog(dialog: HTMLDialogElement): () => void {
 }
 
 /** Open without a modal backdrop or inert page; remember a user-dragged position for this dialog. */
-export function showFloatingDialog(dialog: HTMLDialogElement): void {
+export function showFloatingDialog(dialog: HTMLDialogElement, mode:'normal'|'message'='normal'): void {
   installFloatingDialog(dialog);
-  if(showNativePanel(dialog))return;
+  if(showNativePanel(dialog,mode==='message'))return;
   // Accommodate an existing modal instance during a live integration refresh.
   if (dialog.open && dialog.matches(':modal')) dialog.close();
   if (!dialog.open) dialog.show();
