@@ -10,6 +10,35 @@ import {packSheets,productionPreflight,sheetSVG} from '../src/manufacturing/mode
 import {getSheetStockId} from '../src/manufacturing/stocks';
 import {zipProject,decodeProject,bom} from '../src/io/project';
 import {validateProject} from '../src/core/validation';
+import {yieldForPaint} from '../src/render/frame-yield';
+
+test('Minimized WebView2 can suspend either paint while still reporting a visible document', async () => {
+  const globals = globalThis as unknown as Record<string, unknown>;
+  const names = ['document','requestAnimationFrame','cancelAnimationFrame'];
+  const saved = names.map(name => Object.getOwnPropertyDescriptor(globals, name));
+  const pending = new Map<number, FrameRequestCallback>();
+  let id = 0;
+  try {
+    globals.document = {visibilityState: 'visible'};
+    globals.requestAnimationFrame = (cb: FrameRequestCallback) => { pending.set(++id, cb); return id; };
+    globals.cancelAnimationFrame = (key: number) => pending.delete(key);
+    await yieldForPaint();
+    assert.equal(id, 1);
+    assert.equal(pending.size, 0);
+    const second = yieldForPaint(2);
+    const first = pending.get(id)!;
+    pending.delete(id);
+    first(1);
+    assert.equal(id, 3);
+    await second;
+    assert.equal(pending.size, 0);
+  } finally {
+    names.forEach((name, i) => {
+      if (saved[i]) Object.defineProperty(globals, name, saved[i]!);
+      else delete globals[name];
+    });
+  }
+});
 
 test('全板件样件具有真实分板BOM、可执行逐片装配路径、可保存跨引擎资料，构造通过不冒充受载物理',{},async()=>{
   const engine=new EditorEngine(),phases:string[]=[];const demo=await createGearMechanismDemo(engine,label=>phases.push(label));const p=engine.getProject(demo.projectId);

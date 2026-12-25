@@ -9,6 +9,7 @@ import type {MechanismPartPose} from '../mechanics/runtime';
 import type {UnifiedMechanismSample as MechanismRuntimeSample} from '../mechanics/unified-runtime';
 import {createLabelPlacement} from '../editor/label-placement';
 import {MechanismGuides} from './mechanism-guides';
+import {yieldForPaint} from './frame-yield';
 
 export interface ViewportCallbacks {
   onSelect: (ids: string[]) => void;
@@ -179,7 +180,7 @@ export class EditorViewport {
   }
   async whenReady(): Promise<void> {
     await this.assembly?.ready;
-    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    await yieldForPaint(2);
   }
   /** Acknowledge actual current geometry/texture presentation before the next AI stage. */
   async presentChanges(partIds?: string[], fit = false): Promise<void> {
@@ -197,13 +198,7 @@ export class EditorViewport {
       this.host.dataset.renderedProjectId = this.project?.id || '';
       this.host.dataset.renderedRevision = String(this.revision);
       this.host.dataset.renderedPartCount = String(this.assembly?.parts.size || 0);
-      // Two frames let the browser present the render; minimized WebView2 may pause rAF.
-      await new Promise<void>(resolve => {
-        let frame = 0, finished = false;
-        const done = () => { if (finished) return; finished = true; clearTimeout(timer); cancelAnimationFrame(frame); resolve(); };
-        const timer = setTimeout(done, document.hidden ? 0 : 100);
-        if (!document.hidden) frame = requestAnimationFrame(() => { frame = requestAnimationFrame(done); });
-      });
+      await yieldForPaint(2);
       return;
     }
   }

@@ -11,6 +11,7 @@ import {inspectAssemblyPaths, type AssemblyPaths} from '../manufacturing/assembl
 import {sweepSolidPair} from '../manufacturing/solid-inspection';
 import {internalProject, rackProject, planetaryProject, camProject, fourBarProject} from './g2-prototypes';
 import {addG2CommonFoundation} from './g2-foundation';
+import {yieldForPaint} from '../render/frame-yield';
 
 export type G2DemoKind = 'internal' | 'rack' | 'planetary' | 'fourbar' | 'cam';
 type Args = Record<string, any>;
@@ -29,10 +30,6 @@ const names: Record<G2DemoKind, string> = {internal: '全板件内齿传动样�
 const entityKind: Record<string, string> = {bodies:'body',shafts:'shaft',motionJoints:'motion_joint',drives:'drive',gears:'gear',meshes:'gear_mesh',internalGears:'internal_gear',racks:'rack',cams:'cam',fixedGearBindings:'fixed_gear_binding',internalMeshes:'internal_mesh',rackMeshes:'rack_mesh',planetaries:'planetary',camFollowers:'cam_follower',fourBars:'four_bar'};
 const command = (kind: string, args: Args, as?: string): StageCommand => ({name:`kap_${kind}`,args,...(as?{as}:{})});
 const active = new WeakSet<EditorEngine>();
-const yieldVisibleStage=()=>new Promise<void>(resolve=>{
-  if(typeof document!=='undefined'&&document.visibilityState==='visible'&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>resolve());
-  else setTimeout(resolve,0);
-});
 
 export async function getG2DesignPrototype(kind: G2DemoKind): Promise<Project> {
   const project=await factories[kind]();
@@ -91,7 +88,7 @@ export async function createG2MechanismDemo(engine: EditorEngine, kind: G2DemoKi
         const batch=commands.slice(offset,offset+50),entries=result.results as Args[];
         for(const [index,entry]of entries.entries())if(batch[index].as&&result.idMap[batch[index].as!]!==entry.id)throw new EditorError('G2_DEMO_OUTPUT_ALIAS_MISMATCH','实际注册的命名输出与阶段回执不一致');
         replies.push(...entries);
-        await yieldVisibleStage();
+        await yieldForPaint();
       }
       return replies;
     };
