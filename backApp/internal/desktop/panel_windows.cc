@@ -125,11 +125,40 @@ void openPanel(ICoreWebView2Environment *env, ICoreWebView2NewWindowRequestedEve
 }
 }
 
+// The embedded webview_go backend stores its webview_t on the widget,
+// not the application's top-level HWND. Use the pinned C API to verify it.
+static ICoreWebView2Controller *mainController(HWND widget) {
+    auto w = (void*)GetWindowLongPtrW(widget,GWLP_USERDATA);
+    if (!w || webview_get_native_handle(w,1)!=widget) return nullptr;
+    return static_cast<ICoreWebView2Controller*>(webview_get_native_handle(w,2));
+}
+extern "C" uintptr_t kapMainWidget(uintptr_t owner) {
+    auto widget = FindWindowExW((HWND)owner,nullptr,L"webview_widget",nullptr);
+    if (!widget || !mainController(widget)) return 0;
+    return (uintptr_t)widget;
+}
+extern "C" void kapMainEvent(uintptr_t handle, int event) {
+    HWND widget=(HWND)handle;
+    auto controller=mainController(widget);
+    if (!controller) return;
+    HWND owner=GetParent(widget);
+    switch(event) {
+    case WM_SIZE: {
+        RECT client{};
+        bool visible=!IsIconic(owner);
+        if (visible && GetClientRect(owner,&client))
+            MoveWindow(widget,0,0,client.right,client.bottom,TRUE);
+        controller->put_IsVisible(visible);
+        break;
+    }
+    case WM_MOVE: controller->NotifyParentWindowPositionChanged(); break;
+    case WM_SETFOCUS: controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC); break;
+    }
+}
 extern "C" int kapListenPanels(uintptr_t owner) {
-    // In the pinned win32_edge_engine WM_NCCREATE stores its webview_t here.
-    auto w = (void*)GetWindowLongPtrW((HWND)owner,GWLP_USERDATA);
-    if (!w) return 0;
-    auto ctrl = static_cast<ICoreWebView2Controller*>(webview_get_native_handle(w,2));
+    auto widget=kapMainWidget(owner);
+    if (!widget) return 0;
+    auto ctrl = mainController((HWND)widget);
     ICoreWebView2 *base = nullptr;
     if (!ctrl || FAILED(ctrl->get_CoreWebView2(&base)) || !base) return 0;
     auto web = own(base);
@@ -159,19 +188,19 @@ extern "C" void kapDisposePanel(uintptr_t hwnd) {
     auto hold = std::move(it->second);
     panels.erase(it);
 }
-// A static control would return HTTRANSPARENT for the resize borders.
-// Register a top-level frame with the standard Windows hit testing instead.
-extern "C" uintptr_t kapNewFrame() {
+// Both windows start hidden. Only the application can show them, after
+// applying the custom nonclient layout and installing the close handler.
+extern "C" void *kapNewFrame(int mainWindow, uint32_t style) {
     const auto app = GetModuleHandleW(nullptr);
-    static const wchar_t name[] = L"KaPluginEditor.Panel";
+    const auto name = mainWindow ? L"KaPluginEditor.Main" : L"KaPluginEditor.Panel";
     WNDCLASSW wc{};
     wc.hInstance = app;
     wc.lpszClassName = name;
     wc.lpfnWndProc = DefWindowProcW;
     wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
-    if (!RegisterClassW(&wc) && GetLastError()!=ERROR_CLASS_ALREADY_EXISTS) return 0;
-    return (uintptr_t)CreateWindowExW(0,name,L"",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
-                                     0,0,500,400,nullptr,nullptr,app,nullptr);
+    wc.hbrBackground = (HBRUSH)GetStockObject(DKGRAY_BRUSH);
+    if (!RegisterClassW(&wc) && GetLastError()!=ERROR_CLASS_ALREADY_EXISTS) return nullptr;
+    return CreateWindowExW(0,name,L"",style,0,0,500,400,nullptr,nullptr,app,nullptr);
 }
 extern "C" void kapPanelEvent(uintptr_t hwnd, int event) {
     auto it = panels.find(hwnd);

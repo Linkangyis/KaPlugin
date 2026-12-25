@@ -2,7 +2,59 @@
 
 package desktop
 
-import "testing"
+import (
+	"runtime"
+	"testing"
+)
+
+func TestCaptionlessWindowStyles(t *testing.T) {
+	const required = nativeWSPopup | nativeWSClipChildren | nativeWSThickFrame | nativeWSSysMenu | nativeWSMinimizeBox | nativeWSMaximizeBox
+	for _, input := range []uintptr{nativeWSClipChildren, nativeWSClipChildren | nativeWSCaption | 0x10000000, required} {
+		out := customFrameStyle(input)
+		if out&nativeWSCaption != 0 || out&required != required || out&0x10000000 != input&0x10000000 || customFrameStyle(out) != out {
+			t.Fatalf("unexpected window style %#x -> %#x", input, out)
+		}
+	}
+}
+
+func TestHiddenMainAndPanelHaveNoCaptionAtCreation(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	visible := nativeUser.NewProc("IsWindowVisible")
+	for _, main := range []bool{true, false} {
+		hwnd := uintptr(newFrame(main))
+		if hwnd == 0 {
+			t.Fatal("failed to create hidden frame")
+		}
+		defer destroyPanelHWND.Call(hwnd)
+		for stage := 0; stage < 2; stage++ {
+			style, _, _ := nativeGetStyle.Call(hwnd, ^uintptr(15))
+			shown, _, _ := visible.Call(hwnd)
+			if style == 0 || style&nativeWSCaption != 0 || style&nativeWSPopup == 0 || shown != 0 {
+				t.Fatalf("main=%t stage=%d hidden frame has style %#x visible=%d", main, stage, style, shown)
+			}
+			if stage == 0 {
+				if err := enableCustomWindowFrame(hwnd); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+}
+
+func TestCaptionTopAtDifferentDPIAndMonitorOffsets(t *testing.T) {
+	for _, top := range []int32{0, -1440, 72} {
+		for _, inset := range []int32{0, 7, 9, 11, 15, 22} {
+			bottom := top + 900
+			if y := customClientTop(top, bottom, bottom-inset, false); y != top {
+				t.Fatalf("restored top must have no non-client strip: %d vs %d", y, top)
+			}
+			if y := customClientTop(top, bottom, bottom-inset, true); y != top+inset {
+				t.Fatalf("maximized frame must compensate only the sizing border: %d vs %d", y, top+inset)
+			}
+		}
+	}
+}
 
 func TestFitPanelAfterMonitorChange(t *testing.T) {
 	area := panelRect{-1920, 30, 0, 1080}

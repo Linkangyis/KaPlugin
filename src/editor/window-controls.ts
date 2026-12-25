@@ -10,4 +10,24 @@ export function setWindowState(state?:{maximized?:boolean},root:ParentNode=docum
   if(min){min.innerHTML=WINDOW_ICONS.minimize;min.title='最小化';}
   if(max){const maximized=!!state?.maximized;max.dataset.window=maximized?'restore':'maximize';max.innerHTML=maximized?WINDOW_ICONS.restore:WINDOW_ICONS.maximize;max.setAttribute('aria-label',maximized?'还原':'最大化');max.title=maximized?'还原':'最大化';}
   if(close){close.innerHTML=WINDOW_ICONS.close;close.title='关闭';}
+  max?.closest('.menu-bar')?.classList.toggle('is-maximized',!!state?.maximized);
+}
+
+export function bindWindowDrag(bar:HTMLElement,send:(action:string)=>void){
+  const drag=bar.querySelector<HTMLElement>('.window-drag')!;
+  // Wait for movement so Windows' move loop doesn't consume a double-click.
+  let origin:{x:number;y:number}|undefined;
+  drag.onpointerdown=e=>{
+    if(e.button===0){origin={x:e.screenX,y:e.screenY};drag.setPointerCapture(e.pointerId);}
+  };
+  drag.onpointermove=e=>{
+    if(!origin||!(e.buttons&1)||Math.hypot(e.screenX-origin.x,e.screenY-origin.y)<3)return;
+    origin=undefined;drag.releasePointerCapture(e.pointerId);send('drag');
+  };
+  drag.onpointerup=drag.onpointercancel=drag.onlostpointercapture=()=>{origin=undefined;};
+  drag.ondblclick=()=>send('maximize');
+  drag.oncontextmenu=e=>{e.preventDefault();send('menu');};
+  bar.querySelector<HTMLElement>('.panel-resize-top')!.onpointerdown=e=>{
+    if(e.button===0){e.preventDefault();send('resize-top');}
+  };
 }

@@ -4,10 +4,12 @@ package desktop
 
 /*
 #cgo CXXFLAGS: -std=c++14
-#cgo LDFLAGS: -luuid
+#cgo LDFLAGS: -luuid -lgdi32
 #include <stdint.h>
 int kapListenPanels(uintptr_t owner);
-uintptr_t kapNewFrame(void);
+void *kapNewFrame(int mainWindow, uint32_t style);
+uintptr_t kapMainWidget(uintptr_t owner);
+void kapMainEvent(uintptr_t widget, int event);
 void kapStopPanels(void);
 void kapDisposePanel(uintptr_t hwnd);
 void kapPanelEvent(uintptr_t hwnd, int event);
@@ -71,6 +73,22 @@ type childWindow struct {
 // There is one main UI thread per process. No worker goroutines access this
 // table. The frontend gets opaque window IDs only, never arbitrary HWNDs.
 var panelManager *panelHost
+
+func newFrame(main bool) unsafe.Pointer {
+	var editor C.int
+	if main {
+		editor = 1
+	}
+	return C.kapNewFrame(editor, C.uint32_t(customFrameStyle(nativeWSClipChildren)))
+}
+
+func mainWidget(hwnd uintptr) uintptr {
+	return uintptr(C.kapMainWidget(C.uintptr_t(hwnd)))
+}
+
+func mainEvent(widget uintptr, event uint32) {
+	C.kapMainEvent(C.uintptr_t(widget), C.int(event))
+}
 
 func installPanels(window webview.WebView, owner uintptr, dispatch func(func())) (bool, func()) {
 	if C.kapListenPanels(C.uintptr_t(owner)) == 0 {
@@ -141,7 +159,9 @@ func installPanels(window webview.WebView, owner uintptr, dispatch func(func()))
 		cleanup()
 		return false, func() {}
 	}
-	return true, func() { window.Unbind("kapHostPanelCommand"); cleanup() }
+	// Closing a WebView may run its pagehide handler. Release controllers
+	// while the command binding is still available to that handler.
+	return true, func() { cleanup(); window.Unbind("kapHostPanelCommand") }
 }
 
 //export kapCreatePanel
@@ -153,7 +173,7 @@ func kapCreatePanel(name *C.char) C.uintptr_t {
 	}
 	// Create hidden, without WS_CHILD. The controller and custom non-client
 	// frame must both be ready before the first visible frame.
-	hwnd := uintptr(C.kapNewFrame())
+	hwnd := uintptr(newFrame(false))
 	if hwnd == 0 {
 		return 0
 	}
@@ -314,7 +334,7 @@ func panelWndProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uintptr 
 	}
 	switch message {
 	case nativeWMNCCalcSize:
-		if wParam != 0 && lParam != 0 {
+		if lParam != 0 {
 			return customFrameCalc(hwnd, lParam, base)
 		}
 	case nativeWMClose:

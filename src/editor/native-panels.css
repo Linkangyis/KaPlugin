@@ -5,8 +5,9 @@
 .panel-caption .window-drag span{font:500 12px "Segoe UI","Microsoft YaHei",sans-serif;color:#e6e6e6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panel-caption .window-drag img{flex:none;object-fit:contain;pointer-events:none}
 .kap-panel-window .panel-caption .native-controls button{width:42px}
-.panel-caption .panel-resize-top{position:absolute;inset:0 0 auto;height:3px;cursor:ns-resize;touch-action:none}
-.panel-caption.is-maximized .panel-resize-top{display:none}
+.desktop-host .menu-bar .panel-resize-top{position:fixed;inset:0 0 auto;height:3px;cursor:ns-resize;touch-action:none;z-index:3}
+.menu-bar.is-maximized .panel-resize-top{display:none}
+.window-drag{touch-action:none}
 .kap-panel-window body dialog.floating-dialog[open]{
   position:static!important;inset:auto!important;width:100%!important;max-width:none!important;
   height:100%!important;max-height:none!important;box-shadow:none;border:0;border-radius:0;
