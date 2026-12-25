@@ -54,12 +54,25 @@ func customFrameStyle(style uintptr) uintptr {
 	return style&^nativeWSCaption | nativeWSPopup | nativeWSThickFrame | nativeWSSysMenu | nativeWSMinimizeBox | nativeWSMaximizeBox
 }
 
-func enableCustomWindowFrame(hwnd uintptr) error {
+func panelSizeCommand(wParam uintptr) bool {
+	// WM_SYSCOMMAND reserves the low four bits for Windows.
+	switch wParam & 0xfff0 {
+	case nativeSCMinimize, nativeSCMaximize:
+		return true
+	}
+	return false
+}
+
+func enableCustomWindowFrame(hwnd uintptr, message bool) error {
 	style, _, _ := nativeGetStyle.Call(hwnd, ^uintptr(15)) // GWL_STYLE
 	if style == 0 {
 		return errors.New("无法读取窗口样式")
 	}
-	previous, _, _ := nativeSetWndProc.Call(hwnd, ^uintptr(15), customFrameStyle(style))
+	frameStyle := customFrameStyle(style)
+	if message {
+		frameStyle &^= nativeWSMaximizeBox | nativeWSMinimizeBox
+	}
+	previous, _, _ := nativeSetWndProc.Call(hwnd, ^uintptr(15), frameStyle)
 	if previous == 0 {
 		return errors.New("无法启用应用内标题栏")
 	}

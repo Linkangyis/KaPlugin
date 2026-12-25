@@ -7,7 +7,7 @@ package desktop
 #cgo LDFLAGS: -luuid -lgdi32
 #include <stdint.h>
 int kapListenPanels(uintptr_t owner);
-void *kapNewFrame(int mainWindow, uint32_t style);
+void *kapNewFrame(uintptr_t owner, uint32_t style);
 uintptr_t kapMainWidget(uintptr_t owner);
 void kapMainEvent(uintptr_t widget, int event);
 void kapStopPanels(void);
@@ -48,6 +48,7 @@ const (
 type panelRect struct{ Left, Top, Right, Bottom int32 }
 type panelPlacement struct {
 	Title   string `json:"title"`
+	Message bool   `json:"message"`
 	Restore bool   `json:"restore"`
 	X       int    `json:"x"`
 	Y       int    `json:"y"`
@@ -67,6 +68,7 @@ type childWindow struct {
 	hwnd, original        uintptr
 	id                    string
 	ready, shown, closing bool
+	message               bool
 	state                 nativeWindowState
 }
 
@@ -74,12 +76,8 @@ type childWindow struct {
 // table. The frontend gets opaque window IDs only, never arbitrary HWNDs.
 var panelManager *panelHost
 
-func newFrame(main bool) unsafe.Pointer {
-	var editor C.int
-	if main {
-		editor = 1
-	}
-	return C.kapNewFrame(editor, C.uint32_t(customFrameStyle(nativeWSClipChildren)))
+func newFrame(owner uintptr) unsafe.Pointer {
+	return C.kapNewFrame(C.uintptr_t(owner), C.uint32_t(customFrameStyle(nativeWSClipChildren)))
 }
 
 func mainWidget(hwnd uintptr) uintptr {
@@ -142,13 +140,16 @@ func installPanels(window webview.WebView, owner uintptr, dispatch func(func()))
 				child.title(placement.Title)
 			case "focus":
 				if child.shown {
+					if windowState(manager.owner).Minimized {
+						nativeShowWindow.Call(manager.owner, 9)
+					}
 					if windowState(child.hwnd).Minimized {
 						nativeShowWindow.Call(child.hwnd, 9)
 					}
 					nativeForeground.Call(child.hwnd)
 				}
 			default:
-				if child.shown {
+				if child.shown && !(child.message && (command == "maximize" || command == "minimize" || command == "restore")) {
 					runWindowCommand(child.hwnd, command)
 				}
 			}
@@ -173,7 +174,7 @@ func kapCreatePanel(name *C.char) C.uintptr_t {
 	}
 	// Create hidden, without WS_CHILD. The controller and custom non-client
 	// frame must both be ready before the first visible frame.
-	hwnd := uintptr(newFrame(false))
+	hwnd := uintptr(newFrame(manager.owner))
 	if hwnd == 0 {
 		return 0
 	}
@@ -186,10 +187,6 @@ func kapCreatePanel(name *C.char) C.uintptr_t {
 	manager.byID[id] = child
 	manager.byHandle[hwnd] = child
 	applyApplicationIcons(hwnd)
-	if enableCustomWindowFrame(hwnd) != nil {
-		child.destroy()
-		return 0
-	}
 	return C.uintptr_t(hwnd)
 }
 
@@ -279,6 +276,14 @@ func placePanel(hwnd uintptr, rect panelRect) {
 }
 func (p *childWindow) show(b panelPlacement) {
 	p.pending = nil
+	// Only the first show defines the controls. Apply the native style while
+	// still hidden, before measuring the border or showing the controller.
+	p.message = b.Message
+	if err := enableCustomWindowFrame(p.hwnd, p.message); err != nil {
+		panelManager.emit(p.id, "failed", p.state, nil)
+		p.destroy()
+		return
+	}
 	p.title(b.Title)
 	var owner panelRect
 	panelGetRect.Call(panelManager.owner, uintptr(unsafe.Pointer(&owner)))
@@ -333,6 +338,10 @@ func panelWndProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uintptr 
 		return v
 	}
 	switch message {
+	case nativeWMSysCommand:
+		if child.message && panelSizeCommand(wParam) {
+			return 0
+		}
 	case nativeWMNCCalcSize:
 		if lParam != 0 {
 			return customFrameCalc(hwnd, lParam, base)

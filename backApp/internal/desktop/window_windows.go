@@ -146,7 +146,7 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 		return fmt.Errorf("初始化 WebView2 窗口线程失败：%w", err)
 	}
 	defer windows.CoUninitialize()
-	frame := newFrame(true)
+	frame := newFrame(0)
 	if frame == nil {
 		return errors.New("创建编辑器主窗口失败")
 	}
@@ -227,7 +227,7 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 			if options.OutputDirectory != nil {
 				directory = options.OutputDirectory(name)
 			}
-			path, err := chooseNativeSavePath(hwnd, name, directory)
+			path, err := chooseNativeSavePath(activeDialogOwner(hwnd), name, directory)
 			result := map[string]string{"id": id, "path": path}
 			if err != nil {
 				result["error"] = err.Error()
@@ -344,7 +344,7 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 		}
 		runtime.KeepAlive(callback)
 	}()
-	if err := enableCustomWindowFrame(hwnd); err != nil {
+	if err := enableCustomWindowFrame(hwnd, false); err != nil {
 		return err
 	}
 	area := panelWorkArea(panelRect{0, 0, 1, 1})

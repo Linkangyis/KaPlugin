@@ -6,7 +6,7 @@ import './native-panels.css';
 
 export type PanelKind='paths'|'tools'|'help'|'diagnostics'|'graph'|'report'|'layout'|'preview'|'tutorial'|'image'|'form'|'small-form'|'video'|'mechanics'|'confirm';
 type Bounds={x:number;y:number;width:number;height:number};
-type Placement=Partial<Bounds>&{title?:string;restore?:boolean};
+type Placement=Partial<Bounds>&{title?:string;restore?:boolean;message?:boolean};
 type PanelEvent={id:string;event:'state'|'close'|'failed';state:{maximized:boolean;minimized:boolean};bounds?:Bounds};
 declare global {
   interface Window {
@@ -98,10 +98,11 @@ function defaultSize(kind:PanelKind,dialog:HTMLDialogElement){
     kind==='diagnostics'?610:kind==='help'?650:kind==='mechanics'||kind==='image'?800:740;
   return {width,height};
 }
-function createCaption(doc:Document,send:(command:string)=>void,cancel:()=>void){
+function createCaption(doc:Document,send:(command:string)=>void,cancel:()=>void,message:boolean){
   const bar=doc.createElement('nav');
   bar.className='menu-bar panel-caption';
-  bar.innerHTML='<div class="window-drag"><img alt="" width="17" height="17" draggable="false"><span></span></div><div class="native-controls"><button type="button" data-window="minimize" aria-label="最小化"></button><button type="button" data-window="maximize" aria-label="最大化"></button><button type="button" data-window="close" aria-label="关闭"></button></div><div class="panel-resize-top"></div>';
+  const sizes=message?'':'<button type="button" data-window="minimize" aria-label="最小化"></button><button type="button" data-window="maximize" aria-label="最大化"></button>';
+  bar.innerHTML='<div class="window-drag"><img alt="" width="17" height="17" draggable="false"><span></span></div><div class="native-controls">'+sizes+'<button type="button" data-window="close" aria-label="关闭"></button></div><div class="panel-resize-top"></div>';
   bar.querySelector('img')!.src=icon;
   setWindowState(undefined,bar);
   bindWindowDrag(bar,send);
@@ -114,7 +115,7 @@ function createCaption(doc:Document,send:(command:string)=>void,cancel:()=>void)
 
 /** Only the editor has a host bridge. Move the real controls to a fresh
  * same-origin WebView2 document so callbacks, draft values and previews survive. */
-export function showNativePanel(dialog:HTMLDialogElement){
+export function showNativePanel(dialog:HTMLDialogElement,message=false){
   if(!enabled)return false;
   const kind=panelType(dialog),existing=panels.get(kind);
   const header=dialog.querySelector<HTMLElement>(':scope > header,:scope > form > header');
@@ -162,7 +163,7 @@ export function showNativePanel(dialog:HTMLDialogElement){
       if(!dialog.open)dialog.show();
       window.dispatchEvent(new Event('resize'));
     };
-    const caption=createCaption(doc,send,cancel);
+    const caption=createCaption(doc,send,cancel,message);
     const setTitle=(value:string)=>{
       doc.title=value;caption.querySelector('span')!.textContent=value;
     };
@@ -172,7 +173,7 @@ export function showNativePanel(dialog:HTMLDialogElement){
       if(detail.event==='failed')return fallback('WebView2 初始化失败');
       if(detail.event==='close')return cancel();
       setWindowState(detail.state,caption);
-      if(detail.bounds)remember(kind,detail.bounds);
+      if(detail.bounds&&(!message||kind==='confirm'))remember(kind,detail.bounds);
     };
     window.addEventListener('kap-host-panel',onHost);
     popup.addEventListener('pagehide',onExit);
@@ -185,8 +186,11 @@ export function showNativePanel(dialog:HTMLDialogElement){
     doc.body.append(dialog);
     if(!dialog.open)dialog.show();
     focus?.focus();
-    const saved=layouts.get(kind);
-    void command('show',{title,restore:!!saved,...(saved??defaultSize(kind,dialog))}).catch(fallback);
+    // A delete prompt must not inherit or replace a full-size editor's bounds.
+    const saved=message&&kind!=='confirm'?undefined:layouts.get(kind);
+    const size=message&&kind==='mechanics'?{width:580,height:340}:
+      message&&kind==='small-form'?{width:500,height:245}:defaultSize(kind,dialog);
+    void command('show',{title,message,restore:!!saved,...(saved??size)}).catch(fallback);
     return true;
   }catch(error){
     warn('popup-fallback',error);

@@ -25,8 +25,9 @@ export function bindWindowDrag(bar:HTMLElement,send:(action:string)=>void){
     origin=undefined;drag.releasePointerCapture(e.pointerId);send('drag');
   };
   drag.onpointerup=drag.onpointercancel=drag.onlostpointercapture=()=>{origin=undefined;};
-  drag.ondblclick=()=>send('maximize');
-  drag.oncontextmenu=e=>{e.preventDefault();send('menu');};
+  const canMaximize=!!bar.querySelector('[data-window=maximize],[data-window=restore]');
+  if(canMaximize)drag.ondblclick=()=>send('maximize');
+  drag.oncontextmenu=e=>{e.preventDefault();if(canMaximize)send('menu');};
   bar.querySelector<HTMLElement>('.panel-resize-top')!.onpointerdown=e=>{
     if(e.button===0){e.preventDefault();send('resize-top');}
   };

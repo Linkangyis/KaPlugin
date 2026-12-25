@@ -183,7 +183,7 @@ const formDialog=$('form-dialog') as HTMLDialogElement;
 const outputDialog=$('output-dialog') as HTMLDialogElement;
 const outputs=new Map<PanelKind,HTMLDialogElement>();
 const panelElements=(selector:string)=>(panelDocument('report')??document).querySelectorAll<HTMLElement>(selector);
-async function ask(title:string,html:string):Promise<Record<string,any>|null>{
+async function ask(title:string,html:string,mode:'normal'|'message'='normal'):Promise<Record<string,any>|null>{
   if(closePending)return null;
   if(pendingAskCancel&&desktopPanelsEnabled()){
     if(focusPanel('form')||focusPanel('small-form')||focusPanel('video')){
@@ -210,7 +210,7 @@ async function ask(title:string,html:string):Promise<Record<string,any>|null>{
     form.onsubmit=e=>{e.preventDefault();done(read(form));};
     for(const button of dialog.querySelectorAll<HTMLButtonElement>('#dialog-cancel,#dialog-x'))button.onclick=()=>done(null);
     dialog.oncancel=event=>{event.preventDefault();done(null);};
-    showFloatingDialog(dialog);
+    showFloatingDialog(dialog,mode);
   });
 }
 
@@ -451,7 +451,7 @@ async function action(name:string,id?:string){const p=project(),part=selected();
     }
     if(name==='stock-delete'){
       if(stockId===null){toast('默认板材不能删除');return;}const count=current.parts.filter(part=>getPartStockId(part)===stockId).length;
-      const f=await ask('删除生产板材',`<p>删除“${esc(manufacturing.materialName)}”？${count?`当前 ${count} 个零件必须改用另一款板材；板厚会同步，孔槽需要重检。`:'当前没有零件使用这款板材。'}</p>`+(count?select('替换为','replacementStockId','__choose__',[['__choose__','请选择替换板材'],...stockOptions(current).filter(([value])=>value!==stockId)]):''));
+      const f=await ask('删除生产板材',`<p>删除“${esc(manufacturing.materialName)}”？${count?`当前 ${count} 个零件必须改用另一款板材；板厚会同步，孔槽需要重检。`:'当前没有零件使用这款板材。'}</p>`+(count?select('替换为','replacementStockId','__choose__',[['__choose__','请选择替换板材'],...stockOptions(current).filter(([value])=>value!==stockId)]):''),'message');
       if(!f)return;if(count&&f.replacementStockId==='__choose__')throw new Error('未选择替换板材，原板材和零件均未修改');
       await run('kap_stock_delete',{projectId:current.id,expectedRevision:current.revision,stockId,...(count?{replacementStockId:f.replacementStockId||null}:{})});inspectedStock=null;setTab('production');toast('已删除板材，请重新拼板并检查孔槽');return;
     }

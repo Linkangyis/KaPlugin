@@ -11,7 +11,7 @@ export function confirmSave(options:SaveConfirmationOptions):Promise<boolean>{
   dialog.querySelector('header b')!.textContent=options.title;const message=dialog.querySelector('p')!;message.textContent=options.message;
   const save=dialog.querySelector<HTMLButtonElement>('[data-choice=save]')!,discard=dialog.querySelector<HTMLButtonElement>('[data-choice=discard]')!,cancel=dialog.querySelector<HTMLButtonElement>('[data-choice=cancel]')!,close=dialog.querySelector<HTMLButtonElement>('header button')!;
   save.textContent=options.saveLabel;save.disabled=options.saveEnabled===false;discard.textContent=options.discardLabel;document.body.append(dialog);const dispose=installFloatingDialog(dialog);let busy=false,settled=false;
-  options.onPending?.(true);showFloatingDialog(dialog);
+  options.onPending?.(true);showFloatingDialog(dialog,'message');
   return new Promise(resolve=>{
     const finish=(confirmed:boolean)=>{if(settled)return;settled=true;dialog.close();dispose();dialog.remove();options.onPending?.(false);resolve(confirmed);};
     const setBusy=(value:boolean)=>{busy=value;[save,discard,cancel,close].forEach(button=>button.disabled=value);save.disabled=value||options.saveEnabled===false;};

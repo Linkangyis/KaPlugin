@@ -22,13 +22,21 @@ const report={startedAt:new Date().toISOString(),executable,runDir,dataDir,passe
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const check=(name,detail)=>{report.checks.push({name,passed:true,...(detail===undefined?{}:{detail})});console.log('PASS '+name);};
 const sessions=[];let portGuard,failure;
-function inspectFrames(session,mainMaximized=false,panelMaximized=null){
+function inspectFrames(session,mainMaximized=false,panelMaximized=null,{count=panelMaximized===null?0:1,messages=0}={}){
   const frames=JSON.parse(execFileSync('pwsh.exe',['-NoProfile','-File',path.join(root,'scripts','inspect-window-frame.ps1'),'-HostProcess',String(session.child.pid)],{windowsHide:true,encoding:'utf8'}).replace(/^\uFEFF/,''));
   (report.nativeFrames??=[]).push(frames);
   assert.equal(frames.filter(item=>item.role==='KaPluginEditor.Main').length,1,'expected one native editor frame');
-  assert.equal(frames.length,panelMaximized===null?1:2,'unexpected top-level window count');
+  assert.equal(frames.length,count+1,'unexpected top-level window count');
+  const editor=frames.find(frame=>frame.role==='KaPluginEditor.Main');
+  assert.equal(frames.at(-1).handle,editor.handle,'a visible popup is behind the main window');
+  assert.equal(frames.filter(frame=>frame.role==='KaPluginEditor.Panel'&&!frame.minimizeBox).length,messages);
   for(const frame of frames){
     const detail=JSON.stringify(frame);
+    const main=frame===editor;
+    assert.equal(frame.owner,main?0:editor.handle,detail);
+    assert.equal(frame.topmost,false,detail);
+    assert.equal(frame.minimizeBox,frame.maximizeBox,detail);
+    if(main)assert.equal(frame.maximizeBox,true,detail);
     assert.equal(frame.caption,false,detail);
     assert.equal(frame.popup,true,detail);
     assert.equal(frame.resize,true,detail);
@@ -40,6 +48,17 @@ function inspectFrames(session,mainMaximized=false,panelMaximized=null){
       assert.equal(frame.rightHit,11,detail); // HTRIGHT
     }
   }
+  return frames;
+}
+async function reactivateOwner(session,expected){
+  // CDP clicks can focus the page while its top-level HWND is still inactive.
+  // Exercise the actual native focus handler on this isolated test instance.
+  const response=await fetch(session.info.baseUrl+'/__kap/focus',{
+    method:'POST',headers:{Authorization:'Bearer '+session.info.token,'Content-Type':'application/json'},body:'{}'
+  });
+  assert.equal(response.status,200);
+  const frames=inspectFrames(session,false,false,expected);
+  assert.ok(frames.at(-1).foreground,'the real editor HWND did not receive focus');
 }
 async function freePort(){const server=net.createServer();server.listen(0,'127.0.0.1');await once(server,'listening');const port=server.address().port;await new Promise(resolve=>server.close(resolve));return port;}
 async function waitUntil(callback,message,timeout=30000){const end=Date.now()+timeout;let last;while(Date.now()<end){try{const result=await callback();if(result)return result;}catch(error){last=error;}await delay(100);}throw new Error(message+(last?' · '+last.message:''));}
@@ -97,7 +116,7 @@ async function inspectLoadingFrame(session){
 async function readRecovery(session){const response=await fetch(session.info.baseUrl+'/__kap/recovery',{headers:{Authorization:'Bearer '+session.info.token}});assert.equal(response.status,200);return response.json();}
 // WebView2 swaps in the new controller when resolving NewWindowRequested.
 // Discover the new target from this test process, never a user browser.
-async function openPanel(session,selector,title,origin=session.page){
+async function openPanel(session,selector,title,origin=session.page,message=false){
   const endpoint='http://127.0.0.1:'+session.cdpPort;
   await origin.locator(selector).first().click();
   const target=await waitUntil(async()=>{
@@ -110,7 +129,8 @@ async function openPanel(session,selector,title,origin=session.page){
   panel.on('pageerror',e=>report.browserErrors.push(e.message));
   panel.setDefaultTimeout(12000);
   await panel.locator('.panel-caption [data-window="close"]').waitFor();
-  assert.equal(await panel.locator('.panel-caption button').count(),3);
+  const buttons=await panel.locator('.panel-caption button').evaluateAll(els=>els.map(el=>el.dataset.window));
+  assert.deepEqual(buttons,message?['close']:['minimize','maximize','close']);
   assert.equal(await panel.locator('dialog header').first().isVisible(),false);
   assert.equal(await panel.evaluate(()=>!!window.kapEditor||!!window.__KAP_HOST__),false);
   return panel;
@@ -120,7 +140,7 @@ async function finish(panel,selector){
   await waitUntil(()=>panel.isClosed(),'Child window should close');
 }
 async function requestClose(session){
-  const panel=await openPanel(session,'.native-controls [data-window="close"]','退出编辑器');
+  const panel=await openPanel(session,'.native-controls [data-window="close"]','退出编辑器',session.page,true);
   for(const choice of ['save','discard','cancel'])await panel.locator('[data-choice="'+choice+'"]').waitFor();
   return panel;
 }
@@ -171,6 +191,15 @@ try{
   assert.equal(tools.isClosed(),false);
   await screenshot({page:tools},'00-native-tools');
   const preferences=await openPanel(first,'[data-action=app-paths]','应用配置',tools);
+  await first.page.bringToFront();
+  await first.page.locator('#part-search').click();
+  await reactivateOwner(first,{count:2});
+  await first.page.evaluate(()=>window.kapHostWindowCommand('minimize'));
+  await waitUntil(()=>first.page.evaluate(async()=>!!(await window.kapHostWindowCommand('ready')).minimized),'owner did not minimize');
+  await first.page.evaluate(()=>window.kapHostWindowCommand('restore'));
+  await waitUntil(()=>first.page.evaluate(async()=>!(await window.kapHostWindowCommand('ready')).minimized),'owner did not restore');
+  inspectFrames(first,false,false,{count:2});
+  check('Two independent tools remain above the main frame when returning to the editor without global topmost');
   const exportsDir=path.join(runDir,'分类导出'),imagesDir=path.join(runDir,'图片预览'),recoveryDir=path.join(runDir,'恢复文件'),profileDir=path.join(runDir,'新环境');
   await preferences.locator('input[name=export]').fill('relative');
   await preferences.locator('[data-save]').click();
@@ -195,6 +224,22 @@ try{
   check('Path validation protects old preferences and valid changes update the open MCP panel');
   await finish(tools,'.native-controls [data-window=close]');
   check('Independent Go-framed WebViews minimize, refocus and restore. Closing a draft leaves other windows intact');
+  await first.page.locator('[data-kap-menu=production]').click();
+  await first.page.locator('[data-action=stock-manage]:visible').click();
+  const addStock=await openPanel(first,'#properties [data-action=stock-create]','新增生产板材');
+  await finish(addStock,'#dialog-form button[type=submit]');
+  await first.page.waitForFunction(()=>!!document.querySelector('#stock-inspect')?.value);
+  const stockPrompt=await openPanel(first,'#properties [data-action=stock-delete]','删除生产板材',first.page,true);
+  inspectFrames(first,false,false,{messages:1});
+  await finish(stockPrompt,'#dialog-cancel');
+  assert.equal(await first.page.evaluate(()=>window.kapEditor.engine.activeProject.stocks.length),1);
+  await first.page.evaluate(()=>window.kapEditor.execute('kap_load_example',{preset:'gear-rack'}));
+  await first.page.locator('[data-right=g2-mechanics]').click();
+  const rackPrompt=await openPanel(first,'[data-g2-action=delete][data-g2-kind=rack]','删除',first.page,true);
+  inspectFrames(first,false,false,{messages:1});
+  await finish(rackPrompt,'[data-window=close]');
+  assert.equal(await first.page.locator('[data-g2-action=delete][data-g2-kind=rack]').count(),1);
+  check('Stock and mechanism delete prompts offer only close and cancellation preserves the objects');
   const create=await openPanel(first,'.document-tab-add','新建卡纸');
   await create.locator('input[name=name]').fill('原生客户端重启恢复玩具');
   await finish(create,'#dialog-form button[type=submit]');
@@ -258,7 +303,19 @@ try{
   inspectFrames(first);
   check('Main and panel HWNDs have no caption, keep resize borders and target the custom controls before and after maximize');
   check('Native maximize and restore commands complete through the real HWND');
+  const projectPrompt=await openPanel(first,'.document-tab.active .document-tab-close','关闭工程',first.page,true);
+  inspectFrames(first,false,false,{messages:1});
+  await finish(projectPrompt,'.native-controls [data-window=close]');
+  assert.equal((await state(first)).activeProjectId,projectId);
+  check('Closing a project prompt with its only caption button cancels the operation');
   const confirmation=await requestClose(first);
+  const beforeSize=await confirmation.evaluate(()=>[innerWidth,innerHeight]);
+  await confirmation.locator('.window-drag').dblclick({position:{x:95,y:14}});
+  await first.page.bringToFront();
+  await first.page.locator('.app-mark').click();
+  await reactivateOwner(first,{messages:1});
+  assert.deepEqual(await confirmation.evaluate(()=>[innerWidth,innerHeight]),beforeSize);
+  check('Exit confirmation stays above its owner and ignores title double-click');
   await screenshot({page:confirmation},'02-native-close-confirmation');
   await finish(confirmation,'[data-choice="cancel"]');
   assert.equal(first.child.exitCode,null);assert.deepEqual((await state(first)).projects.find(project=>project.id===projectId),report.expectedProject);

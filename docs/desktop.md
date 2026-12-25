@@ -80,6 +80,8 @@ window.__KAP_HOST__ = {
 
 主窗口与子窗口共用边框计算、图标和窗口命令。前端把原有对话框控件移入子窗口，仍由主编辑器处理草稿、命令、撤销和 MCP 会话。每次打开都分配独立标识，窗口命令只能操作当前实例管理的标识。关闭时先处理取消或保存，再释放 WebView 控制器。布局使用虚拟桌面像素坐标和 96 DPI 的客户区尺寸，最大化和最小化不会覆盖正常布局。恢复时会检查可用工作区。浏览器或旧版主机继续使用页内浮窗。
 
+每个 WebView2 弹窗都使用主窗口的 HWND 作为 [所有者窗口](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features#owned-windows)。Windows 负责维护弹窗与主窗口的层级，窗口不设置全局置顶。提示类弹窗使用 `showFloatingDialog(dialog,'message')`，自绘标题栏只保留关闭按钮，Go 主机在显示前移除最大化、最小化样式并拦截对应系统命令。工具窗口保留完整控件。
+
 ## 文件通道
 
 - `POST /__kap/files/import`，JSON `{path}`，响应 `{ticket,url,name,mime,size}`。传入显式本机绝对路径；票据 15 分钟有效，最多 128 个，保持原文件句柄。`GET url` 需要 Bearer，返回原始二进制；前端 fetch 后转 Blob URL 使用。
@@ -121,4 +123,4 @@ window.__KAP_HOST__ = {
 
 当前可运行 `node scripts/native-ui-check.mjs --executable <EXE路径>`。脚本只对隔离测试实例启用 WebView2 调试，报告和截图保存在 `tmp/native-ui/<运行标识>/`。覆盖多窗口标题栏、最小化和重开、关闭取消、创建板件、两个端口之间恢复工作区及窗口布局。连接方法见 [Playwright WebView2 文档](https://playwright.dev/docs/webview2)。
 
-测试期间，`scripts/inspect-window-frame.ps1` 仅读取隔离进程的窗口样式、客户区原点和鼠标命中区域。报告的 `nativeFrames` 会记录加载页、主界面、工具窗口和最大化还原时的结果。检查 `caption` 为 false、普通窗口的 `top` 为 0、`closeHit` 为 1（客户区）。Windows 10 与 Windows 11 的视觉验收应分别执行，网页截图只能显示客户区。
+测试期间，`scripts/inspect-window-frame.ps1` 仅读取隔离进程的窗口归属、前后台次序、窗口样式、客户区原点和鼠标命中区域。报告的 `nativeFrames` 会记录加载页、主界面、工具窗口和最大化还原时的结果。检查 `caption` 为 false、普通窗口的 `top` 为 0、`closeHit` 为 1（客户区）。Windows 10 与 Windows 11 的视觉验收应分别执行，网页截图只能显示客户区。
