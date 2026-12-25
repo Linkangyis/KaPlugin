@@ -4,44 +4,52 @@
 
 # KaPlugin Editor
 
-**为纸板与木板拼装玩具设计的 Windows 编辑器**
+**纸板与木板拼装玩具设计工具 · Windows x64**
 
-从一张有厚度的板件开始，画出插槽，试装传动机构，再把刀线、印刷稿和装配图解交给制作人员。
+用同一套板件画刀模、试装齿轮、检查连接，再按板材输出印刷稿、切割路径和装配说明书。
 
 [![Windows CI](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml)
-[![Windows x64](https://img.shields.io/badge/Windows-x64-1676BD)](https://github.com/Linkangyis/KaPlugin/releases/latest)
+[![下载 Windows 版](https://img.shields.io/github/v/release/Linkangyis/KaPlugin?label=Windows%20x64&color=1676BD)](https://github.com/Linkangyis/KaPlugin/releases/latest)
 [![MCP](https://img.shields.io/badge/MCP-257%20tools-287A61)](docs/mcp.md)
+[![自有代码 MIT](https://img.shields.io/badge/editor%20source-MIT-617188)](LICENSING.md)
 
-[下载 Windows 便携版](https://github.com/Linkangyis/KaPlugin/releases/latest)　·　[入门教程](docs/getting-started.md)　·　[文档目录](docs/README.md)　·　[更新记录](CHANGELOG.md)
+[下载 Windows 便携版](https://github.com/Linkangyis/KaPlugin/releases/latest)　·　[跟做第一套玩具](docs/getting-started.md)　·　[文档目录](docs/README.md)　·　[更新记录](CHANGELOG.md)　·　[许可范围](LICENSING.md)
 
 </div>
 
-![编辑器中的两级齿轮滑块。左侧为轴系树，中间为三维装配，右侧是选中齿轮的参数，底部为运转时间轴](docs/images/editor.png)
+![6:1 齿轮滑块，左侧为轴系树，中间为三维装配，右侧为齿轮参数，底部为理想运转时间轴](docs/images/editor.png)
 
-*图中是内置的 6:1 齿轮滑块。107 片板件组成机架、齿轮、叠片轴和连杆，滑块行程 20 mm。*
+**打开图中的机构**　选 **文件 → 样例 → 6:1 齿轮滑块**，在底部选择 **理想运转 → 播放**。这套机构用 107 片板件搭出机架、齿轮、叠片轴和连杆。拖动最左边的输入轮，可以观察右侧滑块的 20 mm 行程。
 
-## 第一次打开
+## 下载与上手
 
-**[v0.1.1 更新](docs/releases/v0.1.1.md)**　用 `Ctrl + G` 整理板件，把传动图和检查报告拖到第二块屏幕。按 `Ctrl + ,` 打开路径配置，为生产包、刀线和预览图分别指定目录。
+**[v0.1.2 更新](docs/releases/v0.1.2.md)**　修复 Windows 原生标题栏重复显示的问题。工具窗会留在编辑器上方，退出与删除确认窗的标题栏只保留关闭按钮。
 
-1. 从 [Releases](https://github.com/Linkangyis/KaPlugin/releases/latest) 下载名称以 `windows-x64.zip` 结尾的压缩包，完整解压后运行 **KaPluginEditor.exe**。Windows 10 / 11 x64 需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
-2. 选 **文件 → 样例 → 插接小屋**，在底部时间轴播放装配。切到 **二维刀模**，选中墙板，查看门窗在轮廓上如何开孔。
-3. 选 **生产 → 自动拼板**，再运行 **生产 → 检查 → 生产前完整检查**。通过后，选 **导出 → 导出整套生产包**，指定 ZIP 保存位置。
+1. 从 [Releases](https://github.com/Linkangyis/KaPlugin/releases/latest) 下载 `KaPluginEditor-v0.1.2-windows-x64.zip`，完整解压后运行 **KaPluginEditor.exe**。Windows 10 / 11 x64 需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。[校验文件和升级旧版 →](docs/getting-started.md#安装与升级)
+2. 按 **Ctrl+O** 打开随包提供的 `docs/mixed-stock-house.kaproj`，按 **Ctrl+Shift+S** 另存一份。在底部播放装配步骤，切到 **二维刀模** 查看墙板的门窗开孔。
+3. 选 **生产 → 自动拼板**，再运行 **生产 → 检查 → 生产前完整检查**。通过后选 **导出 → 整套生产包…**，在保存窗口指定 ZIP 路径。
 
 <table>
-<tr><td width="42%"><img src="docs/images/house.png" alt="六片双板材小屋预览，P01 至 P06 与说明书编号相同"></td>
+<tr><td width="42%"><img src="docs/images/house.png" alt="小屋的 P01 至 P06 与说明书编号一致"></td>
 <td>
 
-**想先看一套可编辑的样件？**
+**[双板材小屋工程](docs/mixed-stock-house.kaproj)**
 
-打开[双板材小屋工程](docs/mixed-stock-house.kaproj)，用三步装好六片板件。两种板材都厚 2 mm，一种模切，一种激光切割。导出后，在板材索引中找到每种工艺对应的印刷页和刀线。
+按底座、四面墙、屋顶三个步骤装好六片板件。两种板材都厚 2 mm。P02 至 P05 采用模切，P01 和 P06 采用激光切割。打开生产包里的 `stock-index.csv`，就能分别找到两组印刷页和刀线。
 
 [跟做一次完整导出 →](docs/getting-started.md)
 
 </td></tr>
 </table>
 
-## 设计与制作
+## 从设计到打样
+
+| [齿轮设计](docs/getting-started.md#试试齿轮传动) | [生产前检查](docs/production-preflight.md) |
+| --- | --- |
+| [![参数齿轮的二维刀模与三维预览](docs/images/gear.png)](docs/images/gear.png) | [![六片小屋的生产前完整检查报告](docs/images/preflight.png)](docs/images/preflight.png) |
+| 改变齿数、模数和轴孔，核对刀模与板厚。 | 检查穿模、装入路径、胶接条件与重力位移。 |
+
+### 功能与文档
 
 | 工作 | 编辑器能做什么 | 参考 |
 | --- | --- | --- |
@@ -71,6 +79,6 @@ npm run dev
 
 在 Windows 上运行 `npm run test:ci` 执行发布回归。桌面构建、依赖、版本规则和自动发布流程见[开发与发布指南](docs/development.md)。[提交问题](https://github.com/Linkangyis/KaPlugin/issues/new/choose)时请附上底栏版本和最短复现步骤。
 
-## 素材与依赖
+## 许可证
 
-扫描材质来自 Poly Haven，逐项来源和 CC0 许可见[素材清单](https://github.com/Linkangyis/KaPlugin/blob/main/public/materials/polyhaven/sources.json)。用于 CDR 交换文件的 ccx-writer-ts 采用 AGPL-3.0-or-later，见[组件声明](https://github.com/Linkangyis/KaPlugin/blob/main/src/vendor/ccx-writer/NOTICE)。便携版内含对应源码、许可证与第三方声明。
+KaPlugin Editor 自有代码和文档使用 [MIT](LICENSE)。CDR 转换器 ccx-writer-ts 保留 AGPL-3.0-or-later，**集成该转换器的便携应用按 AGPL-3.0-or-later 分发**。对应源码附在 `source/KaPluginEditor-source.zip`。Poly Haven 扫描材质使用 CC0。各组件的授权、来源和文件位置见[许可说明](LICENSING.md)。

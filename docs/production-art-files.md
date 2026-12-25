@@ -1,6 +1,6 @@
 # 每板 AI / CDR 刀线与 TIFF 印刷
 
-生产 ZIP 现在自动为每块板材增加三个文件，不需要安装 Illustrator、CorelDRAW、Python 或外部转换器。MCP `kap_export_production` 与界面「导出生产包」使用同一流程。
+每块板的目录包含四种切割路径、正反面 TIFF 和预览图。生成这些文件无需安装 Illustrator、CorelDRAW、Python 或外部转换器。MCP 的 `kap_export_production` 与桌面版的 **导出 → 整套生产包…** 使用同一套输出逻辑。
 
 ```text
 stocks/<板材标识>/sheets/001/
@@ -56,4 +56,4 @@ TIFF 采用 2048 像素分块与浏览器原生 Deflate 无损压缩，不建立
 
 AI 使用独立 PostScript 解释器转换后核验页面尺寸、路径数量、线宽、颜色和孔洞；TIFF 使用独立图像解码器核验像素、物理尺寸、DPI、背翻及分块接缝。验证工具仅用于开发测试，不随客户端运行，也不是客户安装要求。本机未安装 Illustrator/CorelDRAW，因此不声称已在这两款软件中实机打开验证。
 
-原 AI/TIFF 验证记录：[实际解码结果](production-art-files-validation.json)。当前包含 CDR 的双板材包：[示例生产包](../examples/cdr-production.zip)。
+[AI 和 TIFF 解码验证记录](production-art-files-validation.json) · [用双板材小屋生成本版生产包](getting-started.md) · [兼容 CDR 的文件结构](cdr-export.md)

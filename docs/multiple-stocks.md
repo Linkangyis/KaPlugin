@@ -63,6 +63,6 @@ production-checks.json / physics-report.json / manifest.json
 已用2 mm A4模切纸墙与3 mm A3激光木底座建立真实胶接结构，完成连接、穿模、装入路径与重力预检。两组分别输出150/100 DPI、X/Y背翻；检验四份独立PDF的实际纸张尺寸和图像像素、正红背蓝印刷、分组BOM、刀线、校准条及全部板材ID映射。另覆盖同厚不同材不混板、非法手工混板拒绝、厚度不符、锁定、删除替换及保存重开。
 
 
-交付示例：[可编辑工程](../examples/multi-stock-demo.kaproj)、[实际分类生产包](../examples/multi-stock-production.zip)、[界面预览](../examples/multi-stock-preview.png)。
+可以打开[混合板材工程](../examples/multi-stock-demo.kaproj)试用板材分配。要核对分类导出，请对照[小屋的生产面板](images/production.png)，按[双板材小屋教程](getting-started.md)生成生产包。
 
 新增每板AI与TIFF的详细规格及CDR状态见[生产文件说明](production-art-files.md)。

@@ -50,4 +50,4 @@
 
 `kap_preview_image` 查看真实三维渲染，`kap_preview_texture` 查看印刷裁切图；后者默认没有法线光照，只有启用 `printEnabled` 后才烘焙。`kap_material_create/update` 也支持 `normalMap`、`backNormalMap` 配置，适用于明确要共同编辑一个共享材质的操作。
 
-交付示例：[印刷效果对比](../examples/normal-print-comparison.png)、[可编辑工程](../examples/normal-demo.kaproj)、[实际生产包](../examples/normal-production.zip)。
+**自己对比印刷效果**　打开[法线示例工程](../examples/normal-demo.kaproj)，选中同一片同一面，先关闭“把凹凸明暗加入印刷图”，再打开并调整光照方向。对照两次裁切预览，再按[导出步骤](getting-started.md)检查正反面 TIFF。

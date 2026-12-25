@@ -1,15 +1,18 @@
 # 本机客户端与 MCP
 
-正式客户端源码位于 `backApp/`，沿用参考程序的 Go/WebView2、localapi 串行队列、MCP 代理和 filestore 分层。参考 `D:\XListCom\EditorMOX\Ht` 始终只读；窗口、保存对话框、锁和关闭保护模块复制到新工程后适配，无操作指向参考数据目录。
+桌面主机源码位于 `backApp/`。Go 管理 Win32 窗口、WebView2、文件保存和工作区恢复。`localapi` 把本机 MCP 请求排队转交给当前编辑器。
 
 ## 构建与运行
 
 ```powershell
-cd D:\XListCom\KaPluginEditor\backApp
-.\build.ps1
+# 在仓库根目录运行
+npm ci
+npm run build
+npm run package:windows
+& .\tmp\portable\KaPluginEditor\KaPluginEditor.exe
 ```
 
-用户指定的最终发布目录是 `D:\XListCom\KaPluginUserApp`。脚本默认在该目录构建 `KaPluginEditor.exe`，复制固定版本微软签名的 `WebView2Loader.dll`，生成 Go/运行依赖许可证、运行清单和指向该目录的 `mcp-config.example.json`。不构建或覆盖 `static/`；该目录由前端构建产生，必须含 `index.html`、打包资源和 `tool-catalog.json`。联调可运行 `.\build.ps1 -Destination D:\XListCom\KaPluginEditor\release` 使用内部暂存目录。两种目标均不会写入 EditorMOX 或 EditorUserApp。
+请先安装[开发工具链](development.md)。便携版构建会把主程序、WebView2 Loader、前端静态文件及工具目录放在同一个暂存目录。要单独调试桌面主机，可在仓库根目录运行 `./backApp/build.ps1 -Destination (Join-Path $PWD 'release')`，再运行 `node scripts/package-client.mjs release` 配齐前端。
 
 工具链为 Go 1.26.1、MinGW-w64 GCC/G++ 11.2.0，CGO 启用；版本均已在本机验证。Loader 固定为 x64 `1.0.4191.47`，目标电脑仍需安装 WebView2 Runtime。程序数据默认 `%LOCALAPPDATA%\KaPluginEditor`，包含 `session.json`、独占锁、独立 `profile/` 与默认 `exports/`。
 
@@ -33,7 +36,7 @@ cd D:\XListCom\KaPluginEditor\backApp
 
 ```js
 window.__KAP_HOST__ = {
-  protocolVersion: 1, appName: 'KaPluginEditor', appVersion: '0.1.1',
+  protocolVersion: 1, appName: 'KaPluginEditor', appVersion: '0.1.2',
   instanceId, baseUrl, token, pid, mode, catalogHash, exportDir
 };
 ```

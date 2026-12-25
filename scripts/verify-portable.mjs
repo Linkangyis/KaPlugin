@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFile, stat} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
+import JSZip from 'jszip';
 
 const app = resolve('tmp/portable/KaPluginEditor');
 const json = async file => JSON.parse(await readFile(resolve(app, file), 'utf8'));
@@ -11,6 +12,15 @@ const ui = await json('frontend-manifest.json');
 const native = await json('runtime-manifest.json');
 const catalog = await json('static/tool-catalog.json');
 const version = JSON.parse(await readFile('package.json', 'utf8')).version;
+// Both the installed app and the corresponding source must carry the same notices.
+const source = await JSZip.loadAsync(await readFile(resolve(app, 'source/KaPluginEditor-source.zip')));
+for (const file of ['LICENSE','LICENSING.md','src/vendor/ccx-writer/LICENSE','src/vendor/ccx-writer/NOTICE']) {
+  const installed = file.replace('src/vendor/ccx-writer/', 'licenses/frontend/ccx-writer-ts/');
+  const expected = await readFile(file);
+  assert.deepEqual(await readFile(resolve(app, installed)), expected, installed);
+  assert.ok(source.file(file), 'Missing from source archive: ' + file);
+  assert.deepEqual(await source.file(file).async('nodebuffer'), expected, file);
+}
 assert.equal(ui.version, version);
 assert.equal(native.version, version);
 assert.equal(ui.buildId, execFileSync('git', ['rev-parse', '--short', 'HEAD'], {encoding:'utf8'}).trim());
