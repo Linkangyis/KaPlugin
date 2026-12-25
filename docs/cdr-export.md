@@ -1,13 +1,13 @@
 # CorelDRAW 兼容 CDR 刀线输出
 
-编辑器内置用户提供的 ccx-writer-ts 0.2.0，实现离线 SVG → `.cdr`。无需安装 Python、Node.js、CorelDRAW 或其他转换软件来执行导出。
+编辑器内置 ccx-writer-ts 0.2.0，可以离线把 SVG 刀线写成 `.cdr` 文件。导出时无需另装 Python、Node.js 或 CorelDRAW。
 
-文件内部为 **RIFF/CDRX、32 位 CMX/CCX 交换格式**，用于 CorelDRAW 兼容打开，不是现代 CorelDRAW 原生 ZIP/CDRM 文档。程序确实写入矢量路径和页面数据，不是把 SVG 或 AI 改扩展名。
+文件使用 **RIFF/CDRX、32 位 CMX/CCX 交换格式**，包含矢量路径和页面数据。需要现代 CorelDRAW 原生 ZIP/CDRM 文档时，请先在目标软件中打开交换文件并核对尺寸和路径，再另存。
 
 ## 输出位置和操作
 
 - 整套生产 ZIP：每种板材独立目录中的 `sheets/NNN/CUT.cdr`，与 `CUT.ai`、`CUT.svg`、`CUT.dxf` 和正反面 TIFF 同板对应。
-- 界面：「导出单板刀线…」选择板号及兼容 CDR，确认后选择本机保存位置。选项注明板材 ID 和实际板幅；取消保存不会导出。
+- 选择 **导出 → 导出单板刀线…**，按板材 ID 和实际板幅选择板号，格式选兼容 CDR。确认后选择本机保存位置，取消保存会停止导出。
 - MCP：`kap_export_sheet` 使用 `format:"cdr"`，`sheet` 是从 0 开始的全局板号；返回实际保存路径和 `formatInfo`。
 
 ```json
@@ -24,8 +24,10 @@ CDR 只包含 `CUT` 图层的红色、0.01 mm、无填充闭合刀线，不含�
 
 ## 验证和来源
 
-独立解码器读取压缩 RIFF、页面标签、全部路径点、闭合标记、笔宽和颜色，核对不同板材及孔洞。浏览器运行经过原转换器的逐字节对照，不依赖 Node 全局或网络。实际 ZIP 另核对每个文件的 SHA-256 与 TIFF 回归。[验证记录](cdr-export-validation.json)；[双板材示例生产包](../examples/cdr-production.zip)。
+独立解码器读取压缩 RIFF、页面标签、全部路径点、闭合标记、笔宽和颜色，核对不同板材及孔洞。浏览器运行经过原转换器的逐字节对照，不依赖 Node 全局或网络。实际 ZIP 另核对每个文件的 SHA-256 与 TIFF 回归。可查看[验证记录](cdr-export-validation.json)，或用[双板材小屋](mixed-stock-house.kaproj)按[图解](getting-started.md)重新导出。
 
 本次应用生成的文件未在 CorelDRAW 中实机打开，因此不将二进制核验声称为所有 CorelDRAW 版本的导入保证。上游 README 记录了其示例曾获用户确认可打开。
 
-源码来源 `D:\XListCom\CcxWriterTs\TypeScript`，该目录未修改。许可证为 AGPL-3.0-or-later，保留 UniConvertor、Ihor E. Novikov、SharkFoto 的版权与来源。安装目录 `licenses/frontend/ccx-writer-ts/` 包含原始及适配源码、LICENSE、NOTICE；`source/KaPluginEditor-source.zip` 包含应用集成与本机构建源码。没有向外上传或发布这些源码。
+## 许可与源码
+
+ccx-writer-ts 保留 AGPL-3.0-or-later 及 UniConvertor、Ihor E. Novikov、SharkFoto 的声明。便携版的 `licenses/frontend/ccx-writer-ts/` 包含原始和适配源码、LICENSE、NOTICE。完整的应用构建源码位于 `source/KaPluginEditor-source.zip`。详见[许可与第三方组件](../LICENSING.md)。

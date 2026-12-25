@@ -1,6 +1,29 @@
 # 生产包导出
 
-入口：`src/manufacturing/export-production.ts`。
+**桌面导出**　完成拼板后，选择 **导出 → 整套生产包…**，在系统保存窗口选择 ZIP 路径。想先按样件走一遍，请看[双板材小屋教程](getting-started.md)。
+
+**按板材取件**　解压后先打开 `stock-index.csv` 核对板材、板号和目录。若零件只使用默认板材，PDF 和 `sheets/` 直接位于根目录。只要有零件使用自定义板材，生产文件就按实际使用的板材放进独立目录。
+
+```text
+stock-index.csv                       从这里查板材和目录
+stock-index.json                      程序可读索引，含每板路径和 PDF 页码
+stocks/default/                       默认板材（有使用时）
+stocks/stock-<标识>/                  自定义板材，目录名以索引为准
+    BOM.csv                           当前板材的物料清单
+    manufacturing.json                当前板材的工艺与排版
+    print-front.pdf / print-back.pdf  仅包含当前板材的页面
+    calibration.svg                    试插校准条
+    sheets/NNN/                       NNN 为全工程板号，可从 002 或更大编号开始
+        CUT.svg / CUT.dxf / CUT.ai / CUT.cdr
+        print-front.tif / print-back.tif
+        print-front-preview.png / print-back-preview.png
+tutorial/assembly.pdf                 全套装配说明书
+project.kaproj                        可重新编辑的完整工程
+```
+
+## 开发接口
+
+入口位于 `src/manufacturing/export-production.ts`。
 
 ```ts
 exportProduction(
@@ -26,12 +49,15 @@ exportProduction(
 
 采用 `getManufacturing` 合并默认值；默认 300dpi。板材尺寸、出血、板厚、间隙、工艺、刀缝、双面翻转、套准标记和旋转都来自工程。
 
-## ZIP 文件
+## 仅使用默认板材时的 ZIP 文件
 
 ```text
 project.json                     完整工程与当前排版，素材内嵌
 project.kaproj                   可重开工程，资源由 zipProject 打包
 BOM.csv                          零件、模块、材料、尺寸与备注
+stock-index.csv / stock-index.json 板材和生产文件索引
+production-checks.json           完整预检记录
+physics-report.json              物理检查结果
 manufacturing.json               实际制造参数与排版
 print-labels.json                零件旁注编号、正反页位置与尺寸（毫米）
 diagnostics.json                 预检结果
@@ -42,6 +68,10 @@ print-back.pdf                   同页码对应同一板，背面正式印刷
 calibration.svg                  试插校准条
 sheets/001/CUT.svg               该板的实际切割路径与独立套准层
 sheets/001/CUT.dxf               同一排版，毫米DXF
+sheets/001/CUT.ai                Illustrator 兼容刀线
+sheets/001/CUT.cdr               CorelDRAW 兼容交换文件
+sheets/001/print-front.tif        正面印刷
+sheets/001/print-back.tif         背面印刷
 sheets/001/print-front-preview.png
 sheets/001/print-back-preview.png
 sheets/002/...                   随实际板数增加

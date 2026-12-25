@@ -37,6 +37,21 @@ npm run package:windows
 
 打包脚本会运行 Go 测试、生成图标资源、构建 Windows 主机、核验 Loader、测试 MCP 通信并核对程序与资源摘要。便携应用在 `tmp/portable/KaPluginEditor`，ZIP 与 SHA-256 文件在 `tmp/artifacts`。再次构建前移走上次的这两个输出目录。直接从 Release 附带源码构建时请先初始化本地 Git 仓库并提交源码，以生成构建标识。
 
+### 核验桌面版
+
+在仓库根目录依次运行以下命令。它们使用各自的测试数据目录启动构建好的 Windows 程序。运行时可以看见测试窗口。
+
+```powershell
+node scripts/native-ui-check.mjs --executable tmp/portable/KaPluginEditor/KaPluginEditor.exe
+node scripts/delivery-native-smoke.mjs tmp/portable/KaPluginEditor
+```
+
+第一条覆盖启动、原生标题栏、窗口层级、确认按钮和工程恢复。第二条通过 MCP 操作齿轮样例并导出双板材小屋，核对印刷、刀线、教程与文件摘要。检查范围不包含实物打样。
+
+### 许可与对应源码
+
+根目录 `LICENSE` 适用于编辑器自有部分。分发包含 ccx-writer-ts 的集成应用时，遵循[许可说明](../LICENSING.md)。`scripts/package-source.mjs` 收集构建所需源码、脚本和锁文件。`scripts/verify-portable.mjs` 会逐字节核对便携目录与内附源码包的许可文件和转换器声明。打包请使用干净的检出目录，避免把本机测试材料带入源码包。
+
 ## 自动化
 
 - 向 `main`、`release/**` 推送，或提交拉取请求，触发 Windows CI。手动运行也可下载测试包。
