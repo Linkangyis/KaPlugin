@@ -241,7 +241,17 @@ try{
   inspectFrames(first,false,false,{messages:1});
   await finish(stockPrompt,'#dialog-cancel');
   assert.equal(await first.page.evaluate(()=>window.kapEditor.engine.activeProject.stocks.length),1);
-  await first.page.evaluate(()=>window.kapEditor.execute('kap_load_example',{preset:'gear-rack'}));
+  await first.page.evaluate(()=>window.kapHostWindowCommand('minimize'));
+  await waitUntil(()=>first.page.evaluate(async()=>!!(await window.kapHostWindowCommand('ready')).minimized),'test host was not minimized');
+  try {
+    const loaded=await first.page.evaluate(()=>window.kapEditor.execute('kap_load_example',{preset:'gear-rack'}));
+    assert.ok(loaded.partCount>0);
+    assert.equal(await first.page.evaluate(async()=>!!(await window.kapHostWindowCommand('ready')).minimized),true);
+    check('Staged rack construction completes with the native editor minimized');
+  } finally {
+    await first.page.evaluate(()=>window.kapHostWindowCommand('restore'));
+    await waitUntil(()=>first.page.evaluate(async()=>!(await window.kapHostWindowCommand('ready')).minimized),'test host did not restore');
+  }
   await first.page.locator('[data-right=g2-mechanics]').click();
   const rackPrompt=await openPanel(first,'[data-g2-action=delete][data-g2-kind=rack]','删除',first.page,true);
   inspectFrames(first,false,false,{messages:1});
