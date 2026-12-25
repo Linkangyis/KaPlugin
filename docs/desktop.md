@@ -123,4 +123,4 @@ window.__KAP_HOST__ = {
 
 当前可运行 `node scripts/native-ui-check.mjs --executable <EXE路径>`。脚本只对隔离测试实例启用 WebView2 调试，报告和截图保存在 `tmp/native-ui/<运行标识>/`。覆盖多窗口标题栏、最小化和重开、关闭取消、创建板件、两个端口之间恢复工作区及窗口布局。连接方法见 [Playwright WebView2 文档](https://playwright.dev/docs/webview2)。
 
-测试期间，`scripts/inspect-window-frame.ps1` 仅读取隔离进程的窗口归属、前后台次序、窗口样式、客户区原点和鼠标命中区域。报告的 `nativeFrames` 会记录加载页、主界面、工具窗口和最大化还原时的结果。检查 `caption` 为 false、普通窗口的 `top` 为 0、`closeHit` 为 1（客户区）。Windows 10 与 Windows 11 的视觉验收应分别执行，网页截图只能显示客户区。
+测试期间，`scripts/inspect-window-frame.ps1` 检查隔离测试进程的窗口归属、前后台次序、窗口样式、客户区原点和鼠标命中区域。当其他应用占用系统焦点时，脚本会在不激活主窗口的条件下将其前移，再次核实所有弹窗都在它上方。报告的 `nativeFrames` 会记录加载页、主界面、工具窗口和最大化还原时的结果。检查 `caption` 为 false、普通窗口的 `top` 为 0、`closeHit` 为 1（客户区）。Windows 10 与 Windows 11 的视觉验收应分别执行，网页截图只能显示客户区。
