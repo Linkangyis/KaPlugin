@@ -16,6 +16,7 @@ import (
 	"unsafe"
 
 	webview "github.com/webview/webview_go"
+	"golang.org/x/sys/windows"
 )
 
 // Options contains the native window and child-process settings.
@@ -136,16 +137,29 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 	}
 	defer restoreArguments()
 
-	window := webview.New(options.Debug)
+	// webview.New shows its own overlapped window before returning. Embed
+	// into a hidden HWND so the very first ShowWindow has no system caption.
+	// The embedded backend leaves COM, DPI, resize and shutdown to its host.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if err := windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED); err != nil && err != syscall.Errno(1) {
+		return fmt.Errorf("初始化 WebView2 窗口线程失败：%w", err)
+	}
+	defer windows.CoUninitialize()
+	frame := newFrame(true)
+	if frame == nil {
+		return errors.New("创建编辑器主窗口失败")
+	}
+	hwnd := uintptr(frame)
+	defer destroyPanelHWND.Call(hwnd)
+	applyApplicationIcons(hwnd)
+	window := webview.NewWindow(options.Debug, frame)
 	defer window.Destroy()
-	if window.Window() == nil {
+	widget := mainWidget(hwnd)
+	if widget == 0 {
 		return errors.New("创建编辑器窗口失败，请检查 WebView2 Runtime")
 	}
-	hwnd := uintptr(window.Window())
-	applyApplicationIcons(hwnd)
 	window.SetTitle("KaPluginEditor")
-	window.SetSize(1024, 680, webview.HintMin)
-	window.SetSize(1440, 900, webview.HintNone)
 
 	var lifecycle sync.Mutex
 	stopped := false
@@ -230,7 +244,6 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 		return err
 	}
 	defer window.Unbind("kapHostChoosePaths")
-	customFrame := false
 	lastWindowState := windowState(hwnd)
 	announceWindowState := func() {
 		state := windowState(hwnd)
@@ -240,13 +253,6 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 	}
 	if err := window.Bind("kapHostWindowCommand", func(command string) (nativeWindowState, error) {
 		if command == "ready" {
-			if !customFrame {
-				customFrame = true
-				if err := enableCustomWindowFrame(hwnd); err != nil {
-					customFrame = false
-					return nativeWindowState{}, err
-				}
-			}
 			return windowState(hwnd), nil
 		}
 		if !validWindowCommand(command) {
@@ -272,16 +278,31 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 	callback := syscall.NewCallback(func(handle uintptr, message uint32, wParam, lParam uintptr) uintptr {
 		switch message {
 		case nativeWMNCCalcSize:
-			if customFrame && wParam != 0 && lParam != 0 {
+			if lParam != 0 {
 				return customFrameCalc(hwnd, lParam, func() uintptr {
 					result, _, _ := nativeCallWndProc.Call(original, handle, uintptr(message), wParam, lParam)
 					return result
 				})
 			}
 		case nativeWMSize:
-			if customFrame && windowState(hwnd) != lastWindowState {
+			mainEvent(widget, message)
+			if windowState(hwnd) != lastWindowState {
 				dispatch(announceWindowState)
 			}
+		case panelFocus, panelMove:
+			mainEvent(widget, message)
+		case panelMinMax:
+			if lParam != 0 {
+				nativeCallWndProc.Call(original, handle, uintptr(message), wParam, lParam)
+				limits := (*[10]int32)(unsafe.Pointer(lParam))
+				limits[6], limits[7] = 1024, 680
+				return 0
+			}
+		case panelDPIChanged:
+			if lParam != 0 {
+				placePanel(hwnd, *(*panelRect)(unsafe.Pointer(lParam)))
+			}
+			return 0
 		case nativeWMClose:
 			if !gate.approved {
 				if gate.request() {
@@ -293,6 +314,10 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 				}
 				return 0
 			}
+			// Stop the STA loop and release child controllers and the embedded
+			// WebView before destroying their parent HWND.
+			window.Terminate()
+			return 0
 		case nativeWMTimer:
 			if wParam == nativeCloseTimer {
 				fallback()
@@ -319,6 +344,14 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 		}
 		runtime.KeepAlive(callback)
 	}()
+	if err := enableCustomWindowFrame(hwnd); err != nil {
+		return err
+	}
+	area := panelWorkArea(panelRect{0, 0, 1, 1})
+	dpi := panelDPI(hwnd)
+	w, h := int32(1440)*dpi/96, int32(900)*dpi/96
+	placePanel(hwnd, fitPanel((area.Left+area.Right-w)/2, (area.Top+area.Bottom-h)/2, w, h, area))
+	mainEvent(widget, nativeWMSize)
 	focus := func() {
 		dispatch(func() {
 			if windowState(hwnd).Minimized {
@@ -341,7 +374,11 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 	window.Navigate(strings.TrimRight(baseURL, "/") + "/index.html?host=1")
 	// CREATE_NO_WINDOW suppresses a helper console only. Explicitly show the
 	// GUI as well, so startup flags inherited from a launcher cannot hide it.
-	nativeShowWindow.Call(hwnd, 9 /* SW_RESTORE */)
+	nativeShowWindow.Call(hwnd, 1 /* SW_SHOWNORMAL */)
+	// A launcher may pass SW_HIDE for the first show via STARTUPINFO.
+	if visible, _, _ := nativeUser.NewProc("IsWindowVisible").Call(hwnd); visible == 0 {
+		nativeShowWindow.Call(hwnd, 5 /* SW_SHOW */)
+	}
 	nativeForeground.Call(hwnd)
 	window.Run()
 	return nil

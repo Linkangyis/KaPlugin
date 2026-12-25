@@ -22,17 +22,19 @@ var (
 )
 
 const (
-	nativeWMSize        = 0x0005
-	nativeWMNCCalcSize  = 0x0083
-	nativeWMSysCommand  = 0x0112
-	nativeWSMaximizeBox = 0x00010000
-	nativeWSMinimizeBox = 0x00020000
-	nativeWSThickFrame  = 0x00040000
-	nativeWSSysMenu     = 0x00080000
-	nativeWSCaption     = 0x00C00000
-	nativeSCMinimize    = 0xF020
-	nativeSCMaximize    = 0xF030
-	nativeSCRestore     = 0xF120
+	nativeWMSize         = 0x0005
+	nativeWMNCCalcSize   = 0x0083
+	nativeWMSysCommand   = 0x0112
+	nativeWSMaximizeBox  = 0x00010000
+	nativeWSMinimizeBox  = 0x00020000
+	nativeWSThickFrame   = 0x00040000
+	nativeWSSysMenu      = 0x00080000
+	nativeWSCaption      = 0x00C00000
+	nativeWSPopup        = 0x80000000
+	nativeWSClipChildren = 0x02000000
+	nativeSCMinimize     = 0xF020
+	nativeSCMaximize     = 0xF030
+	nativeSCRestore      = 0xF120
 )
 
 type nativeWindowState struct {
@@ -47,9 +49,9 @@ func windowState(hwnd uintptr) nativeWindowState {
 }
 
 func customFrameStyle(style uintptr) uintptr {
-	// DWM needs the normal caption/window capabilities for native transitions.
-	// WM_NCCALCSIZE hides the caption visually without removing those semantics.
-	return style | nativeWSCaption | nativeWSThickFrame | nativeWSSysMenu | nativeWSMinimizeBox | nativeWSMaximizeBox
+	// Do not request a system caption. The window owns its caption buttons
+	// even while the WebView, workspace or local tools are still starting.
+	return style&^nativeWSCaption | nativeWSPopup | nativeWSThickFrame | nativeWSSysMenu | nativeWSMinimizeBox | nativeWSMaximizeBox
 }
 
 func enableCustomWindowFrame(hwnd uintptr) error {
@@ -61,8 +63,7 @@ func enableCustomWindowFrame(hwnd uintptr) error {
 	if previous == 0 {
 		return errors.New("无法启用应用内标题栏")
 	}
-	// Keep native window styles, animations, sizing frame and DWM shadow.
-	// Dark non-client borders blend with the existing menu on Windows 10/11.
+	// These DWM settings are cosmetic. Older runtimes can ignore them.
 	dark := int32(1)
 	if nativeDwmSetAttribute.Find() == nil {
 		nativeDwmSetAttribute.Call(hwnd, 20, uintptr(unsafe.Pointer(&dark)), unsafe.Sizeof(dark))
@@ -132,19 +133,20 @@ func windowSystemCommand(command string, state nativeWindowState) uintptr {
 	return 0
 }
 
-// NCCALCSIZE_PARAMS begins with the proposed RECT. Keep native sizing
-// borders on the other three sides and reclaim the caption for the UI.
+// When wParam is false lParam is RECT, otherwise NCCALCSIZE_PARAMS begins
+// with the same RECT. Let Windows size the side and bottom resize borders
+// for the monitor DPI. A nonzero top inset can expose Win10 caption buttons.
 func customFrameCalc(hwnd, lParam uintptr, original func() uintptr) uintptr {
 	bounds := (*panelRect)(unsafe.Pointer(lParam))
 	top, bottom := bounds.Top, bounds.Bottom
-	result := original()
+	original()
 	bounds.Top = customClientTop(top, bottom, bounds.Bottom, windowState(hwnd).Maximized)
-	return result
+	return 0
 }
 
 func customClientTop(top, bottom, clientBottom int32, maximized bool) int32 {
 	if maximized {
 		return top + max(0, bottom-clientBottom)
 	}
-	return top + 1
+	return top
 }

@@ -1,6 +1,6 @@
 import {hostRequest,nativeHost} from '../bridge/desktop';
 import {logDiagnostic} from '../diagnostics/client-log';
-import {setWindowState} from './window-controls';
+import {bindWindowDrag,setWindowState} from './window-controls';
 import icon from '../../assets/branding/kaplugin-icon.ico?url';
 import './native-panels.css';
 
@@ -104,22 +104,7 @@ function createCaption(doc:Document,send:(command:string)=>void,cancel:()=>void)
   bar.innerHTML='<div class="window-drag"><img alt="" width="17" height="17" draggable="false"><span></span></div><div class="native-controls"><button type="button" data-window="minimize" aria-label="最小化"></button><button type="button" data-window="maximize" aria-label="最大化"></button><button type="button" data-window="close" aria-label="关闭"></button></div><div class="panel-resize-top"></div>';
   bar.querySelector('img')!.src=icon;
   setWindowState(undefined,bar);
-  const drag=bar.querySelector<HTMLElement>('.window-drag')!;
-  // Wait for movement so Windows' move loop doesn't consume a double-click.
-  let origin:{x:number;y:number}|undefined;
-  drag.onpointerdown=e=>{
-    if(e.button===0){origin={x:e.screenX,y:e.screenY};drag.setPointerCapture(e.pointerId);}
-  };
-  drag.onpointermove=e=>{
-    if(!origin||!(e.buttons&1)||Math.hypot(e.screenX-origin.x,e.screenY-origin.y)<3)return;
-    origin=undefined;drag.releasePointerCapture(e.pointerId);send('drag');
-  };
-  drag.onpointerup=drag.onpointercancel=drag.onlostpointercapture=()=>{origin=undefined;};
-  drag.ondblclick=()=>send('maximize');
-  drag.oncontextmenu=e=>{e.preventDefault();send('menu');};
-  bar.querySelector<HTMLElement>('.panel-resize-top')!.onpointerdown=e=>{
-    if(e.button===0){e.preventDefault();send('resize-top');}
-  };
+  bindWindowDrag(bar,send);
   for(const button of bar.querySelectorAll<HTMLButtonElement>('button')){
     button.onclick=()=>button.dataset.window==='close'?cancel():send(button.dataset.window!);
   }
@@ -161,7 +146,9 @@ export function showNativePanel(dialog:HTMLDialogElement){
       popup.removeEventListener('pagehide',onExit);
       window.removeEventListener('kap-host-panel',onHost);
       if(dialog.parentNode===doc.body&&parent)parent.insertBefore(dialog,next?.parentNode===parent?next:null);
-      send('dispose');
+      // During host shutdown Go disposes every HWND. The last pagehide
+      // can arrive after its binding has been unregistered.
+      if(window.kapHostPanelCommand)send('dispose');
     };
     const cancel=()=>{
       if(!closed&&dialog.open&&dialog.dispatchEvent(new Event('cancel',{cancelable:true}))&&dialog.open)dialog.close();
@@ -185,7 +172,6 @@ export function showNativePanel(dialog:HTMLDialogElement){
       if(detail.event==='failed')return fallback('WebView2 初始化失败');
       if(detail.event==='close')return cancel();
       setWindowState(detail.state,caption);
-      caption.classList.toggle('is-maximized',detail.state.maximized);
       if(detail.bounds)remember(kind,detail.bounds);
     };
     window.addEventListener('kap-host-panel',onHost);

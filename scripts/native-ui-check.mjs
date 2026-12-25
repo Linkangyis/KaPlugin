@@ -2,7 +2,7 @@
  * Only the test process receives debugging arguments. No global environment/config changes.
  */
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {execFileSync,spawn} from 'node:child_process';
 import {once} from 'node:events';
 import fs from 'node:fs/promises';
 import net from 'node:net';
@@ -22,6 +22,25 @@ const report={startedAt:new Date().toISOString(),executable,runDir,dataDir,passe
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const check=(name,detail)=>{report.checks.push({name,passed:true,...(detail===undefined?{}:{detail})});console.log('PASS '+name);};
 const sessions=[];let portGuard,failure;
+function inspectFrames(session,mainMaximized=false,panelMaximized=null){
+  const frames=JSON.parse(execFileSync('pwsh.exe',['-NoProfile','-File',path.join(root,'scripts','inspect-window-frame.ps1'),'-HostProcess',String(session.child.pid)],{windowsHide:true,encoding:'utf8'}).replace(/^\uFEFF/,''));
+  (report.nativeFrames??=[]).push(frames);
+  assert.equal(frames.filter(item=>item.role==='KaPluginEditor.Main').length,1,'expected one native editor frame');
+  assert.equal(frames.length,panelMaximized===null?1:2,'unexpected top-level window count');
+  for(const frame of frames){
+    const detail=JSON.stringify(frame);
+    assert.equal(frame.caption,false,detail);
+    assert.equal(frame.popup,true,detail);
+    assert.equal(frame.resize,true,detail);
+    assert.equal(frame.maximized,frame.role==='KaPluginEditor.Main'?mainMaximized:panelMaximized,detail);
+    assert.equal(frame.top,frame.maximized?frame.bottom:0,detail);
+    assert.equal(frame.closeHit,1,detail); // HTCLIENT, never HTCLOSE
+    if(!frame.maximized){
+      assert.equal(frame.leftHit,10,detail); // HTLEFT
+      assert.equal(frame.rightHit,11,detail); // HTRIGHT
+    }
+  }
+}
 async function freePort(){const server=net.createServer();server.listen(0,'127.0.0.1');await once(server,'listening');const port=server.address().port;await new Promise(resolve=>server.close(resolve));return port;}
 async function waitUntil(callback,message,timeout=30000){const end=Date.now()+timeout;let last;while(Date.now()<end){try{const result=await callback();if(result)return result;}catch(error){last=error;}await delay(100);}throw new Error(message+(last?' · '+last.message:''));}
 async function screenshot(session,name){const target=path.join(runDir,name+'.png');await session.page.screenshot({path:target,fullPage:true});report.screenshots.push(target);}
@@ -45,6 +64,36 @@ async function launch(){
   return session;
 }
 async function state(session){return session.page.evaluate(()=>window.kapEditor.state);}
+async function inspectLoadingFrame(session){
+  // Reload this disposable instance with the editor bundle held back.
+  // The first-party splash can run, but neither the editor nor MCP is ready.
+  const page=session.page;
+  let unblock;
+  const gate=new Promise(resolve=>{unblock=resolve;});
+  const matcher='**/assets/index-*.js';
+  const intercept=async route=>{await gate;await route.continue();};
+  await page.route(matcher,intercept,{times:1});
+  try{
+    await page.reload({waitUntil:'commit'});
+    await page.locator('.startup-window [aria-label=关闭]').waitFor();
+    assert.equal(await page.evaluate(()=>typeof window.kapEditor),'undefined');
+    inspectFrames(session);
+    // page.screenshot waits for document.fonts.ready, which can require the
+    // held module. Capture the already-painted WebView surface directly.
+    const cdp=await page.context().newCDPSession(page);
+    try{
+      const {data}=await cdp.send('Page.captureScreenshot',{format:'png'});
+      const target=path.join(runDir,'00-loading-frame.png');
+      await fs.writeFile(target,Buffer.from(data,'base64'));
+      report.screenshots.push(target);
+    }finally{await cdp.detach();}
+  }finally{unblock();}
+  await page.waitForFunction(()=>!!window.kapEditor?.execute);
+  await page.locator('#startup-loading').waitFor({state:'detached'});
+  await page.unroute(matcher,intercept);
+  await page.waitForFunction(()=>document.querySelector('#connection-status')?.textContent.includes('已连接'));
+  check('The native window has no system caption before the editor or MCP initializes');
+}
 async function readRecovery(session){const response=await fetch(session.info.baseUrl+'/__kap/recovery',{headers:{Authorization:'Bearer '+session.info.token}});assert.equal(response.status,200);return response.json();}
 // WebView2 swaps in the new controller when resolving NewWindowRequested.
 // Discover the new target from this test process, never a user browser.
@@ -86,17 +135,21 @@ async function discardAndClose(session){
 try{
   await fs.access(executable);await fs.access(path.join(path.dirname(executable),'static','tool-catalog.json'));await fs.mkdir(runDir,{recursive:true});
   const first=await launch();check('Final packaged EXE opens its real WebView2 with native window/save/close bindings');
+  await inspectLoadingFrame(first);
+  inspectFrames(first);
   check('Startup loading overlay is removed only after the editor becomes ready');
   const tools=await openPanel(first,'#connection-status','本地工具');
   await tools.locator('[data-format=json]').click();
   assert.match(await tools.locator('code').textContent(),/mcpServers/);
   const original=await tools.evaluate(()=>[innerWidth,innerHeight]);
+  inspectFrames(first,false,false);
   await tools.locator('#output-body').click({button:'right',position:{x:25,y:45}});
   await tools.locator('.kap-context-menu').waitFor();
   await tools.keyboard.press('Escape');
   assert.equal(await tools.locator('.kap-context-menu').count(),0);
   await tools.locator('.window-drag').dblclick({position:{x:90,y:15}});
   await tools.locator('[data-window=restore]').waitFor();
+  inspectFrames(first,false,true);
   await tools.locator('.window-drag').dblclick({position:{x:90,y:15}});
   await tools.locator('[data-window=maximize]').waitFor();
   await tools.waitForFunction(size=>innerWidth===size[0]&&innerHeight===size[1],original);
@@ -197,10 +250,13 @@ try{
   assert.deepEqual((await state(first)).projects.find(p=>p.id===projectId),report.expectedProject);
   check('Image preview and 2D/3D gear previews work in child windows. Escape leaves geometry untouched');
   await screenshot(first,'01-native-created-product');
-  await first.page.evaluate(()=>window.kapHostWindowCommand('maximize'));
+  await first.page.locator('.menu-bar .window-drag').dblclick();
   await first.page.waitForFunction(async()=>Boolean((await window.kapHostWindowCommand('ready')).maximized));
-  await first.page.evaluate(()=>window.kapHostWindowCommand('restore'));
+  inspectFrames(first,true);
+  await first.page.locator('.native-controls [data-window=restore]').click();
   await first.page.waitForFunction(async()=>!(await window.kapHostWindowCommand('ready')).maximized);
+  inspectFrames(first);
+  check('Main and panel HWNDs have no caption, keep resize borders and target the custom controls before and after maximize');
   check('Native maximize and restore commands complete through the real HWND');
   const confirmation=await requestClose(first);
   await screenshot({page:confirmation},'02-native-close-confirmation');

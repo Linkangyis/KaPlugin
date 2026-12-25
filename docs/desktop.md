@@ -70,9 +70,13 @@ window.__KAP_HOST__ = {
 
 浏览器版保留原有 localStorage 方案。桌面版通过同源认证的本机接口读取工作区和布局，独立窗口不直接访问数据库。没有面向前端或 MCP 的任意 SQL 执行接口。
 
-### WebView2 子窗口
+### Windows 标题栏与 WebView2 窗口
 
-`backApp/internal/desktop/panel_windows.cc` 在当前 WebView 的环境中接管编辑器创建的 `about:blank#kap-<UUID>` 请求。它用异步 deferral 等待新控制器，主 UI 线程不运行嵌套消息循环。控制器绑定到 Go 管理的顶级 HWND。升级 webview_go 时，需要复核 Win32 后端在 GWLP_USERDATA 保存实例和 C API 取得控制器的约定。随源代码提供的 SDK 头文件和许可证来自锁定的 webview_go 版本中的 `libs/mswebview2`。相关 API 见 [Microsoft NewWindowRequested 参数](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2newwindowrequestedeventargs?view=webview2-1.0.3537.50)。
+主窗口和工具窗口都由桌面主机先创建为隐藏的顶级窗口。使用 `WS_POPUP` 和可缩放边框，创建时移除 `WS_CAPTION`。主窗口通过 `webview.NewWindow` 嵌入 WebView2，安装关闭确认、大小调整和焦点处理后再显示。应用的标题栏独立于工程恢复和 MCP 的连接进度。Windows 自带的文件选择器保留系统外观。参见 [Win32 窗口类型](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features) 和 [窗口样式](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-styles)。
+
+主窗口与工具窗口处理 [WM_NCCALCSIZE](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-nccalcsize) 的两种参数形式。普通状态下客户区从窗口顶端开始，最大化时按实际边框厚度补偿。布局调整后返回 0，并在首次显示前用 [SWP_FRAMECHANGED](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowpos) 重新计算边框。Windows 10 上有用户报告顶部非零留白会重新显示原生标题栏，见 [Microsoft Q&A 讨论](https://learn.microsoft.com/en-us/answers/questions/1810465/%28win10%29-the-title-bar-still-appears-even-though-i)。
+
+`backApp/internal/desktop/panel_windows.cc` 在当前 WebView 的环境中接管编辑器创建的 `about:blank#kap-<UUID>` 请求。它用异步 deferral 等待新控制器，主 UI 线程不运行嵌套消息循环。控制器绑定到 Go 管理的顶级 HWND。升级 webview_go 时，需要复核 Win32 后端在 webview_widget 子控件的 GWLP_USERDATA 保存实例和 C API 取得控制器的约定。随源代码提供的 SDK 头文件和许可证来自锁定的 webview_go 版本中的 `libs/mswebview2`。相关 API 见 [Microsoft NewWindowRequested 参数](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2newwindowrequestedeventargs?view=webview2-1.0.3537.50)。
 
 主窗口与子窗口共用边框计算、图标和窗口命令。前端把原有对话框控件移入子窗口，仍由主编辑器处理草稿、命令、撤销和 MCP 会话。每次打开都分配独立标识，窗口命令只能操作当前实例管理的标识。关闭时先处理取消或保存，再释放 WebView 控制器。布局使用虚拟桌面像素坐标和 96 DPI 的客户区尺寸，最大化和最小化不会覆盖正常布局。恢复时会检查可用工作区。浏览器或旧版主机继续使用页内浮窗。
 
@@ -87,9 +91,9 @@ window.__KAP_HOST__ = {
 
 ## 原生窗口与保存
 
-前端可调用：
+前端通过以下接口管理桌面窗口。
 
-- `kapHostWindowCommand('ready')` 启用应用内标题栏，并返回 `{maximized,minimized}`；支持 `minimize/maximize/restore/close/drag/resize-top/menu`。状态事件 `kap-host-window-state` 的 detail 为上述对象。
+- `kapHostWindowCommand('ready')` 查询当前状态 `{maximized,minimized}`。窗口命令包括 `minimize/maximize/restore/close/drag/resize-top/menu`。状态变化通过 `kap-host-window-state` 发送。
 - 关闭窗口触发 `kap-host-close-request`。前端收到后调用 `kapHostCloseHandled()`，完成保存或确认放弃后才调用 `kapHostCloseApproved()`。用户取消时不调用 Approved。3 秒未响应时原生弹出默认“否”的备用警告，保护未保存修改。
 - 当前前端关闭确认使用独立可拖动的 `.save-confirmation` 浮窗，直接提供“保存全部并退出 / 不保存文件并退出 / 继续编辑”三个按钮，不再用下拉框选择后点确定。正文12px/1.6、标题13px/600。保存过程中按钮禁用；失败或原生保存对话框取消时保留窗口和工作。此确认窗独立于普通属性表单，不会被表单内容替换。
 - `kapHostChooseSave(filename,requestId)` 打开系统保存对话框，结果通过 `kap-host-save-result` 回报 `{id,path,error?}`。取消时 path 为空。选择路径不写文件，实际内容通过文件导出接口写入；已存在路径的覆盖须在导出参数中明确说明。
@@ -116,3 +120,5 @@ window.__KAP_HOST__ = {
 2026-09-30（本地时间）已对最终 `D:\XListCom\KaPluginUserApp\KaPluginEditor.exe` 做真实可见 WebView2 窗口验收，非 Chrome 替代页面、非 `--serve`，最新11项检查全部通过：本次进程专用CDP连接、启动Loading节点退场、UI新建/修改、world/local坐标和变换控件开关、贴图tab正反面/导入/预览/UV字段、原生最大化/还原、三按钮关闭确认取消、明确不保存工程文件但保留自动恢复退出、跨HTTP端口重启恢复。两次原生进程均正常退出0，浏览器异常与控制台错误为0，没有本次残留窗口或WebView2进程。
 
 当前可运行 `node scripts/native-ui-check.mjs --executable <EXE路径>`。脚本只对隔离测试实例启用 WebView2 调试，报告和截图保存在 `tmp/native-ui/<运行标识>/`。覆盖多窗口标题栏、最小化和重开、关闭取消、创建板件、两个端口之间恢复工作区及窗口布局。连接方法见 [Playwright WebView2 文档](https://playwright.dev/docs/webview2)。
+
+测试期间，`scripts/inspect-window-frame.ps1` 仅读取隔离进程的窗口样式、客户区原点和鼠标命中区域。报告的 `nativeFrames` 会记录加载页、主界面、工具窗口和最大化还原时的结果。检查 `caption` 为 false、普通窗口的 `top` 为 0、`closeHit` 为 1（客户区）。Windows 10 与 Windows 11 的视觉验收应分别执行，网页截图只能显示客户区。

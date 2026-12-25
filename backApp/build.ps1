@@ -34,7 +34,7 @@ try {
     $iconSource = Join-Path $brandingDirectory 'kaplugin-icon.ico'
     $resourceCompiler = Join-Path $CompilerDirectory 'windres.exe'
     if (-not (Test-Path -LiteralPath $iconSource)) { throw 'Application ICO is missing; regenerate assets/branding/kaplugin-icon.ico with assets/branding/build-icon.mjs first.' }
-    & $resourceCompiler '-I' $brandingDirectory '-i' (Join-Path $PSScriptRoot 'cmd\kaplugin\appicon.rc') '-o' (Join-Path $PSScriptRoot 'cmd\kaplugin\appicon_windows_amd64.syso') '-O' 'coff'
+    & $resourceCompiler '-I' $brandingDirectory '-I' (Join-Path $PSScriptRoot 'cmd\kaplugin') '-i' (Join-Path $PSScriptRoot 'cmd\kaplugin\appicon.rc') '-o' (Join-Path $PSScriptRoot 'cmd\kaplugin\appicon_windows_amd64.syso') '-O' 'coff'
     if ($LASTEXITCODE -ne 0) { throw 'Application icon resource compilation failed.' }
     if (-not $SkipTests) {
         & $GoExecutable test '-timeout' '0' './...'
