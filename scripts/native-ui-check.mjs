@@ -241,6 +241,9 @@ try{
   inspectFrames(first,false,false,{messages:1});
   await finish(stockPrompt,'#dialog-cancel');
   assert.equal(await first.page.evaluate(()=>window.kapEditor.engine.activeProject.stocks.length),1);
+  // The child target can close before Windows returns input to the owner.
+  await first.page.bringToFront();
+  await first.page.locator('#part-search').click();
   await first.page.evaluate(()=>window.kapHostWindowCommand('minimize'));
   await waitUntil(()=>first.page.evaluate(async()=>!!(await window.kapHostWindowCommand('ready')).minimized),'test host was not minimized');
   try {
