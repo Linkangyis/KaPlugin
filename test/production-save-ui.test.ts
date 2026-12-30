@@ -126,7 +126,7 @@ test('production export UI chooses a ZIP destination before changing drafts or p
     const secondRoute = await secondWrite;
     assert.equal(new URL(secondRoute.request().url()).searchParams.get('outputPath'), retryPath);
     await secondRoute.fulfill({ contentType: 'application/json', body: JSON.stringify({ path: retryPath, bytes: secondRoute.request().postDataBuffer()!.length }) });
-    await page.waitForFunction(path => document.querySelector('#toast')?.textContent === '生产包已保存：' + path, retryPath);
+    await page.waitForFunction(path => document.querySelector('#toast')?.textContent === '生产包已保存：' + path + ' · 未生成 CDR，请在扩展中心启用', retryPath);
     assert.equal(writes.length, 2); assert.deepEqual(downloads, []);
     assert.deepEqual(errors, []);
   } finally { await browser?.close(); await server.close(); }
