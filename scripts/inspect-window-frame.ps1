@@ -1,5 +1,5 @@
 # Only inspect or exercise HWNDs from the disposable test process.
-param([Parameter(Mandatory)][int]$HostProcess,[switch]$RaiseEditor)
+param([Parameter(Mandatory)][int]$HostProcess, [switch]$RaiseEditor)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -96,6 +96,6 @@ public static class KaFrameProbe {
     }
 }
 '@
-if($RaiseEditor){[KaFrameProbe]::RaiseEditor($HostProcess)}
-$windows=[KaFrameProbe]::Inspect($HostProcess)
+if ($RaiseEditor) { [KaFrameProbe]::RaiseEditor($HostProcess) }
+$windows = [KaFrameProbe]::Inspect($HostProcess)
 ConvertTo-Json -InputObject @($windows) -Compress

@@ -1,3 +1,4 @@
+import { escapeHtml as esc } from '../ui/fields';
 import type { MechanismGraphTreeNode } from './mechanism-graph-data';
 
 type TreeState = {
@@ -7,11 +8,7 @@ type TreeState = {
   active: Map<string, string>;
 };
 const states = new WeakMap<HTMLElement, TreeState>();
-const esc = (v: unknown) =>
-  String(v ?? '').replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  );
+
 const labels = { mechanism: '机构', body: '刚体', shaft: '转轴', part: '板件' };
 const key = (projectId: string, nodeKey: string) => JSON.stringify([projectId, nodeKey]);
 function stateFor(container: HTMLElement): TreeState {
@@ -119,16 +116,45 @@ export function renderMechanismTree(
     const open =
       !!needle ||
       (state.open.get(key(projectId, branchKey)) ?? (node.kind === 'mechanism' || node.kind === 'body'));
-    const attrs = `class="mechanism-tree-row${isSelected ? ' selected' : ''}" data-mechanism-tree="${esc(JSON.stringify({ projectId, mechanismId, partIds: node.partIds }))}" data-tree-node="${esc(node.key)}" data-tree-kind="${node.kind}" data-tree-depth="${depth}" style="--tree-depth:${depth}" aria-selected="${isSelected}" role="treeitem" title="${esc(node.name + ' · ' + node.id)}"`;
-    const label = `<span class="mechanism-tree-label"><span class="mechanism-tree-title">${esc(node.name)}</span><small>${labels[node.kind]} · ${node.partIds.length} 片${count && !isSelected ? ` · 已选 ${count} 片` : ''}</small></span>`;
+    const attrs = [
+      `class="mechanism-tree-row${isSelected ? ' selected' : ''}"`,
+      `data-mechanism-tree="${esc(JSON.stringify({ projectId, mechanismId, partIds: node.partIds }))}"`,
+      `data-tree-node="${esc(node.key)}"`,
+      `data-tree-kind="${node.kind}"`,
+      `data-tree-depth="${depth}"`,
+      `style="--tree-depth:${depth}"`,
+      `aria-selected="${isSelected}"`,
+      `role="treeitem"`,
+      `title="${esc(node.name + ' · ' + node.id)}"`,
+    ].join(' ');
+    const label = [
+      `<span class="mechanism-tree-label">`,
+      `<span class="mechanism-tree-title">${esc(node.name)}</span>`,
+      `<small>${labels[node.kind]} · ${node.partIds.length} 片${count && !isSelected ? ` · 已选 ${count} 片` : ''}`,
+      `</small></span>`,
+    ].join('');
     if (node.children.length) {
-      return `<details class="mechanism-tree-branch" data-mechanism-branch="${esc(branchKey)}" ${open ? 'open' : ''}><summary ${attrs} aria-expanded="${open}"><button type="button" class="mechanism-tree-disclosure" data-mechanism-disclosure aria-expanded="${open}" aria-label="展开或折叠 ${esc(node.name)}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m4 2 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>${label}</summary><div role="group">${children}</div></details>`;
+      return [
+        `<details class="mechanism-tree-branch" data-mechanism-branch="${esc(branchKey)}" ${open ? 'open' : ''}>`,
+        `<summary ${attrs} aria-expanded="${open}">`,
+        `<button type="button" class="mechanism-tree-disclosure" data-mechanism-disclosure aria-expanded="${open}" aria-label="展开或折叠 ${esc(node.name)}">`,
+        `<svg viewBox="0 0 12 12" aria-hidden="true">`,
+        `<path d="m4 2 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>${label}`,
+        `</summary>`,
+        `<div role="group">${children}</div></details>`,
+      ].join('');
     }
     return `<button type="button" ${attrs}><span class="mechanism-tree-disclosure empty" aria-hidden="true"></span>${label}</button>`;
   };
   const treeHTML = trees.map((tree) => renderNode(tree, tree.id, 0)).join('');
   container.innerHTML = trees.length
-    ? `<div class="mechanism-tree-toolbar"><span title="${esc(active?.name)}">${esc(active?.name ?? '轴系')}</span><button type="button" data-action="mechanism-graph" data-id="${esc(active?.id)}">查看关系图</button></div><div class="mechanism-tree-list" role="tree" aria-label="机构轴系与真实板件">${treeHTML || '<div class="empty-panel">没有匹配的机构成员</div>'}</div>`
+    ? [
+        `<div class="mechanism-tree-toolbar">`,
+        `<span title="${esc(active?.name)}">${esc(active?.name ?? '轴系')}</span>`,
+        `<button type="button" data-action="mechanism-graph" data-id="${esc(active?.id)}">查看关系图</button></div>`,
+        `<div class="mechanism-tree-list" role="tree" aria-label="机构轴系与真实板件">`,
+        `${treeHTML || '<div class="empty-panel">没有匹配的机构成员</div>'}</div>`,
+      ].join('')
     : '<div class="empty-panel">尚未建立实际机构<br><button data-action="mechanics-panel">打开机构参数</button></div>';
   container.scrollTop = scrollTop;
 }

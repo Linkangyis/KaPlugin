@@ -6,7 +6,8 @@ import { getStockManufacturing } from '../manufacturing/stocks';
 import { G2_TOOLS } from '../mechanics/g2-tools-schema';
 import { g2ReferencedPartIds, previewG2RelationDraft } from '../mechanics/g2-commands';
 import { g2References } from '../mechanics/g2-commands';
-import { installFloatingDialog, showFloatingDialog } from './floating-dialogs';
+import { inspectorDialog, dialogHeader } from '../ui/dialog';
+import { escapeHtml as esc, option, fieldLabel } from '../ui/fields';
 import { createMechanicsGeometryPreview } from './mechanics-panel';
 
 type Args = Record<string, any>;
@@ -180,11 +181,6 @@ const enumLabels: Record<string, string> = {
   '1': '同向 +1',
   '-1': '反向 −1',
 };
-const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!,
-  );
 const tool = (kind: G2MechanicsKind, verb: string) =>
   G2_TOOLS.find((item) => item.name === `kap_${kind}_${verb}`)!;
 const records = (project: Project, kind: G2MechanicsKind): Args[] =>
@@ -457,7 +453,14 @@ function cutSVG(part: Part): string {
   const pad = Math.max(bounds.xmax - bounds.xmin, bounds.ymax - bounds.ymin) * 0.06 + 1;
   const path = (ring: Vec2[]) =>
     ring.map(([x, y], index) => `${index ? 'L' : 'M'}${x},${y}`).join(' ') + ' Z';
-  return `<figure><svg role="img" aria-label="${esc(part.name)}真实刀模" viewBox="${bounds.xmin - pad} ${-bounds.ymax - pad} ${bounds.xmax - bounds.xmin + 2 * pad} ${bounds.ymax - bounds.ymin + 2 * pad}"><g transform="scale(1,-1)"><path d="${[part.outline, ...part.holes].map(path).join(' ')}" fill="#c8ad85" fill-rule="evenodd" stroke="#85cbe3" stroke-width=".5" vector-effect="non-scaling-stroke"/></g></svg><figcaption>${esc(part.code || part.name)} · ${part.thickness} mm</figcaption></figure>`;
+  return [
+    `<figure>`,
+    `<svg role="img" aria-label="`,
+    esc(part.name),
+    `真实刀模" viewBox="${bounds.xmin - pad} ${-bounds.ymax - pad} ${bounds.xmax - bounds.xmin + 2 * pad} ${bounds.ymax - bounds.ymin + 2 * pad}"><g transform="scale(1,-1)">`,
+    `<path d="${[part.outline, ...part.holes].map(path).join(' ')}" fill="#c8ad85" fill-rule="evenodd" stroke="#85cbe3" stroke-width=".5" vector-effect="non-scaling-stroke"/></g></svg>`,
+    `<figcaption>${esc(part.code || part.name)} · ${part.thickness} mm</figcaption></figure>`,
+  ].join('');
 }
 export function renderG2MechanicsPanel(project: Project | null, selection: string[] = []): string {
   if (!project) {
@@ -467,24 +470,77 @@ export function renderG2MechanicsPanel(project: Project | null, selection: strin
     G2MechanicsKind,
     (typeof G2_WORKBENCH_KINDS)[G2MechanicsKind],
   ][];
-  return `<div class="mc-heading"><strong>板件传动工作台</strong><span>设计草稿</span></div><p class="mc-note">参数刀模、板材与实际片件使用同一份几何。构造、运动范围和受载检查统一在“生产 → 检查 → 生产前完整检查”。</p>
-    <div class="g2-new-actions">${groups
+  return [
+    `<div class="mc-heading">`,
+    `<strong>板件传动工作台</strong>`,
+    `<span>设计草稿</span></div><p class="mc-note">参数刀模、板材与实际片件使用同一份几何。构造、运动范围和受载检查统一在“生产 → 检查 → 生产前完整检查”。</p>\n`,
+    `    <div class="g2-new-actions">`,
+    groups
       .filter(([, spec]) => spec.profile)
       .map(([kind, spec]) => `<button data-g2-action="new" data-g2-kind="${kind}">＋ ${spec.label}</button>`)
-      .join('')}</div>
-    <details class="mc-details"><summary>建立真实连接 / 运动机构</summary><div class="g2-new-actions">${groups
+      .join(''),
+    `</div>\n`,
+    `    <details class="mc-details">`,
+    `<summary>建立真实连接 / 运动机构</summary>`,
+    `<div class="g2-new-actions">`,
+    `${groups
       .filter(([, spec]) => !spec.profile)
       .map(([kind, spec]) => `<button data-g2-action="new" data-g2-kind="${kind}">${spec.label}</button>`)
-      .join(
-        '',
-      )}</div><p>先建立真实刚体、板轴与轴副，再选择它们的引用。分组或名称不会成为固定证据。</p></details>
-    ${selection.length ? `<p class="mc-selection-hint">选中 ${selection.length} 片真实板件，可在参数窗选择已有引用。</p>` : ''}
-    ${groups
+      .join('')}`,
+    `</div><p>先建立真实刚体、板轴与轴副，再选择它们的引用。分组或名称不会成为固定证据。</p></details>\n    `,
+    selection.length
+      ? `<p class="mc-selection-hint">选中 ${selection.length} 片真实板件，可在参数窗选择已有引用。</p>`
+      : '',
+    `\n    `,
+    groups
       .map(([kind, spec]) => {
         const list = records(project, kind);
-        return `<section class="mc-section"><div class="mc-section-heading"><strong>${spec.label}</strong><span>${list.length}</span></div>${list.length ? `<div class="mc-list">${list.map((record) => `<article class="mc-item"><div class="mc-item-main"><strong>${esc(record.name)}</strong>${record.generation ? `<span class="mc-badge ${record.generation.attachment === 'detached' ? 'detached' : ''}">${record.generation.attachment === 'detached' ? '已解除关联' : '参数关联'}</span>` : ''}</div><small>${esc(record.partId ? (project.parts.find((part) => part.id === record.partId)?.code ?? record.partId) : '引用已有真实板件与运动副')}</small><div class="mc-item-actions"><button data-g2-action="edit" data-g2-kind="${kind}" data-g2-id="${esc(record.id)}">编辑</button><button data-g2-action="focus" data-g2-kind="${kind}" data-g2-id="${esc(record.id)}">定位片件</button>${spec.profile ? `<button data-g2-action="detach" data-g2-kind="${kind}" data-g2-id="${esc(record.id)}">解除参数关联</button>` : ''}<button data-g2-action="delete" data-g2-kind="${kind}" data-g2-id="${esc(record.id)}">删除关系</button></div></article>`).join('')}</div>` : '<p class="mc-empty">尚未建立</p>'}</section>`;
+        return [
+          `<section class="mc-section">`,
+          `<div class="mc-section-heading">`,
+          `<strong>${spec.label}</strong>`,
+          `<span>${list.length}</span></div>`,
+          `${
+            list.length
+              ? [
+                  `<div class="mc-list">`,
+                  list
+                    .map((record) =>
+                      [
+                        `<article class="mc-item">`,
+                        `<div class="mc-item-main">`,
+                        `<strong>${esc(record.name)}</strong>`,
+                        record.generation
+                          ? `<span class="mc-badge ${record.generation.attachment === 'detached' ? 'detached' : ''}">${record.generation.attachment === 'detached' ? '已解除关联' : '参数关联'}</span>`
+                          : '',
+                        `</div>`,
+                        `<small>`,
+                        esc(
+                          record.partId
+                            ? (project.parts.find((part) => part.id === record.partId)?.code ?? record.partId)
+                            : '引用已有真实板件与运动副',
+                        ),
+                        `</small>`,
+                        `<div class="mc-item-actions">`,
+                        `<button data-g2-action="edit" data-g2-kind="${kind}" data-g2-id="${esc(record.id)}">编辑</button>`,
+                        `<button data-g2-action="focus" data-g2-kind="${kind}" data-g2-id="${esc(record.id)}">定位片件</button>`,
+                        spec.profile
+                          ? `<button data-g2-action="detach" data-g2-kind="${kind}" data-g2-id="${esc(record.id)}">解除参数关联</button>`
+                          : '',
+                        `<button data-g2-action="delete" data-g2-kind="${kind}" data-g2-id="${esc(record.id)}">删除关系</button></div></article>`,
+                      ].join(''),
+                    )
+                    .join(''),
+                  `</div>`,
+                ].join('')
+              : '<p class="mc-empty">尚未建立</p>'
+          }`,
+          `</section>`,
+        ].join('');
       })
-      .join('')}<div class="mc-status" role="status"></div>`;
+      .join(''),
+    `<div class="mc-status" role="status"></div>`,
+  ].join('');
 }
 
 export function openG2MechanicsWindow(
@@ -505,19 +561,50 @@ export function openG2MechanicsWindow(
   const draft = baseFields(source, kind, record);
   const sourceId = source.id;
   const revision = source.revision;
-  const element = document.createElement('dialog');
-  element.className = 'mechanics-dialog g2-mechanics-dialog';
+  const title = (record ? '编辑' : '新建') + spec.label + (record ? ' · ' + record.name : '');
+  const note =
+    kind === 'four_bar'
+      ? '分支为 cross(D−B,C−B) 的正负；工作角相对实际地杆，须另外证明每个中间位置的闭合。'
+      : kind === 'cam_follower'
+        ? '滚轮采用实际板片与销孔；自由自转尚未完整求解。重力回程和捕获槽须另行证明完整闭合。'
+        : '板件轴、孔座及胶接需要真实构造，保存参数不会自动制造支撑或固定关系。';
+  const panel = inspectorDialog({
+    className: 'mechanics-dialog g2-mechanics-dialog',
+    closeSelector: '[data-g2-close]',
+    onOpenChange: options.onDialogStateChange,
+    onDispose() {
+      generation++;
+      if (timer) {
+        clearTimeout(timer);
+      }
+      renderer?.dispose();
+    },
+    html: [
+      dialogHeader(title, '关闭板件传动窗口', 'data-g2-close', 'strong'),
+      '<div class="mc-dialog-body"><form novalidate><div class="g2-dialog-columns">',
+      '<div><div class="g2-fields"></div>',
+      record && spec.profile
+        ? '<label class="g2-regenerate"><input type="checkbox" name="regenerate">明确再生并覆盖手改刀模 / 修复参数摘要</label>'
+        : '',
+      `<p class="mc-note">${note}</p></div>`,
+      '<div class="mc-preview-column">',
+      '<span class="mc-preview-label">2D · 材料外廓 / 真实孔槽</span>',
+      '<div class="g2-cut-preview"></div>',
+      '<span class="mc-preview-label">3D · 板厚与实体放置</span>',
+      '<div class="g2-3d-preview"></div><div class="g2-readouts"></div></div></div>',
+      '<div class="mc-status" role="status"></div>',
+      '<footer class="mc-dialog-footer"><p class="mc-note">草稿预览未写入工程。运行与生产须另行检查。</p>',
+      '<button type="button" data-g2-close>取消</button>',
+      `<button type="submit" class="primary" disabled>${record ? '应用修改' : '创建真实定义'}</button>`,
+      '</footer></form></div>',
+    ].join(''),
+  });
+  const { element, signal, isOpen, close: cleanup } = panel;
   element.dataset.g2Dialog = kind;
-  element.innerHTML = `<header><strong>${record ? '编辑' : '新建'}${spec.label}${record ? ` · ${esc(record.name)}` : ''}</strong><button type="button" data-g2-close aria-label="关闭板件传动窗口">×</button></header><div class="mc-dialog-body"><form novalidate><div class="g2-dialog-columns"><div><div class="g2-fields"></div>${record && spec.profile ? '<label class="g2-regenerate"><input type="checkbox" name="regenerate">明确再生并覆盖手改刀模 / 修复参数摘要</label>' : ''}<p class="mc-note">${kind === 'four_bar' ? '分支为 cross(D−B,C−B) 的正负；工作角相对实际地杆，须另外证明每个中间位置的闭合。' : kind === 'cam_follower' ? '滚轮采用实际板片与销孔；自由自转尚未完整求解。重力回程和捕获槽须另行证明完整闭合。' : '板件轴、孔座及胶接需要真实构造，保存参数不会自动制造支撑或固定关系。'}</p></div><div class="mc-preview-column"><span class="mc-preview-label">2D · 材料外廓 / 真实孔槽</span><div class="g2-cut-preview"></div><span class="mc-preview-label">3D · 板厚与实体放置</span><div class="g2-3d-preview"></div><div class="g2-readouts"></div></div></div><div class="mc-status" role="status"></div><footer class="mc-dialog-footer"><p class="mc-note">草稿预览未写入工程。运行与生产须另行检查。</p><button type="button" data-g2-close>取消</button><button type="submit" class="primary" disabled>${record ? '应用修改' : '创建真实定义'}</button></footer></form></div>`;
-  document.body.append(element);
-  const floatingCleanup = installFloatingDialog(element);
-  const abort = new AbortController();
-  const signal = abort.signal;
   const form = element.querySelector<HTMLFormElement>('form')!;
   const fields = element.querySelector<HTMLElement>('.g2-fields')!;
   const status = element.querySelector<HTMLElement>('.mc-status')!;
   const apply = element.querySelector<HTMLButtonElement>('[type=submit]')!;
-  let open = true;
   let busy = false;
   let generation = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -537,29 +624,6 @@ export function openG2MechanicsWindow(
     }
     return project;
   };
-  const cleanup = () => {
-    if (!open) {
-      return;
-    }
-    open = false;
-    generation++;
-    if (timer) {
-      clearTimeout(timer);
-    }
-    abort.abort();
-    renderer?.dispose();
-    floatingCleanup();
-    if (element.open) {
-      element.close();
-    }
-    element.remove();
-    options.onDialogStateChange?.(false);
-  };
-  element.addEventListener('close', cleanup, { signal });
-  element.addEventListener('cancel', cleanup, { signal });
-  element
-    .querySelectorAll('[data-g2-close]')
-    .forEach((button) => button.addEventListener('click', cleanup, { signal }));
   const drawParts = () => {
     const actual = record?.partId ? checkSource().parts.find((part) => part.id === record.partId) : undefined;
     const visible = showSaved && actual ? [actual] : latestPreviewParts;
@@ -616,59 +680,134 @@ export function openG2MechanicsWindow(
       const type = value?.type ?? schema.oneOf[0].properties.type.const;
       const branch =
         schema.oneOf.find((item: Args) => item.properties.type.const === type) ?? schema.oneOf[0];
-      return `<fieldset class="g2-nested"><legend>${title}</legend><label class="mc-field"><span>闭合方式</span><select data-g2-variant="${key}" name="${key}.type">${schema.oneOf.map((item: Args) => `<option value="${item.properties.type.const}" ${item.properties.type.const === type ? 'selected' : ''}>${enumLabels[item.properties.type.const] ?? item.properties.type.const}</option>`).join('')}</select></label>${Object.entries(
-        branch.properties,
-      )
-        .filter(([name]) => name !== 'type')
-        .map(([name, child]) =>
-          renderField(`${key}.${name}`, child as Args, value?.[name], branch.required?.includes(name)),
-        )
-        .join('')}</fieldset>`;
+      return [
+        `<fieldset class="g2-nested">`,
+        `<legend>${title}</legend>`,
+        `<label class="mc-field">`,
+        `<span>闭合方式</span>`,
+        `<select data-g2-variant="${key}" name="${key}.type">`,
+        schema.oneOf
+          .map((item: Args) =>
+            [
+              `<option value="${item.properties.type.const}" ${item.properties.type.const === type ? 'selected' : ''}>${enumLabels[item.properties.type.const] ?? item.properties.type.const}`,
+              `</option>`,
+            ].join(''),
+          )
+          .join(''),
+        `</select></label>`,
+        Object.entries(branch.properties)
+          .filter(([name]) => name !== 'type')
+          .map(([name, child]) =>
+            renderField(`${key}.${name}`, child as Args, value?.[name], branch.required?.includes(name)),
+          )
+          .join(''),
+        `</fieldset>`,
+      ].join('');
     }
     if (schema.type === 'object') {
-      return `<fieldset class="g2-nested"><legend>${title}</legend><div class="mc-fields">${Object.entries(
-        schema.properties,
-      )
-        .map(([name, child]) =>
-          renderField(`${key}.${name}`, child as Args, value?.[name], schema.required?.includes(name)),
-        )
-        .join('')}</div></fieldset>`;
+      return [
+        `<fieldset class="g2-nested">`,
+        `<legend>${title}</legend>`,
+        `<div class="mc-fields">`,
+        Object.entries(schema.properties)
+          .map(([name, child]) =>
+            renderField(`${key}.${name}`, child as Args, value?.[name], schema.required?.includes(name)),
+          )
+          .join(''),
+        `</div></fieldset>`,
+      ].join('');
     }
     if (schema.type === 'array') {
       if (schema.items.type === 'string') {
         const choices = referenceOptions(source, field);
-        return `<fieldset class="g2-nested"><legend>${title}${required ? ' *' : ''}</legend><div class="g2-reference-checks">${choices.map((item) => `<label><input type="checkbox" data-g2-ids="${key}" value="${esc(item.id)}" ${(value ?? []).includes(item.id) ? 'checked' : ''}>${esc(item.label)}</label>`).join('') || '<span class="mc-note">工程中尚无相应真实片件</span>'}</div></fieldset>`;
+        return [
+          `<fieldset class="g2-nested">`,
+          `<legend>${title}${required ? ' *' : ''}</legend>`,
+          `<div class="g2-reference-checks">`,
+          choices
+            .map(
+              (item) =>
+                `<label><input type="checkbox" data-g2-ids="${key}" value="${esc(item.id)}" ${(value ?? []).includes(item.id) ? 'checked' : ''}>${esc(item.label)}</label>`,
+            )
+            .join('') || '<span class="mc-note">工程中尚无相应真实片件</span>',
+          `</div></fieldset>`,
+        ].join('');
       }
       if (schema.items.type === 'number') {
-        return `<fieldset class="g2-vector"><legend>${title}</legend>${Array.from({ length: schema.minItems }, (_, index) => renderField(`${key}.${index}`, { ...schema.items }, value?.[index] ?? 0, true).replace(`<span>${key}.${index}</span>`, `<span>${schema.minItems === 3 ? ['X', 'Y', 'Z'][index] : ['下限 / X', '上限 / Y'][index]}</span>`)).join('')}</fieldset>`;
+        return [
+          `<fieldset class="g2-vector">`,
+          `<legend>${title}</legend>`,
+          Array.from({ length: schema.minItems }, (_, index) =>
+            renderField(`${key}.${index}`, { ...schema.items }, value?.[index] ?? 0, true).replace(
+              `<span>${key}.${index}</span>`,
+              `<span>${schema.minItems === 3 ? ['X', 'Y', 'Z'][index] : ['下限 / X', '上限 / Y'][index]}</span>`,
+            ),
+          ).join(''),
+          `</fieldset>`,
+        ].join('');
       }
-      return `<fieldset class="g2-nested"><legend>${title}</legend>${(value ?? [])
-        .map(
-          (item: any, index: number) =>
-            `<div class="g2-array-row"><div class="mc-fields">${Object.entries(schema.items.properties)
-              .map(([name, child]) =>
-                renderField(
-                  `${key}.${index}.${name}`,
-                  child as Args,
-                  item?.[name],
-                  schema.items.required?.includes(name),
-                ),
-              )
-              .join(
-                '',
-              )}</div><button type="button" data-g2-remove="${key}" data-g2-index="${index}">移除此行</button></div>`,
-        )
-        .join('')}<button type="button" data-g2-add="${key}">＋ 添加${title}</button></fieldset>`;
+      return [
+        `<fieldset class="g2-nested">`,
+        `<legend>${title}</legend>`,
+        (value ?? [])
+          .map((item: any, index: number) =>
+            [
+              `<div class="g2-array-row">`,
+              `<div class="mc-fields">`,
+              `${Object.entries(schema.items.properties)
+                .map(([name, child]) =>
+                  renderField(
+                    `${key}.${index}.${name}`,
+                    child as Args,
+                    item?.[name],
+                    schema.items.required?.includes(name),
+                  ),
+                )
+                .join('')}`,
+              `</div>`,
+              `<button type="button" data-g2-remove="${key}" data-g2-index="${index}">移除此行</button></div>`,
+            ].join(''),
+          )
+          .join(''),
+        `<button type="button" data-g2-add="${key}">＋ 添加${title}</button></fieldset>`,
+      ].join('');
     }
+    const path = `name="${esc(key)}" data-g2-path="${esc(key)}"`;
     if (schema.enum) {
-      return `<label class="mc-field"><span>${title}</span><select name="${key}" data-g2-path="${key}" data-g2-type="${typeof schema.enum[0]}" >${schema.enum.map((option: any) => `<option value="${esc(option)}" ${String(value ?? schema.enum[0]) === String(option) ? 'selected' : ''}>${esc(enumLabels[String(option)] ?? option)}</option>`).join('')}</select></label>`;
+      const selected = String(value ?? schema.enum[0]);
+      const items = schema.enum.map((id: unknown) =>
+        option(id, enumLabels[String(id)] ?? id, selected === String(id)),
+      );
+      const control = `<select ${path} data-g2-type="${typeof schema.enum[0]}">${items.join('')}</select>`;
+      return fieldLabel(title, control, 'mc-field');
     }
+    const label = title + (required ? ' *' : '');
     if (schema.type === 'string' && (/Id$/.test(field) || field === 'materialId')) {
-      const choices = referenceOptions(source, field);
       const selected = value ?? '';
-      return `<label class="mc-field wide"><span>${title}${required ? ' *' : ''}</span><select name="${key}" data-g2-path="${key}" data-g2-type="${base.nullable ? 'nullable' : 'string'}">${field === 'stockId' ? '' : `<option value="">${base.nullable ? '草稿 · 暂不绑定' : '请选择已有真实对象'}</option>`}${choices.map((item) => `<option value="${esc(item.id)}" ${item.id === selected ? 'selected' : ''}>${esc(item.label)}</option>`).join('')}</select></label>`;
+      const choices = referenceOptions(source, field).map((item) =>
+        option(item.id, item.label, item.id === selected),
+      );
+      if (field !== 'stockId') {
+        choices.unshift(option('', base.nullable ? '草稿 · 暂不绑定' : '请选择已有真实对象', false));
+      }
+      const control = `<select ${path} data-g2-type="${base.nullable ? 'nullable' : 'string'}">${choices.join('')}</select>`;
+      return fieldLabel(label, control, 'mc-field wide');
     }
-    return `<label class="mc-field${schema.type === 'string' ? ' wide' : ''}"><span>${title}${required ? ' *' : ''}</span><input name="${key}" data-g2-path="${key}" data-g2-type="${schema.type === 'number' || schema.type === 'integer' ? 'number' : schema.type}" data-g2-optional="${!required}" type="${schema.type === 'number' || schema.type === 'integer' ? 'number' : schema.type === 'boolean' ? 'checkbox' : 'text'}" ${schema.type === 'boolean' ? (value ? 'checked' : '') : `value="${esc(value)}"`} ${schema.type === 'number' || schema.type === 'integer' ? `step="${schema.type === 'integer' ? 1 : 'any'}"` : ''}></label>`;
+    const numeric = schema.type === 'number' || schema.type === 'integer';
+    const inputType = numeric ? 'number' : schema.type === 'boolean' ? 'checkbox' : 'text';
+    const attrs = [
+      path,
+      `data-g2-type="${numeric ? 'number' : schema.type}"`,
+      `data-g2-optional="${!required}"`,
+      `type="${inputType}"`,
+      schema.type === 'boolean' ? (value ? 'checked' : '') : `value="${esc(value)}"`,
+      numeric ? `step="${schema.type === 'integer' ? 1 : 'any'}"` : '',
+    ];
+    return fieldLabel(
+      label,
+      `<input ${attrs.join(' ')}>`,
+      schema.type === 'string' ? 'mc-field wide' : 'mc-field',
+    );
   };
   const fieldSchema = (path: string): Args => {
     let schema: Args = { type: 'object', properties };
@@ -698,7 +837,7 @@ export function openG2MechanicsWindow(
       .join('');
   };
   const updateApply = () => {
-    if (!open) {
+    if (!isOpen()) {
       return;
     }
     let modified = true;
@@ -777,26 +916,45 @@ export function openG2MechanicsWindow(
         parts = preview.parts;
         diagnostics = preview.diagnostics;
       }
-      if (!open || token !== generation) {
+      if (!isOpen() || token !== generation) {
         return;
       }
       latestPreviewParts = parts;
       drawParts();
-      element.querySelector('.g2-readouts')!.innerHTML =
-        `<span>片件预览 <strong>${parts.length}</strong></span>${Object.entries(metrics)
+      element.querySelector('.g2-readouts')!.innerHTML = [
+        `<span>片件预览 <strong>${parts.length}</strong></span>`,
+        Object.entries(metrics)
           .filter(([, value]) => typeof value === 'number')
           .slice(0, 8)
-          .map(
-            ([key, value]) =>
-              `<span>${esc(labels[key] ?? ({ pitchDiameterMm: '节圆直径 mm', outerDiameterMm: '外径 mm', lengthMm: '齿条长度 mm', certifiedMaxChordErrorMm: '已证明轮廓误差 mm', thicknessMm: '实际板厚 mm', maximumLiftMm: '最大升程 mm' } as Args)[key] ?? key)} <strong>${Number(value).toFixed(3)}</strong></span>`,
+          .map(([key, value]) =>
+            [
+              `<span>`,
+              esc(
+                labels[key] ??
+                  (
+                    {
+                      pitchDiameterMm: '节圆直径 mm',
+                      outerDiameterMm: '外径 mm',
+                      lengthMm: '齿条长度 mm',
+                      certifiedMaxChordErrorMm: '已证明轮廓误差 mm',
+                      thicknessMm: '实际板厚 mm',
+                      maximumLiftMm: '最大升程 mm',
+                    } as Args
+                  )[key] ??
+                  key,
+              ),
+              ` <strong>${Number(value).toFixed(3)}</strong></span>`,
+            ].join(''),
           )
-          .join('')}${diagnostics
+          .join(''),
+        diagnostics
           .slice(0, 8)
           .map(
             (item) =>
               `<p class="g2-diagnostic ${item.severity === 'error' ? 'is-error' : ''}">${esc(item.message)}</p>`,
           )
-          .join('')}`;
+          .join(''),
+      ].join('');
       previewValid = !diagnostics.some((item) => item.severity === 'error');
       status.textContent = previewValid
         ? '草稿预览已更新 · 工程与历史未修改'
@@ -804,7 +962,7 @@ export function openG2MechanicsWindow(
       status.classList.toggle('is-error', !previewValid);
       updateApply();
     } catch (error) {
-      if (open && token === generation) {
+      if (isOpen() && token === generation) {
         previewValid = false;
         report(error);
         updateApply();
@@ -935,13 +1093,13 @@ export function openG2MechanicsWindow(
           projectId: sourceId,
           expectedRevision: revision,
         });
-        if (open) {
+        if (isOpen()) {
           cleanup();
           options.onSaved?.();
         }
       })()
         .catch((error) => {
-          if (open) {
+          if (isOpen()) {
             report(error);
           }
         })
@@ -953,10 +1111,9 @@ export function openG2MechanicsWindow(
     { signal },
   );
   renderFields();
-  showFloatingDialog(element);
-  options.onDialogStateChange?.(true);
+  panel.show();
   void runPreview();
-  return { isOpen: () => open, close: cleanup };
+  return { isOpen, close: cleanup };
 }
 
 export function mountG2MechanicsPanel(
@@ -1003,32 +1160,30 @@ export function mountG2MechanicsPanel(
     window?.close();
     const spec = G2_WORKBENCH_KINDS[kind];
     const record = currentRecord(project, kind, id)!;
-    const dialog = document.createElement('dialog');
-    dialog.className = 'mechanics-dialog g2-delete-dialog';
-    dialog.innerHTML = `<header><strong>删除${esc(record.name)}</strong><button data-close aria-label="关闭">×</button></header><div class="mc-dialog-body"><p class="mc-note">删除关系默认保留全部实际板件。请核对依赖后应用。</p><ul>${
-      g2References(project, id)
-        .map((ref) => `<li>${esc(ref.collection)} · ${esc(ref.id)}</li>`)
-        .join('') || '<li>没有G2逻辑依赖</li>'
-    }</ul><label class="g2-regenerate"><input type="checkbox" name="cascade">同时清理逻辑依赖 / 机构成员引用</label>${spec.profile ? '<label class="g2-regenerate"><input type="checkbox" name="deleteParts">同时删除对应实际板件</label>' : ''}<div class="mc-status" role="status"></div><footer class="mc-dialog-footer"><button data-close>取消</button><button data-confirm>应用删除</button></footer></div>`;
-    document.body.append(dialog);
-    const floating = installFloatingDialog(dialog);
-    let active = true;
-    const close = () => {
-      if (!active) {
-        return;
-      }
-      active = false;
-      floating();
-      if (dialog.open) {
-        dialog.close();
-      }
-      dialog.remove();
-      options.onDialogStateChange?.(false);
-    };
-    window = { isOpen: () => active, close };
-    dialog.addEventListener('close', close);
-    dialog.addEventListener('cancel', close);
-    dialog.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', close));
+    const references = g2References(project, id)
+      .map((ref) => `<li>${esc(ref.collection)} · ${esc(ref.id)}</li>`)
+      .join('');
+    const panel = inspectorDialog({
+      className: 'mechanics-dialog g2-delete-dialog',
+      mode: 'message',
+      onOpenChange: options.onDialogStateChange,
+      html: [
+        dialogHeader('删除' + record.name, '关闭', 'data-close', 'strong'),
+        '<div class="mc-dialog-body"><p class="mc-note">删除关系默认保留全部实际板件。请核对依赖后应用。</p>',
+        '<ul>',
+        references || '<li>没有G2逻辑依赖</li>',
+        '</ul>',
+        '<label class="g2-regenerate"><input type="checkbox" name="cascade">同时清理逻辑依赖 / 机构成员引用</label>',
+        spec.profile
+          ? '<label class="g2-regenerate"><input type="checkbox" name="deleteParts">同时删除对应实际板件</label>'
+          : '',
+        '<div class="mc-status" role="status"></div>',
+        '<footer class="mc-dialog-footer"><button data-close>取消</button>',
+        '<button data-confirm>应用删除</button></footer></div>',
+      ].join(''),
+    });
+    const { element: dialog, close } = panel;
+    window = panel;
     dialog.querySelector('[data-confirm]')!.addEventListener('click', () => {
       const button = dialog.querySelector<HTMLButtonElement>('[data-confirm]')!;
       button.disabled = true;
@@ -1054,8 +1209,7 @@ export function mountG2MechanicsPanel(
         options.onError?.(value);
       });
     });
-    showFloatingDialog(dialog, 'message');
-    options.onDialogStateChange?.(true);
+    panel.show();
   };
   container.addEventListener(
     'click',

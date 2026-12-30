@@ -1,3 +1,4 @@
+import { escapeHtml as escape } from '../ui/fields';
 import './folder-tree.css';
 import { folderIndex } from '../core/folders';
 import type { Project, Part, LayerFolder } from '../core/types';
@@ -15,8 +16,6 @@ import { box } from '../manufacturing/model';
 import { getPartStockId, getStockManufacturing } from '../manufacturing/stocks';
 import { stockLabel } from './stock-panel';
 
-const escape = (s: string) =>
-  s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 type Target = { partIds: string[] } | { folderId: string };
 type Options = {
   project: () => Project | null;
@@ -166,21 +165,41 @@ export function createFolderTree(host: HTMLElement, tools: HTMLElement, options:
       const prefix = folder ? 'folder-' : '';
       const key = escape(id);
       const name = escape(label);
-      return `<span class="part-actions">
-        <button class="visibility" data-${prefix}visible="${key}" aria-label="显示 ${name}" aria-pressed="${visible === count || (!visible ? false : 'mixed')}" title="${locked ? '请先解锁零件' : visible === count ? '隐藏' : '显示'}" ${locked ? 'disabled' : ''}>${visible ? icons.visible : icons.hidden}</button>
-        <button data-${prefix}lock="${key}" aria-label="锁定 ${name}" aria-pressed="${locked === count || (!locked ? false : 'mixed')}" title="${locked === count ? '解锁' : '锁定'}">${locked === count ? icons.locked : icons.unlocked}</button>
-      </span>`;
+      return [
+        `<span class="part-actions">\n`,
+        `        <button class="visibility" data-${prefix}visible="${key}" `,
+        `aria-label="显示 ${name}" aria-pressed="${visible === count || (!visible ? false : 'mixed')}" `,
+        `title="${locked ? '请先解锁零件' : visible === count ? '隐藏' : '显示'}" ${locked ? 'disabled' : ''}>${visible ? icons.visible : icons.hidden}`,
+        `</button>\n`,
+        `        <button data-${prefix}lock="${key}" `,
+        `aria-label="锁定 ${name}" aria-pressed="${locked === count || (!locked ? false : 'mixed')}" `,
+        `title="${locked === count ? '解锁' : '锁定'}">${locked === count ? icons.locked : icons.unlocked}`,
+        `</button>\n`,
+        `      </span>`,
+      ].join('');
     };
     function partRow(item: Part, depth: number) {
       const bounds = box(item);
       const stockId = getPartStockId(item);
       const stock = getStockManufacturing(project, stockId);
       const metrics = `${item.code} · ${bounds.w.toFixed(1)} × ${bounds.h.toFixed(1)} mm`;
-      html.push(`<div class="tree-row ${selected.has(item.id) ? 'selected' : ''}" data-part="${escape(item.id)}" draggable="${!item.locked}" style="--depth:${depth}" tabindex="0">
-        <span class="part-kind" aria-hidden="true">${icons.part}</span>
-        <span class="tree-name"><span class="tree-title" title="${escape(item.name)}">${escape(item.name)}</span><small class="tree-metrics" title="${escape(metrics)}">${escape(metrics)}</small><small class="stock-part-note" title="${escape(stockLabel(project, stockId))}"><span class="stock-part-label">${stockId === null ? '默认 · ' : ''}${escape(stock.materialName)}</span><span class="stock-part-thickness">${stock.materialThickness} mm</span></small></span>
-        ${actions(item.id, item.code, 1, Number(item.visible), Number(item.locked))}
-      </div>`);
+      html.push(
+        [
+          `<div class="tree-row ${selected.has(item.id) ? 'selected' : ''}" data-part="${escape(item.id)}" draggable="${!item.locked}" style="--depth:${depth}" tabindex="0">\n`,
+          `        <span class="part-kind" aria-hidden="true">${icons.part}</span>\n`,
+          `        <span class="tree-name">`,
+          `<span class="tree-title" title="${escape(item.name)}">${escape(item.name)}`,
+          `</span>`,
+          `<small class="tree-metrics" title="${escape(metrics)}">${escape(metrics)}`,
+          `</small>`,
+          `<small class="stock-part-note" title="${escape(stockLabel(project, stockId))}">`,
+          `<span class="stock-part-label">${stockId === null ? '默认 · ' : ''}${escape(stock.materialName)}`,
+          `</span>`,
+          `<span class="stock-part-thickness">${stock.materialThickness} mm</span></small></span>\n`,
+          `        ${actions(item.id, item.code, 1, Number(item.visible), Number(item.locked))}\n`,
+          `      </div>`,
+        ].join(''),
+      );
     }
     const pending: Entry[] = [];
     const finishParent = () => {
@@ -204,11 +223,18 @@ export function createFolderTree(host: HTMLElement, tools: HTMLElement, options:
       const open = !!needle || !set.has(folder.id);
       skipDepth = open ? Infinity : depth;
       const title = escape(folder.name);
-      html.push(`<div class="folder-row ${count && row.selected === count ? 'selected' : ''}" data-folder="${escape(folder.id)}" style="--depth:${depth}" draggable="true">
-        <button type="button" class="folder-toggle" aria-label="${open ? '折叠' : '展开'} ${title}" aria-expanded="${open}" ${needle ? 'disabled' : ''}>${arrow}</button>
-        <button type="button" class="folder-name" title="${title} · ${count} 片">${open ? folderOpen : folderClosed}<span>${title}</span><small>${count}</small></button>
-        ${count ? actions(folder.id, folder.name, count, visible, locked, true) : ''}
-      </div>`);
+      html.push(
+        [
+          `<div class="folder-row ${count && row.selected === count ? 'selected' : ''}" data-folder="${escape(folder.id)}" style="--depth:${depth}" draggable="true">\n`,
+          `        <button type="button" class="folder-toggle" aria-label="${open ? '折叠' : '展开'} ${title}" aria-expanded="${open}" ${needle ? 'disabled' : ''}>${arrow}`,
+          `</button>\n`,
+          `        <button type="button" class="folder-name" title="${title} · ${count} 片">${open ? folderOpen : folderClosed}`,
+          `<span>${title}</span>`,
+          `<small>${count}</small></button>\n`,
+          `        ${count ? actions(folder.id, folder.name, count, visible, locked, true) : ''}\n`,
+          `      </div>`,
+        ].join(''),
+      );
       if (open) {
         pending.push(row);
       }

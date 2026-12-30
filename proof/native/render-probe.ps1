@@ -32,7 +32,8 @@ try {
     $output = $renderProcess.StandardOutput.ReadToEnd()
     $errors = $renderProcess.StandardError.ReadToEnd()
     $exitCode = $renderProcess.ExitCode
-} finally {
+}
+finally {
     $renderProcess.Dispose()
 }
 
@@ -43,13 +44,13 @@ New-Item -ItemType Directory -Path $evidenceDirectory -Force | Out-Null
 [IO.File]::WriteAllText((Join-Path $evidenceDirectory 'render-probe-stderr.txt'), $errors, $utf8)
 $loader = Get-Item -LiteralPath $LoaderSource
 $metadata = [ordered]@{
-    loader_source = $LoaderSource
-    loader_copy = $loaderDestination
+    loader_source    = $LoaderSource
+    loader_copy      = $loaderDestination
     signature_status = $signature.Status.ToString()
-    signer = $signature.SignerCertificate.Subject
-    loader_version = $loader.VersionInfo.FileVersion
-    sha256 = $sourceHash.ToLowerInvariant()
-    probe_exit_code = $exitCode
+    signer           = $signature.SignerCertificate.Subject
+    loader_version   = $loader.VersionInfo.FileVersion
+    sha256           = $sourceHash.ToLowerInvariant()
+    probe_exit_code  = $exitCode
 }
 [IO.File]::WriteAllText((Join-Path $evidenceDirectory 'render-loader.json'), ($metadata | ConvertTo-Json) + [Environment]::NewLine, $utf8)
 if ($exitCode -ne 0) { throw "Render probe failed (exit $exitCode): $errors" }

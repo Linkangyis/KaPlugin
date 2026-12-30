@@ -9,7 +9,7 @@
     "lint:fix": "npm run lint -- --fix",
     "format": "prettier --write \"**/*.{ts,js,mjs,cjs,css,html}\"",
     "format:check": "prettier --check \"**/*.{ts,js,mjs,cjs,css,html}\"",
-    "test:dialogs": "node scripts/dialog-check.mjs && node scripts/check-dialog-parity.mjs",
+    "test:dialogs": "tsx --test test/ui-components.test.ts && node scripts/dialog-check.mjs --app && node scripts/check-dialog-parity.mjs",
     "dev": "vite --host 127.0.0.1 --port 4183 --strictPort",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4183 --strictPort",

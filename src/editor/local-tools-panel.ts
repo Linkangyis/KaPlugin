@@ -45,14 +45,33 @@ export function createLocalToolsPanel(options: LocalToolsPanelOptions): LocalToo
   const element = document.createElement('section');
   element.className = 'kap-local-tools';
   element.setAttribute('aria-label', '本地工具连接与配置');
-  element.innerHTML = `<div class="kap-local-tools__status-row"><span class="kap-local-tools__status" role="status" aria-live="polite"><i aria-hidden="true"></i><span data-role="status"></span></span><span class="kap-local-tools__count" data-role="count"></span></div>
-    <p class="kap-local-tools__description" data-role="description"></p>
-    <p class="kap-local-tools__detail" data-role="detail" hidden></p>
-    <div class="kap-local-tools__config-heading"><span>连接配置</span><div class="kap-local-tools__formats" role="group" aria-label="配置格式"><button type="button" data-format="toml" aria-pressed="true">Codex · TOML</button><button type="button" data-format="json" aria-pressed="false">通用 JSON</button></div></div>
-    <pre class="kap-local-tools__config" tabindex="0" aria-label="可复制的 MCP 连接配置"><code data-role="configuration"></code></pre>
-    <dl class="kap-local-tools__metadata"><div data-role="program-row"><dt>MCP 程序</dt><dd data-role="program"></dd></div><div><dt>默认导出</dt><dd data-role="exports"></dd></div></dl>
-    <p class="kap-local-tools__hint">先打开编辑器，再从 AI 客户端调用工具。断线后的操作不会自动重放。</p>
-    <div class="kap-local-tools__actions"><span class="kap-local-tools__feedback" data-role="feedback" role="status" aria-live="polite"></span><button type="button" class="kap-local-tools__button" data-action="copy">复制配置</button><button type="button" class="kap-local-tools__button kap-local-tools__button--reconnect" data-action="reconnect">重新连接</button></div>`;
+  element.innerHTML = [
+    `<div class="kap-local-tools__status-row">`,
+    `<span class="kap-local-tools__status" role="status" aria-live="polite"><i aria-hidden="true"></i>`,
+    `<span data-role="status"></span></span>`,
+    `<span class="kap-local-tools__count" data-role="count"></span></div>\n`,
+    `    <p class="kap-local-tools__description" data-role="description"></p>\n`,
+    `    <p class="kap-local-tools__detail" data-role="detail" hidden></p>\n`,
+    `    <div class="kap-local-tools__config-heading">`,
+    `<span>连接配置</span>`,
+    `<div class="kap-local-tools__formats" role="group" aria-label="配置格式">`,
+    `<button type="button" data-format="toml" aria-pressed="true">Codex · TOML</button>`,
+    `<button type="button" data-format="json" aria-pressed="false">通用 JSON</button></div></div>\n    `,
+    `<pre class="kap-local-tools__config" tabindex="0" aria-label="可复制的 MCP 连接配置">`,
+    `<code data-role="configuration"></code></pre>\n`,
+    `    <dl class="kap-local-tools__metadata">`,
+    `<div data-role="program-row">`,
+    `<dt>MCP 程序</dt>`,
+    `<dd data-role="program"></dd></div>`,
+    `<div>`,
+    `<dt>默认导出</dt>`,
+    `<dd data-role="exports"></dd></div></dl>\n`,
+    `    <p class="kap-local-tools__hint">先打开编辑器，再从 AI 客户端调用工具。断线后的操作不会自动重放。</p>\n`,
+    `    <div class="kap-local-tools__actions">`,
+    `<span class="kap-local-tools__feedback" data-role="feedback" role="status" aria-live="polite"></span>`,
+    `<button type="button" class="kap-local-tools__button" data-action="copy">复制配置</button>`,
+    `<button type="button" class="kap-local-tools__button kap-local-tools__button--reconnect" data-action="reconnect">重新连接</button></div>`,
+  ].join('');
 
   const find = <T extends HTMLElement = HTMLElement>(selector: string) => element.querySelector<T>(selector)!;
   const text = (role: string, value: string) => {

@@ -1,5 +1,4 @@
 import {
-  createElement,
   Search,
   SlidersHorizontal,
   Monitor,
@@ -40,7 +39,8 @@ import {
   type PathKey,
 } from '../bridge/application-paths';
 import { chooseNativeSave, nativeHost, writeOutput } from '../bridge/desktop';
-import { installFloatingDialog, showFloatingDialog } from './floating-dialogs';
+import { dialogElement, mountDialog } from '../ui/dialog';
+import { element as dom, icon as svg, button as btn, iconButton as iconBtn } from '../ui/controls';
 import { focusPanel } from './native-panels';
 import { DEFAULT_SOURCE, registry } from '../extensions/registry';
 import { getState, setState } from '../extensions/packages';
@@ -112,32 +112,6 @@ const pathGroups = [
   ['exports', '分类导出', FileOutput, outputs],
   ['data', '本地数据', Database, storage],
 ] as const;
-const dom = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
-  const el = document.createElement(tag);
-  el.className = cls;
-  el.textContent = text;
-  return el;
-};
-function svg(icon: Icon) {
-  const el = createElement(icon);
-  el.setAttribute('aria-hidden', 'true');
-  return el;
-}
-function btn(label: string, click: () => void, icon?: Icon, cls = '') {
-  const b = dom('button', cls, label);
-  b.type = 'button';
-  if (icon) {
-    b.prepend(svg(icon));
-  }
-  b.onclick = click;
-  return b;
-}
-function iconBtn(label: string, click: () => void, shape: Icon) {
-  const b = btn('', click, shape, 'setting-icon');
-  b.title = label;
-  b.setAttribute('aria-label', label);
-  return b;
-}
 function same(a: Values, b: Values) {
   return (
     Object.keys(a).every((k) => Object.is(a[k], b[k])) && Object.keys(b).length === Object.keys(a).length
@@ -183,9 +157,11 @@ export function showSettings(opts: Options) {
     }
     return;
   }
-  const dialog = dom('dialog', 'path-settings settings-shell application-settings');
-  dialog.dataset.panelKind = 'paths';
-  dialog.style.width = '1080px';
+  const dialog = dialogElement({
+    className: 'path-settings settings-shell application-settings',
+    panel: 'paths',
+    width: 1080,
+  });
   const caption = dom('header');
   const search = dom('input');
   const scopeBar = dom('div', 'settings-tabs global-scope');
@@ -1221,9 +1197,7 @@ export function showSettings(opts: Options) {
     live = undefined;
     unsubscribe();
     resizeObserver.disconnect();
-    dialog.close();
-    dispose();
-    dialog.remove();
+    windowUI.dispose();
   }
   const jump = (target: string) => {
     if (dirty('project')) {
@@ -1258,7 +1232,6 @@ export function showSettings(opts: Options) {
         uiState();
       }
     }) ?? (() => {});
-  dialog.dataset.panelKind = 'paths';
   const x = btn('×', close);
   x.setAttribute('aria-label', '关闭');
   caption.append(dom('b', '', '应用配置'), x);
@@ -1314,12 +1287,11 @@ export function showSettings(opts: Options) {
       void submit();
     }
   });
-  document.body.append(dialog);
-  const dispose = installFloatingDialog(dialog);
+  const windowUI = mountDialog(dialog);
   captureProject();
   expandActive();
   render();
-  showFloatingDialog(dialog);
+  windowUI.show();
   const resizeObserver = new ResizeObserver(() => {
     const next = dialog.clientWidth <= 570;
     if (narrow !== next) {

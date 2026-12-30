@@ -16,17 +16,26 @@ npm run dev
 | 目录 | 职责 |
 | --- | --- |
 | `src/core` | 工程结构、毫米几何、命令与撤销 |
+| `src/ui` | [共用弹窗、按钮、表单和交互检查](ui-components.md) |
 | `src/editor`、`src/render` | 工作区、Three.js 视口与交互 |
 | `src/mechanics`、`src/physics` | 机构、运动范围、接触和重力 |
 | `src/manufacturing`、`src/io` | 拼板、生产预检、刀线和资料输出 |
 | `backApp` | Windows 桌面窗口、文件操作、本地服务与 MCP 代理 |
 | `test`、`scripts` | 回归测试、目录生成与打包 |
 
+## 排版和静态检查
+
+`npm run lint` 使用 ESLint 检查项目脚本、前端、SDK、CLI、示例及测试，要求零警告。可以用 `npm run lint:fix` 自动修复，再检查差异。用 `npm run format` 整理 JS、TS、CSS 和 HTML，`npm run format:check` 只检查。临时目录、构建产物、第三方 SDK 和资源包不参与格式化。不要手改生成的工具目录和扩展参考文档。
+
+Windows 主机的 Go 源码使用 `gofmt`，C++ 源码使用根目录的 `.clang-format`。Python 辅助脚本用 `ruff format --line-length 110`。修改弹窗后，按[组件库指南](ui-components.md)核对交互和新旧版截图。
+
 ## 生成 Windows 包
 
 从 Git 检出目录运行。若 PATH 中有多个编译器，显式设置 `KAP_MINGW_BIN`，例如 `C:\msys64\ucrt64\bin`。
 
 ```powershell
+npm run lint
+npm run format:check
 npm run catalog
 npm run ext:docs
 npm run test:ci
@@ -34,6 +43,8 @@ npm run build
 npm run ext:examples
 npm run test:extensions
 npm run test:settings
+npm run test:projection
+npm run test:dialogs
 npm run package:windows
 ```
 

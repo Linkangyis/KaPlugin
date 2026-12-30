@@ -131,6 +131,61 @@ try {
   await page.locator('.pj-dialog [data-do=apply]:enabled').waitFor();
   await capture('projection');
   await escape();
+  // Use the real property panels on a fixed fixture, normalize only per-run object IDs.
+  const proj = await page.evaluate(() => window.kapEditor.engine.activeProject);
+  const [a, b] = proj.parts;
+  await exec('kap_projection_apply', {
+    projectId: proj.id,
+    partA: a.id,
+    partB: b.id,
+    connect: true,
+    expectedRevision: proj.revision,
+  });
+  await exec('kap_module_create', { projectId: proj.id, name: '试装组件', partIds: [a.id, b.id] });
+  await exec('kap_selection_set', { projectId: proj.id, partIds: [a.id] });
+  for (const tab of [
+    'part',
+    'profile',
+    'module',
+    'joint',
+    'texture',
+    'material',
+    'step',
+    'production',
+    'project',
+  ]) {
+    await page.locator('.right-tabs [data-right="' + tab + '"]').evaluate((el) => el.click());
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    const panel = page.locator('#properties');
+    const content = await panel.evaluate((root) => {
+      const scrub = (s) =>
+        s
+          .replace(/[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}/gi, '<id>')
+          .replace(/blob:http[^"]+/g, 'blob:<image>');
+      const items = Array.from(root.querySelectorAll('button,input,select,textarea')).map((el) => {
+        const { width, height, x, y } = el.getBoundingClientRect();
+        return [
+          el.tagName,
+          el.name,
+          el.type,
+          el.dataset.action,
+          el.disabled,
+          el.checked,
+          scrub(el.value ?? ''),
+          x,
+          y,
+          width,
+          height,
+        ];
+      });
+      return { text: scrub(root.innerText), items };
+    });
+    assert.ok(content.items.length > 0, tab);
+    report['panel-' + tab] = JSON.parse(JSON.stringify(content));
+    console.log(tab, content.items.length + ' controls');
+  }
   assert.deepEqual(errors, []);
   await fs.writeFile(path.join(folder, 'metrics.json'), JSON.stringify(report, null, 2));
   if (reference) {

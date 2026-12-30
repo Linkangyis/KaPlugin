@@ -1,18 +1,9 @@
 import type { Project, PlaybackState, CameraPreset } from '../core/types';
 import { planImage, type ImageRequest, type ImageContext } from '../io/image-plan';
-import { installFloatingDialog, showFloatingDialog } from './floating-dialogs';
+import { dialogElement, dialogHeader, mountDialog } from '../ui/dialog';
+import { field, select } from '../ui/fields';
 import './image-export-dialog.css';
 import type { Values } from './preferences';
-
-const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!,
-  );
-const field = (label: string, name: string, value: unknown, type = 'number', attributes = '') =>
-  `<label class="field"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${attributes}></label>`;
-const select = (label: string, name: string, value: string, options: [string, string][]) =>
-  `<label class="field"><span>${label}</span><select name="${name}">${options.map(([id, title]) => `<option value="${esc(id)}"${id === value ? ' selected' : ''}>${esc(title)}</option>`).join('')}</select></label>`;
 
 /** Owns its floating dialog and preview URL; closing cannot write files or change the project. */
 export interface ImageExportDialogOptions {
@@ -31,51 +22,78 @@ export function showImageExportDialog(options: ImageExportDialogOptions) {
   const duration = project.steps.reduce((sum, step) => sum + step.duration, 0);
   const mechanisms = project.mechanics?.mechanisms ?? [];
   const initialMode = options.currentMechanism ? 'mechanism' : 'assembly';
-  const dialog = document.createElement('dialog');
-  dialog.className = 'image-export-dialog';
-  dialog.id = 'image-export-dialog';
-  dialog.innerHTML = `<form><header><b>导出图片</b><button type="button" data-close aria-label="关闭">×</button></header><div class="image-export-fields"><div class="form-grid">${select(
-    '图片格式',
-    'format',
-    'png',
-    [
+  const dialog = dialogElement({ className: 'image-export-dialog', id: 'image-export-dialog' });
+  const fields = [
+    select('图片格式', 'format', 'png', [
       ['png', 'PNG · 无损 / 透明'],
       ['jpeg', 'JPEG · 较小文件'],
       ['webp', 'WebP · 压缩 / 透明'],
-    ],
-  )}${field('压缩质量 / %', 'quality', 92, 'number', 'min="1" max="100" step="1"')}${select(
-    '画面尺寸',
-    'resolution',
-    '1600x1200',
-    [
+    ]),
+    field('压缩质量 / %', 'quality', 92, 'number', 'min="1" max="100" step="1"'),
+    select('画面尺寸', 'resolution', '1600x1200', [
       ['1600x1200', '1600 × 1200'],
       ['1920x1080', '1920 × 1080'],
       ['2048x2048', '2048 × 2048'],
       ['3840x2160', '3840 × 2160'],
       ['viewport', '当前画布'],
       ['custom', '自定义尺寸'],
-    ],
-  )}${select('导出镜头', 'cameraId', 'current', [['current', '当前视角 · 保留构图'], ['auto', '自动全景 · 完整取景'], ...project.cameras.map((camera) => [camera.id, camera.name] as [string, string])])}${field('宽度 / px', 'width', 1600, 'number', 'min="16" max="4096" step="1" required')}${field('高度 / px', 'height', 1200, 'number', 'min="16" max="4096" step="1" required')}${select(
-    '姿态模式',
-    'poseMode',
-    initialMode,
-    [
+    ]),
+    select('导出镜头', 'cameraId', 'current', [
+      ['current', '当前视角 · 保留构图'],
+      ['auto', '自动全景 · 完整取景'],
+      ...project.cameras.map((camera) => [camera.id, camera.name] as [string, string]),
+    ]),
+    field('宽度 / px', 'width', 1600, 'number', 'min="16" max="4096" step="1" required'),
+    field('高度 / px', 'height', 1200, 'number', 'min="16" max="4096" step="1" required'),
+    select('姿态模式', 'poseMode', initialMode, [
       ['assembly', '装配过程 / 完整装配'],
       ['mechanism', '机构运转 / 设计初态'],
-    ],
-  )}${select('实际机构', 'mechanismId', options.currentMechanism?.mechanismId ?? mechanisms[0]?.id ?? '', mechanisms.length ? mechanisms.map((item) => [item.id, item.name]) : [['', '当前工程没有机构']])}${select('导出范围', 'scope', 'all', [['all', '全部可见零件 / 所选机构'], ...(selection.length ? [['selected', `选中的 ${selection.length} 个零件`] as [string, string]] : []), ...project.modules.filter((module) => module.partIds.length).map((module) => [module.id, '模块 · ' + module.name] as [string, string])])}${select(
-    '零件姿态',
-    'pose',
-    'current',
-    [
+    ]),
+    select(
+      '实际机构',
+      'mechanismId',
+      options.currentMechanism?.mechanismId ?? mechanisms[0]?.id ?? '',
+      mechanisms.length ? mechanisms.map((item) => [item.id, item.name]) : [['', '当前工程没有机构']],
+    ),
+    select('导出范围', 'scope', 'all', [
+      ['all', '全部可见零件 / 所选机构'],
+      ...(selection.length ? [['selected', `选中的 ${selection.length} 个零件`] as [string, string]] : []),
+      ...project.modules
+        .filter((module) => module.partIds.length)
+        .map((module) => [module.id, '模块 · ' + module.name] as [string, string]),
+    ]),
+    select('零件姿态', 'pose', 'current', [
       ['current', '当前实际姿态'],
       ['assembled', '完整装配'],
       ['time', '指定时间 / 秒'],
-    ],
-  )}${field('时间 / 秒', 'time', options.currentMechanism?.timeSec ?? Math.min(duration, options.currentTime), 'number', 'min="0" step="any" disabled')}${field('背景颜色', 'background', '#ffffff', 'color')}</div><div class="image-export-switches"><label><input type="checkbox" name="transparent">透明背景</label><label><input type="checkbox" name="labels">显示零件编号</label></div><div class="image-export-preview"><img alt="导出图片预览" hidden><span>先预览构图，再选择保存路径</span></div><p class="inline-note" data-message role="status">预览使用较小尺寸，保存使用设置的完整分辨率。图片不包含选择框、坐标轴或编辑器控件。</p></div><footer><button type="button" data-preview>预览</button><span></span><button type="button" data-close>取消</button><button type="submit" class="primary">选择路径并导出…</button></footer></form>`;
-  document.body.append(dialog);
-  const disposeFloating = installFloatingDialog(dialog);
-  showFloatingDialog(dialog);
+    ]),
+    field(
+      '时间 / 秒',
+      'time',
+      options.currentMechanism?.timeSec ?? Math.min(duration, options.currentTime),
+      'number',
+      'min="0" step="any" disabled',
+    ),
+    field('背景颜色', 'background', '#ffffff', 'color'),
+  ];
+  dialog.innerHTML = [
+    '<form>',
+    dialogHeader('导出图片'),
+    '<div class="image-export-fields"><div class="form-grid">',
+    ...fields,
+    '</div>',
+    '<div class="image-export-switches">',
+    '<label><input type="checkbox" name="transparent">透明背景</label>',
+    '<label><input type="checkbox" name="labels">显示零件编号</label>',
+    '</div><div class="image-export-preview">',
+    '<img alt="导出图片预览" hidden><span>先预览构图，再选择保存路径</span></div>',
+    '<p class="inline-note" data-message role="status">预览使用较小尺寸，保存使用设置的完整分辨率。图片不包含选择框、坐标轴或编辑器控件。</p>',
+    '</div><footer><button type="button" data-preview>预览</button><span></span>',
+    '<button type="button" data-close>取消</button>',
+    '<button type="submit" class="primary">选择路径并导出…</button></footer></form>',
+  ].join('');
+  const windowUI = mountDialog(dialog);
+  windowUI.show();
   const form = dialog.querySelector<HTMLFormElement>('form')!;
   const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
   const message = dialog.querySelector<HTMLElement>('[data-message]')!;
@@ -280,18 +298,10 @@ export function showImageExportDialog(options: ImageExportDialogOptions) {
         URL.revokeObjectURL(url);
       }
       image.removeAttribute('src');
-      dialog.close();
-      disposeFloating();
-      dialog.remove();
+      windowUI.dispose();
       resolve(value);
     };
-    for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-close]')) {
-      button.onclick = () => done(null);
-    }
-    dialog.oncancel = (event) => {
-      event.preventDefault();
-      done(null);
-    };
+    windowUI.onCancel(() => done(null));
     form.onsubmit = (event) => {
       event.preventDefault();
       if (previewing) {

@@ -1,4 +1,5 @@
-import { installFloatingDialog, showFloatingDialog } from '../editor/floating-dialogs';
+import { escapeHtml as clean } from '../ui/fields';
+import { dialogElement, mountDialog, dialogHeader } from '../ui/dialog';
 import { focusPanel } from '../editor/native-panels';
 import { partBounds, partQuaternion, orientedRectangle } from '../core/geometry';
 import { Vector3 } from 'three';
@@ -31,7 +32,6 @@ type Options = {
 let active: { focus: () => void; close: () => void; change: (id: string) => void } | undefined;
 const partNormal = (p: Part) => new Vector3(0, 0, 1).applyQuaternion(partQuaternion(p));
 const num = (v: number) => Number(v.toFixed(3));
-const clean = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 export function linkRows(p: Project) {
   if (!p.projections?.length) {
     return '';
@@ -77,75 +77,177 @@ function template() {
     '</label>';
   const field = (id: string, name: string, step = 1) =>
     '<label>' + name + '<input type="number" name="' + id + '" value="0" step="' + step + '"></label>';
-  return `<header><b>插舌与开槽</b><button data-do="cancel" aria-label="关闭">×</button></header>
- <div class="pj-body">
- <div class="pj-actions pj-row">
- <div class="pj-switch" role="group" aria-label="两板插接"><button data-op="existing">使用已有插舌</button><button data-op="pair">创建插舌并开槽</button></div>
- <span class="pj-divide"></span><select name="solo" aria-label="单板加工"><option value="" disabled>单板加工</option><option value="tab">单板 · 只做插舌</option><option value="slot">单板 · 只开槽</option></select>
- <div class="pj-fill"></div><span data-role="effect"></span></div>
- <div class="pj-top"><label><strong>A</strong> <span data-role="boardLabel">插舌板</span><select name="a"></select></label>
- <button data-do="swap" title="交换插舌板与承接板" aria-label="交换板件">⇄</button>
- <label class="pj-pair-only"><strong>B</strong> 承接板<select name="b"></select></label>
- <button data-do="reuse" title="使用主画布中选取的两块板">读取选择</button>
- <select name="link" aria-label="投影关联"></select>
- <span data-slot="toolbar"></span></div>
- <div class="pj-columns">
-  <section class="pj-view"><div class="pj-row"><b title="左键旋转，右键平移，双击承接板可选面和落点">三维试装</b><small data-role="angle"></small><div class="pj-fill"></div>
-   <button data-do="front">正视</button><button data-do="side">侧视</button><button data-do="fit">复位</button></div>
-   <div class="pj-space"><small data-role="sceneHint">左键旋转 · 右键平移 · 双击承接面定位</small></div>
-   <div class="pj-row pj-slider"><button data-do="play">▷ 试插</button><input name="travel" aria-label="装入进度" type="range" min="0" max="1" step=".005" value="1"><small data-role="progress">100%</small>
-   <label>透明<input name="opacity" type="range" min="0" max="1" step=".01" value=".52"></label></div>
-  </section>
-  <section class="pj-view"><div class="pj-row"><b>二维刀模</b>
-    <button data-do="target" class="active">孔位 B</button><button data-do="source">选舌 A</button>
-    <button data-do="roots" title="从插舌根部一端出发，沿外轮廓跨过舌尖到另一端">手选根部</button>
-    <button data-do="auto">自动识别</button>
-    <div class="pj-fill"></div><button data-do="reset2">复位</button></div>
-    <div class="pj-drawing"><svg class="pj-map" role="img" aria-label="投影刀模"></svg><small data-role="hint"></small></div>
-    <div class="pj-row pj-layers">${layer('cuts', '通槽', true)}${layer('entry', '入口', true)}${layer('exit', '出口', true)}${layer('envelope', '包络')}${layer('sweep', '让位')}${layer('old', '原孔', true)}${layer('sizes', '尺寸', true)}${layer('slice', '剖切')}
-    <input type="range" name="section" aria-label="剖切深度" min="0" max="1" step=".01" value=".5"></div>
-  </section>
- </div>
- <section class="pj-options">
-  <div class="pj-row pj-wrap pj-generator" hidden>
-   <label title="按 A 刀模逆时针编号，也可直接点击外边"><strong>A 直边</strong><select name="sideIndex" aria-label="A 直边"></select></label>
-   ${field('shift', '偏移 mm', 0.1)}<button data-do="midpoint" title="回到所选直边的中点">边中点</button>
-   ${field('width', '舌宽 mm', 0.1)}${field('depth', '舌深 mm', 0.1)}${field('count', '数量')}${field('pitch', '中心距 mm', 0.1)}
-   <label class="pj-pair-only">连接名<input name="jointName" type="text" maxlength="240" placeholder="自动命名"></label>
-  </div>
-  <div class="pj-row pj-wrap pj-cut" hidden>
-   ${field('cutX', '中心 X mm', 0.1)}${field('cutY', '中心 Y mm', 0.1)}${field('cutWidth', '槽长 mm', 0.1)}${field('cutHeight', '槽宽 mm', 0.1)}${field('cutAngle', '角度 °')}
-   <label><input name="openCut" type="checkbox">允许开边槽</label>
-  </div>
-  <div class="pj-pair-only">
-  <div class="pj-row pj-wrap">
-   <label class="pj-source-edge" title="按 A 板二维刀模的方向识别，切换插舌边会重新试装"><strong>A 插舌边</strong><select name="tabEdge" aria-label="A 插舌边"></select></label>
-   <select name="mode" aria-label="定位方式"><option value="current">当前装配位置</option><option value="manual">手动试装定位</option><option value="saved">保存的定位</option></select>
-   <label title="B 板的正反面，切换后进入手动试装"><strong>B 承接面</strong><select name="face"><option value="front">正面 +Z</option><option value="back">背面 −Z</option></select></label>
-   ${field('inclination', '倾角 °')}<div class="pj-presets">${[90, 60, 45, 30].map((n) => '<button data-degree="' + n + '">' + n + '°</button>').join('')}</div>
-   ${field('rotation', '平面旋转 °')}<button data-do="quarter" title="绕 B 板法线转动整组插舌，保持板间倾角不变">转 90°</button><label><input type="checkbox" name="reverse">反向倾斜</label>
-   <span data-slot="source"></span>
-  </div>
-  <div class="pj-row pj-wrap">
-   ${field('x', 'X mm', 0.1)}${field('y', 'Y mm', 0.1)}<button data-do="center" title="将插舌组的落点移到 B 板包围框中心">居中</button>
-   <select name="snap" aria-label="吸附"><option value="snap">吸附边、孔、中心及网格</option><option value="free">自由落点</option></select>
-   ${field('clearance', '总间隙 mm', 0.01)}<button data-do="stock">跟随板材</button>
-   <label><input name="edge" type="checkbox">允许开边槽</label><label><input name="relief" type="checkbox">沿装入方向让位</label>
-   <span data-slot="target"></span>
-  </div></div>
- </section>
- <div class="pj-list"><div class="pj-row"><strong data-role="summary">插舌</strong><button data-do="all">全选</button><button data-do="none">清空</button>
- <span data-slot="results"></span><div class="pj-fill"></div><small data-role="material"></small></div>
- <div class="pj-table"><table><thead><tr><th>使用</th><th>A 插舌边</th><th>舌宽</th><th>舌深</th><th>板厚</th><th>中心距</th><th>净间距</th><th title="沿舌根方向的板宽，两侧到板边的距离">板宽 · 两端余量</th><th>根部 X / Y</th><th>投影结果 · mm</th></tr></thead><tbody></tbody></table></div></div>
- <div class="pj-note" role="status"></div>
- <div class="pj-row pj-footer">
-  <label><input type="checkbox" name="linked" checked>保留关联</label>
-  <label><input name="move" type="checkbox">同步摆放 A</label>
-  <label><input name="connect" type="checkbox">建立连接</label>
-  <span data-slot="footer"></span><div class="pj-fill"></div>
-  <button data-do="detach">解除关联</button><button data-do="reload">重新读取</button>
-  <button data-do="cancel">取消</button><button data-do="reference">仅保留参考</button><button data-do="apply" class="primary">应用开孔</button>
- </div></div>`;
+  return [
+    dialogHeader('插舌与开槽', '关闭', 'data-do="cancel"'),
+    `\n`,
+    ` <div class="pj-body">\n`,
+    ` <div class="pj-actions pj-row">\n`,
+    ` <div class="pj-switch" role="group" aria-label="两板插接">`,
+    `<button data-op="existing">使用已有插舌</button>`,
+    `<button data-op="pair">创建插舌并开槽</button></div>\n`,
+    ` <span class="pj-divide"></span>`,
+    `<select name="solo" aria-label="单板加工">`,
+    `<option value="" disabled>单板加工</option>`,
+    `<option value="tab">单板 · 只做插舌</option>`,
+    `<option value="slot">单板 · 只开槽</option></select>\n`,
+    ` <div class="pj-fill"></div>`,
+    `<span data-role="effect"></span></div>\n`,
+    ` <div class="pj-top">`,
+    `<label>`,
+    `<strong>A</strong> <span data-role="boardLabel">插舌板</span>`,
+    `<select name="a"></select></label>\n`,
+    ` <button data-do="swap" title="交换插舌板与承接板" aria-label="交换板件">⇄</button>\n`,
+    ` <label class="pj-pair-only">`,
+    `<strong>B</strong> 承接板<select name="b"></select></label>\n`,
+    ` <button data-do="reuse" title="使用主画布中选取的两块板">读取选择</button>\n`,
+    ` <select name="link" aria-label="投影关联"></select>\n`,
+    ` <span data-slot="toolbar"></span></div>\n`,
+    ` <div class="pj-columns">\n`,
+    `  <section class="pj-view">`,
+    `<div class="pj-row"><b title="左键旋转，右键平移，双击承接板可选面和落点">三维试装</b>`,
+    `<small data-role="angle"></small>`,
+    `<div class="pj-fill"></div>\n`,
+    `   <button data-do="front">正视</button>`,
+    `<button data-do="side">侧视</button>`,
+    `<button data-do="fit">复位</button></div>\n`,
+    `   <div class="pj-space">`,
+    `<small data-role="sceneHint">左键旋转 · 右键平移 · 双击承接面定位</small></div>\n`,
+    `   <div class="pj-row pj-slider">`,
+    `<button data-do="play">▷ 试插</button>`,
+    `<input name="travel" aria-label="装入进度" type="range" min="0" max="1" step=".005" value="1">`,
+    `<small data-role="progress">100%</small>\n`,
+    `   <label>透明`,
+    `<input name="opacity" type="range" min="0" max="1" step=".01" value=".52"></label></div>\n`,
+    `  </section>\n`,
+    `  <section class="pj-view">`,
+    `<div class="pj-row"><b>二维刀模</b>\n`,
+    `    <button data-do="target" class="active">孔位 B</button>`,
+    `<button data-do="source">选舌 A</button>\n`,
+    `    <button data-do="roots" title="从插舌根部一端出发，沿外轮廓跨过舌尖到另一端">手选根部</button>\n`,
+    `    <button data-do="auto">自动识别</button>\n`,
+    `    <div class="pj-fill"></div>`,
+    `<button data-do="reset2">复位</button></div>\n`,
+    `    <div class="pj-drawing">`,
+    `<svg class="pj-map" role="img" aria-label="投影刀模"></svg>`,
+    `<small data-role="hint"></small></div>\n`,
+    `    <div class="pj-row pj-layers">`,
+    layer('cuts', '通槽', true),
+    layer('entry', '入口', true),
+    layer('exit', '出口', true),
+    layer('envelope', '包络'),
+    layer('sweep', '让位'),
+    layer('old', '原孔', true),
+    layer('sizes', '尺寸', true),
+    layer('slice', '剖切'),
+    `\n    `,
+    `<input type="range" name="section" aria-label="剖切深度" min="0" max="1" step=".01" value=".5"></div>\n`,
+    `  </section>\n`,
+    ` </div>\n`,
+    ` <section class="pj-options">\n`,
+    `  <div class="pj-row pj-wrap pj-generator" hidden>\n`,
+    `   <label title="按 A 刀模逆时针编号，也可直接点击外边">`,
+    `<strong>A 直边</strong>`,
+    `<select name="sideIndex" aria-label="A 直边"></select></label>\n   `,
+    field('shift', '偏移 mm', 0.1),
+    `<button data-do="midpoint" title="回到所选直边的中点">边中点</button>\n   `,
+    field('width', '舌宽 mm', 0.1),
+    field('depth', '舌深 mm', 0.1),
+    field('count', '数量'),
+    field('pitch', '中心距 mm', 0.1),
+    `\n`,
+    `   <label class="pj-pair-only">连接名`,
+    `<input name="jointName" type="text" maxlength="240" placeholder="自动命名"></label>\n`,
+    `  </div>\n`,
+    `  <div class="pj-row pj-wrap pj-cut" hidden>\n   `,
+    field('cutX', '中心 X mm', 0.1),
+    field('cutY', '中心 Y mm', 0.1),
+    field('cutWidth', '槽长 mm', 0.1),
+    field('cutHeight', '槽宽 mm', 0.1),
+    field('cutAngle', '角度 °'),
+    `\n`,
+    `   <label>`,
+    `<input name="openCut" type="checkbox">允许开边槽</label>\n`,
+    `  </div>\n`,
+    `  <div class="pj-pair-only">\n`,
+    `  <div class="pj-row pj-wrap">\n`,
+    `   <label class="pj-source-edge" title="按 A 板二维刀模的方向识别，切换插舌边会重新试装">`,
+    `<strong>A 插舌边</strong>`,
+    `<select name="tabEdge" aria-label="A 插舌边"></select></label>\n`,
+    `   <select name="mode" aria-label="定位方式">`,
+    `<option value="current">当前装配位置</option>`,
+    `<option value="manual">手动试装定位</option>`,
+    `<option value="saved">保存的定位</option></select>\n`,
+    `   <label title="B 板的正反面，切换后进入手动试装">`,
+    `<strong>B 承接面</strong>`,
+    `<select name="face">`,
+    `<option value="front">正面 +Z</option>`,
+    `<option value="back">背面 −Z</option></select></label>\n   `,
+    field('inclination', '倾角 °'),
+    `<div class="pj-presets">`,
+    [90, 60, 45, 30].map((n) => '<button data-degree="' + n + '">' + n + '°</button>').join(''),
+    `</div>\n   `,
+    field('rotation', '平面旋转 °'),
+    `<button data-do="quarter" title="绕 B 板法线转动整组插舌，保持板间倾角不变">转 90°</button>`,
+    `<label>`,
+    `<input type="checkbox" name="reverse">反向倾斜</label>\n`,
+    `   <span data-slot="source"></span>\n`,
+    `  </div>\n`,
+    `  <div class="pj-row pj-wrap">\n   `,
+    field('x', 'X mm', 0.1),
+    field('y', 'Y mm', 0.1),
+    `<button data-do="center" title="将插舌组的落点移到 B 板包围框中心">居中</button>\n`,
+    `   <select name="snap" aria-label="吸附">`,
+    `<option value="snap">吸附边、孔、中心及网格</option>`,
+    `<option value="free">自由落点</option></select>\n   `,
+    field('clearance', '总间隙 mm', 0.01),
+    `<button data-do="stock">跟随板材</button>\n`,
+    `   <label>`,
+    `<input name="edge" type="checkbox">允许开边槽</label>`,
+    `<label>`,
+    `<input name="relief" type="checkbox">沿装入方向让位</label>\n`,
+    `   <span data-slot="target"></span>\n`,
+    `  </div></div>\n`,
+    ` </section>\n`,
+    ` <div class="pj-list">`,
+    `<div class="pj-row">`,
+    `<strong data-role="summary">插舌</strong>`,
+    `<button data-do="all">全选</button>`,
+    `<button data-do="none">清空</button>\n`,
+    ` <span data-slot="results"></span>`,
+    `<div class="pj-fill"></div>`,
+    `<small data-role="material"></small></div>\n`,
+    ` <div class="pj-table">`,
+    `<table>`,
+    `<thead>`,
+    `<tr>`,
+    `<th>使用</th>`,
+    `<th>A 插舌边</th>`,
+    `<th>舌宽</th>`,
+    `<th>舌深</th>`,
+    `<th>板厚</th>`,
+    `<th>中心距</th>`,
+    `<th>净间距</th>`,
+    `<th title="沿舌根方向的板宽，两侧到板边的距离">板宽 · 两端余量</th>`,
+    `<th>根部 X / Y</th>`,
+    `<th>投影结果 · mm</th></tr></thead>`,
+    `<tbody></tbody></table></div></div>\n`,
+    ` <div class="pj-note" role="status"></div>\n`,
+    ` <div class="pj-row pj-footer">\n`,
+    `  <label>`,
+    `<input type="checkbox" name="linked" checked>保留关联</label>\n`,
+    `  <label>`,
+    `<input name="move" type="checkbox">同步摆放 A</label>\n`,
+    `  <label>`,
+    `<input name="connect" type="checkbox">建立连接</label>\n`,
+    `  <span data-slot="footer"></span>`,
+    `<div class="pj-fill"></div>\n`,
+    `  <button data-do="detach">解除关联</button>`,
+    `<button data-do="reload">重新读取</button>\n`,
+    `  <button data-do="cancel">取消</button>`,
+    `<button data-do="reference">仅保留参考</button>`,
+    `<button data-do="apply" class="primary">应用开孔</button>\n`,
+    ` </div></div>`,
+  ].join('');
 }
 export function openProjection(opts: Options, initial: ProjectionRequest = {}) {
   if (active) {
@@ -166,11 +268,12 @@ export function openProjection(opts: Options, initial: ProjectionRequest = {}) {
     opts.notify('投影参数不符合要求，请检查板件、角度和坐标。');
     return;
   }
-  const dialog = document.createElement('dialog');
-  dialog.className = 'pj-dialog';
-  dialog.style.width = '1180px';
-  dialog.dataset.panelKind = 'projection';
-  dialog.innerHTML = template();
+  const dialog = dialogElement({
+    className: 'pj-dialog',
+    width: 1180,
+    panel: 'projection',
+    html: template(),
+  });
   const q = <T extends HTMLElement = HTMLElement>(s: string) => dialog.querySelector<T>(s)!;
   const input = (n: string) => q<HTMLInputElement>('[name="' + n + '"]');
   const value = (n: string) => input(n).value;
@@ -1427,9 +1530,7 @@ export function openProjection(opts: Options, initial: ProjectionRequest = {}) {
     scene?.dispose();
     opts.highlight(null);
     emit('onDidCloseProjection');
-    dialog.close();
-    dispose();
-    dialog.remove();
+    windowUI.dispose();
   }
   const unsubscribe = opts.watch(() => {
     const now = opts.project();
@@ -1678,8 +1779,7 @@ export function openProjection(opts: Options, initial: ProjectionRequest = {}) {
     }
     schedule();
   });
-  document.body.append(dialog);
-  const dispose = installFloatingDialog(dialog);
+  const windowUI = mountDialog(dialog);
   active = {
     close,
     focus() {
@@ -1693,7 +1793,7 @@ export function openProjection(opts: Options, initial: ProjectionRequest = {}) {
       }
     },
   };
-  showFloatingDialog(dialog);
+  windowUI.show();
   opts.attach(dialog.ownerDocument);
   try {
     scene = projectionScene(q('.pj-space'), placePoint, pickEdge);

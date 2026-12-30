@@ -134,9 +134,10 @@ test(
         await page
           .locator('#dialog-fields [name="format"] option')
           .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value)),
-        ['svg', 'dxf', 'ai', 'cdr'],
+        // This fixture has no native extensions. CDR is covered by test-ext-native.
+        ['svg', 'dxf', 'ai'],
       );
-      assert.equal(await page.locator('#dialog-fields [name="format"]').inputValue(), 'cdr');
+      assert.equal(await page.locator('#dialog-fields [name="format"]').inputValue(), 'svg');
       await page.locator('#dialog-cancel').click();
       assert.deepEqual(await page.evaluate(() => (window as any).sheetUI.prompts), []);
       await open.click();
@@ -145,7 +146,7 @@ test(
       await page.waitForFunction(() => (window as any).sheetUI.prompts.length === 1);
       assert.equal(
         await page.evaluate(() => (window as any).sheetUI.prompts[0].filename),
-        '单板保存验证-sheet-2.cdr',
+        '单板保存验证-sheet-2.svg',
       );
       await page.evaluate(() => (window as any).sheetUI.respond());
       assert.equal(
@@ -164,11 +165,11 @@ test(
       await page.locator('#dialog-fields [name="sheet"]').selectOption('1');
       await page.locator('#dialog-form button[type="submit"]').click();
       await page.waitForFunction(() => (window as any).sheetUI.prompts.length === 2);
-      const chosen = 'D:\\isolated-output\\木板切割.cdr';
+      const chosen = 'D:\\isolated-output\\木板切割.svg';
       await page.evaluate((path) => (window as any).sheetUI.respond(path), chosen);
       await page.waitForFunction(() => (window as any).sheetUI.exports.length === 1);
       const result = await page.evaluate(() => (window as any).sheetUI.exports[0]);
-      assert.equal(result.args.format, 'cdr');
+      assert.equal(result.args.format, 'svg');
       assert.equal(result.args.sheet, 1);
       assert.equal(result.args.outputPath, chosen);
       assert.equal(result.args.overwrite, true);

@@ -1,5 +1,4 @@
 import {
-  createElement,
   Blocks,
   Download,
   Package,
@@ -20,39 +19,23 @@ import { registry as reg, DEFAULT_SOURCE, type Installed } from './registry';
 import { keyOf, type Item } from './api';
 import '../editor/settings-shell.css';
 import './center.css';
-export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') {
-  const node = document.createElement(tag);
-  if (cls) {
-    node.className = cls;
-  }
-  node.textContent = text;
-  return node;
-}
-export const icon = (shape: Parameters<typeof createElement>[0]) => {
-  const svg = createElement(shape);
-  svg.setAttribute('width', '16');
-  svg.setAttribute('height', '16');
-  return svg;
-};
-export function button(
-  label: string,
-  fn: () => unknown,
-  cls = '',
-  shape?: Parameters<typeof createElement>[0],
-) {
-  const b = el('button', cls, label);
-  b.type = 'button';
-  if (shape) {
-    b.prepend(icon(shape));
-  }
-  b.onclick = (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    Promise.resolve()
-      .then(fn)
-      .catch((e) => reg.ui?.apply(null as any, { kind: 'message', payload: e.message }));
-  };
-  return b;
+import { element as el, button as controlButton, icon as controlIcon, type IconShape } from '../ui/controls';
+export { el };
+export const icon = (shape: IconShape) => controlIcon(shape, 16);
+export function button(label: string, fn: () => unknown, cls = '', shape?: IconShape) {
+  return controlButton(
+    label,
+    (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      Promise.resolve()
+        .then(fn)
+        .catch((e) => reg.ui?.apply(null as any, { kind: 'message', payload: e.message }));
+    },
+    shape,
+    cls,
+    16,
+  );
 }
 export function pick(accept: string, fn: (file: File) => Promise<void>, doc: Document = document) {
   const input = doc.createElement('input');

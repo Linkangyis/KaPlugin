@@ -96,7 +96,31 @@ export function mountMechanismGraphPanel(
   let zoom = 1;
   container.classList.add('mechanism-graph-panel');
   container.dataset.mechanismGraphPanel = '';
-  container.innerHTML = `<div class="mg-heading"><strong>传动关系</strong><select data-mg="mechanism" aria-label="关系图实际机构"></select><button type="button" data-mg-action="focus-all">定位全部</button></div><div class="mg-toolbar"><input type="search" data-mg="search" placeholder="查找名称或实际 ID" aria-label="查找机构成员"><label>缩放 <input type="range" data-mg="zoom" min=".3" max="1.5" step=".1" value="1" aria-label="关系图缩放"></label></div><div data-mg="status" class="mg-status" role="status"></div><div class="mg-legend"><span class="mg-transmission-key">传动关系</span><span class="mg-joint-key">明确运动副</span><span class="mg-binding-key">成员 / 轴绑定</span><span>示意图位置不表示实际装配坐标</span></div><div class="mg-content"><nav class="mg-tree" data-mg="tree" aria-label="机构与实际轴系树"></nav><div class="mg-diagram-scroll" data-mg="scroll"><svg data-mg="svg" class="mg-svg" role="img" aria-label="实际传动关系图"></svg></div></div><div data-mg="boundary" class="mg-boundary" hidden></div><div class="mg-readouts" data-mg="readouts"></div><details class="mg-diagnostics" data-mg="diagnostics"><summary>引用与草稿缺项</summary><div data-mg="issues"></div></details><p class="mg-note">速比标明输出 / 输入角速度；i 为输入 / 输出。转向使用运行态的轴向定义。非线性杆件显示当前角度的瞬时速比。理想关系与读数不代表实体、受载或生产验收。</p>`;
+  container.innerHTML = [
+    `<div class="mg-heading">`,
+    `<strong>传动关系</strong>`,
+    `<select data-mg="mechanism" aria-label="关系图实际机构"></select>`,
+    `<button type="button" data-mg-action="focus-all">定位全部</button></div>`,
+    `<div class="mg-toolbar">`,
+    `<input type="search" data-mg="search" placeholder="查找名称或实际 ID" aria-label="查找机构成员">`,
+    `<label>缩放 `,
+    `<input type="range" data-mg="zoom" min=".3" max="1.5" step=".1" value="1" aria-label="关系图缩放"></label></div>`,
+    `<div data-mg="status" class="mg-status" role="status"></div>`,
+    `<div class="mg-legend">`,
+    `<span class="mg-transmission-key">传动关系</span>`,
+    `<span class="mg-joint-key">明确运动副</span>`,
+    `<span class="mg-binding-key">成员 / 轴绑定</span>`,
+    `<span>示意图位置不表示实际装配坐标</span></div>`,
+    `<div class="mg-content">`,
+    `<nav class="mg-tree" data-mg="tree" aria-label="机构与实际轴系树"></nav>`,
+    `<div class="mg-diagram-scroll" data-mg="scroll">`,
+    `<svg data-mg="svg" class="mg-svg" role="img" aria-label="实际传动关系图"></svg></div></div>`,
+    `<div data-mg="boundary" class="mg-boundary" hidden></div>`,
+    `<div class="mg-readouts" data-mg="readouts"></div>`,
+    `<details class="mg-diagnostics" data-mg="diagnostics">`,
+    `<summary>引用与草稿缺项</summary>`,
+    `<div data-mg="issues"></div></details><p class="mg-note">速比标明输出 / 输入角速度；i 为输入 / 输出。转向使用运行态的轴向定义。非线性杆件显示当前角度的瞬时速比。理想关系与读数不代表实体、受载或生产验收。</p>`,
+  ].join('');
   const element = <T extends Element = HTMLElement>(key: string) =>
     container.querySelector<T>(`[data-mg="${key}"]`)!;
   const selector = element<HTMLSelectElement>('mechanism');

@@ -13,12 +13,12 @@ $stagingDirectory = [IO.Path]::GetFullPath((Join-Path $projectDirectory 'release
 $finalDirectory = [IO.Path]::GetFullPath('D:\XListCom\KaPluginUserApp').TrimEnd('\')
 $portableDirectory = [IO.Path]::GetFullPath((Join-Path $projectDirectory 'tmp\portable\KaPluginEditor'))
 $portable = $outputDirectory -eq $portableDirectory
-if (-not ($portable -or $outputDirectory.Equals($stagingDirectory,[StringComparison]::OrdinalIgnoreCase) -or $outputDirectory.Equals($finalDirectory,[StringComparison]::OrdinalIgnoreCase))) { throw 'Invalid application output directory.' }
+if (-not ($portable -or $outputDirectory.Equals($stagingDirectory, [StringComparison]::OrdinalIgnoreCase) -or $outputDirectory.Equals($finalDirectory, [StringComparison]::OrdinalIgnoreCase))) { throw 'Invalid application output directory.' }
 $appVersion = (Get-Content -Raw -LiteralPath (Join-Path $projectDirectory 'package.json') | ConvertFrom-Json).version
 if ($outputDirectory.StartsWith('D:\XListCom\EditorMOX\Ht', [StringComparison]::OrdinalIgnoreCase)) { throw 'The reference project is read only.' }
 $previousDirectory = Get-Location
 $previousEnvironment = @{}
-foreach ($name in @('Path','CGO_ENABLED','CC','CXX')) { $previousEnvironment[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
+foreach ($name in @('Path', 'CGO_ENABLED', 'CC', 'CXX')) { $previousEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 $utf8 = New-Object Text.UTF8Encoding($false)
 
 try {
@@ -62,7 +62,7 @@ try {
     foreach ($line in ($moduleLines | Where-Object { $_ -ne '' } | Sort-Object -Unique)) {
         $fields = $line.Split('|')
         if ($fields.Length -lt 3 -or $fields[1] -eq '') { continue }
-        $moduleName = ($fields[0] -replace '[^A-Za-z0-9._-]','_') + '@' + $fields[1]
+        $moduleName = ($fields[0] -replace '[^A-Za-z0-9._-]', '_') + '@' + $fields[1]
         $moduleDirectory = Join-Path $licenseDirectory $moduleName
         New-Item -ItemType Directory -Path $moduleDirectory -Force | Out-Null
         $licenseFiles = Get-ChildItem -LiteralPath $fields[2] -File | Where-Object { $_.Name -match '^(LICENSE|LICENCE|COPYING|NOTICE)(\.|$)' }
@@ -109,7 +109,8 @@ edits any global AI-client or MCP configuration.
     if (-not (Test-Path -LiteralPath (Join-Path $outputDirectory 'static\tool-catalog.json'))) {
         Write-Output 'Frontend static/tool-catalog.json is not present yet; copy the separate frontend build before launching.'
     }
-} finally {
+}
+finally {
     Set-Location -LiteralPath $previousDirectory.Path
-    foreach ($name in $previousEnvironment.Keys) { [Environment]::SetEnvironmentVariable($name,$previousEnvironment[$name],'Process') }
+    foreach ($name in $previousEnvironment.Keys) { [Environment]::SetEnvironmentVariable($name, $previousEnvironment[$name], 'Process') }
 }

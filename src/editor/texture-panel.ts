@@ -1,3 +1,4 @@
+import { escapeHtml as esc } from '../ui/fields';
 import './texture-panel.css';
 import { pickInput } from '../bridge/application-paths';
 import type { Material, Part, Project, TextureFilters, TextureLayer, Vec2 } from '../core/types';
@@ -31,11 +32,7 @@ interface PanelSession {
 }
 const sessions = new Map<string, PanelSession>();
 const thumbnailCache = new Map<string, string>();
-const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!,
-  );
+
 const sourceBack = (part: Part, side: Side) => (side === 'back') !== !!part.flipPrint;
 function getSession(key: string): PanelSession {
   let session = sessions.get(key);
@@ -473,36 +470,170 @@ export function mountTexturePanel(host: HTMLElement, options: TexturePanelOption
     }
     const layer = selected();
     const layerInput = (label: string, field: string, value: number, min?: number, max?: number) =>
-      `<label><span>${label}</span><input type="number" data-layer-field="${field}" aria-label="图片${label}" value="${+value.toFixed(3)}" step="${field === 'rotation' ? 1 : 0.1}" ${min !== undefined ? `min="${min}"` : ''} ${max !== undefined ? `max="${max}"` : ''}></label>`;
+      [
+        `<label>`,
+        `<span>${label}</span>`,
+        `<input type="number" data-layer-field="${field}" aria-label="图片${label}" value="${+value.toFixed(3)}" step="${field === 'rotation' ? 1 : 0.1}" ${min !== undefined ? `min="${min}"` : ''} ${max !== undefined ? `max="${max}"` : ''}></label>`,
+      ].join('');
     const input = (label: string, name: string, value: number, min: number, max: number, step: number) =>
       `<label><span>${label}</span><input data-texture-control="${name}" type="number" value="${+value.toFixed(4)}" min="${min}" max="${max}" step="${step}"></label>`;
     const filterInput = (label: string, name: keyof TextureFilters) =>
-      `<div class="tp-filter-row"><span>${label}</span><input type="range" data-texture-filter="${name}" aria-label="${label}滑块" min="0" max="300" step="1" value="${Math.round(filters[name] * 100)}"><label class="tp-filter-value"><input type="number" data-texture-filter="${name}" aria-label="${label}百分比" min="0" max="300" step="1" value="${+(filters[name] * 100).toFixed(2)}"><span>%</span></label></div>`;
-    host.innerHTML = `<div class="tp-heading"><span>纸片贴图</span><small>${esc(part!.code)} · ${bounds.width.toFixed(1)} × ${bounds.height.toFixed(1)} mm</small></div>
-      <div class="tp-tabs" role="tablist" aria-label="纸片正反面"><button type="button" role="tab" data-texture-side="front" aria-selected="${session.side === 'front'}">正面</button><button type="button" role="tab" data-texture-side="back" aria-selected="${session.side === 'back'}">背面</button></div>
-      <div class="tp-mode-tabs" role="tablist" aria-label="贴图编辑模式"><button type="button" data-texture-mode="base" aria-selected="${session.mode === 'base'}">基础材质</button><button type="button" data-texture-mode="layers" aria-selected="${session.mode === 'layers'}">图片元素 <small>${currentLayers.length}</small></button><button type="button" data-texture-mode="normal" aria-selected="${session.mode === 'normal'}">凹凸 / 印刷</button></div>
-      <div class="tp-drop-zone" data-texture-drop><button type="button" class="tp-preview ${session.mode === 'layers' ? 'is-layer-editing' : ''}" data-texture-action="preview" title="${session.mode === 'layers' ? '拖动蓝色框移动图片，拖动角点缩放' : '放大印刷图预览'}"><span class="tp-preview-image">正在生成纸片预览…</span><span class="tp-layer-outline" hidden><span class="tp-layer-handle" data-layer-resize></span></span><span class="tp-preview-zoom">放大 ↗</span></button><div class="tp-drop-hint">${session.mode === 'normal' ? '印刷图预览 · 三维凹凸请在视口旋转查看' : '可同时拖入多张图片，独立叠加 · 每张最大 20 MB'}</div></div>
-      <div class="tp-layer-section" ${session.mode !== 'layers' ? 'hidden' : ''}><div class="tp-layer-toolbar"><button type="button" data-layer-action="import">＋ 添加图片</button><span>${currentLayers.length} / 32</span><input type="file" data-layer-files multiple accept="image/png,image/jpeg,image/webp" hidden></div>
-      <div class="tp-layer-list" role="list" aria-label="图片元素，从上到下">${
+      [
+        `<div class="tp-filter-row">`,
+        `<span>${label}</span>`,
+        `<input type="range" data-texture-filter="${name}" aria-label="${label}滑块" min="0" max="300" step="1" value="${Math.round(filters[name] * 100)}">`,
+        `<label class="tp-filter-value">`,
+        `<input type="number" data-texture-filter="${name}" aria-label="${label}百分比" min="0" max="300" step="1" value="${+(filters[name] * 100).toFixed(2)}">`,
+        `<span>%</span></label></div>`,
+      ].join('');
+    host.innerHTML = [
+      `<div class="tp-heading">`,
+      `<span>纸片贴图</span>`,
+      `<small>${esc(part!.code)} · ${bounds.width.toFixed(1)} × ${bounds.height.toFixed(1)} mm</small></div>\n`,
+      `      <div class="tp-tabs" role="tablist" aria-label="纸片正反面">`,
+      `<button type="button" role="tab" data-texture-side="front" aria-selected="${session.side === 'front'}">正面</button>`,
+      `<button type="button" role="tab" data-texture-side="back" aria-selected="${session.side === 'back'}">背面</button></div>\n`,
+      `      <div class="tp-mode-tabs" role="tablist" aria-label="贴图编辑模式">`,
+      `<button type="button" data-texture-mode="base" aria-selected="${session.mode === 'base'}">基础材质</button>`,
+      `<button type="button" data-texture-mode="layers" aria-selected="${session.mode === 'layers'}">图片元素 `,
+      `<small>${currentLayers.length}</small></button>`,
+      `<button type="button" data-texture-mode="normal" aria-selected="${session.mode === 'normal'}">凹凸 / 印刷</button></div>\n`,
+      `      <div class="tp-drop-zone" data-texture-drop>`,
+      `<button type="button" class="tp-preview ${session.mode === 'layers' ? 'is-layer-editing' : ''}" data-texture-action="preview" title="${session.mode === 'layers' ? '拖动蓝色框移动图片，拖动角点缩放' : '放大印刷图预览'}">`,
+      `<span class="tp-preview-image">正在生成纸片预览…</span>`,
+      `<span class="tp-layer-outline" hidden>`,
+      `<span class="tp-layer-handle" data-layer-resize></span></span>`,
+      `<span class="tp-preview-zoom">放大 ↗</span></button>`,
+      `<div class="tp-drop-hint">`,
+      `${session.mode === 'normal' ? '印刷图预览 · 三维凹凸请在视口旋转查看' : '可同时拖入多张图片，独立叠加 · 每张最大 20 MB'}`,
+      `</div></div>\n`,
+      `      <div class="tp-layer-section" ${session.mode !== 'layers' ? 'hidden' : ''}>`,
+      `<div class="tp-layer-toolbar">`,
+      `<button type="button" data-layer-action="import">＋ 添加图片</button>`,
+      `<span>${currentLayers.length} / 32</span>`,
+      `<input type="file" data-layer-files multiple accept="image/png,image/jpeg,image/webp" hidden></div>\n`,
+      `      <div class="tp-layer-list" role="list" aria-label="图片元素，从上到下">`,
+      `${
         [...currentLayers]
           .reverse()
-          .map(
-            (item) =>
-              `<div class="tp-layer-row ${item.id === session.selectedLayer ? 'is-selected' : ''}" draggable="true" data-layer-id="${esc(item.id)}" role="listitem"><button type="button" class="tp-layer-eye" data-layer-toggle="${esc(item.id)}" title="${item.visible ? '隐藏图片' : '显示图片'}" aria-label="${item.visible ? '隐藏' : '显示'} ${esc(item.name)}">${item.visible ? '●' : '○'}</button><button type="button" class="tp-layer-select" data-layer-select="${esc(item.id)}"><img data-layer-thumbnail="${esc(item.assetId)}" alt=""><span>${esc(item.name)}</span></button></div>`,
+          .map((item) =>
+            [
+              `<div class="tp-layer-row ${item.id === session.selectedLayer ? 'is-selected' : ''}" draggable="true" data-layer-id="`,
+              esc(item.id),
+              `" role="listitem">`,
+              `<button type="button" class="tp-layer-eye" data-layer-toggle="`,
+              esc(item.id),
+              `" title="${item.visible ? '隐藏图片' : '显示图片'}" aria-label="${item.visible ? '隐藏' : '显示'} `,
+              esc(item.name),
+              `">${item.visible ? '●' : '○'}</button>`,
+              `<button type="button" class="tp-layer-select" data-layer-select="${esc(item.id)}">`,
+              `<img data-layer-thumbnail="${esc(item.assetId)}" alt="">`,
+              `<span>${esc(item.name)}</span></button></div>`,
+            ].join(''),
           )
           .join('') ||
         '<p class="tp-note">在材质上叠加招牌、木梁或污渍。每张图片只贴一次，透明区域露出下层。</p>'
-      }</div>
-      <div class="tp-layer-actions"><button type="button" data-layer-action="duplicate" ${!layer ? 'disabled' : ''}>复制</button><button type="button" data-layer-action="delete" ${!layer ? 'disabled' : ''}>删除</button><button type="button" data-layer-action="up" ${!layer ? 'disabled' : ''}>上移</button><button type="button" data-layer-action="down" ${!layer ? 'disabled' : ''}>下移</button></div>
-      <label class="tp-resource"><span>已有资源</span><select data-layer-resource aria-label="添加已有图片资源"><option value="">选择后添加为图片元素…</option>${project.assets.map((item) => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select></label>
-      ${layer ? `<form class="tp-layer-form" data-layer-form><label class="tp-layer-name"><span>图片名称</span><input data-layer-field="name" value="${esc(layer.name)}" maxlength="256"></label><div class="tp-controls">${layerInput('横向位置 mm', 'x', layer.position[0])}${layerInput('纵向位置 mm', 'y', layer.position[1])}${layerInput('宽度 mm', 'width', layer.size[0], 0.01)}${layerInput('高度 mm', 'height', layer.size[1], 0.01)}${layerInput('旋转 °', 'rotation', layer.rotation)}${layerInput('不透明度 %', 'opacity', layer.opacity * 100, 0, 100)}</div><div class="tp-layer-checks"><label><input type="checkbox" data-layer-lock-aspect checked> 保持比例</label><label><input type="checkbox" data-layer-field="flipX" ${layer.flipX ? 'checked' : ''}> 水平镜像</label><label><input type="checkbox" data-layer-field="flipY" ${layer.flipY ? 'checked' : ''}> 垂直镜像</label></div><label class="tp-resource"><span>图片适配</span><select data-layer-field="fit"><option value="contain" ${layer.fit === 'contain' ? 'selected' : ''}>完整显示</option><option value="cover" ${layer.fit === 'cover' ? 'selected' : ''}>填满并裁切</option><option value="stretch" ${layer.fit === 'stretch' ? 'selected' : ''}>拉伸</option></select></label><div class="tp-note">以当前面中心为原点，X 向右、Y 向上。拖动蓝框移动，拖动角点缩放；松开后应用。</div></form>` : ''}</div>
-      <div class="tp-base-section" ${session.mode !== 'base' ? 'hidden' : ''}><details class="tp-material-library"><summary>内置材质球</summary><div data-texture-material-library></div></details>
-      ${preset && period ? `<div class="tp-preset-current"><span>当前材质：${esc(preset.label)}</span><button type="button" data-texture-action="clear-preset">移除材质预设</button></div><div class="tp-controls tp-period"><label><span>纹理周期宽 mm</span><input type="number" data-texture-period="x" min=".01" step="1" value="${period[0]}"></label><label><span>纹理周期高 mm</span><input type="number" data-texture-period="y" min=".01" step="1" value="${period[1]}"></label></div>` : ''}
-      <div class="tp-file-row"><button type="button" data-texture-action="import">导入图片…</button><span title="${esc(asset?.name || '')}">${esc(asset?.name || '当前为材质底色 / 程序纹理')}</span><input type="file" data-texture-file accept="image/png,image/jpeg,image/webp" hidden></div>
-      <label class="tp-resource"><span>图像资源</span><select data-texture-resource><option value="">无图片</option>${project.assets.map((a) => `<option value="${esc(a.id)}" ${a.id === assetId ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
-      <form class="tp-transform" data-texture-form><div class="tp-controls">${input('缩放 X %', 'scaleX', 100 / placement.scale[0], 0.1, 10000, 1)}${input('缩放 Y %', 'scaleY', 100 / placement.scale[1], 0.1, 10000, 1)}${input('横向偏移 %', 'offsetX', placement.offset[0] * 100, -10000, 10000, 1)}${input('纵向偏移 %', 'offsetY', placement.offset[1] * 100, -10000, 10000, 1)}${input('旋转 °', 'rotation', placement.rotation, -3600, 3600, 1)}</div><div class="tp-actions"><button type="button" data-texture-action="cover">铺满纸片</button><button type="button" data-texture-action="reset">重置位置</button><button type="button" data-texture-action="clear">移除图片</button></div></form>
-      <form class="tp-filters" data-texture-filters><div class="tp-filter-heading"><span>贴图滤镜</span><button type="button" data-texture-action="reset-filters">重置滤镜</button></div>${filterInput('亮度', 'brightness')}${filterInput('对比度', 'contrast')}${filterInput('饱和度', 'saturation')}<div class="tp-note">100% 为原始效果。拖动预览，松开应用；仅调整当前面，原图保留。${back && !asset ? ' 当前背面没有印刷图，导入后滤镜生效。' : ''}</div></form>
-      </div><div class="tp-normal-wrap" ${session.mode !== 'normal' ? 'hidden' : ''}>${normalPanelHTML(project, part!, material!, session.side)}</div>${part!.flipPrint ? '<div class="tp-note">此纸片已对调印刷正反面。</div>' : ''}<div class="tp-status" role="status"></div>`;
+      }`,
+      `</div>\n`,
+      `      <div class="tp-layer-actions">`,
+      `<button type="button" data-layer-action="duplicate" ${!layer ? 'disabled' : ''}>复制</button>`,
+      `<button type="button" data-layer-action="delete" ${!layer ? 'disabled' : ''}>删除</button>`,
+      `<button type="button" data-layer-action="up" ${!layer ? 'disabled' : ''}>上移</button>`,
+      `<button type="button" data-layer-action="down" ${!layer ? 'disabled' : ''}>下移</button></div>\n`,
+      `      <label class="tp-resource">`,
+      `<span>已有资源</span>`,
+      `<select data-layer-resource aria-label="添加已有图片资源">`,
+      `<option value="">选择后添加为图片元素…</option>`,
+      project.assets.map((item) => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join(''),
+      `</select></label>\n      `,
+      layer
+        ? [
+            `<form class="tp-layer-form" data-layer-form>`,
+            `<label class="tp-layer-name">`,
+            `<span>图片名称</span>`,
+            `<input data-layer-field="name" value="${esc(layer.name)}" maxlength="256"></label>`,
+            `<div class="tp-controls">`,
+            layerInput('横向位置 mm', 'x', layer.position[0]),
+            layerInput('纵向位置 mm', 'y', layer.position[1]),
+            layerInput('宽度 mm', 'width', layer.size[0], 0.01),
+            layerInput('高度 mm', 'height', layer.size[1], 0.01),
+            layerInput('旋转 °', 'rotation', layer.rotation),
+            layerInput('不透明度 %', 'opacity', layer.opacity * 100, 0, 100),
+            `</div>`,
+            `<div class="tp-layer-checks">`,
+            `<label>`,
+            `<input type="checkbox" data-layer-lock-aspect checked> 保持比例</label>`,
+            `<label>`,
+            `<input type="checkbox" data-layer-field="flipX" ${layer.flipX ? 'checked' : ''}> 水平镜像</label>`,
+            `<label>`,
+            `<input type="checkbox" data-layer-field="flipY" ${layer.flipY ? 'checked' : ''}> 垂直镜像</label></div>`,
+            `<label class="tp-resource">`,
+            `<span>图片适配</span>`,
+            `<select data-layer-field="fit">`,
+            `<option value="contain" ${layer.fit === 'contain' ? 'selected' : ''}>完整显示</option>`,
+            `<option value="cover" ${layer.fit === 'cover' ? 'selected' : ''}>填满并裁切</option>`,
+            `<option value="stretch" ${layer.fit === 'stretch' ? 'selected' : ''}>拉伸</option></select></label>`,
+            `<div class="tp-note">以当前面中心为原点，X 向右、Y 向上。拖动蓝框移动，拖动角点缩放；松开后应用。</div></form>`,
+          ].join('')
+        : '',
+      `</div>\n`,
+      `      <div class="tp-base-section" ${session.mode !== 'base' ? 'hidden' : ''}>`,
+      `<details class="tp-material-library">`,
+      `<summary>内置材质球</summary>`,
+      `<div data-texture-material-library></div></details>\n      `,
+      preset && period
+        ? [
+            `<div class="tp-preset-current">`,
+            `<span>当前材质：${esc(preset.label)}</span>`,
+            `<button type="button" data-texture-action="clear-preset">移除材质预设</button></div>`,
+            `<div class="tp-controls tp-period">`,
+            `<label>`,
+            `<span>纹理周期宽 mm</span>`,
+            `<input type="number" data-texture-period="x" min=".01" step="1" value="${period[0]}"></label>`,
+            `<label>`,
+            `<span>纹理周期高 mm</span>`,
+            `<input type="number" data-texture-period="y" min=".01" step="1" value="${period[1]}"></label></div>`,
+          ].join('')
+        : '',
+      `\n`,
+      `      <div class="tp-file-row">`,
+      `<button type="button" data-texture-action="import">导入图片…</button>`,
+      `<span title="${esc(asset?.name || '')}">${esc(asset?.name || '当前为材质底色 / 程序纹理')}</span>`,
+      `<input type="file" data-texture-file accept="image/png,image/jpeg,image/webp" hidden></div>\n`,
+      `      <label class="tp-resource">`,
+      `<span>图像资源</span>`,
+      `<select data-texture-resource>`,
+      `<option value="">无图片</option>`,
+      project.assets
+        .map(
+          (a) => `<option value="${esc(a.id)}" ${a.id === assetId ? 'selected' : ''}>${esc(a.name)}</option>`,
+        )
+        .join(''),
+      `</select></label>\n`,
+      `      <form class="tp-transform" data-texture-form>`,
+      `<div class="tp-controls">`,
+      input('缩放 X %', 'scaleX', 100 / placement.scale[0], 0.1, 10000, 1),
+      input('缩放 Y %', 'scaleY', 100 / placement.scale[1], 0.1, 10000, 1),
+      input('横向偏移 %', 'offsetX', placement.offset[0] * 100, -10000, 10000, 1),
+      input('纵向偏移 %', 'offsetY', placement.offset[1] * 100, -10000, 10000, 1),
+      input('旋转 °', 'rotation', placement.rotation, -3600, 3600, 1),
+      `</div>`,
+      `<div class="tp-actions">`,
+      `<button type="button" data-texture-action="cover">铺满纸片</button>`,
+      `<button type="button" data-texture-action="reset">重置位置</button>`,
+      `<button type="button" data-texture-action="clear">移除图片</button></div></form>\n`,
+      `      <form class="tp-filters" data-texture-filters>`,
+      `<div class="tp-filter-heading">`,
+      `<span>贴图滤镜</span>`,
+      `<button type="button" data-texture-action="reset-filters">重置滤镜</button></div>${filterInput('亮度', 'brightness')}${filterInput('对比度', 'contrast')}${filterInput('饱和度', 'saturation')}`,
+      `<div class="tp-note">100% 为原始效果。拖动预览，松开应用；仅调整当前面，原图保留。${back && !asset ? ' 当前背面没有印刷图，导入后滤镜生效。' : ''}`,
+      `</div></form>\n`,
+      `      </div>`,
+      `<div class="tp-normal-wrap" ${session.mode !== 'normal' ? 'hidden' : ''}>${normalPanelHTML(project, part!, material!, session.side)}`,
+      `</div>`,
+      part!.flipPrint ? '<div class="tp-note">此纸片已对调印刷正反面。</div>' : '',
+      `<div class="tp-status" role="status"></div>`,
+    ].join('');
     renderedSession = `${session.side}:${session.mode}:${session.selectedLayer}`;
     host.dataset.textureSide = session.side;
     host.dataset.textureMode = session.mode;

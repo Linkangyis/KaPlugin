@@ -5,21 +5,20 @@ import {
   panelDocument,
   panelElement,
   focusPanel,
-  releasePanel,
   flushNativePanels,
   closeNativePanels,
   type PanelKind,
 } from './editor/native-panels';
-import appIcon from '../assets/branding/kaplugin-icon.ico?url';
+import { editorShell } from './editor/shell';
 import './editor/timeline-layout.css';
-import { physicsSettingsHTML, physicsReportHTML } from './editor/physics-panel';
+import { physicsReportHTML } from './editor/physics-panel';
 import { mountTaskProgress } from './editor/task-progress';
 import { preflightPanelHTML, preflightPartIds, type PreflightView } from './editor/preflight-panel';
 import { getPhysicsSettings, validatePhysicsSettings, type PhysicsReport } from './physics/types';
 import { mountTexturePanel, applyTextureFileToPart } from './editor/texture-panel';
 import { mountMaterialLibrary } from './editor/material-library';
 import { applyTextureFilesAsLayers } from './editor/texture-layer-import';
-import { openProjection, linkRows } from './projection/panel';
+import { openProjection } from './projection/panel';
 import type { ProjectionRequest } from './projection/types';
 import { installEditorIcons, updateDocumentIcons, updatePlayIcon } from './editor/icons';
 import { createFolderTree } from './editor/folder-tree';
@@ -33,7 +32,9 @@ import {
 } from './editor/local-tools-panel';
 import { confirmSave } from './editor/save-confirmation';
 import { installMenus } from './editor/menus';
-import { installFloatingDialog, showFloatingDialog } from './editor/floating-dialogs';
+import { formDialog } from './ui/form-dialog';
+import { outputDialogs } from './ui/output-dialog';
+import { escapeHtml as esc, field, select, readForm as read, readVector as nums } from './ui/fields';
 import { bindWindowDrag, setWindowState, WINDOW_ICONS } from './editor/window-controls';
 import { summarizeMcpResult } from './bridge/result-summary';
 import { EditorEngine, type TransientChange } from './core/engine';
@@ -63,7 +64,7 @@ import {
   invalidateUnifiedMechanismRuntimeCache as invalidateMechanismRuntimeCache,
 } from './mechanics/unified-runtime';
 import { mechanismVideoDefaultRange } from './io/mechanism-media';
-import type { WorkspaceState, Project, Vec3 } from './core/types';
+import type { WorkspaceState, Project } from './core/types';
 import { EditorViewport } from './render/viewport';
 import { FlatEditor } from './editor/flat-editor';
 import { initializeHost, nativeHost, DesktopBridge, chooseNativeSave, hostRequest } from './bridge/desktop';
@@ -100,45 +101,11 @@ import {
   getSheetManufacturing,
   getSheetStockId,
 } from './manufacturing/stocks';
-import { stockManagerHTML, stockOptions, stockLabel } from './editor/stock-panel';
+import * as panels from './editor/property-panels';
+import { stockOptions, stockLabel } from './editor/stock-panel';
 
 const $ = (id: string) => (document.getElementById(id) ?? panelElement(id))!;
-const esc = (v: unknown) =>
-  String(v ?? '').replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  );
-
-document.querySelector('#app')!.innerHTML = `<div class="editor-app">
-<nav class="menu-bar"><span class="app-mark">K</span><div class="window-drag"></div><span id="menu-project">卡纸结构编辑器</span><div class="native-controls" hidden><button data-window="minimize" aria-label="最小化">─</button><button data-window="maximize" aria-label="最大化">□</button><button data-window="close" aria-label="关闭">×</button></div><div class="panel-resize-top"></div></nav>
-<header class="document-bar"><img class="brand-mark" src="${appIcon}" width="26" height="26" alt="" draggable="false"><b>KaPlugin Editor</b><div class="document-tabs" id="project-tabs"></div><span class="document-status" id="dirty-status">就绪</span>
-  <button data-action="undo" aria-label="撤销" title="撤销 (Ctrl+Z)" aria-keyshortcuts="Control+Z"><i data-lucide="undo-2" aria-hidden="true"></i></button>
-  <button data-action="redo" aria-label="重做" title="重做 (Ctrl+Shift+Z)" aria-keyshortcuts="Control+Shift+Z"><i data-lucide="redo-2" aria-hidden="true"></i></button>
-  <button data-action="save" aria-label="保存工程包" title="保存工程包 (Ctrl+S)" aria-keyshortcuts="Control+S"><i data-lucide="save" aria-hidden="true"></i></button>
-  <button class="primary" data-action="production-export" aria-label="导出生产包" title="导出生产包"><i data-lucide="package" aria-hidden="true"></i></button>
-</header>
-<div class="options-bar"><span id="tool-label">选择工具</span><span class="divider"></span><button data-tool="select" class="active">选择 Q</button><button data-tool="translate">移动 W</button><button data-tool="rotate">旋转 E</button><button data-tool="scale">缩放 R</button><span class="divider"></span><label class="option-check"><input type="checkbox" id="auto-select" checked> 自动选择</label><label class="option-check"><input type="checkbox" id="show-transform" checked> 显示变换控件</label><span class="options-label">坐标</span><button class="option-chip" data-space="world">世界</button><button class="option-chip" data-space="local">局部</button><label class="option-check snap-option"><input type="checkbox" id="snap-toggle" checked> 吸附</label><span class="option-hint">左键拖动旋转 · 右键平移 · 滚轮缩放 · Shift 多选 · F 聚焦</span><button data-action="fit">聚焦</button></div>
-<div class="workspace"><aside class="tool-rail"><button data-tool="select" title="选择">↖</button><button data-tool="translate" title="移动">✥</button><button data-tool="rotate" title="旋转">↻</button><button data-tool="scale" title="缩放">↗</button><hr><button data-action="add-rectangle" title="矩形卡纸">▭</button><button data-action="draw-polygon" title="绘制多边形">⬡</button><button data-action="add-hole" title="孔洞">◉</button><button data-action="projection" title="插舌与开槽" aria-label="插舌与开槽"></button><hr><button data-action="pack" title="生产拼板">▦</button><button data-action="global-settings" class="rail-help" title="应用配置 (Ctrl+,)" aria-label="应用配置"></button><button data-action="help" title="帮助">?</button></aside>
-<aside class="left-panel"><div class="panel-tabs"><button data-left="parts" class="active">层级</button><button data-left="modules">模块</button><button data-left="assets">资源</button></div><div class="left-actions"><input id="part-search" placeholder="搜索名称 / 编号"><div class="folder-tools" id="folder-tools"><button data-fold-all hidden type="button"></button><button data-new-folder data-action="folder-create" title="新建文件夹 (Ctrl+Shift+N)" aria-label="新建文件夹"></button><span class="folder-root-hint" data-folder-root>移到根目录</span></div><button data-action="add-rectangle" title="新建零件">＋</button></div><div id="left-content" class="panel-scroll"></div><div class="left-foot"><span id="part-total">0 零件</span><button data-action="import-svg">导入轮廓</button></div></aside>
-<div class="dock-resizer" id="left-resizer" role="separator" aria-label="调整左面板"></div><section class="center-panel"><div class="viewport-header"><span id="active-title">未命名工程</span><div><button data-action="view-3d" class="active" id="mode-3d">三维装配</button><button data-action="view-2d" id="mode-2d">二维刀模</button><button data-action="view-split" id="mode-split">并排</button></div></div><div class="canvas-pair"><div id="viewport"></div><div id="flat-viewport" hidden></div><div class="empty-overlay" id="empty-overlay"><div class="empty-symbol">⌑</div><h2>从一片卡纸，做成一套玩具</h2><p>创建轮廓、设计插接、印刷拼版，输出整套生产资料。</p><div><button class="primary" data-action="add-rectangle">新建卡纸零件</button></div><small>从“文件 → 样例”开始体验 · 支持模切与激光切割</small></div></div><div class="viewport-bottom"><select id="material-mode"><option value="printed">印刷效果</option><option value="paper">卡纸白模</option><option value="modules">模块分色</option></select><label><input type="checkbox" id="show-grid" checked>网格</label><label><input type="checkbox" id="show-labels">编号</label><div class="explode-control"><span>爆炸</span><input type="range" id="explosion" min="0" max="1" step=".01" value="0"><output id="explosion-value">0%</output></div><select id="camera-select"><option value="">全局镜头</option></select><button data-action="camera-save">＋镜头</button></div></section>
-<div class="dock-resizer" id="right-resizer" role="separator" aria-label="调整右面板"></div><aside class="right-panel"><div class="panel-tabs right-tabs">${[
-  ['part', '属性'],
-  ['profile', '轮廓'],
-  ['module', '模块'],
-  ['joint', '连接'],
-  ['texture', '贴图'],
-  ['material', '材质'],
-  ['step', '步骤'],
-  ['production', '生产'],
-  ['project', '工程'],
-]
-  .map(
-    ([id, label]) => `<button data-right="${id}" class="${id === 'part' ? 'active' : ''}">${label}</button>`,
-  )
-  .join('')}</div><div class="panel-scroll" id="properties"></div></aside></div>
-<div class="timeline-resizer" id="timeline-resizer"></div><section class="timeline"><div class="timeline-title"><b>装配时间轴</b><span>步骤与装入动作</span><span id="step-total">0 步骤</span><div><button data-action="add-step">＋添加步骤</button><button data-action="steps-from-modules">从模块生成</button><button data-action="tutorial">生成教程</button><button data-action="export-video">导出视频</button></div></div><div class="timeline-controls"><div class="timeline-toolbar"><span id="time-readout">0.00s / 0.00s</span><button data-action="play" id="play-button">▶ 播放</button><button data-action="assemble">完整装配</button></div><div class="timeline-scrub-track"><input id="scrubber" aria-label="装配播放时间" type="range" min="0" max="1" step=".01" value="0"></div></div><div class="timeline-lanes" id="timeline-lanes"></div><div class="timeline-foot"><span id="active-step-name">当前步骤：无</span><span>拖拽步骤排序 · 点击步骤编辑 · 装入运动保持设计姿态不变</span></div></section>
-<footer class="status-bar"><button data-action="local-tools" id="connection-status">本地模式</button><span id="model-status">v${APP_VERSION} · build ${BUILD_ID} · Three.js 0.180 · 毫米单位</span><span id="action-status">就绪</span><span id="selection-status">未选择</span></footer></div>
-<input type="file" id="file-input" hidden multiple><dialog id="form-dialog"><form method="dialog" id="dialog-form"><header><b id="dialog-title"></b><button type="button" id="dialog-x">×</button></header><div id="dialog-fields"></div><footer><button type="button" id="dialog-cancel">取消</button><button class="primary" type="submit">确定</button></footer></form></dialog><dialog id="output-dialog"><header><b id="output-title"></b><button id="output-close">×</button></header><div id="output-body"></div></dialog><div id="toast" role="status" aria-live="polite"></div>`;
+document.querySelector('#app')!.innerHTML = editorShell();
 
 const rightTabs = document.querySelector<HTMLElement>('.right-tabs')!;
 rightTabs.addEventListener(
@@ -191,7 +158,7 @@ document
 import { workbench } from './extensions/workbench';
 import { registry as extensions } from './extensions/registry';
 let menus = installMenus(document.querySelector<HTMLElement>('.menu-bar')!);
-installFloatingDialog($('form-dialog') as HTMLDialogElement);
+const prompts = formDialog($('form-dialog') as HTMLDialogElement);
 setWindowState();
 installEditorIcons();
 window.addEventListener('kap-host-window-state', (event) => setWindowState((event as CustomEvent).detail));
@@ -212,7 +179,6 @@ let serial = Promise.resolve<any>(null);
 let ioBusy = false;
 let restoreReady = false;
 let closePending = false;
-let pendingAskCancel: (() => void) | null = null;
 let textureCleanup: (() => void) | null = null;
 let desktopBridge: DesktopBridge | null = null;
 let localToolsPanel: LocalToolsPanel | null = null;
@@ -328,7 +294,7 @@ const viewport = new EditorViewport($('viewport'), {
 const flat = new FlatEditor($('flat-viewport'), (name, args) => run(name, args));
 const reportError = (error: unknown) => toast(error instanceof Error ? error.message : String(error));
 const interactionBlocked = () =>
-  closePending || operationBusy() || hasMechanicsDraft() || !!pendingAskCancel || buildingMechanismDemo;
+  closePending || operationBusy() || hasMechanicsDraft() || prompts.pending || buildingMechanismDemo;
 const folderTree = createFolderTree($('left-content'), $('folder-tools'), {
   project,
   selection: () => state.selection,
@@ -716,20 +682,6 @@ async function run(name: string, args: Record<string, any> = {}) {
     throw e;
   }
 }
-function field(label: string, name: string, value: unknown, type = 'number', extra = '') {
-  return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${type === 'number' ? 'step="any"' : ''} ${extra}></label>`;
-}
-function select(label: string, name: string, value: unknown, items: Array<[string, string]>) {
-  return `<label class="field"><span>${label}</span><select name="${name}">${items.map(([v, t]) => `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-}
-function textarea(label: string, name: string, value: unknown) {
-  return `<label class="field full"><span>${label}</span><textarea name="${name}" rows="3">${esc(value)}</textarea></label>`;
-}
-const vector = (label: string, prefix: string, v: Vec3) =>
-  `<div class="field full"><span>${label}</span><div class="vector-fields">${['X', 'Y', 'Z'].map((axis, i) => field(axis, prefix + i, v[i])).join('')}</div></div>`;
-const read = (form: HTMLFormElement) => Object.fromEntries(new FormData(form).entries());
-const nums = (a: Record<string, any>, prefix: string): Vec3 =>
-  [0, 1, 2].map((i) => Number(a[prefix + i])) as Vec3;
 function selectedStock(p: Project): string | null {
   if (inspectedStockProject !== p.id) {
     inspectedStockProject = p.id;
@@ -752,11 +704,9 @@ function setTab(tab: string) {
     .querySelector<HTMLElement>('button.active')
     ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
-const formDialog = $('form-dialog') as HTMLDialogElement;
-const outputDialog = $('output-dialog') as HTMLDialogElement;
-const outputs = new Map<PanelKind, HTMLDialogElement>();
 const panelElements = (selector: string) =>
   (panelDocument('report') ?? document).querySelectorAll<HTMLElement>(selector);
+
 async function ask(
   title: string,
   html: string,
@@ -765,136 +715,82 @@ async function ask(
   if (closePending) {
     return null;
   }
-  if (pendingAskCancel && desktopPanelsEnabled()) {
-    if (focusPanel('form') || focusPanel('small-form') || focusPanel('video')) {
-      throw new Error('请先确认或取消已打开的输入窗口');
-    }
-  }
-  pendingAskCancel?.();
-  const dialog = formDialog;
   const source = project();
   const revision = source?.revision;
-  const form = dialog.querySelector<HTMLFormElement>('#dialog-form')!;
-  dialog.dataset.panelKind = title.endsWith('视频 MP4') ? 'video' : 'form';
-  dialog.querySelector('#dialog-title')!.textContent = title;
-  dialog.querySelector('#dialog-fields')!.innerHTML = html;
-  return new Promise((resolve) => {
-    let settled = false;
-    const done = (value: Record<string, any> | null) => {
-      if (settled) {
-        return;
+  return prompts.ask(title, html, {
+    mode,
+    panel: title.endsWith('视频 MP4') ? 'video' : 'form',
+    canSubmit() {
+      if (title === '新建卡纸玩具工程') {
+        return true;
       }
-      settled = true;
-      pendingAskCancel = null;
-      if (
-        value &&
-        title !== '新建卡纸玩具工程' &&
-        (source?.id !== project()?.id || revision !== project()?.revision)
-      ) {
-        toast('工程已修改或切换，请重新打开此窗口。');
-        value = null;
+      const target = project();
+      if (source?.id === target?.id && revision === target?.revision) {
+        return true;
       }
-      dialog.close();
-      releasePanel(dialog);
-      resolve(value);
-    };
-    pendingAskCancel = () => done(null);
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      done(read(form));
-    };
-    for (const button of dialog.querySelectorAll<HTMLButtonElement>('#dialog-cancel,#dialog-x')) {
-      button.onclick = () => done(null);
-    }
-    dialog.oncancel = (event) => {
-      event.preventDefault();
-      done(null);
-    };
-    showFloatingDialog(dialog, mode);
+      toast('工程已修改或切换，请重新打开此窗口。');
+      return false;
+    },
   });
 }
+
+function releaseGraph() {
+  mechanismGraph?.dispose();
+  mechanismGraph = undefined;
+}
+
+function releaseTools() {
+  localToolsPanel?.dispose();
+  localToolsPanel = null;
+}
+
+const reports = outputDialogs($('output-dialog') as HTMLDialogElement, {
+  onClose(kind) {
+    if (kind === 'graph') {
+      releaseGraph();
+    }
+    if (kind === 'tools') {
+      releaseTools();
+    }
+  },
+  onShow: (doc) => shortcuts.attach(doc),
+  onClick(event, sourceId) {
+    const button = (event.target as Element).closest('[data-action],[data-mechanism-focus]');
+    if (!button || button.closest('.kap-local-tools')) {
+      return;
+    }
+    if (sourceId && project()?.id !== sourceId) {
+      toast('请先切回这个窗口对应的工程');
+      window.focus();
+      return;
+    }
+    if (!closePending) {
+      handleEditorClick(event);
+    }
+  },
+});
 
 function showOutput(title: string, content: string | HTMLElement, width = 1050, kind: PanelKind = 'report') {
   menus.closeAll();
   const detached = desktopPanelsEnabled();
-  const key = detached ? kind : 'report';
-  let dialog = outputs.get(key);
-  if (!dialog) {
-    dialog = detached ? (outputDialog.cloneNode(true) as HTMLDialogElement) : outputDialog;
-    dialog.removeAttribute('open');
-    if (detached) {
-      document.body.append(dialog);
-    }
-    outputs.set(key, dialog);
-    const current = dialog;
-    const dispose = installFloatingDialog(current);
-    current.querySelector<HTMLButtonElement>('#output-close')!.onclick = () => current.close();
-    current.addEventListener('close', () => {
-      if (current.open) {
-        return;
-      }
-      if (current.dataset.panelKind === 'graph') {
-        mechanismGraph?.dispose();
-        mechanismGraph = undefined;
-      }
-      if (current.dataset.panelKind === 'tools') {
-        localToolsPanel?.dispose();
-        localToolsPanel = null;
-      }
-      if (detached) {
-        dispose();
-        current.remove();
-        outputs.delete(key);
-      }
-    });
-    if (detached) {
-      current.addEventListener('click', (event) => {
-        if (current.ownerDocument === document) {
-          return;
-        }
-        const button = (event.target as Element).closest('[data-action],[data-mechanism-focus]');
-        if (!button || button.closest('.kap-local-tools')) {
-          return;
-        }
-        if (current.dataset.sourceId && project()?.id !== current.dataset.sourceId) {
-          toast('请先切回这个窗口对应的工程');
-          window.focus();
-          return;
-        }
-        if (closePending) {
-          return;
-        }
-        handleEditorClick(event);
-      });
-    }
-  }
   if (!detached || kind === 'graph') {
-    mechanismGraph?.dispose();
-    mechanismGraph = undefined;
+    releaseGraph();
   }
   if (!detached && localToolsPanel && content !== localToolsPanel.element) {
-    localToolsPanel.dispose();
-    localToolsPanel = null;
+    releaseTools();
   }
-  dialog.dataset.panelKind = kind;
-  dialog.dataset.sourceId = ['report', 'layout', 'preview', 'tutorial'].includes(kind)
-    ? (project()?.id ?? '')
-    : '';
-  dialog.querySelector('#output-title')!.textContent = title;
-  const body = dialog.querySelector<HTMLElement>('#output-body')!;
-  body.classList.toggle('local-tools-body', kind === 'tools');
-  if (typeof content === 'string') {
-    body.innerHTML = content;
-  } else {
-    body.replaceChildren(content);
-  }
-  body.scrollTop = 0;
-  dialog.style.width = width + 'px';
-  showFloatingDialog(dialog);
-  shortcuts.attach(dialog.ownerDocument);
+  reports.show({
+    title,
+    content,
+    width,
+    kind,
+    sourceId: ['report', 'layout', 'preview', 'tutorial'].includes(kind) ? project()?.id : undefined,
+    bodyClass: kind === 'tools' ? 'local-tools-body' : undefined,
+  });
 }
+
 function closePreview() {
-  outputs.get(desktopPanelsEnabled() ? 'preview' : 'report')?.close();
+  reports.close('preview');
 }
 function localToolsState() {
   const host = nativeHost();
@@ -1021,9 +917,16 @@ function render(next: WorkspaceState, persist = true) {
   const sel = selected();
   $('project-tabs').innerHTML =
     state.projects
-      .map(
-        (item) =>
-          `<div class="document-tab ${p?.id === item.id ? 'active' : ''}"><button class="document-tab-select" data-project="${item.id}" title="${esc(item.name)}.kaproj${engine.isDirty(item.id) ? ' · 未保存' : ''}"><span class="document-file-icon" aria-hidden="true">◇</span><span class="document-tab-name">${esc(item.name)}.kaproj${engine.isDirty(item.id) ? ' *' : ''}</span></button><button class="document-tab-close" data-close-project="${item.id}" aria-label="关闭 ${esc(item.name)}" title="关闭工程">${WINDOW_ICONS.close}</button></div>`,
+      .map((item) =>
+        [
+          `<div class="document-tab ${p?.id === item.id ? 'active' : ''}">`,
+          `<button class="document-tab-select" data-project="${item.id}" title="${esc(item.name)}.kaproj${engine.isDirty(item.id) ? ' · 未保存' : ''}">`,
+          `<span class="document-file-icon" aria-hidden="true">◇</span>`,
+          `<span class="document-tab-name">${esc(item.name)}.kaproj${engine.isDirty(item.id) ? ' *' : ''}</span></button>`,
+          `<button class="document-tab-close" data-close-project="${item.id}" aria-label="关闭 `,
+          esc(item.name),
+          `" title="关闭工程">${WINDOW_ICONS.close}</button></div>`,
+        ].join(''),
       )
       .join('') +
     '<button class="document-tab-add" data-action="new" aria-label="新建工程" title="新建工程">＋</button>';
@@ -1180,8 +1083,26 @@ function renderLeft() {
         .join('') + '<button class="add-row" data-action="add-module">＋ 新建模块</button>';
   }
   if (leftTab === 'assets') {
-    $('left-content').innerHTML =
-      `<div class="panel-section-title">印刷图像 <button data-action="import-image">＋</button></div><div class="asset-grid">${p.assets.map((a) => `<button data-asset="${a.id}"><img src="${esc(a.dataUrl)}" alt="${esc(a.name)}"><span>${esc(a.name)}</span></button>`).join('')}</div><div class="panel-section-title">材质 <button data-action="add-material">＋</button></div>${p.materials.map((m) => `<button class="material-row" data-material="${m.id}"><i style="background:${esc(m.color)}"></i><span>${esc(m.name)}</span><small>${m.type}</small></button>`).join('')}`;
+    $('left-content').innerHTML = [
+      `<div class="panel-section-title">印刷图像 `,
+      `<button data-action="import-image">＋</button></div>`,
+      `<div class="asset-grid">`,
+      p.assets
+        .map(
+          (a) =>
+            `<button data-asset="${a.id}"><img src="${esc(a.dataUrl)}" alt="${esc(a.name)}"><span>${esc(a.name)}</span></button>`,
+        )
+        .join(''),
+      `</div>`,
+      `<div class="panel-section-title">材质 `,
+      `<button data-action="add-material">＋</button></div>`,
+      p.materials
+        .map(
+          (m) =>
+            `<button class="material-row" data-material="${m.id}"><i style="background:${esc(m.color)}"></i><span>${esc(m.name)}</span><small>${m.type}</small></button>`,
+        )
+        .join(''),
+    ].join('');
   }
 }
 function renderProperties() {
@@ -1266,118 +1187,36 @@ function renderProperties() {
   }
   let html = '';
   if (rightTab === 'part') {
-    if (!part) {
-      html =
-        '<div class="empty-panel">选择零件后调整位置、尺寸与板厚。<br><button data-action="add-rectangle">＋ 新建零件</button></div>';
-    } else {
-      const b = box(part);
-      html = `<h3>${esc(part.code)} <small>卡纸零件</small></h3><form data-form="part"><div class="form-grid">${field('名称', 'name', part.name, 'text')}${field('零件编号', 'code', part.code, 'text')}${field('宽度 mm', 'width', b.w)}${field('高度 mm', 'height', b.h)}${field('板厚 mm', 'thickness', part.thickness)}${select('生产板材', 'stockId', getPartStockId(part) || '', stockOptions(p))}${select('所属模块', 'moduleId', part.moduleId || '', [['', '未分组'], ...p.modules.map((m) => [m.id, m.name] as [string, string])])}${vector('位置 / mm', 'p', part.position)}${vector('旋转 / °', 'r', part.rotation)}${textarea('制作备注', 'notes', part.notes)}</div><div class="form-actions"><button class="primary" type="submit">应用属性</button><button type="button" data-action="open-texture">编辑贴图</button><button type="button" data-action="duplicate">复制</button><button type="button" data-action="delete" class="danger">删除</button></div></form><div class="inline-note">${part.locked ? '此零件已锁定，请先在层级中解锁。' : '缩放修改真实轮廓尺寸，板厚单独控制。'}</div>`;
-    }
+    html = panels.partPanel(p, part);
   }
   if (rightTab === 'profile') {
-    html = part
-      ? `<h3>${esc(part.code)} · 刀模轮廓</h3><div class="form-actions"><button data-action="view-2d">二维编辑</button><button data-action="view-split">并排观察</button></div><div class="inline-note">拖动顶点；双击边插入点；Shift 单击点删除。非法轮廓会拒绝并保留原数据。</div><div class="form-actions"><button data-action="add-hole">＋孔</button><button data-action="projection">插舌与开槽</button></div><form data-form="profile">${textarea('外轮廓 [[x,y],…]', 'outline', JSON.stringify(part.outline))}${textarea('内孔 [[[x,y],…],…]', 'holes', JSON.stringify(part.holes))}<button class="primary" type="submit">应用刀模</button></form><h4>贯穿孔 ${part.holes.length}</h4>${part.holes.map((h, i) => `<div class="list-row"><span>孔 ${i + 1} · ${h.length} 点</span><button data-hole-delete="${i}">删除</button></div>`).join('')}`
-      : '<div class="empty-panel">先选择一个零件</div>';
+    html = panels.profilePanel(part);
   }
   if (rightTab === 'module') {
-    const m = p.modules.find((m) => m.id === (inspectedModule || part?.moduleId)) || p.modules[0];
-    html =
-      `<h3>结构模块 <button data-action="add-module">＋</button></h3><select id="module-inspect">${p.modules.map((x) => `<option value="${x.id}" ${x.id === m?.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` +
-      (m
-        ? `<form data-form="module" data-id="${m.id}"><div class="form-grid">${field('名称', 'name', m.name, 'text')}${field('模块色', 'color', m.color, 'color')}${textarea('模块说明', 'notes', m.notes)}</div><p class="muted">${m.partIds.length} 个零件</p><div class="form-actions"><button class="primary" type="submit">应用模块</button><button type="button" data-action="assign-module" data-id="${m.id}">加入所选</button><button type="button" data-action="duplicate-module" data-id="${m.id}">复制模块</button><button type="button" data-action="delete-module" data-id="${m.id}">删除模块</button></div></form><form data-form="module-stock" class="stock-module-form" data-id="${m.id}">${select('当前成员的生产板材', 'stockId', part?.moduleId === m.id ? getPartStockId(part) || '' : '', stockOptions(p))}<button type="submit">分配到模块全部 ${m.partIds.length} 个零件</button><p class="inline-note">只影响已有成员，默认同步板厚；以后添加的零件单独选择板材。</p></form>`
-        : '<div class="empty-panel">按产品结构建立模块</div>');
+    html = panels.modulePanel(p, part, inspectedModule);
   }
   if (rightTab === 'joint') {
-    const j = p.joints.find((j) => j.id === inspectedJoint) || p.joints[0];
-    const projectionLink = p.projections?.find((l) => l.jointIds.includes(j?.id));
-    html =
-      `<h3>连接与配合</h3><div class="form-actions"><button data-action="projection" class="primary">插舌与开槽</button><button data-action="add-joint">记录连接</button></div>${linkRows(p)}<select id="joint-inspect">${p.joints.map((x) => `<option value="${x.id}" ${x.id === j?.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` +
-      (j && projectionLink
-        ? `<form data-form="projection-label" data-id="${esc(j.id)}"><div class="form-grid">${field('连接名称', 'name', j.name, 'text')}${textarea('连接备注', 'notes', j.notes)}</div><p class="inline-note">投影插接 · 总间隙 ${j.clearance} mm。孔位、角度和间隙由关联的插舌组管理。</p><div class="form-actions"><button type="submit">保存说明</button><button type="button" data-action="projection" data-id="${esc(projectionLink.id)}">查看与更新</button><button type="button" data-action="check-joint" data-id="${esc(j.id)}">检查</button></div></form>`
-        : j
-          ? `<form data-form="joint" data-id="${j.id}"><div class="form-grid">${field('连接名称', 'name', j.name, 'text')}${select(
-              '连接方式',
-              'type',
-              j.type,
-              [
-                ['tab-slot', '插舌 / 槽'],
-                ['cross-lap', '半槽互锁'],
-                ['glue', '粘接'],
-              ],
-            )}${select(
-              '零件 A',
-              'partA',
-              j.partA,
-              p.parts.map((x) => [x.id, x.code + ' ' + x.name]),
-            )}${select(
-              '零件 B',
-              'partB',
-              j.partB,
-              p.parts.map((x) => [x.id, x.code + ' ' + x.name]),
-            )}${vector('A 本地锚点 mm', 'a', j.anchorA)}${vector('B 本地锚点 mm', 'b', j.anchorB)}${field('间隙 mm', 'clearance', j.clearance)}${textarea('连接备注', 'notes', j.notes)}</div><div class="form-actions"><button class="primary" type="submit">应用连接</button><button type="button" data-action="align-joint" data-id="${j.id}">对齐 B</button><button type="button" data-action="check-joint" data-id="${j.id}">检查</button><button type="button" data-action="delete-joint" data-id="${j.id}">删除</button></div></form>`
-          : '<div class="inline-note">可新建插舌或使用已有插舌开槽。确认配合后可同时建立连接。</div>');
+    html = panels.jointPanel(p, inspectedJoint);
   }
   if (rightTab === 'texture') {
-    html = '<div id="texture-panel-host"></div>';
+    html = panels.texturePanel();
   }
   if (rightTab === 'material') {
-    const m = p.materials.find((m) => m.id === (inspectedMaterial || part?.materialId)) || p.materials[0];
-    html =
-      `<div id="material-library-host"></div><h3>正反面与切边</h3><select id="material-inspect">${p.materials.map((x) => `<option value="${x.id}" ${x.id === m?.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` +
-      (m
-        ? `<form data-form="material" data-id="${m.id}"><div class="form-grid">${field('材质名称', 'name', m.name, 'text')}${select(
-            '纹理类型',
-            'type',
-            m.type,
-            [
-              ['paper', '纯色卡纸'],
-              ['wood', '木纹'],
-              ['brick', '砖墙'],
-              ['plaster', '灰泥'],
-              ['stone', '铺石'],
-              ['roof', '屋架'],
-              ['tile', '屋瓦'],
-              ['image', '印刷图片'],
-            ],
-          )}${field('正面基色', 'color', m.color, 'color')}${field('背面纸色', 'backColor', m.backColor, 'color')}${field('切边颜色', 'edgeColor', m.edgeColor, 'color')}${field('正面粗糙度', 'roughness', m.roughness)}${field('正面金属度', 'metalness', m.metalness ?? 0)}${field('背面粗糙度', 'backRoughness', m.backRoughness ?? m.roughness)}${field('背面金属度', 'backMetalness', m.backMetalness ?? m.metalness ?? 0)}${select('正面印刷图', 'textureAssetId', m.textureAssetId || '', [['', '无'], ...p.assets.map((a) => [a.id, a.name] as [string, string])])}${select('背面印刷图', 'backTextureAssetId', m.backTextureAssetId || '', [['', '无'], ...p.assets.map((a) => [a.id, a.name] as [string, string])])}${field('UV X 倍率', 'u', m.textureScale[0])}${field('UV Y 倍率', 'v', m.textureScale[1])}${field('UV 旋转 °', 'textureRotation', m.textureRotation)}</div><div class="form-actions"><button class="primary" type="submit">应用材质</button><button type="button" data-action="assign-material" data-id="${m.id}">赋予所选</button><button type="button" data-action="import-image">导入图片</button><button type="button" data-action="delete-material" data-id="${m.id}">删除材质</button></div></form>`
-        : '');
+    html = panels.materialPanel(p, part, inspectedMaterial);
   }
   if (rightTab === 'step') {
-    const s = p.steps.find((s) => s.id === state.playback.stepId) || p.steps[0];
-    html =
-      `<h3>装配步骤 <button data-action="add-step">＋</button></h3>` +
-      (s
-        ? `<form data-form="step" data-id="${s.id}"><div class="form-grid">${field('步骤名称', 'name', s.name, 'text')}${field('时长 s', 'duration', s.duration)}${vector('装入前偏移方向', 'd', s.direction)}${field('移开距离 mm', 'distance', s.distance)}${select('教程镜头', 'cameraId', s.cameraId || '', [['', '自动镜头'], ...p.cameras.map((c) => [c.id, c.name] as [string, string])])}${textarea('装配说明', 'notes', s.notes)}</div><h4>本步新增零件</h4><div class="check-list">${p.parts.map((part) => `<label><input type="checkbox" name="parts" value="${part.id}" ${s.partIds.includes(part.id) ? 'checked' : ''}>${esc(part.code)} ${esc(part.name)}</label>`).join('')}</div><div class="form-actions"><button class="primary" type="submit">应用步骤</button><button type="button" data-action="delete-step" data-id="${s.id}">删除步骤</button></div></form>`
-        : '<div class="empty-panel">将模块或零件组织成装配顺序</div>');
+    html = panels.stepPanel(p, state.playback.stepId);
   }
   if (rightTab === 'production') {
-    const stockId = selectedStock(p);
-    const m = getStockManufacturing(p, stockId);
-    html = `<h3>生产板材</h3>${stockManagerHTML(p, stockId, state.selection.length)}<h4>当前板材的制造参数</h4><form data-form="production" data-stock-id="${esc(stockId ?? '')}"><div class="form-grid">${select(
-      '工艺',
-      'process',
-      m.process,
-      [
-        ['die-cut', '印刷裱板 + 模切'],
-        ['laser', '印刷板材 / 木板 + 激光'],
-      ],
-    )}${field('板材名称', 'materialName', m.materialName, 'text')}${field('实测板厚 mm', 'materialThickness', m.materialThickness)}${field('配合间隙 mm', 'fitClearance', m.fitClearance)}${field('板材宽 mm', 'sheetWidth', m.sheetWidth)}${field('板材高 mm', 'sheetHeight', m.sheetHeight)}${field('安全边距 mm', 'margin', m.margin)}${field('零件间距 mm', 'spacing', m.spacing)}${field('印刷出血 mm', 'bleed', m.bleed)}${field('激光刀缝 mm', 'kerf', m.kerf)}${field('最小特征 mm', 'minFeature', m.minFeature)}${field('最小桥宽 mm', 'minBridge', m.minBridge)}${field('印刷 DPI', 'printDpi', m.printDpi)}${field('旁注编号字号 mm', 'labelFontSizeMm', m.labelFontSizeMm ?? 2.5)}${select(
-      '双面翻转',
-      'duplexFlip',
-      m.duplexFlip,
-      [
-        ['long-edge', '长边翻转'],
-        ['short-edge', '短边翻转'],
-      ],
-    )}</div><div class="checkbox-row"><label><input name="registrationMarks" type="checkbox" ${m.registrationMarks ? 'checked' : ''}>套准标记</label><label><input name="allowRotation" type="checkbox" ${m.allowRotation ? 'checked' : ''}>允许旋转拼板</label><label><input name="partLabels" type="checkbox" ${m.partLabels !== false ? 'checked' : ''}>印刷旁注编号</label></div><p class="inline-note">编号印在零件旁的留白处，与说明书一致。正反面均标注，不覆盖图案；自动拼板会预留编号空间。</p><button class="primary" type="submit">应用板材参数并同步板厚</button></form><h4>工厂文件</h4><div class="form-actions"><button data-action="pack">自动拼板</button><button data-action="layout-preview">查看拼板</button><button data-action="layout-edit">调整位置</button><button data-action="preflight">生产前检查</button><button data-action="calibration">试插条</button><button data-action="export-sheet">导出单板刀线…</button></div><p class="inline-note">${p.layout ? `${p.layout.sheetCount} 张板材 / ${p.layout.placements.length} 个零件` : '尚未拼板'}。按板材 ID 分目录输出正反 PDF；每板附 ${extensions
-      .formats(false, 'sheet')
-      .map((v) => esc(v.id.toUpperCase()))
-      .join(
-        '/',
-      )} 刀线及正反 TIFF，另有 BOM，另附整套说明书。</p><button class="primary full" data-action="production-export">导出整套生产 ZIP</button>${physicsSettingsHTML(p)}`;
+    html = panels.productionPanel(
+      p,
+      selectedStock(p),
+      state.selection.length,
+      extensions.formats(false, 'sheet').map((v) => v.id),
+    );
   }
   if (rightTab === 'project') {
-    html = `<h3>工程设置</h3><form data-form="project"><div class="form-grid">${field('工程名称', 'name', p.name, 'text')}${field('默认板厚 mm', 'defaultThickness', p.settings.defaultThickness)}${field('默认间隙 mm', 'clearance', p.settings.clearance)}${field('网格步长 mm', 'gridSize', p.settings.gridSize)}${field('背景颜色', 'background', p.settings.background, 'color')}</div><div class="form-actions"><button class="primary" type="submit">应用设置</button><button type="button" data-action="validate">校验工程</button></div></form><p class="inline-note">工程 ID ${esc(p.id)}<br>版本 ${p.revision}<br>${p.parts.length} 零件 / ${p.modules.length} 模块 / ${p.steps.length} 步骤<br>默认参数仅影响随后创建的零件。</p><div class="form-actions"><button data-action="save">保存工程包</button><button data-action="save-json">导出 JSON</button></div>`;
+    html = panels.projectPanel(p);
   }
   $('properties').innerHTML = html;
   if (rightTab === 'texture') {
@@ -1422,7 +1261,16 @@ function renderTimeline() {
         .map((step, index) => {
           const start = time;
           time += step.duration;
-          return `<div class="step-lane" draggable="true" data-step="${esc(step.id)}" data-time="${start}"><div class="step-label"><b>${String(index + 1).padStart(2, '0')}</b><span>${esc(step.name)}</span><small>${step.partIds.length} 件</small></div><div class="step-track"><div class="step-block" style="left:${total ? (start / total) * 100 : 0}%;width:${total ? (step.duration / total) * 100 : 0}%"><i>◆</i><span>${step.duration}s</span><i>◆</i></div><div class="playhead" style="left:var(--timeline-playhead,0%)"></div></div></div>`;
+          return [
+            `<div class="step-lane" draggable="true" data-step="${esc(step.id)}" data-time="${start}">`,
+            `<div class="step-label"><b>${String(index + 1).padStart(2, '0')}</b>`,
+            `<span>${esc(step.name)}</span>`,
+            `<small>${step.partIds.length} 件</small></div>`,
+            `<div class="step-track">`,
+            `<div class="step-block" style="left:${total ? (start / total) * 100 : 0}%;width:${total ? (step.duration / total) * 100 : 0}%"><i>◆</i>`,
+            `<span>${step.duration}s</span><i>◆</i></div>`,
+            `<div class="playhead" style="left:var(--timeline-playhead,0%)"></div></div></div>`,
+          ].join('');
         })
         .join('') || '<div class="empty-timeline">添加装配步骤，安排每个零件如何装入产品</div>';
     timelineRows = [...$('timeline-lanes').querySelectorAll<HTMLElement>('.step-lane')];
@@ -1651,7 +1499,7 @@ async function closeProject(projectId: string) {
     },
   });
   if (confirmed) {
-    pendingAskCancel?.();
+    prompts.cancel();
   }
 }
 function projection(request: ProjectionRequest = {}) {
@@ -1696,13 +1544,10 @@ async function action(name: string, id?: string) {
     return;
   }
   if (
-    pendingAskCancel &&
-    desktopPanelsEnabled() &&
-    !['diagnostic-logs', 'local-tools', 'help', 'mechanism-graph'].includes(name)
+    !['diagnostic-logs', 'local-tools', 'help', 'mechanism-graph'].includes(name) &&
+    prompts.focusPending()
   ) {
-    if (focusPanel('form') || focusPanel('small-form') || focusPanel('video')) {
-      return;
-    }
+    return;
   }
   if (name === 'folder-create') {
     if (p) {
@@ -1906,7 +1751,23 @@ async function action(name: string, id?: string) {
     const host = nativeHost();
     showOutput(
       '操作说明与 MCP',
-      `<div class="help-copy"><h2>KaPlugin Editor · 卡纸玩具生产编辑器</h2><p>从卡纸轮廓开始，建立模块与插接关系，再做印刷拼板和装配步骤。</p><ol><li>创建矩形、圆形或多边形；二维刀模视图可直接拖动顶点。</li><li>设计板厚与插接公差，成对生成插舌和承接槽。</li><li>分配印刷材质，配置模切或激光工艺，自动拼板。</li><li>通过生产前检查后，按板材分别导出 已启用格式的刀线、TIFF/PDF 印刷、BOM 和教程。</li></ol><h3>本次交付与使用入口</h3><p>文件 → 样例：打开板件小屋、齿轮滑块及扩展机构。生产 → 检查：集中检查工程、装配、稳定性和机构。导出整套生产包时先选择保存路径，进度显示在右下角。</p><p>齿轮、齿条、内齿、行星、凸轮和连杆支持板件设计与理想运转预览。机构受载为实验功能，部分类型及完整工作周期仍在验证；未完成或失败的检查不会作为生产通过。当前无实物强度或耐久通过结论。</p><p>应用内计算没有固定时长截止；长任务可查看进度并主动取消。MCP 使用后台任务和 status/cancel 跟踪。</p><h3>快捷键</h3><p>Q 选择，W 移动，E 旋转，R 缩放，F 聚焦，Ctrl+D 复制，Delete 删除；Ctrl+Z/Shift+Z 撤销/重做，Ctrl+S 保存。</p><h3>MCP 本地连接</h3><p>${host ? '已连接本机容器，MCP 可控制当前工程。' : '在桌面客户端中启用本机文件与 MCP。浏览器版支持下载工程和导出。'}</p><pre>${esc(localToolsConfiguration(localToolsState()))}</pre><p>先打开编辑器。AI 使用稳定 ID 操作，共用同一命令和撤销记录。支持 ${service.catalog.length} 个工具。</p><h3>开源许可与源码</h3><p>KaPlugin Editor 自有代码使用 MIT。CDR 转换器由独立扩展提供，采用 AGPL-3.0-or-later。解压目录的 LICENSING.md 说明许可范围，source/KaPluginEditor-source.zip 提供对应源码。</p></div>`,
+      [
+        `<div class="help-copy">`,
+        `<h2>KaPlugin Editor · 卡纸玩具生产编辑器</h2><p>从卡纸轮廓开始，建立模块与插接关系，再做印刷拼板和装配步骤。</p>`,
+        `<ol>`,
+        `<li>创建矩形、圆形或多边形；二维刀模视图可直接拖动顶点。</li>`,
+        `<li>设计板厚与插接公差，成对生成插舌和承接槽。</li>`,
+        `<li>分配印刷材质，配置模切或激光工艺，自动拼板。</li>`,
+        `<li>通过生产前检查后，按板材分别导出 已启用格式的刀线、TIFF/PDF 印刷、BOM 和教程。</li></ol>`,
+        `<h3>本次交付与使用入口</h3><p>文件 → 样例：打开板件小屋、齿轮滑块及扩展机构。生产 → 检查：集中检查工程、装配、稳定性和机构。导出整套生产包时先选择保存路径，进度显示在右下角。</p>`,
+        `<p>齿轮、齿条、内齿、行星、凸轮和连杆支持板件设计与理想运转预览。机构受载为实验功能，部分类型及完整工作周期仍在验证；未完成或失败的检查不会作为生产通过。当前无实物强度或耐久通过结论。</p>`,
+        `<p>应用内计算没有固定时长截止；长任务可查看进度并主动取消。MCP 使用后台任务和 status/cancel 跟踪。</p>`,
+        `<h3>快捷键</h3><p>Q 选择，W 移动，E 旋转，R 缩放，F 聚焦，Ctrl+D 复制，Delete 删除；Ctrl+Z/Shift+Z 撤销/重做，Ctrl+S 保存。</p>`,
+        `<h3>MCP 本地连接</h3><p>${host ? '已连接本机容器，MCP 可控制当前工程。' : '在桌面客户端中启用本机文件与 MCP。浏览器版支持下载工程和导出。'}`,
+        `</p>`,
+        `<pre>${esc(localToolsConfiguration(localToolsState()))}</pre><p>先打开编辑器。AI 使用稳定 ID 操作，共用同一命令和撤销记录。支持 ${service.catalog.length} 个工具。</p>`,
+        `<h3>开源许可与源码</h3><p>KaPlugin Editor 自有代码使用 MIT。CDR 转换器由独立扩展提供，采用 AGPL-3.0-or-later。解压目录的 LICENSING.md 说明许可范围，source/KaPluginEditor-source.zip 提供对应源码。</p></div>`,
+      ].join(''),
       770,
       'help',
     );
@@ -2072,7 +1933,13 @@ async function action(name: string, id?: string) {
     const circle = name === 'add-circle';
     const f = await ask(
       circle ? '新建圆形卡纸' : '新建矩形卡纸',
-      `<div class="form-grid">${field('零件名称', 'name', circle ? '圆形零件' : '矩形零件', 'text')}${circle ? field('半径 mm', 'radius', 30) : field('宽 mm', 'width', 100) + field('高 mm', 'height', 80)}${field('板厚 mm', 'thickness', p.settings.defaultThickness)}</div>`,
+      [
+        `<div class="form-grid">`,
+        field('零件名称', 'name', circle ? '圆形零件' : '矩形零件', 'text'),
+        `${circle ? field('半径 mm', 'radius', 30) : field('宽 mm', 'width', 100) + field('高 mm', 'height', 80)}`,
+        field('板厚 mm', 'thickness', p.settings.defaultThickness),
+        `</div>`,
+      ].join(''),
     );
     if (f) {
       const r = await run('kap_part_create', {
@@ -2236,7 +2103,16 @@ async function action(name: string, id?: string) {
     const first = state.selection[0] || p.parts[0].id;
     const f = await ask(
       '记录连接',
-      `<div class="form-grid">${select('零件 A', 'partA', first, list)}${select('零件 B', 'partB', state.selection[1] || p.parts.find((x) => x.id !== first)!.id, list)}${field('名称', 'name', '插接连接', 'text')}${field('间隙 mm', 'clearance', getManufacturing(p).fitClearance)}${field('A 锚点 X', 'x', 0)}${field('A 锚点 Y', 'y', 0)}</div><p class="inline-note">只记录连接，不修改板件轮廓。制作实体插舌和槽孔请使用「插舌与开槽」。</p>`,
+      [
+        `<div class="form-grid">`,
+        select('零件 A', 'partA', first, list),
+        select('零件 B', 'partB', state.selection[1] || p.parts.find((x) => x.id !== first)!.id, list),
+        field('名称', 'name', '插接连接', 'text'),
+        field('间隙 mm', 'clearance', getManufacturing(p).fitClearance),
+        field('A 锚点 X', 'x', 0),
+        field('A 锚点 Y', 'y', 0),
+        `</div><p class="inline-note">只记录连接，不修改板件轮廓。制作实体插舌和槽孔请使用「插舌与开槽」。</p>`,
+      ].join(''),
     );
     if (f) {
       await run('kap_joint_create', {
@@ -2480,14 +2356,24 @@ async function action(name: string, id?: string) {
     const labelIssues = getPrintLabels(p, layout).diagnostics;
     showOutput(
       '生产拼板 · mm',
-      `${labelIssues.length ? `<div role="alert" class="danger">${labelIssues.map((d) => `<p>${esc(d.message)}</p>`).join('')}</div>` : ''}<div class="layout-preview">${Array.from(
-        { length: layout.sheetCount },
-        (_, i) => {
+      [
+        labelIssues.length
+          ? `<div role="alert" class="danger">${labelIssues.map((d) => `<p>${esc(d.message)}</p>`).join('')}</div>`
+          : '',
+        `<div class="layout-preview">`,
+        Array.from({ length: layout.sheetCount }, (_, i) => {
           const m = getSheetManufacturing(p, layout, i);
           const stockId = getSheetStockId(layout, i);
-          return `<figure><figcaption>板 ${i + 1} / ${layout.sheetCount} · ${esc(m.materialName)} · ${m.materialThickness} mm<br>${m.process === 'laser' ? '激光切割' : '模切'} · ${m.sheetWidth} × ${m.sheetHeight} mm<span class="stock-page-id">板材 ID：${esc(stockId ?? 'default')}</span></figcaption>${sheetSVG(p, layout, i, true)}</figure>`;
-        },
-      ).join('')}</div>`,
+          return [
+            `<figure>`,
+            `<figcaption>板 ${i + 1} / ${layout.sheetCount} · `,
+            esc(m.materialName),
+            ` · ${m.materialThickness} mm<br>${m.process === 'laser' ? '激光切割' : '模切'} · ${m.sheetWidth} × ${m.sheetHeight} mm`,
+            `<span class="stock-page-id">板材 ID：${esc(stockId ?? 'default')}</span></figcaption>${sheetSVG(p, layout, i, true)}</figure>`,
+          ].join('');
+        }).join(''),
+        `</div>`,
+      ].join(''),
       1050,
       'layout',
     );
@@ -2545,7 +2431,14 @@ async function action(name: string, id?: string) {
     const other =
       name === 'physics-check'
         ? ''
-        : `<div class="check-results ${result.physics ? 'physics-other-checks' : ''}"><h3>${issues.some((d: any) => d.severity === 'error') ? '检查存在需要修复的问题' : result.physics ? '其他检查结果' : '工程检查完成'}</h3>${issues.map((d: any) => `<div class="diagnostic ${d.severity}"><b>${esc(d.code)}</b><p>${esc(d.message)}</p></div>`).join('') || '<p>未发现其他检查问题。</p>'}</div>`;
+        : [
+            `<div class="check-results ${result.physics ? 'physics-other-checks' : ''}">`,
+            `<h3>`,
+            `${issues.some((d: any) => d.severity === 'error') ? '检查存在需要修复的问题' : result.physics ? '其他检查结果' : '工程检查完成'}`,
+            `</h3>`,
+            `${issues.map((d: any) => `<div class="diagnostic ${d.severity}"><b>${esc(d.code)}</b><p>${esc(d.message)}</p></div>`).join('') || '<p>未发现其他检查问题。</p>'}`,
+            `</div>`,
+          ].join('');
     showOutput(
       name === 'validate' ? '工程检查' : name === 'physics-check' ? '物理稳定性检查' : '生产前检查',
       `${result.physics ? physicsReportHTML(result.physics) : ''}${other}`,
@@ -3868,9 +3761,9 @@ window.addEventListener('kap-host-close-request', async () => {
   }
   const dirty = state.projects.filter((p) => engine.isDirty(p.id));
   const draft = propertyDraft();
-  const hasWindowDraft = !!pendingAskCancel || !!hasMechanicsDraft();
+  const hasWindowDraft = prompts.pending || !!hasMechanicsDraft();
   const approve = async () => {
-    pendingAskCancel?.();
+    prompts.cancel();
     cancelMechanicsDraft();
     if (restoreReady) {
       await flushRecovery();

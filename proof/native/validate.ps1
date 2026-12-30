@@ -49,7 +49,8 @@ try {
         $nativeOutput = $nativeProcess.StandardOutput.ReadToEnd()
         $nativeError = $nativeProcess.StandardError.ReadToEnd()
         if ($nativeProcess.ExitCode -ne 0 -or $nativeError.Length -ne 0) { throw "Native probe failed: $nativeError" }
-    } finally {
+    }
+    finally {
         $nativeProcess.Dispose()
     }
     $nativeResult = $nativeOutput | ConvertFrom-Json
@@ -69,20 +70,21 @@ try {
         $renderEvidence = Get-Content -LiteralPath $renderEvidencePath -Raw | ConvertFrom-Json
     }
     $report = [ordered]@{
-        verified_at = (Get-Date).ToUniversalTime().ToString('o')
-        go_version = (& $GoExecutable version)
-        compiler_version = ((& $env:CC --version) | Select-Object -First 1)
-        native_build_command = 'go build -trimpath -ldflags "-H windowsgui" -o .\bin\native-proof.exe .\cmd\desktop'
-        mcp_build_command = 'go build -trimpath -o .\bin\mcp-proof.exe .\cmd\mcp'
-        native_probe = $nativeResult
-        render_probe = $renderEvidence
-        mcp_protocol = '2025-11-25'
-        artifacts = $artifacts
+        verified_at                    = (Get-Date).ToUniversalTime().ToString('o')
+        go_version                     = (& $GoExecutable version)
+        compiler_version               = ((& $env:CC --version) | Select-Object -First 1)
+        native_build_command           = 'go build -trimpath -ldflags "-H windowsgui" -o .\bin\native-proof.exe .\cmd\desktop'
+        mcp_build_command              = 'go build -trimpath -o .\bin\mcp-proof.exe .\cmd\mcp'
+        native_probe                   = $nativeResult
+        render_probe                   = $renderEvidence
+        mcp_protocol                   = '2025-11-25'
+        artifacts                      = $artifacts
         reference_project_was_executed = $false
     }
     [IO.File]::WriteAllText((Join-Path $proofDirectory 'evidence\validation-summary.json'), ($report | ConvertTo-Json -Depth 6) + [Environment]::NewLine, (New-Object Text.UTF8Encoding($false)))
     Write-Output 'PASS: native Windows GUI executable links and exits without opening a window; MCP STDIO checks passed.'
-} finally {
+}
+finally {
     Set-Location -LiteralPath $previousDirectory.Path
     foreach ($key in $previousEnvironment.Keys) {
         [Environment]::SetEnvironmentVariable($key, $previousEnvironment[$key], 'Process')

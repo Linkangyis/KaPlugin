@@ -104,6 +104,7 @@ for (const name of [
   'docs/README.md',
   'docs/getting-started.md',
   'docs/development.md',
+  'docs/ui-components.md',
   'docs/mcp.md',
   'docs/images',
   'docs/releases',

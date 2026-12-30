@@ -37,6 +37,7 @@ try {
     $digest = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText((Join-Path $output "$name.sha256"), "$digest  $name" + [Environment]::NewLine, [Text.Encoding]::ASCII)
     Write-Output "$digest  $name"
-} finally {
+}
+finally {
     Pop-Location
 }

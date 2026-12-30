@@ -68,11 +68,47 @@ export function mountMechanismTimeline(
   const mechanismIds = new Set<string>();
   container.classList.add('mechanism-timeline');
   container.dataset.mechanismTimeline = '';
-  container.innerHTML = `<div class="mt-heading"><div class="mt-modes" role="group" aria-label="时间条模式"><button type="button" data-mt-mode="assembly">装配步骤</button><button type="button" data-mt-mode="mechanism">理想运转</button></div><label class="mt-choice"><span>真实机构</span><select data-mt="mechanism" aria-label="选择真实机构"></select></label><span data-mt="status" class="mt-status" aria-live="polite"></span></div>
-    <div data-mt="operation" class="mt-operation"><div class="mt-toolbar"><button type="button" data-mt-action="play" aria-label="播放">播放</button><button type="button" data-mt-action="reverse" title="反转预览方向，保留当前角度">反转</button><button type="button" data-mt-action="back" title="按工程驱动时间后退一步">−步</button><button type="button" data-mt-action="forward" title="按工程驱动时间前进一步">+步</button><button type="button" data-mt-action="reset" title="回到设计初态，保持暂停">归零</button><label>步长 <input data-mt="step" aria-label="单步时长（秒）" type="number" min=".001" step=".01" value=".02"> s</label><label>倍率 <select data-mt="rate" aria-label="预览播放倍率"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label><span data-mt="direction" class="mt-direction"></span></div>
-    <div class="mt-scale-row"><div class="mt-time-fields"><label>时间 <input data-mt="time" type="number" step=".001" aria-label="运转时间（秒）"> s</label><label>输入增角 <input data-mt="angle" type="number" step="1" aria-label="展开输入增角（度）"> °</label></div><div class="mt-time-axis"><div class="mt-scrub-track"><input data-mt="scrubber" type="range" min="0" max="1" step="any" value="0" aria-label="拖动理想运转时间"><i data-mt="playhead" class="mt-playhead"></i></div><div data-mt="ticks" class="mt-ticks"></div></div></div>
-    <div class="mt-readouts" data-mt="readouts" aria-label="当前真实机构读数"></div><div class="mt-foot"><span data-mt="cycle"></span><span data-mt="limit"></span></div></div>
-    <div data-mt="assembly" class="mt-assembly-note">装配步骤使用原时间条；当前理想运转位置已暂停保留。</div>`;
+  container.innerHTML = [
+    `<div class="mt-heading">`,
+    `<div class="mt-modes" role="group" aria-label="时间条模式">`,
+    `<button type="button" data-mt-mode="assembly">装配步骤</button>`,
+    `<button type="button" data-mt-mode="mechanism">理想运转</button></div>`,
+    `<label class="mt-choice">`,
+    `<span>真实机构</span>`,
+    `<select data-mt="mechanism" aria-label="选择真实机构"></select></label>`,
+    `<span data-mt="status" class="mt-status" aria-live="polite"></span></div>\n`,
+    `    <div data-mt="operation" class="mt-operation">`,
+    `<div class="mt-toolbar">`,
+    `<button type="button" data-mt-action="play" aria-label="播放">播放</button>`,
+    `<button type="button" data-mt-action="reverse" title="反转预览方向，保留当前角度">反转</button>`,
+    `<button type="button" data-mt-action="back" title="按工程驱动时间后退一步">−步</button>`,
+    `<button type="button" data-mt-action="forward" title="按工程驱动时间前进一步">+步</button>`,
+    `<button type="button" data-mt-action="reset" title="回到设计初态，保持暂停">归零</button>`,
+    `<label>步长 `,
+    `<input data-mt="step" aria-label="单步时长（秒）" type="number" min=".001" step=".01" value=".02"> s</label>`,
+    `<label>倍率 <select data-mt="rate" aria-label="预览播放倍率">`,
+    `<option value=".25">0.25×</option>`,
+    `<option value=".5">0.5×</option>`,
+    `<option value="1" selected>1×</option>`,
+    `<option value="2">2×</option>`,
+    `<option value="4">4×</option></select></label>`,
+    `<span data-mt="direction" class="mt-direction"></span></div>\n`,
+    `    <div class="mt-scale-row">`,
+    `<div class="mt-time-fields">`,
+    `<label>时间 `,
+    `<input data-mt="time" type="number" step=".001" aria-label="运转时间（秒）"> s</label>`,
+    `<label>输入增角 `,
+    `<input data-mt="angle" type="number" step="1" aria-label="展开输入增角（度）"> °</label></div>`,
+    `<div class="mt-time-axis">`,
+    `<div class="mt-scrub-track">`,
+    `<input data-mt="scrubber" type="range" min="0" max="1" step="any" value="0" aria-label="拖动理想运转时间"><i data-mt="playhead" class="mt-playhead"></i></div>`,
+    `<div data-mt="ticks" class="mt-ticks"></div></div></div>\n`,
+    `    <div class="mt-readouts" data-mt="readouts" aria-label="当前真实机构读数"></div>`,
+    `<div class="mt-foot">`,
+    `<span data-mt="cycle"></span>`,
+    `<span data-mt="limit"></span></div></div>\n    `,
+    `<div data-mt="assembly" class="mt-assembly-note">装配步骤使用原时间条；当前理想运转位置已暂停保留。</div>`,
+  ].join('');
   const element = <T extends HTMLElement = HTMLElement>(key: string) =>
     container.querySelector<T>(`[data-mt="${key}"]`)!;
   const selector = element<HTMLSelectElement>('mechanism');

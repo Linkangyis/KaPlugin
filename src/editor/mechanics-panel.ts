@@ -7,7 +7,8 @@ import type { Part, Project, Vec2, Vec3 } from '../core/types';
 import { makePartGeometry } from '../render/geometry';
 import { worldToLocal, partQuaternion } from '../core/geometry';
 import { getStockManufacturing } from '../manufacturing/stocks';
-import { installFloatingDialog, showFloatingDialog } from './floating-dialogs';
+import { inspectorDialog, dialogHeader } from '../ui/dialog';
+import { escapeHtml as esc, option, fieldLabel } from '../ui/fields';
 
 type Args = Record<string, any>;
 export interface MechanicsPanelOptions {
@@ -38,11 +39,6 @@ type Field = {
   wide?: boolean;
   disabled?: boolean;
 };
-const esc = (v: unknown) =>
-  String(v ?? '').replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  );
 const fmt = (n: number, digits = 2) => (Number.isFinite(n) ? n.toFixed(digits) : '—');
 const recipeLabels: Record<string, string> = {
   'shaft-stack': '叠片圆轴与挡圈',
@@ -103,14 +99,26 @@ const recipeFields: Record<string, [string, string][]> = {
     ['stopWidthMm', '端限位宽 mm'],
   ],
 };
-function fieldsHTML(fields: Field[]) {
-  return fields
-    .map(
-      (f) =>
-        `<label class="mc-field${f.wide ? ' wide' : ''}"><span>${esc(f.label)}</span>${f.type === 'select' ? `<select name="${esc(f.key)}" ${f.disabled ? 'disabled' : ''}>${(f.options ?? []).map((o) => `<option value="${esc(o.id)}" ${String(f.value ?? '') === o.id ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>` : f.type === 'textarea' ? `<textarea name="${esc(f.key)}" ${f.disabled ? 'disabled' : ''}>${esc(f.value)}</textarea>` : `<input name="${esc(f.key)}" type="${f.type ?? 'text'}" ${f.type === 'checkbox' ? (f.value ? 'checked' : '') : `value="${esc(f.value)}"`} ${f.min !== undefined ? `min="${f.min}"` : ''} ${f.type === 'number' ? `step="${f.step === 1 ? 1 : 'any'}"` : ''} ${f.disabled ? 'disabled' : ''}>`}</label>`,
-    )
-    .join('');
+function inputFor(f: Field) {
+  const name = esc(f.key);
+  const disabled = f.disabled ? 'disabled' : '';
+  if (f.type === 'select') {
+    const choices = (f.options ?? []).map((o) => option(o.id, o.label, String(f.value ?? '') === o.id));
+    return `<select name="${name}" ${disabled}>${choices.join('')}</select>`;
+  }
+  if (f.type === 'textarea') {
+    return `<textarea name="${name}" ${disabled}>${esc(f.value)}</textarea>`;
+  }
+  const value = f.type === 'checkbox' ? (f.value ? 'checked' : '') : `value="${esc(f.value)}"`;
+  const min = f.min !== undefined ? `min="${f.min}"` : '';
+  const step = f.type === 'number' ? `step="${f.step === 1 ? 1 : 'any'}"` : '';
+  return `<input name="${name}" type="${f.type ?? 'text'}" ${value} ${min} ${step} ${disabled}>`;
 }
+
+function fieldsHTML(fields: Field[]) {
+  return fields.map((f) => fieldLabel(f.label, inputFor(f), f.wide ? 'mc-field wide' : 'mc-field')).join('');
+}
+
 const pathFor = (ring: Vec2[]) => ring.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join(' ') + ' Z';
 function cutSVG(parts: Part[]) {
   const unique = new Map<string, { part: Part; count: number }>();
@@ -123,24 +131,35 @@ function cutSVG(parts: Part[]) {
       unique.set(key, { part, count: 1 });
     }
   }
-  return `<div class="mc-cut-types">${[...unique.values()]
-    .map(({ part, count }) => {
-      if (!part.outline.length) {
-        return '';
-      }
-      const box = part.outline.reduce(
-        (b, [x, y]) => ({
-          minX: Math.min(b.minX, x),
-          minY: Math.min(b.minY, y),
-          maxX: Math.max(b.maxX, x),
-          maxY: Math.max(b.maxY, y),
-        }),
-        { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity },
-      );
-      const pad = Math.max(box.maxX - box.minX, box.maxY - box.minY) * 0.07 + 1;
-      return `<figure data-cut-part-id="${esc(part.id)}" data-cut-count="${count}"><svg viewBox="${box.minX - pad} ${-box.maxY - pad} ${box.maxX - box.minX + 2 * pad} ${box.maxY - box.minY + 2 * pad}" role="img" aria-label="${esc(part.name)}实际刀模"><g transform="scale(1,-1)"><path d="${[part.outline, ...part.holes].map(pathFor).join(' ')}" fill="#bfa985" fill-rule="evenodd" stroke="#8dd5f0" stroke-width=".6" vector-effect="non-scaling-stroke"/></g></svg><figcaption title="${esc(part.name)}">${esc(part.name)}<span>${fmt(part.thickness)} mm · ${count} 片</span></figcaption></figure>`;
-    })
-    .join('')}</div>`;
+  return [
+    `<div class="mc-cut-types">`,
+    [...unique.values()]
+      .map(({ part, count }) => {
+        if (!part.outline.length) {
+          return '';
+        }
+        const box = part.outline.reduce(
+          (b, [x, y]) => ({
+            minX: Math.min(b.minX, x),
+            minY: Math.min(b.minY, y),
+            maxX: Math.max(b.maxX, x),
+            maxY: Math.max(b.maxY, y),
+          }),
+          { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity },
+        );
+        const pad = Math.max(box.maxX - box.minX, box.maxY - box.minY) * 0.07 + 1;
+        return [
+          `<figure data-cut-part-id="${esc(part.id)}" data-cut-count="${count}">`,
+          `<svg viewBox="${box.minX - pad} ${-box.maxY - pad} ${box.maxX - box.minX + 2 * pad} ${box.maxY - box.minY + 2 * pad}" role="img" aria-label="`,
+          esc(part.name),
+          `实际刀模"><g transform="scale(1,-1)">`,
+          `<path d="${[part.outline, ...part.holes].map(pathFor).join(' ')}" fill="#bfa985" fill-rule="evenodd" stroke="#8dd5f0" stroke-width=".6" vector-effect="non-scaling-stroke"/></g></svg>`,
+          `<figcaption title="${esc(part.name)}">${esc(part.name)}<span>${fmt(part.thickness)} mm · ${count} 片</span></figcaption></figure>`,
+        ].join('');
+      })
+      .join(''),
+    `</div>`,
+  ].join('');
 }
 export const renderBoardModuleCutPreview = cutSVG;
 
@@ -278,48 +297,31 @@ export function mountMechanicsPanel(
     list.map((e) => ({ id: e.id, label: e.name }));
   function dialog(title: string, source: Project, wide = false) {
     dialogCleanup?.();
-    const element = document.createElement('dialog');
-    const abort = new AbortController();
-    element.className = `mechanics-dialog${wide ? '' : ' mc-relational-dialog'}`;
-    element.dataset.mechanicsDialog = 'true';
-    element.innerHTML = `<header><strong>${esc(title)}</strong><button type="button" data-close aria-label="关闭机构窗口">×</button></header><div class="mc-dialog-body"></div>`;
-    document.body.append(element);
-    const floatingCleanup = installFloatingDialog(element);
-    const body = element.querySelector<HTMLElement>('.mc-dialog-body')!;
-    let active = true;
     let previewCleanup: (() => void) | undefined;
-    const cleanup = () => {
-      if (!active) {
-        return;
-      }
-      active = false;
-      abort.abort();
-      previewCleanup?.();
-      floatingCleanup();
-      if (element.open) {
-        element.close();
-      }
-      element.remove();
-      if (dialogCleanup === cleanup) {
-        dialogCleanup = undefined;
-      }
-      options.onDialogStateChange?.(false);
-    };
-    dialogCleanup = cleanup;
-    element.addEventListener('close', cleanup, { signal: abort.signal });
-    element.addEventListener('cancel', cleanup, { signal: abort.signal });
-    element
-      .querySelector('[data-close]')!
-      .addEventListener('click', () => element.close(), { signal: abort.signal });
-    showFloatingDialog(element);
-    options.onDialogStateChange?.(true);
+    const panel = inspectorDialog({
+      className: wide ? 'mechanics-dialog' : 'mechanics-dialog mc-relational-dialog',
+      html:
+        dialogHeader(title, '关闭机构窗口', 'data-close', 'strong') + '<div class="mc-dialog-body"></div>',
+      onOpenChange: options.onDialogStateChange,
+      onDispose() {
+        previewCleanup?.();
+        if (dialogCleanup === panel.close) {
+          dialogCleanup = undefined;
+        }
+      },
+    });
+    const { element, signal } = panel;
+    element.dataset.mechanicsDialog = 'true';
+    const body = element.querySelector<HTMLElement>('.mc-dialog-body')!;
+    dialogCleanup = panel.close;
+    panel.show();
     const sourceRevision = source.revision;
     const sourceId = source.id;
     return {
       element,
       body,
-      signal: abort.signal,
-      alive: () => active && !disposed,
+      signal,
+      alive: () => panel.isOpen() && !disposed,
       onDispose(fn: () => void) {
         previewCleanup = fn;
       },
@@ -369,7 +371,12 @@ export function mountMechanicsPanel(
       ?.addEventListener('click', window.close, { signal: window.signal });
   }
   const footer = (verb = '创建真实板件') =>
-    `<div class="mc-status" role="status"></div><footer class="mc-dialog-footer"><p class="mc-note">保存为设计草稿。运行与生产须另行检查。</p><button type="button" data-cancel>取消</button><button type="submit" class="primary">${verb}</button></footer>`;
+    [
+      `<div class="mc-status" role="status"></div>`,
+      `<footer class="mc-dialog-footer"><p class="mc-note">保存为设计草稿。运行与生产须另行检查。</p>`,
+      `<button type="button" data-cancel>取消</button>`,
+      `<button type="submit" class="primary">${verb}</button></footer>`,
+    ].join('');
   const readField = (host: HTMLElement, name: string) =>
     host.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(`[name="${name}"]`)!.value;
   const numeric = (host: HTMLElement, key: string) => {
@@ -543,7 +550,22 @@ export function mountMechanicsPanel(
             ]
           : []),
       ];
-      window.body.innerHTML = `<form><div class="mc-dialog-columns"><div><div class="mc-fields">${fieldsHTML(fields)}</div><p class="mc-note">齿侧隙、轴孔游隙和刀缝是不同参数。低齿数根切及过薄齿顶会明确提示。</p></div><div class="mc-preview-column"><span class="mc-preview-label">2D · 实际板件轮廓与轴孔</span><div class="mc-cut-preview"></div><span class="mc-preview-label">3D · 真实板厚挤出，拖动查看</span><div class="mc-3d-preview"></div><div class="mc-readouts"></div></div></div>${footer(gear ? '应用配方与板件' : undefined)}</form>`;
+      window.body.innerHTML = [
+        `<form>`,
+        `<div class="mc-dialog-columns">`,
+        `<div>`,
+        `<div class="mc-fields">`,
+        fieldsHTML(fields),
+        `</div><p class="mc-note">齿侧隙、轴孔游隙和刀缝是不同参数。低齿数根切及过薄齿顶会明确提示。</p></div>`,
+        `<div class="mc-preview-column">`,
+        `<span class="mc-preview-label">2D · 实际板件轮廓与轴孔</span>`,
+        `<div class="mc-cut-preview"></div>`,
+        `<span class="mc-preview-label">3D · 真实板厚挤出，拖动查看</span>`,
+        `<div class="mc-3d-preview"></div>`,
+        `<div class="mc-readouts"></div></div></div>`,
+        footer(gear ? '应用配方与板件' : undefined),
+        `</form>`,
+      ].join('');
       const parameters = () =>
         Object.fromEntries(Object.keys(params).map((key) => [key, numeric(window.body, key)]));
       addGeometryPreview(window, async () => {
@@ -570,7 +592,14 @@ export function mountMechanicsPanel(
         };
         return {
           parts: [physical],
-          readout: `<span>分度圆 <strong>${fmt(preview.metrics.pitchDiameterMm)} mm</strong></span><span>齿顶圆 <strong>${fmt(preview.metrics.outerDiameterMm)} mm</strong></span><span>齿根圆 <strong>${fmt(preview.metrics.rootDiameterMm)} mm</strong></span><span>实际板厚 <strong>${fmt(preview.thicknessMm)} mm</strong></span><span>齿顶厚 <strong>${fmt(preview.metrics.tipToothThicknessMm)} mm</strong></span><span>轮廓误差界 <strong>${fmt(preview.metrics.certifiedMaxChordErrorMm, 4)} mm</strong></span>`,
+          readout: [
+            `<span>分度圆 <strong>${fmt(preview.metrics.pitchDiameterMm)} mm</strong></span>`,
+            `<span>齿顶圆 <strong>${fmt(preview.metrics.outerDiameterMm)} mm</strong></span>`,
+            `<span>齿根圆 <strong>${fmt(preview.metrics.rootDiameterMm)} mm</strong></span>`,
+            `<span>实际板厚 <strong>${fmt(preview.thicknessMm)} mm</strong></span>`,
+            `<span>齿顶厚 <strong>${fmt(preview.metrics.tipToothThicknessMm)} mm</strong></span>`,
+            `<span>轮廓误差界 <strong>${fmt(preview.metrics.certifiedMaxChordErrorMm, 4)} mm</strong></span>`,
+          ].join(''),
         };
       });
       bindSubmit(window, async () => {
@@ -602,26 +631,66 @@ export function mountMechanicsPanel(
         throw new Error('构件不存在');
       }
       const window = dialog(module ? `编辑板件构件 · ${module.name}` : '新建全板件构件', p, true);
-      window.body.innerHTML = `<form><div class="mc-dialog-columns"><div><div class="mc-fields">${fieldsHTML([
-        { key: 'name', label: '名称', value: module?.name ?? '全板件构件', wide: true },
-        {
-          key: 'recipeType',
-          label: '构件模板',
-          type: 'select',
-          value: module?.recipe.type ?? 'shaft-stack',
-          options: Object.entries(recipeLabels).map(([id, label]) => ({ id, label })),
-          disabled: !!module,
-          wide: true,
-        },
-        {
-          key: 'stockId',
-          label: '实际生产板材',
-          type: 'select',
-          value: module?.recipe.stockId ?? '',
-          options: stocks(p),
-          wide: true,
-        },
-      ])}</div><div class="mc-fields" data-recipe-fields></div><p class="mc-note">轴、销、孔座、限位和机架均为可切板件，胶接单独列入工程。${module ? '应用时保持构件当前整体放置。' : '新构件放在模型原点，可随后在场景中整体移动。'}</p><div class="mc-fields">${fieldsHTML(module ? [{ key: 'regenerate', label: '明确重新生成，覆盖手改刀模', type: 'checkbox', value: false, wide: true }] : [{ key: 'createBodies', label: '按已生成的真实胶接建立刚体（不连接运动副）', type: 'checkbox', value: false, wide: true }])}</div></div><div class="mc-preview-column"><span class="mc-preview-label">2D · 全部刀模种类与数量</span><div class="mc-cut-preview"></div><span class="mc-preview-label">3D · 全部实际叠片及孔座</span><div class="mc-3d-preview"></div><div class="mc-readouts"></div></div></div>${footer(module ? '应用构件配方' : undefined)}</form>`;
+      window.body.innerHTML = [
+        `<form>`,
+        `<div class="mc-dialog-columns">`,
+        `<div>`,
+        `<div class="mc-fields">`,
+        fieldsHTML([
+          { key: 'name', label: '名称', value: module?.name ?? '全板件构件', wide: true },
+          {
+            key: 'recipeType',
+            label: '构件模板',
+            type: 'select',
+            value: module?.recipe.type ?? 'shaft-stack',
+            options: Object.entries(recipeLabels).map(([id, label]) => ({ id, label })),
+            disabled: !!module,
+            wide: true,
+          },
+          {
+            key: 'stockId',
+            label: '实际生产板材',
+            type: 'select',
+            value: module?.recipe.stockId ?? '',
+            options: stocks(p),
+            wide: true,
+          },
+        ]),
+        `</div>`,
+        `<div class="mc-fields" data-recipe-fields></div><p class="mc-note">轴、销、孔座、限位和机架均为可切板件，胶接单独列入工程。${module ? '应用时保持构件当前整体放置。' : '新构件放在模型原点，可随后在场景中整体移动。'}`,
+        `</p>`,
+        `<div class="mc-fields">`,
+        fieldsHTML(
+          module
+            ? [
+                {
+                  key: 'regenerate',
+                  label: '明确重新生成，覆盖手改刀模',
+                  type: 'checkbox',
+                  value: false,
+                  wide: true,
+                },
+              ]
+            : [
+                {
+                  key: 'createBodies',
+                  label: '按已生成的真实胶接建立刚体（不连接运动副）',
+                  type: 'checkbox',
+                  value: false,
+                  wide: true,
+                },
+              ],
+        ),
+        `</div></div>`,
+        `<div class="mc-preview-column">`,
+        `<span class="mc-preview-label">2D · 全部刀模种类与数量</span>`,
+        `<div class="mc-cut-preview"></div>`,
+        `<span class="mc-preview-label">3D · 全部实际叠片及孔座</span>`,
+        `<div class="mc-3d-preview"></div>`,
+        `<div class="mc-readouts"></div></div></div>`,
+        footer(module ? '应用构件配方' : undefined),
+        `</form>`,
+      ].join('');
       function renderRecipe(values: Args = {}) {
         const type = readField(window.body, 'recipeType');
         const fields: Field[] = recipeFields[type].map(([key, label]) => ({
@@ -684,7 +753,12 @@ export function mountMechanicsPanel(
           return {
             parts: preview.parts,
             normalized: preview.recipe,
-            readout: `<span>真实板件 <strong>${preview.partCount} 片</strong></span><span>明确胶接 <strong>${preview.jointCount} 处</strong></span><span>实际板厚 <strong>${fmt(preview.parts[0]?.thickness)} mm</strong></span><span>独立刚体组 <strong>${preview.rigidGroups.length}</strong></span>`,
+            readout: [
+              `<span>真实板件 <strong>${preview.partCount} 片</strong></span>`,
+              `<span>明确胶接 <strong>${preview.jointCount} 处</strong></span>`,
+              `<span>实际板厚 <strong>${fmt(preview.parts[0]?.thickness)} mm</strong></span>`,
+              `<span>独立刚体组 <strong>${preview.rigidGroups.length}</strong></span>`,
+            ].join(''),
           };
         },
         (normalized) => {
@@ -929,7 +1003,23 @@ export function mountMechanicsPanel(
           const joints = p.joints.filter(
             (j) => j.type === 'glue' && members.includes(j.partA) && members.includes(j.partB),
           );
-          evidenceHost.innerHTML = `<strong>确认成员之间的真实胶接</strong><div class="mc-check-list">${joints.map((j) => `<label><input type="checkbox" data-fixed-evidence value="${esc(j.id)}" ${chosen.has(j.id) ? 'checked' : ''}><span>${esc(j.name)}<small>${esc(partCodes(p, [j.partA, j.partB]))}</small></span></label>`).join('') || '<span class="mc-empty">当前成员没有已记录胶接；单片可直接作为刚体，多片仍需补齐真实固定。</span>'}</div>`;
+          evidenceHost.innerHTML = [
+            `<strong>确认成员之间的真实胶接</strong>`,
+            `<div class="mc-check-list">`,
+            `${
+              joints
+                .map((j) =>
+                  [
+                    `<label>`,
+                    `<input type="checkbox" data-fixed-evidence value="${esc(j.id)}" ${chosen.has(j.id) ? 'checked' : ''}>`,
+                    `<span>${esc(j.name)}<small>${esc(partCodes(p, [j.partA, j.partB]))}</small></span></label>`,
+                  ].join(''),
+                )
+                .join('') ||
+              '<span class="mc-empty">当前成员没有已记录胶接；单片可直接作为刚体，多片仍需补齐真实固定。</span>'
+            }`,
+            `</div>`,
+          ].join('');
         };
         evidenceHost.addEventListener(
           'change',
@@ -1134,7 +1224,36 @@ export function mountMechanicsPanel(
           lists.push([G2_MEMBER_FIELDS[i], titles[i], m.g2[collection] ?? []]);
         }
       }
-      window.body.innerHTML = `<form><div class="mc-fields">${fieldsHTML([{ key: 'name', label: '机构名称', value: mechanism?.name ?? '新机构', wide: true }])}</div>${lists.map(([key, title, list]) => `<section class="mc-membership"><strong>${title}</strong><div class="mc-check-list">${list.map((entity) => `<label><input type="checkbox" data-member="${key}" value="${esc(entity.id)}" ${mechanism?.[key]?.includes(entity.id) ? 'checked' : ''}><span>${esc(entity.name)}</span></label>`).join('') || '<span class="mc-empty">暂无成员，可稍后分阶段添加</span>'}</div></section>`).join('')}<p class="mc-note">选择真实构件组成一个机构，机架须同时选入板件刚体。成员选择不会固定到世界；草稿允许分阶段保存。</p>${footer(mechanism ? '应用机构成员' : '建立机构草稿')}</form>`;
+      window.body.innerHTML = [
+        `<form>`,
+        `<div class="mc-fields">`,
+        fieldsHTML([{ key: 'name', label: '机构名称', value: mechanism?.name ?? '新机构', wide: true }]),
+        `</div>`,
+        lists
+          .map(([key, title, list]) =>
+            [
+              `<section class="mc-membership">`,
+              `<strong>${title}</strong>`,
+              `<div class="mc-check-list">`,
+              `${
+                list
+                  .map((entity) =>
+                    [
+                      `<label>`,
+                      `<input type="checkbox" data-member="${key}" value="${esc(entity.id)}" ${mechanism?.[key]?.includes(entity.id) ? 'checked' : ''}>`,
+                      `<span>${esc(entity.name)}</span></label>`,
+                    ].join(''),
+                  )
+                  .join('') || '<span class="mc-empty">暂无成员，可稍后分阶段添加</span>'
+              }`,
+              `</div></section>`,
+            ].join(''),
+          )
+          .join(''),
+        `<p class="mc-note">选择真实构件组成一个机构，机架须同时选入板件刚体。成员选择不会固定到世界；草稿允许分阶段保存。</p>`,
+        footer(mechanism ? '应用机构成员' : '建立机构草稿'),
+        `</form>`,
+      ].join('');
       bindSubmit(window, () => {
         const membership = Object.fromEntries(
           lists.map(([key]) => [
@@ -1179,7 +1298,31 @@ export function mountMechanicsPanel(
         ['凸轮从动件', graph.g2?.camFollowers],
         ['四杆机构', graph.g2?.fourBars],
       ] as const;
-      window.body.innerHTML = `<div class="mc-warnings">${graph.draftIssues?.length ? graph.draftIssues.map((issue: Args) => `<p class="mc-warning-line">${esc(issue.code === 'DRAFT_GEAR_UNBOUND' ? '齿轮尚未绑定实际轴系' : issue.code === 'DRAFT_NO_DRIVE' ? '尚未配置输入驱动' : issue.code)}</p>`).join('') : '已声明成员与关系，仍须核验胶接、孔座、自由度及完整运动周期。'}</div><table class="mc-graph-table"><thead><tr><th>关系</th><th>实际成员</th></tr></thead><tbody>${rows.map(([label, list]) => `<tr><td>${label}</td><td>${list?.map((entity: Args) => esc(entity.name)).join('、') || '暂无'}</td></tr>`).join('')}</tbody></table><p class="mc-note">这是设计关系查询，不是材料强度、物理或生产验收结果。</p>`;
+      window.body.innerHTML = [
+        `<div class="mc-warnings">`,
+        graph.draftIssues?.length
+          ? graph.draftIssues
+              .map(
+                (issue: Args) =>
+                  `<p class="mc-warning-line">${esc(issue.code === 'DRAFT_GEAR_UNBOUND' ? '齿轮尚未绑定实际轴系' : issue.code === 'DRAFT_NO_DRIVE' ? '尚未配置输入驱动' : issue.code)}</p>`,
+              )
+              .join('')
+          : '已声明成员与关系，仍须核验胶接、孔座、自由度及完整运动周期。',
+        `</div>`,
+        `<table class="mc-graph-table">`,
+        `<thead>`,
+        `<tr>`,
+        `<th>关系</th>`,
+        `<th>实际成员</th></tr></thead>`,
+        `<tbody>`,
+        rows
+          .map(
+            ([label, list]) =>
+              `<tr><td>${label}</td><td>${list?.map((entity: Args) => esc(entity.name)).join('、') || '暂无'}</td></tr>`,
+          )
+          .join(''),
+        `</tbody></table><p class="mc-note">这是设计关系查询，不是材料强度、物理或生产验收结果。</p>`,
+      ].join('');
     } catch (error) {
       if (window.alive()) {
         report(error, window.body.querySelector<HTMLElement>('.mc-status')!);
@@ -1199,17 +1342,146 @@ export function mountMechanicsPanel(
     const action = (name: string, text: string, id = '', disabled = false) =>
       `<button type="button" data-mc-action="${name}" data-id="${esc(id)}" ${disabled || busy ? 'disabled' : ''}>${text}</button>`;
     const item = (name: string, detail: string, buttons: string, badge = '') =>
-      `<article class="mc-item"><div class="mc-item-main"><strong>${esc(name)}</strong>${badge ? `<span class="mc-badge">${esc(badge)}</span>` : ''}</div><small>${esc(detail)}</small><div class="mc-item-actions">${buttons}</div></article>`;
+      [
+        `<article class="mc-item">`,
+        `<div class="mc-item-main">`,
+        `<strong>${esc(name)}</strong>`,
+        badge ? `<span class="mc-badge">${esc(badge)}</span>` : '',
+        `</div>`,
+        `<small>${esc(detail)}</small>`,
+        `<div class="mc-item-actions">${buttons}</div></article>`,
+      ].join('');
     const section = (label: string, list: string, buttons = '') =>
-      `<section class="mc-section"><div class="mc-section-heading"><strong>${label}</strong>${buttons}</div><div class="mc-list">${list || '<p class="mc-empty">尚未建立，可分阶段制作</p>'}</div></section>`;
-    container.innerHTML = `<div class="mc-heading"><strong>全板件运动机构</strong><span>mm · ${m?.gears.length ?? 0} 个齿轮</span></div><p class="mc-note">所有构造均展开为现有板件。先生成材料，再明确固定、孔座与运动副，完成后统一在“生产 → 检查 → 生产前完整检查”中验收。</p><div class="mc-actions">${action('new-gear', '新建齿轮')}${action('new-board', '板件模板')}</div><div class="mc-status" role="status"></div>
-      ${section('参数齿轮', (m?.gears ?? []).map((g) => item(g.name, `${p.parts.find((part) => part.id === g.partId)?.code ?? ''} · ${g.parameters.teeth}齿 / 模数 ${g.parameters.moduleMm} · ${g.shaftId ? '已绑定轴（待验收）' : '草稿：尚未绑定轴'}`, action('edit-gear', '参数', g.id) + action('focus-gear', '定位', g.id) + action('detach-gear', '解除配方', g.id), g.generation.attachment === 'detached' ? '已解除' : '参数关联')).join(''))}
-      ${section('全板件构件', (m?.generatedModules ?? []).map((mod) => item(mod.name, `${recipeLabels[mod.recipe.type] ?? mod.recipe.type} · ${mod.partIds.length} 片 · ${mod.attachment === 'detached' ? '来源配方，允许手改' : '关联尚需核验'}`, action('edit-board', '参数', mod.id) + action('focus-board', '定位', mod.id) + action('detach-board', '解除配方', mod.id))).join(''))}
-      ${section('刚体与轴系', (m?.bodies ?? []).map((b) => item(b.name, `${({ frame: '机架', rotor: '旋转构件', link: '连杆', slider: '滑块' } as Args)[b.role]} · ${b.partIds.length} 片 · ${b.fixedSourceJointIds.length} 处明确胶接`, action('edit-body', '成员', b.id) + action('focus-body', '定位', b.id))).join('') + (m?.shafts ?? []).map((s) => item(s.name, `${s.journalPartIds.length} 片轴表面 · ${s.collarPartIds.length} 片挡圈 · 局部初角 ${fmt(s.initialAngleRad, 3)} rad`, action('edit-shaft', '轴参数', s.id))).join(''), `<span>${action('new-body', '刚体')}${action('new-shaft', '轴系', '', !m?.bodies.length)}</span>`)}
-      ${section('传动与输入', (m?.meshes ?? []).map((mesh) => item(mesh.name, `${m?.gears.find((g) => g.id === mesh.gearAId)?.name ?? '—'} ↔ ${m?.gears.find((g) => g.id === mesh.gearBId)?.name ?? '—'}`, action('edit-mesh', '配对', mesh.id))).join('') + (m?.drives ?? []).map((d) => item(d.name, `${fmt((d.angularVelocityRadPerSec * 60) / (2 * Math.PI), 1)} rpm · 扭矩上限 ${fmt(d.torqueLimitNmm)} N·mm · 响应 ${fmt(getDriveVelocityGainPerSec(d), 1)} s⁻¹`, action('edit-drive', '驱动', d.id))).join(''), `<span>${action('new-mesh', '配对', '', (m?.gears.length ?? 0) < 2)}${action('new-drive', '输入', '', !m?.shafts.length)}</span>`)}
-      ${section('明确运动副', (m?.motionJoints ?? []).map((j) => item(j.name, `${({ fixed: '固定副：真实胶接证据', revolute: '转动副：保留旋转自由度', prismatic: '滑动副：保留平移自由度' } as Args)[j.type]}`, '')).join(''))}
-      ${section('机构成员', (m?.mechanisms ?? []).map((mechanism) => item(mechanism.name, `${mechanism.bodyIds.length} 刚体 · ${mechanism.shaftIds.length} 轴 · ${mechanism.gearIds.length} 齿轮 · ${mechanism.driveIds.length} 输入`, action('edit-mechanism', '成员', mechanism.id) + action('graph', '关系图', mechanism.id) + (options.onPlaybackAction ? action('play', '理想运转', mechanism.id) + action('pause', '暂停', mechanism.id) + action('reset', '复位', mechanism.id) : ''))).join(''), action('new-mechanism', '建立'))}
-      <details class="mc-details"><summary>装配顺序与运行前提</summary><p>轴段、轮毂与挡圈只在明确胶面处固接。孔座需要真实承轴孔与轴向限位；连杆销孔和滑轨保持需要的自由度。高级连接在模型中按实际孔/槽及现有连接工具配置。</p><p>参数关联、保存或理想运转均不代表生产通过。材料穿透、孔配合、支撑、完整周期及物理条件需分别检查。</p></details>`;
+      [
+        `<section class="mc-section">`,
+        `<div class="mc-section-heading">`,
+        `<strong>${label}</strong>${buttons}</div>`,
+        `<div class="mc-list">`,
+        `${list || '<p class="mc-empty">尚未建立，可分阶段制作</p>'}`,
+        `</div></section>`,
+      ].join('');
+    container.innerHTML = [
+      `<div class="mc-heading">`,
+      `<strong>全板件运动机构</strong>`,
+      `<span>mm · ${m?.gears.length ?? 0} 个齿轮</span></div><p class="mc-note">所有构造均展开为现有板件。先生成材料，再明确固定、孔座与运动副，完成后统一在“生产 → 检查 → 生产前完整检查”中验收。</p>`,
+      `<div class="mc-actions">`,
+      action('new-gear', '新建齿轮'),
+      action('new-board', '板件模板'),
+      `</div>`,
+      `<div class="mc-status" role="status"></div>\n      `,
+      section(
+        '参数齿轮',
+        (m?.gears ?? [])
+          .map((g) =>
+            item(
+              g.name,
+              `${p.parts.find((part) => part.id === g.partId)?.code ?? ''} · ${g.parameters.teeth}齿 / 模数 ${g.parameters.moduleMm} · ${g.shaftId ? '已绑定轴（待验收）' : '草稿：尚未绑定轴'}`,
+              action('edit-gear', '参数', g.id) +
+                action('focus-gear', '定位', g.id) +
+                action('detach-gear', '解除配方', g.id),
+              g.generation.attachment === 'detached' ? '已解除' : '参数关联',
+            ),
+          )
+          .join(''),
+      ),
+      `\n      `,
+      section(
+        '全板件构件',
+        (m?.generatedModules ?? [])
+          .map((mod) =>
+            item(
+              mod.name,
+              `${recipeLabels[mod.recipe.type] ?? mod.recipe.type} · ${mod.partIds.length} 片 · ${mod.attachment === 'detached' ? '来源配方，允许手改' : '关联尚需核验'}`,
+              action('edit-board', '参数', mod.id) +
+                action('focus-board', '定位', mod.id) +
+                action('detach-board', '解除配方', mod.id),
+            ),
+          )
+          .join(''),
+      ),
+      `\n      `,
+      section(
+        '刚体与轴系',
+        (m?.bodies ?? [])
+          .map((b) =>
+            item(
+              b.name,
+              `${({ frame: '机架', rotor: '旋转构件', link: '连杆', slider: '滑块' } as Args)[b.role]} · ${b.partIds.length} 片 · ${b.fixedSourceJointIds.length} 处明确胶接`,
+              action('edit-body', '成员', b.id) + action('focus-body', '定位', b.id),
+            ),
+          )
+          .join('') +
+          (m?.shafts ?? [])
+            .map((s) =>
+              item(
+                s.name,
+                `${s.journalPartIds.length} 片轴表面 · ${s.collarPartIds.length} 片挡圈 · 局部初角 ${fmt(s.initialAngleRad, 3)} rad`,
+                action('edit-shaft', '轴参数', s.id),
+              ),
+            )
+            .join(''),
+        `<span>${action('new-body', '刚体')}${action('new-shaft', '轴系', '', !m?.bodies.length)}</span>`,
+      ),
+      `\n      `,
+      section(
+        '传动与输入',
+        (m?.meshes ?? [])
+          .map((mesh) =>
+            item(
+              mesh.name,
+              `${m?.gears.find((g) => g.id === mesh.gearAId)?.name ?? '—'} ↔ ${m?.gears.find((g) => g.id === mesh.gearBId)?.name ?? '—'}`,
+              action('edit-mesh', '配对', mesh.id),
+            ),
+          )
+          .join('') +
+          (m?.drives ?? [])
+            .map((d) =>
+              item(
+                d.name,
+                `${fmt((d.angularVelocityRadPerSec * 60) / (2 * Math.PI), 1)} rpm · 扭矩上限 ${fmt(d.torqueLimitNmm)} N·mm · 响应 ${fmt(getDriveVelocityGainPerSec(d), 1)} s⁻¹`,
+                action('edit-drive', '驱动', d.id),
+              ),
+            )
+            .join(''),
+        `<span>${action('new-mesh', '配对', '', (m?.gears.length ?? 0) < 2)}${action('new-drive', '输入', '', !m?.shafts.length)}</span>`,
+      ),
+      `\n      `,
+      section(
+        '明确运动副',
+        (m?.motionJoints ?? [])
+          .map((j) =>
+            item(
+              j.name,
+              `${({ fixed: '固定副：真实胶接证据', revolute: '转动副：保留旋转自由度', prismatic: '滑动副：保留平移自由度' } as Args)[j.type]}`,
+              '',
+            ),
+          )
+          .join(''),
+      ),
+      `\n      `,
+      section(
+        '机构成员',
+        (m?.mechanisms ?? [])
+          .map((mechanism) =>
+            item(
+              mechanism.name,
+              `${mechanism.bodyIds.length} 刚体 · ${mechanism.shaftIds.length} 轴 · ${mechanism.gearIds.length} 齿轮 · ${mechanism.driveIds.length} 输入`,
+              action('edit-mechanism', '成员', mechanism.id) +
+                action('graph', '关系图', mechanism.id) +
+                (options.onPlaybackAction
+                  ? action('play', '理想运转', mechanism.id) +
+                    action('pause', '暂停', mechanism.id) +
+                    action('reset', '复位', mechanism.id)
+                  : ''),
+            ),
+          )
+          .join(''),
+        action('new-mechanism', '建立'),
+      ),
+      `\n`,
+      `      <details class="mc-details">`,
+      `<summary>装配顺序与运行前提</summary><p>轴段、轮毂与挡圈只在明确胶面处固接。孔座需要真实承轴孔与轴向限位；连杆销孔和滑轨保持需要的自由度。高级连接在模型中按实际孔/槽及现有连接工具配置。</p><p>参数关联、保存或理想运转均不代表生产通过。材料穿透、孔配合、支撑、完整周期及物理条件需分别检查。</p></details>`,
+    ].join('');
   }
   container.addEventListener(
     'click',

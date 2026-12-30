@@ -262,6 +262,20 @@ try {
   );
   assert.equal(await fs.stat(path.join(runDir, 'missing.zip')).catch(() => null), null);
   check('real stdio missing optional format and required-format failure');
+  async function checkSheetPicker(withCdr) {
+    await page.locator('[data-kap-menu="export"]').click();
+    const sheet = await openPanel(
+      s,
+      '.kap-menu-panel:not([hidden]) [data-action="export-sheet"]',
+      '导出单板刀线',
+    );
+    const format = sheet.locator('#dialog-fields [name=format]');
+    const options = await format.locator('option').evaluateAll((list) => list.map((o) => o.value));
+    assert.deepEqual(options, withCdr ? ['svg', 'dxf', 'ai', 'cdr'] : ['svg', 'dxf', 'ai']);
+    assert.equal(await format.inputValue(), withCdr ? 'cdr' : 'svg');
+    await finish(sheet, '#dialog-cancel');
+  }
+  await checkSheetPicker(false);
   let center = await openPanel(s, '#ext-center', '扩展中心');
   const approve = async () => {
     await center.locator('.kext-review .primary').click({ timeout: 0 });
@@ -386,6 +400,8 @@ try {
   );
   await finish(center, '.panel-caption [data-window=close]');
   check('signed independent desktop extension installed');
+  await checkSheetPicker(true);
+  check('Single-sheet form retains SVG default without extensions and CDR with the signed exporter');
   {
     const sample = await tool('kap_load_example', { preset: 'projection' });
     const pid = sample.projectId;

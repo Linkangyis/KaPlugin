@@ -4,6 +4,8 @@
 
 - 源码在本目录。用户指定最终可运行成品发布到 `D:\XListCom\KaPluginUserApp`；本目录 `release` 可用于集成暂存。`D:\XListCom\EditorMOX\Ht` 及其子目录严格只读，不运行会写入其中的构建或脚本，不继承该项目的发布路径。
 - 用户要求先完成技术验证再正式开发，gate 记录在 `docs/technical-validation.md`。目标范围与验收见 `docs/plan.md`、`docs/acceptance-matrix.md`。
+- 开发和修改界面时，尽量复用 `src/ui/` 中的弹窗、表单、按钮等组件，先查阅 `docs/ui-components.md` 和现有用例。确有重复时优先提取公共组件，专用交互可以就地实现。重构时保留原有样式、焦点、快捷键、拖拽、取消和保存行为。
+- JS、TS 与界面样式使用项目的 ESLint 和 Prettier 配置。提交前运行 `npm run lint`、`npm run format:check`，弹窗改动在构建后运行 `npm run test:dialogs`。
 - 以中文沟通。界面匹配参考项目的深灰编辑器布局；不是原纸模演示页的浅色展示站。
 - 领域模型以毫米、XYZ 角度制、稳定 ID 为准。二维轮廓为真源，三维网格、刀线与教程均为派生输出。
 - UI 和 MCP 使用同一领域命令；必须检查 schema、锁定、引用和 revision。原子批处理失败不能留下部分改动。

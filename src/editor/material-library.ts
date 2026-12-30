@@ -1,3 +1,4 @@
+import { escapeHtml as esc } from '../ui/fields';
 import './material-library.css';
 import type { Project } from '../core/types';
 import { MATERIAL_PRESETS } from '../materials/presets';
@@ -10,11 +11,7 @@ export interface MaterialLibraryOptions {
   side: 'front' | 'back' | 'both';
   execute: (name: string, args: Record<string, unknown>) => Promise<any>;
 }
-const esc = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!,
-  );
+
 interface LibraryPreferences {
   search: string;
   category: string;
@@ -50,11 +47,33 @@ export function mountMaterialLibrary(host: HTMLElement, options: MaterialLibrary
   }
   host.classList.add('ml-library');
   host.dataset.materialLibrary = 'true';
-  host.innerHTML = `<div class="ml-heading"><strong>材质球库</strong><span>${options.partIds.length ? `${options.partIds.length} 个零件 · ${options.side === 'both' ? '双面' : options.side === 'back' ? '背面' : '正面'}` : '可浏览 · 选择零件后应用'}</span></div>
-    <label class="ml-search"><span>搜索</span><input type="search" data-material-search aria-label="搜索材质" placeholder="泥地、沙场、旧地板…" value="${esc(search)}" maxlength="256" autocomplete="off"></label>
-    <div class="ml-filter-row"><label class="ml-category"><span>分类</span><select data-material-category aria-label="材质分类"><option value="all">全部材质</option>${categories.map((value) => `<option value="${esc(value)}" ${value === category ? 'selected' : ''}>${esc(value)}</option>`).join('')}</select></label><span class="ml-count" data-material-count aria-live="polite"></span></div>
-    <div class="ml-presets" aria-label="内置材质球"></div>
-    <p class="ml-source-credit">真实贴图：Poly Haven · CC0 · 已内置离线文件</p><p class="ml-hint">按真实尺寸平铺纹理。选择材质保留上方图片元素，可继续叠加招牌、污渍等图案。</p><p class="ml-status" role="status"></p>`;
+  host.innerHTML = [
+    `<div class="ml-heading">`,
+    `<strong>材质球库</strong>`,
+    `<span>`,
+    `${options.partIds.length ? `${options.partIds.length} 个零件 · ${options.side === 'both' ? '双面' : options.side === 'back' ? '背面' : '正面'}` : '可浏览 · 选择零件后应用'}`,
+    `</span></div>\n`,
+    `    <label class="ml-search">`,
+    `<span>搜索</span>`,
+    `<input type="search" data-material-search aria-label="搜索材质" placeholder="泥地、沙场、旧地板…" value="`,
+    esc(search),
+    `" maxlength="256" autocomplete="off"></label>\n`,
+    `    <div class="ml-filter-row">`,
+    `<label class="ml-category">`,
+    `<span>分类</span>`,
+    `<select data-material-category aria-label="材质分类">`,
+    `<option value="all">全部材质</option>`,
+    categories
+      .map(
+        (value) =>
+          `<option value="${esc(value)}" ${value === category ? 'selected' : ''}>${esc(value)}</option>`,
+      )
+      .join(''),
+    `</select></label>`,
+    `<span class="ml-count" data-material-count aria-live="polite"></span></div>\n`,
+    `    <div class="ml-presets" aria-label="内置材质球"></div>\n`,
+    `    <p class="ml-source-credit">真实贴图：Poly Haven · CC0 · 已内置离线文件</p><p class="ml-hint">按真实尺寸平铺纹理。选择材质保留上方图片元素，可继续叠加招牌、污渍等图案。</p><p class="ml-status" role="status"></p>`,
+  ].join('');
   const grid = host.querySelector<HTMLElement>('.ml-presets')!;
   const queue: { button: HTMLButtonElement; generation: number }[] = [];
   async function renderQueuedSwatches() {
@@ -128,9 +147,28 @@ export function mountMaterialLibrary(host: HTMLElement, options: MaterialLibrary
     const matches = filterMaterialPresets(presets, category === 'all' ? undefined : category, search);
     grid.innerHTML = matches.length
       ? matches
-          .map(
-            (preset) =>
-              `<button type="button" data-material-preset="${esc(preset.id)}" data-material-origin="${preset.scan ? 'scan' : 'procedural'}" class="ml-preset" title="${esc([preset.label, preset.description || preset.category, preset.scan ? `${preset.source?.provider} · ${preset.source?.license} · ${preset.scan.color.width} × ${preset.scan.color.height} 原始色图` : '', preset.tags?.join(' · ')].filter(Boolean).join('\n'))}" ${!options.partIds.length || busy ? 'disabled' : ''}><span class="ml-sphere"><span class="ml-loading"></span></span><span>${esc(preset.label || preset.id)}</span></button>`,
+          .map((preset) =>
+            [
+              `<button type="button" data-material-preset="`,
+              esc(preset.id),
+              `" data-material-origin="${preset.scan ? 'scan' : 'procedural'}" class="ml-preset" title="`,
+              esc(
+                [
+                  preset.label,
+                  preset.description || preset.category,
+                  preset.scan
+                    ? `${preset.source?.provider} · ${preset.source?.license} · ${preset.scan.color.width} × ${preset.scan.color.height} 原始色图`
+                    : '',
+                  preset.tags?.join(' · '),
+                ]
+                  .filter(Boolean)
+                  .join('\n'),
+              ),
+              `" ${!options.partIds.length || busy ? 'disabled' : ''}>`,
+              `<span class="ml-sphere">`,
+              `<span class="ml-loading"></span></span>`,
+              `<span>${esc(preset.label || preset.id)}</span></button>`,
+            ].join(''),
           )
           .join('')
       : '<p class="ml-empty">没有匹配的材质，请更换关键词或分类。</p>';

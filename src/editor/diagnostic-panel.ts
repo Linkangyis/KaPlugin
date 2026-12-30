@@ -5,8 +5,18 @@ import './diagnostic-panel.css';
 export function createDiagnosticPanel(initialFilter = 'all') {
   const panel = document.createElement('section');
   panel.className = 'diagnostic-panel';
-  panel.innerHTML =
-    '<p class="diagnostic-directory"></p><div class="diagnostic-actions"><button data-log-refresh>刷新</button><select data-log-level aria-label="日志级别"><option value="all">全部级别</option><option value="error">错误</option><option value="warn">警告与错误</option></select><button data-log-export>导出日志 ZIP…</button><span role="status"></span></div><div class="diagnostic-rows" role="log" aria-label="诊断日志"></div>';
+  panel.innerHTML = [
+    '<p class="diagnostic-directory"></p>',
+    '<div class="diagnostic-actions">',
+    '<button data-log-refresh>刷新</button>',
+    '<select data-log-level aria-label="日志级别">',
+    '<option value="all">全部级别</option>',
+    '<option value="error">错误</option>',
+    '<option value="warn">警告与错误</option></select>',
+    '<button data-log-export>导出日志 ZIP…</button>',
+    '<span role="status"></span></div>',
+    '<div class="diagnostic-rows" role="log" aria-label="诊断日志"></div>',
+  ].join('');
   let entries: ClientLogEvent[] = [];
   let busy = false;
   const status = panel.querySelector<HTMLElement>('[role=status]')!;

@@ -1,4 +1,4 @@
-import { installFloatingDialog, showFloatingDialog } from './floating-dialogs';
+import { dialogElement, mountDialog } from '../ui/dialog';
 import { WINDOW_ICONS } from './window-controls';
 export interface SaveConfirmationOptions {
   title: string;
@@ -11,9 +11,19 @@ export interface SaveConfirmationOptions {
   saveEnabled?: boolean;
 }
 export function confirmSave(options: SaveConfirmationOptions): Promise<boolean> {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'save-confirmation';
-  dialog.innerHTML = `<header><b></b><button type="button" aria-label="继续编辑">${WINDOW_ICONS.close}</button></header><div class="save-confirmation-body"><p></p><div class="save-confirmation-actions"><button type="button" class="primary" data-choice="save"></button><button type="button" data-choice="discard"></button><button type="button" data-choice="cancel">继续编辑</button></div></div>`;
+  const dialog = dialogElement({
+    className: 'save-confirmation',
+    html: [
+      '<header><b></b><button type="button" aria-label="继续编辑">',
+      WINDOW_ICONS.close,
+      '</button></header>',
+      '<div class="save-confirmation-body"><p></p>',
+      '<div class="save-confirmation-actions">',
+      '<button type="button" class="primary" data-choice="save"></button>',
+      '<button type="button" data-choice="discard"></button>',
+      '<button type="button" data-choice="cancel">继续编辑</button></div></div>',
+    ].join(''),
+  });
   dialog.querySelector('header b')!.textContent = options.title;
   const message = dialog.querySelector('p')!;
   message.textContent = options.message;
@@ -24,21 +34,18 @@ export function confirmSave(options: SaveConfirmationOptions): Promise<boolean> 
   save.textContent = options.saveLabel;
   save.disabled = options.saveEnabled === false;
   discard.textContent = options.discardLabel;
-  document.body.append(dialog);
-  const dispose = installFloatingDialog(dialog);
+  const windowUI = mountDialog(dialog, 'message');
   let busy = false;
   let settled = false;
   options.onPending?.(true);
-  showFloatingDialog(dialog, 'message');
+  windowUI.show();
   return new Promise((resolve) => {
     const finish = (confirmed: boolean) => {
       if (settled) {
         return;
       }
       settled = true;
-      dialog.close();
-      dispose();
-      dialog.remove();
+      windowUI.dispose();
       options.onPending?.(false);
       resolve(confirmed);
     };
@@ -47,17 +54,11 @@ export function confirmSave(options: SaveConfirmationOptions): Promise<boolean> 
       [save, discard, cancel, close].forEach((button) => (button.disabled = value));
       save.disabled = value || options.saveEnabled === false;
     };
-    cancel.onclick = close.onclick = () => {
+    windowUI.onCancel(() => {
       if (!busy) {
         finish(false);
       }
-    };
-    dialog.addEventListener('cancel', (event) => {
-      event.preventDefault();
-      if (!busy) {
-        finish(false);
-      }
-    });
+    }, 'header button,[data-choice=cancel]');
     save.onclick = async () => {
       if (busy) {
         return;
