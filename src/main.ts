@@ -75,7 +75,16 @@ document.querySelector('#app')!.innerHTML=`<div class="editor-app">
 <footer class="status-bar"><button data-action="local-tools" id="connection-status">本地模式</button><span id="model-status">v${APP_VERSION} · build ${BUILD_ID} · Three.js 0.180 · 毫米单位</span><span id="action-status">就绪</span><span id="selection-status">未选择</span></footer></div>
 <input type="file" id="file-input" hidden multiple><dialog id="form-dialog"><form method="dialog" id="dialog-form"><header><b id="dialog-title"></b><button type="button" id="dialog-x">×</button></header><div id="dialog-fields"></div><footer><button type="button" id="dialog-cancel">取消</button><button class="primary" type="submit">确定</button></footer></form></dialog><dialog id="output-dialog"><header><b id="output-title"></b><button id="output-close">×</button></header><div id="output-body"></div></dialog><div id="toast" role="status" aria-live="polite"></div>`;
 
-document.querySelector('.right-tabs [data-right="production"]')!.insertAdjacentHTML('beforebegin','<button data-right="mechanics">机构</button><button data-right="g2-mechanics">传动扩展</button>');
+const rightTabs=document.querySelector<HTMLElement>('.right-tabs')!;
+rightTabs.addEventListener('wheel',event=>{
+  // Keep horizontal touchpad gestures and browser zoom native.
+  if(event.ctrlKey||event.metaKey||event.defaultPrevented||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
+  if(rightTabs.scrollWidth<=rightTabs.clientWidth)return;
+  const unit=event.deltaMode===WheelEvent.DOM_DELTA_PAGE?rightTabs.clientWidth:event.deltaMode===WheelEvent.DOM_DELTA_LINE?16:1;
+  event.preventDefault();
+  rightTabs.scrollLeft+=event.deltaY*unit;
+},{passive:false});
+rightTabs.querySelector('[data-right="production"]')!.insertAdjacentHTML('beforebegin','<button data-right="mechanics">机构</button><button data-right="g2-mechanics">传动扩展</button>');
 document.querySelector('.left-panel .panel-tabs')!.insertAdjacentHTML('beforeend','<button data-left="mechanics">轴系</button>');
 document.querySelector('.viewport-bottom')!.insertAdjacentHTML('beforeend','<label title="青：分度；紫：基圆；橙：齿顶；灰：齿根；绿：轴线；粉：中心距与名义啮合区"><input type="checkbox" id="show-mechanism-guides">机构辅助</label><button data-action="mechanism-graph">传动图</button>');
 document.querySelector('.viewport-bottom')!.insertAdjacentHTML('afterbegin','<button data-action="mechanism-reset" id="mechanism-reset" hidden>退出运转预览</button>');
@@ -200,7 +209,7 @@ const vector=(label:string,prefix:string,v:Vec3)=>`<div class="field full"><span
 const read=(form:HTMLFormElement)=>Object.fromEntries(new FormData(form).entries());
 const nums=(a:Record<string,any>,prefix:string):Vec3=>[0,1,2].map(i=>Number(a[prefix+i])) as Vec3;
 function selectedStock(p:Project):string|null{if(inspectedStockProject!==p.id){inspectedStockProject=p.id;inspectedStock=null;}if(inspectedStock!==null&&!p.stocks?.some(stock=>stock.id===inspectedStock))inspectedStock=null;return inspectedStock;}
-function setTab(tab:string){if(rightTab!==tab&&hasMechanicsDraft()){toast('请先确认或关闭机构参数窗口');return;}rightTab=tab;propsKey='';render(state);document.querySelector<HTMLElement>('.right-tabs button.active')?.scrollIntoView({block:'nearest',inline:'nearest'});}
+function setTab(tab:string){if(rightTab!==tab&&hasMechanicsDraft()){toast('请先确认或关闭机构参数窗口');return;}rightTab=tab;propsKey='';render(state);rightTabs.querySelector<HTMLElement>('button.active')?.scrollIntoView({block:'nearest',inline:'nearest'});}
 const formDialog=$('form-dialog') as HTMLDialogElement;
 const outputDialog=$('output-dialog') as HTMLDialogElement;
 const outputs=new Map<PanelKind,HTMLDialogElement>();
