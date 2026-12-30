@@ -4,14 +4,14 @@
 
 # KaPlugin Editor
 
-**纸板与木板拼装玩具设计工具 · Windows x64**
+**纸板与木板拼装玩具设计工具 · Windows x64 · v0.2.0**
 
-用同一套板件画刀模、试装齿轮、检查连接，再按板材输出印刷稿、切割路径和装配说明书。
+用同一套板件画刀模、试装齿轮、检查连接，再按板材输出印刷稿、切割路径和装配说明书。通过扩展增加工具、生产检查和导出格式。
 
 [![Windows CI](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml)
 [![下载 Windows 版](https://img.shields.io/github/v/release/Linkangyis/KaPlugin?label=Windows%20x64&color=1676BD)](https://github.com/Linkangyis/KaPlugin/releases/latest)
 [![MCP](https://img.shields.io/badge/MCP-265%2B%20tools-287A61)](docs/mcp.md)
-[![自有代码 MIT](https://img.shields.io/badge/editor%20source-MIT-617188)](LICENSING.md)
+[![编辑器自有代码 MIT](https://img.shields.io/badge/editor%20source-MIT-617188)](LICENSING.md)
 
 [下载 Windows 便携版](https://github.com/Linkangyis/KaPlugin/releases/latest)　·　[跟做第一套玩具](docs/getting-started.md)　·　[文档目录](docs/README.md)　·　[更新记录](CHANGELOG.md)　·　[许可范围](LICENSING.md)
 
@@ -23,13 +23,11 @@
 
 ## 下载与上手
 
-**v0.2.0 本地验收版**　按 Ctrl+Shift+X 打开扩展中心。使用插件增加工作台命令、画布工具、生产检查、格式和 MCP 工具。[开发者指南](docs/extensions/README.md) · [安装 CDR](docs/cdr-export.md)
+**[下载 v0.2.0 · Windows x64](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.0/KaPluginEditor-v0.2.0-windows-x64.zip)**　[SHA-256](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.0/KaPluginEditor-v0.2.0-windows-x64.zip.sha256) · [版本说明](docs/releases/v0.2.0.md) · [安装与升级](docs/getting-started.md#安装与升级)
 
-![扩展中心和插件详情](docs/images/extensions.png)
+> **从 0.1.x 升级**　基础版保留 SVG、DXF 和 AI 刀线。需要 `CUT.cdr` 的用户，请单独安装 [CorelDRAW Exporter](docs/cdr-export.md)。扩展启用后，单板和整套生产包都可以输出兼容 CDRX 的刀线。
 
-**[v0.1.2 更新](docs/releases/v0.1.2.md)**　修复 Windows 原生标题栏重复显示的问题。工具窗会留在编辑器上方，退出与删除确认窗的标题栏只保留关闭按钮。
-
-1. 本地 v0.2.0 请使用交付的便携包。公开版从 [Releases](https://github.com/Linkangyis/KaPlugin/releases/latest) 下载 `KaPluginEditor-v0.1.2-windows-x64.zip`，完整解压后运行 **KaPluginEditor.exe**。Windows 10 / 11 x64 需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。[校验文件和升级旧版 →](docs/getting-started.md#安装与升级)
+1. 完整解压 ZIP，运行 **KaPluginEditor.exe**。Windows 10 / 11 x64 需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。升级前请保存工程，将新版解压到新目录。
 2. 按 **Ctrl+O** 打开随包提供的 `docs/mixed-stock-house.kaproj`，按 **Ctrl+Shift+S** 另存一份。在底部播放装配步骤，切到 **二维刀模** 查看墙板的门窗开孔。
 3. 选 **生产 → 自动拼板**，再运行 **生产 → 检查 → 生产前完整检查**。通过后选 **导出 → 整套生产包…**，在保存窗口指定 ZIP 路径。
 
@@ -45,6 +43,17 @@
 
 </td></tr>
 </table>
+
+## v0.2.0 新增功能
+
+| 扩展中心 · Ctrl+Shift+X | 全局配置 · Ctrl+, |
+| --- | --- |
+| [![扩展中心与已安装的示例](docs/images/extensions.png)](docs/extensions/README.md) | [![应用配置与用户偏好](docs/images/settings.png)](docs/user-guide.md#全局设置) |
+| 从本机文件或[公开目录](https://github.com/Linkangyis/KaPluginExtensionRegistry)安装扩展，核对签名、权限和版本，按需禁用或回退。图中扩展需自行安装。 | 搜索名称、说明或设置 ID，分别修改用户偏好和当前工程。可按板材修改参数，也可导出本地 JSON 备份。 |
+
+第一次使用扩展可从便携包的 `examples/packages/` 安装 `examples.board.kaext`，选 **零件 → 参数化底板** 生成第一块板。按 **Ctrl+Shift+P** 查找命令。
+
+[扩展开发入门](docs/extensions/README.md) · [Hook 与菜单](docs/extensions/hooks.md) · [API 参考](docs/extensions/api.md) · [权限与发布](docs/extensions/distribution.md) · [生产和 MCP](docs/extensions/production.md)
 
 ## 从设计到打样
 
@@ -85,4 +94,4 @@ npm run dev
 
 ## 许可证
 
-KaPlugin Editor 自有代码和文档使用 [MIT](LICENSE)。从 v0.2.0 起，CDR 转换程序由独立扩展提供，保留 AGPL-3.0-or-later。编辑器和扩展分别构建，分别附带许可与对应源码。详情见[许可说明](LICENSING.md)。
+编辑器、SDK、CLI、示例和文档的自有代码与内容使用 [MIT](LICENSE)。[独立 CDR 扩展](https://github.com/Linkangyis/KaPluginCorelDRAW)及其 ccx-writer-ts 转换器保留 [AGPL-3.0-or-later](https://github.com/Linkangyis/KaPluginCorelDRAW/blob/v1.0.0/LICENSE)，单独下载并提供对应源码。第三方依赖、WebView2 和材质各有许可。详见[许可范围与旧版说明](LICENSING.md)。

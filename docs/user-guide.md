@@ -214,7 +214,7 @@ Shift 多选片件，使用 **模块 → 选择创建模块**。模块页签可�
 
 ## 8. AI 与常见问题
 
-按 [MCP 指南](mcp.md) 配置 `kaplugin_editor`，先手动打开桌面客户端。257 个工具覆盖领域编辑、机构、文件、制造、贴图和输出。AI 与 UI 同步使用同一工程状态和撤销记录；重要修改可带 expectedRevision 防止使用旧数据覆盖当前编辑。
+按 [MCP 指南](mcp.md) 配置 `kaplugin_editor`，先手动打开桌面客户端。265 个内置工具覆盖领域编辑、机构、文件、制造、贴图和输出，还可使用已授权扩展公开的动态工具。AI 与 UI 共用工程状态和撤销记录。重要修改可带 `expectedRevision` 防止用旧数据覆盖当前编辑。
 
 AI 默认按底座、墙体、屋顶等层逐步制作：每层用 `kap_edit_stage` 真正提交，完成后界面显示本层变化，再继续下一层；撤销一次可退回一层。它可通过 `kap_scene_query` 按名称或编号查找零件，使用 `kap_module_transform` 整体调整模块，并用 `kap_view_focus` 聚焦当前镜头。新建对象可在同一层中用别名互相引用，减少重复查找 ID。旧的大批处理和整包导入仍按一次事务出现，不会伪装成逐步创建。
 
@@ -250,4 +250,4 @@ AI 默认按底座、墙体、屋顶等层逐步制作：每层用 `kap_edit_sta
 空闲与大图片编辑的内存修复及实测范围见[内存说明](idle-memory.md)。
 
 
-每板目录含 AI 和兼容 CDR 刀线、正反 TIFF 印刷文件。`kap_export_sheet` 支持 `ai` 和 `cdr`，详见[生产文件格式](production-art-files.md)和[CDR 交换格式](cdr-export.md)。
+每板目录含 SVG、DXF、AI 刀线和正反面 TIFF 印刷文件。启用独立扩展后，`kap_export_sheet` 还支持 `cdr`，详见[生产文件格式](production-art-files.md)和[CDR 交换格式](cdr-export.md)。

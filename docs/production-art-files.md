@@ -48,7 +48,7 @@ TIFF 采用 2048 像素分块与浏览器原生 Deflate 无损压缩，不建立
 
 安装独立的 CorelDRAW Exporter 后，每板新增 `CUT.cdr`，支持界面单板导出及 MCP `kap_export_sheet format:"cdr"`。
 
-输出为 CorelDRAW 兼容 RIFF/CDRX（32 位 CMX/CCX 交换格式），不是现代原生 CDR 文档。每板独立写入实际纸张尺寸与已补偿的闭合 CUT 刀线，无填充、编号或套准标记。转换失败会拒绝交付，不能将其他格式改名代替。
+输出采用 CorelDRAW 兼容的 RIFF/CDRX（32 位 CMX/CCX 交换格式），用途限于切割路径交换。每板独立写入实际纸张尺寸与已补偿的闭合 CUT 刀线，无填充、编号或套准标记。转换失败会拒绝交付，不能将其他格式改名代替。
 
 `manifest.json` 和 `stock-index.json` 的逐板记录在启用该格式时包含 `cutCDR` 路径及 `formats.cdr` 的容器、编码、转换器版本和 `native:false` 语义；兼容输出 `supported:true`。[完整说明及验证](cdr-export.md)。
 

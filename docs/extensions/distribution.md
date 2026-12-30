@@ -34,7 +34,9 @@ node cli/kap-ext.mjs package my-board tmp/signed-build
 
 ## 目录
 
-进入 **扩展中心 → 设置 → 扩展源**，每行输入一个 HTTPS 索引，点右下角的 **应用**。切换分类会保留输入，点 **取消** 放弃未应用的更改。**恢复默认** 会填回默认地址，点 **应用** 后生效。可以使用 GitHub raw 托管 JSON 和独立仓库的版本附件。服务器须允许浏览器跨域获取。开发环境还可使用回环地址。点击刷新后才访问网络，下载失败保留旧版。安装好的插件和默认编辑功能支持离线工作。
+[官方目录](https://github.com/Linkangyis/KaPluginExtensionRegistry)使用 `https://raw.githubusercontent.com/Linkangyis/KaPluginExtensionRegistry/main/index.json`。首次启用原生扩展前请核对独立发布页的指纹。[CDR 扩展安装与迁移](../cdr-export.md)。
+
+进入 **扩展中心 → 设置 → 扩展源**，每行输入一个 HTTPS 索引，点右下角的 **应用**。切换分类会保留输入，点 **取消** 放弃未应用的更改。**恢复默认** 会填回默认地址，点 **应用** 后生效。可以使用 GitHub raw 托管 JSON 和独立仓库的版本附件。浏览器版的服务器须允许跨域获取。桌面版走本机下载接口，通常要求同源下载。GitHub 目录可使用 GitHub Release 附件地址。开发环境还可使用回环地址。点击刷新后才访问网络，下载失败保留旧版。安装好的插件和默认编辑功能支持离线工作。
 
 ```json
 {"version":1,"extensions":[

@@ -89,7 +89,7 @@ window.__KAP_HOST__ = {
 
 - `POST /__kap/files/import`，JSON `{path}`，响应 `{ticket,url,name,mime,size}`。传入显式本机绝对路径；票据 15 分钟有效，最多 128 个，保持原文件句柄。`GET url` 需要 Bearer，返回原始二进制；前端 fetch 后转 Blob URL 使用。
 - `POST /__kap/files/export?filename=...&outputPath=...&overwrite=false`，请求体为原始二进制，响应 `{path,size}`。filename 必填。省略 outputPath 时在对应的分类目录或默认导出目录生成带时间和随机后缀的唯一文件名。显式路径已存在默认返回 `OUTPUT_EXISTS`，只有 overwrite=true 才替换。
-- 支持 JSON、ZIP、KAPROJ、SVG、DXF、AI、CDR、TIF、PNG、JPEG、WebP、GLB、CSV、HTML、MP4 和 PDF。导入上限为 256 MiB，流式导出上限为 2 GiB。导出前检查目录链接与文件名，禁止写入参考项目和静态资源目录。
+- 支持 JSON、ZIP、KAPROJ、SVG、DXF、AI、CDR（需独立扩展）、TIF、PNG、JPEG、WebP、GLB、CSV、HTML、MP4 和 PDF。导入上限为 256 MiB，流式导出上限为 2 GiB。导出前检查目录链接与文件名，禁止写入参考项目和静态资源目录。
 - 导出先写同目录临时文件、同步并关闭，再执行同目录原子替换；失败清理临时文件。显式输出文件夹须已存在，不静默覆盖现有文件。
 
 文件错误通过 `{error:{code,message}}` 返回，HTTP 为 400/401/403/404；领域工具错误使用工具调用响应的 error，并映射为 MCP `isError:true`，不能仅检查 HTTP 200。

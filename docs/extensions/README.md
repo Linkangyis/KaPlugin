@@ -12,6 +12,8 @@
 
 ### 管理扩展源
 
+编辑器已预设[官方扩展目录](https://github.com/Linkangyis/KaPluginExtensionRegistry)。需要 [CorelDRAW Exporter](../cdr-export.md) 时在 **浏览** 页点击 **刷新**。该扩展独立发布，需用户授权。
+
 在 **扩展中心 → 设置**，从左侧选择 **扩展源**。修改地址后点 **应用**，再切换到 **浏览** 刷新目录。开发模式、安全模式和工程必检项都可以从左侧进入。
 
 ![扩展中心设置，左侧选择分类，底部应用修改](../images/extension-settings.png)

@@ -123,7 +123,7 @@
 | 文件 | 用途 |
 |---|---|
 | `print-front.pdf` / `print-back.pdf` | 每页一块真实尺寸板材的正反印刷；两份页码一一对应。RGB，无红色切割刀线。 |
-| `sheets/001/CUT.svg`、`CUT.dxf`、`CUT.ai`、可选的 `CUT.cdr` | 同一块板的可用刀线格式，选用设备支持的一种。激光模式已补偿刀缝，模切模式为名义几何。 |
+| `sheets/001/CUT.svg`、`CUT.dxf`、`CUT.ai`、[安装独立扩展](cdr-export.md)后提供的 `CUT.cdr` | 同一块板的可用刀线格式，选用设备支持的一种。激光模式已补偿刀缝，模切模式为名义几何。 |
 | `sheets/001/print-front.tif`、`print-back.tif` | 这块板的正反印刷文件。 |
 | `sheets/001/print-*-preview.png` 等 | 检查用缩略图，不用于生产打印。 |
 | `BOM.csv` | 零件编号、名称、模块、数量、尺寸、板厚和材质。每个工程零件一份；批量数量由制造方另行安排。 |

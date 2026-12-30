@@ -211,4 +211,4 @@ node scripts/mcp-product-check.mjs --executable .\tmp\portable\KaPluginEditor\Ka
 法线凹凸、灰度高度图和可选印刷明暗请见[法线系统](normal-maps.md)。
 
 
-每板目录现包含AI切割路径与正反TIFF印刷文件；`kap_export_sheet`支持`format:ai`。无外部转换依赖，原生CDR暂未提供。详见[生产文件格式](production-art-files.md)。
+每板目录包含 SVG、DXF、AI 刀线和正反面 TIFF。需要 CDR 时先[安装独立扩展](cdr-export.md)，再用 `kap_export_formats` 确认 `cdr` 可用。按订单要求向 `kap_export_production` 传入 `requiredFormats: ["cdr"]`，可阻止缺少该格式的生产包导出。详见[生产文件格式](production-art-files.md)。

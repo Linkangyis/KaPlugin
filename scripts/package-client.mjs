@@ -24,11 +24,31 @@ const lock=JSON.parse(await fs.readFile(path.join(root,'package-lock.json'),'utf
 for(const [relative,info]of Object.entries(lock.packages||{})){
   if(!relative.startsWith('node_modules/')||info.dev)continue;const folder=path.join(root,relative),name=relative.split('node_modules/').at(-1),licenseDir=path.join(destination,'licenses','frontend',name.replaceAll('/','_'));
   let entries;try{entries=await fs.readdir(folder,{withFileTypes:true});}catch{continue;}
-  const licenseFiles=entries.filter(e=>e.isFile()&&/^(LICEN[CS]E|COPYING|NOTICE)(\.|$)/i.test(e.name));if(licenseFiles.length){await fs.mkdir(licenseDir,{recursive:true});for(const file of licenseFiles)await fs.copyFile(path.join(folder,file.name),path.join(licenseDir,file.name));}
+  const licenseFiles=entries.filter(e=>e.isFile()&&/^(LICEN[CS]E|COPYING|NOTICE)([.-]|$)/i.test(e.name));if(licenseFiles.length){await fs.mkdir(licenseDir,{recursive:true});for(const file of licenseFiles)await fs.copyFile(path.join(folder,file.name),path.join(licenseDir,file.name));}
   const files=licenseFiles.map(f=>'licenses/frontend/'+name.replaceAll('/','_')+'/'+f.name);
+  // Some npm packages publish their notice only in a README or a source header.
+  if(!files.length&&['isarray','splaytree'].includes(name)){
+    const readme=entries.find(e=>/^readme\.md$/i.test(e.name));
+    if(!readme)throw Error('Missing license-bearing readme for '+name);
+    await fs.mkdir(licenseDir,{recursive:true});
+    await fs.copyFile(path.join(folder,readme.name),path.join(licenseDir,readme.name));
+    files.push('licenses/frontend/'+name+'/'+readme.name);
+  }
+  if(name==='clipper-lib'){
+    await fs.mkdir(licenseDir,{recursive:true});
+    for(const file of ['BSL-1.0.txt','JSBN-LICENSE.txt']){
+      await fs.copyFile(path.join(root,'scripts/notices',file),path.join(licenseDir,file));
+      files.push('licenses/frontend/'+name+'/'+file);
+    }
+    const source=await fs.readFile(path.join(folder,'clipper.js'),'utf8');
+    const header=source.split(/^\(function\s*\(\)/m)[0];
+    if(!header.includes('Angus Johnson')||header.length===source.length)throw Error('Missing Clipper copyright notices');
+    await fs.writeFile(path.join(licenseDir,'NOTICE.txt'),header);
+    files.push('licenses/frontend/'+name+'/NOTICE.txt');
+  }
   // Distribute the exact unmodified MPL component source alongside its bundled worker.
   if(name==='mediabunny'){await fs.cp(path.join(folder,'src'),path.join(licenseDir,'src'),{recursive:true,force:true});await fs.copyFile(path.join(folder,'package.json'),path.join(licenseDir,'package.json'));files.push('licenses/frontend/mediabunny/src');}
-  notices.push({name,version:info.version,license:info.license||'see package license',files});
+  notices.push({name,version:info.version,license:name==='clipper-lib'?'BSL-1.0 and JSBN notice':info.license||'see package license',files});
 }
 await fs.writeFile(path.join(destination,'THIRD_PARTY_NOTICES.md'),'# Third-party front-end dependencies\n\n'+notices.map(n=>`- ${n.name} ${n.version} — ${n.license}${n.files.length?'; '+n.files.join(', '):''}`).join('\n')+'\n\nPoly Haven texture assets — CC0-1.0. Original asset maps are bundled offline; source authors, URLs and checksums are in static/materials/polyhaven/sources.json, with license details in static/materials/polyhaven/LICENSE.txt. No endorsement by Poly Haven is implied.\n\nNative dependency notices are in licenses/.\n');
 const catalog=JSON.parse(await fs.readFile(path.join(destination,'static','tool-catalog.json'),'utf8'));
@@ -40,7 +60,7 @@ const digest=async name=>{const bytes=await fs.readFile(path.join(destination,na
 const staticPaths=[];
 async function collectStatic(relative){for(const entry of await fs.readdir(path.join(root,'dist',relative),{withFileTypes:true})){const name=path.posix.join(relative,entry.name);if(entry.isDirectory())await collectStatic(name);else staticPaths.push('static/'+name);}}
 await collectStatic('');
-const files=await Promise.all([...staticPaths,'LICENSE','LICENSING.md','THIRD_PARTY_NOTICES.md','mcp-config.toml',sourceBundle.path,'docs/gear-release-status.md'].map(digest));
+const files=await Promise.all([...staticPaths,'LICENSE','LICENSING.md','THIRD_PARTY_NOTICES.md','mcp-config.toml',sourceBundle.path,'docs/gear-release-status.md','docs/releases/v'+lock.version+'.md'].map(digest));
 const buildId=execFileSync('git',['rev-parse','--short','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 await fs.writeFile(path.join(destination,'frontend-manifest.json'),JSON.stringify({app:'KaPlugin Editor',version:lock.version,buildId,builtAt:new Date().toISOString(),toolCount:catalog.length,sourceRoot:portable?'source/KaPluginEditor-source.zip':root,files},null,2));
 console.log(`Packaged ${catalog.length} tools and offline frontend at ${destination}`);

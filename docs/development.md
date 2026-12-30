@@ -28,8 +28,12 @@ npm run dev
 
 ```powershell
 npm run catalog
+npm run ext:docs
 npm run test:ci
 npm run build
+npm run ext:examples
+npm run test:extensions
+npm run test:settings
 npm run package:windows
 ```
 
@@ -50,7 +54,7 @@ node scripts/delivery-native-smoke.mjs tmp/portable/KaPluginEditor
 
 ### 许可与对应源码
 
-根目录 LICENSE 适用于自有代码。基础版独立构建，无需任何扩展。内附源码包和便携目录校验基础许可证并排除转换器。旧版授权记录见[许可说明](../LICENSING.md)。
+根目录 LICENSE 适用于自有代码。基础版独立构建，无需任何扩展。构建脚本收集依赖包内的授权文件和 README，并从 `scripts/notices/` 补充 Clipper 与 JSBN 的声明。独立 CDR 扩展的[源码与构建说明](https://github.com/Linkangyis/KaPluginCorelDRAW/tree/v1.0.0)单独维护。内附源码包和便携目录校验基础许可证并排除转换器。旧版授权记录见[许可说明](../LICENSING.md)。
 
 运行 `npm run ext:docs`、`npm run ext:examples`、`npm run build` 和 `npm run test:extensions` 校验 SDK 和示例。独立扩展测试需要设置 KA_CDR_PACKAGE 指向自己核对并信任的本地包，并将 KA_CDR_SHA256 设为独立核对的 64 位十六进制摘要，再用 `node scripts/test-ext-native.mjs --executable tmp/portable/KaPluginEditor/KaPluginEditor.exe` 启动隔离测试。该命令会在测试工作区自动同意包权限，仅供受信任的开发者夹具使用。
 
