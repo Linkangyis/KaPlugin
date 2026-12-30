@@ -6,7 +6,7 @@
 
 ## 安装和配置
 
-1. 使用 **KaPlugin Editor v0.2.1 重发版 · EXT 1.3** 或兼容新版，按 **Ctrl+Shift+X → 浏览 → 刷新**。选择 **CMYK 印刷导出**，点 **下载并检查**。离线使用时从[独立发布页](https://github.com/Linkangyis/KaPluginCMYK/releases/tag/v1.1.0)下载 `kaplugin.cmyk.kaext`，选择 **从文件安装**。
+1. 使用 **KaPlugin Editor v0.2.1 · EXT 1.3** 或兼容新版，按 **Ctrl+Shift+X → 浏览 → 刷新**。选择 **CMYK 印刷导出**，点 **下载并检查**。离线使用时从[独立发布页](https://github.com/Linkangyis/KaPluginCMYK/releases/tag/v1.1.0)下载 `kaplugin.cmyk.kaext`，选择 **从文件安装**。
 2. 核对发布者 KaPlugin、标识 `kaplugin.cmyk`、包摘要与权限。v1.1.0 的签名公钥 SHA-256 为 `454986e84e197466751b893811adad0627d73e8a25ca5ab99c4e86db69135dda`。从旧版升级请重新导入印厂配置。插件直接在编辑器页面运行，自行启动分色线程、嵌入 ICC 并编码。扩展申请读取图块、生产输出、导入用户选择的配置文件与只读 MCP 查询。无需启动外部程序。
 3. 进入 **已安装 → CMYK 印刷导出 → 设置**。默认配置为 FOGRA39L Coated。使用印厂指定的配置时点 **导入印厂 ICC…**，选择印厂提供的 CMYK 输出配置（ICC v2/v4 或 ICM）。不接受显示器、RGB 或损坏的配置。验证通过后设置在本机生效，可恢复内置配置。
 4. 选择相对比色（默认）或感知，确认黑点补偿和纯黑选项。默认把所有纯黑像素设为 C0 M0 Y0 K100，包括照片中的纯黑。要完全遵循 ICC，请关闭纯黑选项。一次导出中所有板材共用一份 ICC，需要不同纸张曲线时请分批输出。
