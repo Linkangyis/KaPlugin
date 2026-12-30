@@ -40,9 +40,5 @@ jobs:
           test -s "$notes"
           archive="KaPluginEditor-$tag-windows-x64.zip"
           (cd packages && sha256sum -c "$archive.sha256" && unzip -tq "$archive")
-          title="KaPlugin Editor $tag"
-          if [[ "$tag" == 'v0.2.0' ]]; then
-            title="$title · 扩展中心、全局配置与独立 CDR 导出"
-          fi
           gh release create "$tag" "packages/$archive" "packages/$archive.sha256" \
-            --verify-tag --title "$title" --notes-file "$notes" --latest
+            --verify-tag --title "KaPlugin Editor $tag" --notes-file "$notes" --latest
