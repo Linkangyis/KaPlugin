@@ -151,15 +151,14 @@ func windowSystemCommand(command string, state nativeWindowState) uintptr {
 // for the monitor DPI. A nonzero top inset can expose Win10 caption buttons.
 func customFrameCalc(hwnd, lParam uintptr, original func() uintptr) uintptr {
 	bounds := (*panelRect)(unsafe.Pointer(lParam))
-	top, bottom := bounds.Top, bounds.Bottom
+	outer := *bounds
 	original()
-	bounds.Top = customClientTop(top, bottom, bounds.Bottom, windowState(hwnd).Maximized)
-	return 0
-}
-
-func customClientTop(top, bottom, clientBottom int32, maximized bool) int32 {
-	if maximized {
-		return top + max(0, bottom-clientBottom)
+	if windowState(hwnd).Maximized {
+		// WM_GETMINMAXINFO already fits the outer frame to rcWork.
+		// Do not subtract the invisible resize border again when zoomed.
+		*bounds = outer
+	} else {
+		bounds.Top = outer.Top
 	}
-	return top
+	return 0
 }

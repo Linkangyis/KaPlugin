@@ -295,10 +295,15 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 		case panelMinMax:
 			if lParam != 0 {
 				nativeCallWndProc.Call(original, handle, uintptr(message), wParam, lParam)
-				limits := (*[10]int32)(unsafe.Pointer(lParam))
-				limits[6], limits[7] = 1024, 680
+				applyFrameLimits(hwnd, lParam, 1024, 680)
 				return 0
 			}
+		case nativeWMWindowPosChanging:
+			result, _, _ := nativeCallWndProc.Call(original, handle, uintptr(message), wParam, lParam)
+			fitMaximizedPosition(hwnd, lParam)
+			return result
+		case nativeWMSettingChange, nativeWMDisplayChange:
+			refreshMaximizedFrame(hwnd)
 		case panelDPIChanged:
 			if lParam != 0 {
 				placePanel(hwnd, *(*panelRect)(unsafe.Pointer(lParam)))

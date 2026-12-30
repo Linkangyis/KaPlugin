@@ -9,6 +9,10 @@ using System.Collections.Generic;
 public static class KaFrameProbe {
     public struct Rect { public int left,top,right,bottom; }
     public struct Point { public int x,y; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct MonitorInfo { public uint size; public Rect screen,work; public uint flags; }
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+    [DllImport("user32.dll")] static extern bool GetMonitorInfoW(IntPtr monitor, ref MonitorInfo info);
     public delegate bool EnumProc(IntPtr hwnd,IntPtr arg);
     [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc,IntPtr arg);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out int pid);
@@ -66,8 +70,14 @@ public static class KaFrameProbe {
                 IntPtr owner=GetWindow(hwnd,4); // GW_OWNER
                 int top=origin.y-frame.top,bottom=frame.bottom-origin.y-client.bottom;
                 int left=origin.x-frame.left,right=frame.right-origin.x-client.right;
+                MonitorInfo mi=new MonitorInfo{size=(uint)Marshal.SizeOf<MonitorInfo>()};
+                if(!GetMonitorInfoW(MonitorFromWindow(hwnd,2),ref mi))throw new InvalidOperationException("Missing work area");
                 list.Add(new{
                     role,top,bottom,left,right,maximized=IsZoomed(hwnd),
+                    work=new[]{mi.work.left,mi.work.top,mi.work.right,mi.work.bottom},
+                    screen=new[]{mi.screen.left,mi.screen.top,mi.screen.right,mi.screen.bottom},
+                    windowRect=new[]{frame.left,frame.top,frame.right,frame.bottom},
+                    content=new[]{origin.x,origin.y,origin.x+client.right,origin.y+client.bottom},
                     handle=hwnd.ToInt64(),owner=owner.ToInt64(),foreground=GetForegroundWindow()==hwnd,
                     topmost=(GetWindowLongPtrW(hwnd,-20).ToInt64()&8)!=0,
                     minimizeBox=(style&0x00020000)!=0,

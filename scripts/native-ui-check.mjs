@@ -43,7 +43,13 @@ function inspectFrames(session,mainMaximized=false,panelMaximized=null,{count=pa
     assert.equal(frame.popup,true,detail);
     assert.equal(frame.resize,true,detail);
     assert.equal(frame.maximized,frame.role==='KaPluginEditor.Main'?mainMaximized:panelMaximized,detail);
-    assert.equal(frame.top,frame.maximized?frame.bottom:0,detail);
+    if(frame.maximized){
+      // The visible client fills rcWork on the current monitor. An auto-hide
+      // appbar can reserve up to two physical pixels to reveal itself.
+      const gaps=frame.work.map((edge,i)=>(frame.content[i]-edge)*(i<2?1:-1));
+      assert.ok(gaps.every((gap,i)=>gap>=0&&gap<=(frame.work[i]===frame.screen[i]?2:0)),detail);
+      assert.deepEqual(frame.windowRect,frame.content,detail);
+    }else assert.equal(frame.top,0,detail);
     assert.equal(frame.closeHit,1,detail); // HTCLIENT, never HTCLOSE
     if(!frame.maximized){
       assert.equal(frame.leftHit,10,detail); // HTLEFT
@@ -323,7 +329,7 @@ try{
   await first.page.waitForFunction(async()=>!(await window.kapHostWindowCommand('ready')).maximized);
   inspectFrames(first);
   check('Main and panel HWNDs have no caption, keep resize borders and target the custom controls before and after maximize');
-  check('Native maximize and restore commands complete through the real HWND');
+  check('Maximized main and panel HWNDs fill the monitor work area without covering the taskbar');
   const projectPrompt=await openPanel(first,'.document-tab.active .document-tab-close','关闭工程',first.page,true);
   inspectFrames(first,false,false,{messages:1});
   await finish(projectPrompt,'.native-controls [data-window=close]');

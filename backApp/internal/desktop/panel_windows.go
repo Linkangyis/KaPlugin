@@ -251,14 +251,8 @@ func panelDPI(hwnd uintptr) int32 {
 }
 func panelWorkArea(rect panelRect) panelRect {
 	monitor, _, _ := panelMonitor.Call(uintptr(unsafe.Pointer(&rect)), 2)
-	var info struct {
-		Size         uint32
-		Bounds, Work panelRect
-		Flags        uint32
-	}
-	info.Size = uint32(unsafe.Sizeof(info))
-	ok, _, _ := panelMonitorWorkArea.Call(monitor, uintptr(unsafe.Pointer(&info)))
-	if ok == 0 {
+	info, valid := monitorGeometry(monitor)
+	if !valid {
 		width, _, _ := iconSystemMetric.Call(0)
 		height, _, _ := iconSystemMetric.Call(1)
 		return panelRect{0, 0, int32(width), int32(height)}
@@ -358,11 +352,16 @@ func panelWndProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uintptr 
 	case panelMinMax:
 		if lParam != 0 {
 			result := base()
-			minSize := (*[10]int32)(unsafe.Pointer(lParam))
 			dpi := panelDPI(hwnd)
-			minSize[6], minSize[7] = 340*dpi/96, 155*dpi/96
+			applyFrameLimits(hwnd, lParam, 340*dpi/96, 155*dpi/96)
 			return result
 		}
+	case nativeWMWindowPosChanging:
+		result := base()
+		fitMaximizedPosition(hwnd, lParam)
+		return result
+	case nativeWMSettingChange, nativeWMDisplayChange:
+		refreshMaximizedFrame(hwnd)
 	case panelDPIChanged:
 		if lParam != 0 {
 			placePanel(hwnd, *(*panelRect)(unsafe.Pointer(lParam)))

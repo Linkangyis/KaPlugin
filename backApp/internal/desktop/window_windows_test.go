@@ -71,16 +71,28 @@ func TestMessageSystemCommands(t *testing.T) {
 	}
 }
 
-func TestCaptionTopAtDifferentDPIAndMonitorOffsets(t *testing.T) {
-	for _, top := range []int32{0, -1440, 72} {
-		for _, inset := range []int32{0, 7, 9, 11, 15, 22} {
-			bottom := top + 900
-			if y := customClientTop(top, bottom, bottom-inset, false); y != top {
-				t.Fatalf("restored top must have no non-client strip: %d vs %d", y, top)
-			}
-			if y := customClientTop(top, bottom, bottom-inset, true); y != top+inset {
-				t.Fatalf("maximized frame must compensate only the sizing border: %d vs %d", y, top+inset)
-			}
+func TestMaximizedFrameRespectsTaskbarAndMonitorOrigin(t *testing.T) {
+	for _, tc := range []struct {
+		bounds, work           panelRect
+		edges                  uint32
+		wantPosition, wantSize framePoint
+	}{
+		{panelRect{0, 0, 2560, 1440}, panelRect{0, 0, 2560, 1392}, 0, framePoint{0, 0}, framePoint{2560, 1392}},
+		{panelRect{-2560, 0, 0, 1600}, panelRect{-2560, 0, 0, 1540}, 0, framePoint{0, 0}, framePoint{2560, 1540}},
+		{panelRect{-1920, 0, 0, 1080}, panelRect{-1848, 0, 0, 1080}, 0, framePoint{72, 0}, framePoint{1848, 1080}},
+		{panelRect{0, -1440, 2560, 0}, panelRect{0, -1380, 2560, 0}, 0, framePoint{0, 60}, framePoint{2560, 1380}},
+		{panelRect{1920, -120, 3840, 960}, panelRect{1920, -120, 3780, 960}, 0, framePoint{0, 0}, framePoint{1860, 1080}},
+		{panelRect{0, 0, 800, 600}, panelRect{0, 0, 800, 560}, 0, framePoint{0, 0}, framePoint{800, 560}},
+		{panelRect{0, 0, 1920, 1080}, panelRect{0, 0, 1920, 1080}, 8, framePoint{0, 0}, framePoint{1920, 1078}},
+		{panelRect{-1600, 0, 0, 900}, panelRect{-1600, 0, 0, 900}, 1, framePoint{2, 0}, framePoint{1598, 900}},
+	} {
+		info := frameMonitor{Bounds: tc.bounds, Work: tc.work}
+		limits := frameLimits{MinTrackSize: framePoint{1024, 680}, MaxTrackSize: framePoint{5120, 2880}}
+		limits.fit(info.Bounds, maximizedArea(info, tc.edges))
+		if limits.MaxSize != tc.wantSize || limits.MaxPosition != tc.wantPosition ||
+			limits.MinTrackSize.X > tc.wantSize.X || limits.MinTrackSize.Y > tc.wantSize.Y ||
+			limits.MaxTrackSize != (framePoint{5120, 2880}) {
+			t.Errorf("monitor %+v: unexpected limits %+v", tc, limits)
 		}
 	}
 }
