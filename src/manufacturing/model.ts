@@ -1,3 +1,4 @@
+import {linkDiagnostics} from '../projection/links'
 import ClipperLib from 'clipper-lib';
 import * as THREE from 'three';
 import type {Project,Part,Vec2,ManufacturingSettings,CutLayout,SheetPlacement,Diagnostic} from '../core/types';
@@ -97,6 +98,7 @@ export function productionPreflight(project:Project,layout=project.layout,checkL
    try{offsetProfile(p,m.process==='laser'?m.kerf/2:0);}catch(e:any){add('error',e.code,e.message,p.id);}
  }
  const assigned=new Set(project.steps.flatMap(s=>s.partIds));for(const p of project.parts)if(!assigned.has(p.id))add('warning','PART_WITHOUT_STEP',`${p.code} 尚未编入装配步骤`,p.id);
+ if(checkLegacyJoints)issues.push(...linkDiagnostics(project))
  for(const joint of checkLegacyJoints?project.joints:[]){
      try{const check=jointCheck(project,joint);if(joint.type==='glue'){if(!check.anchorAligned)issues.push({severity:'error',code:'JOINT_ALIGNMENT_FAILED',message:`${joint.name} 胶接锚点未贴合`,jointId:joint.id});continue;}if(joint.tab){if(joint.type!=='tab-slot')issues.push({severity:'error',code:'JOINT_SECTION_UNSUPPORTED',message:`${joint.name} 的截面参数不属于已支持的正交插舌/闭槽连接`,jointId:joint.id});else if(!check.anchorAligned||!check.orientationValid||check.insertionDirectionValid!==true||check.fitsSlot!==true||check.passesThroughHost!==true)issues.push({severity:'error',code:'JOINT_FIT_FAILED',message:`${joint.name} 未通过插接检查：锚点${check.anchorAligned?'已对齐':'未对齐'}、方向${check.orientationValid&&check.insertionDirectionValid?'正确':'错误'}、截面${check.fitsSlot?'可通过':'不匹配'}、深度${check.passesThroughHost?'贯穿':'不足'}。`,jointId:joint.id});}
      else{if(!check.anchorAligned||!check.orientationValid)issues.push({severity:'error',code:'JOINT_ALIGNMENT_FAILED',message:`${joint.name} 锚点或板面方向不匹配`,jointId:joint.id});issues.push({severity:'warning',code:'JOINT_SECTION_UNVERIFIED',message:`${joint.name} 仅检查了锚点与板面方向，缺少插舌截面参数；槽宽、插入方向和贯穿深度未经完整验证，生产前需试插。`,jointId:joint.id});}}

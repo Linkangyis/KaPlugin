@@ -1,3 +1,4 @@
+import {projectionExample} from '../projection/example'
 import Ajv from 'ajv';
 import {pref,guideOptions,seedBlankProject,startupView} from '../editor/preferences'
 import {registry,tools as extTools} from '../extensions/registry';
@@ -101,6 +102,7 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    if(name==='kap_project_create')return engine.createBlank(args.name,seedBlankProject,startupView())
    if(!ioNames.has(name))return engine.execute(name,args);
    if(name==='kap_load_example'){
+     if(args.preset==='projection')return engine.execute('kap_project_import_data',{project:projectionExample()})
      if(args.preset==='gear-slider')return createGearMechanismDemo(engine,progress);
      if(args.preset?.startsWith('gear-'))return createG2MechanismDemo(engine,args.preset.slice(5) as G2DemoKind,progress);
      const project=args.preset==='validated-house'?{...createValidationDemo(),id:newId('project')}:await loadExample();return engine.execute('kap_project_import_data',{project});

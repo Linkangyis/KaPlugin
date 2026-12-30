@@ -28,13 +28,13 @@ assert.equal(await hash(native.executable), native.executableSHA256);
 assert.equal(await hash('WebView2Loader.dll'), native.webView2LoaderSHA256);
 assert.equal(new Set(catalog.map(tool => tool.name)).size, ui.toolCount);
 assert.equal(catalog.length, ui.toolCount);
-for (const name of ['kap_export_formats','kap_extension_tools','kap_extension_invoke','kap_scene_query','kap_export_production','kap_export_production_status','kap_mechanism_physics_check']) {
+for (const name of ['kap_tab_detect','kap_projection_preview','kap_projection_apply','kap_projection_list','kap_projection_check','kap_projection_update','kap_projection_detach','kap_export_formats','kap_extension_tools','kap_extension_invoke','kap_scene_query','kap_export_production','kap_export_production_status','kap_mechanism_physics_check']) {
   assert.ok(catalog.some(tool => tool.name === name), name);
 }
 for (const item of ui.files) assert.equal(await hash(item.path), item.sha256, item.path);
 assert.ok(!Object.keys(source.files).some(name=>name.startsWith('src/vendor/ccx-writer/')||name==='test/helpers/corel-cut-audit.mjs'),'converter leaked into editor');
 assert.ok(!await stat(resolve(app,'licenses/frontend/ccx-writer-ts')).catch(()=>null),'converter must be separate');
-for (const file of ['KaPluginEditor.ico','licenses/WebView2-LICENSE.txt','licenses/frontend/clipper-lib/NOTICE.txt','licenses/frontend/clipper-lib/BSL-1.0.txt','licenses/frontend/clipper-lib/JSBN-LICENSE.txt','licenses/frontend/stackblur-canvas/LICENSE-MIT.txt','docs/releases/v'+version+'.md','docs/extensions/README.md','examples/packages/examples.board.kaext','sdk/index.d.ts','cli/kap-ext.mjs','docs/getting-started.md','docs/mixed-stock-house.kaproj','source/KaPluginEditor-source.zip','static/index.html']) {
+for (const file of ['KaPluginEditor.ico','licenses/WebView2-LICENSE.txt','licenses/frontend/clipper-lib/NOTICE.txt','licenses/frontend/clipper-lib/BSL-1.0.txt','licenses/frontend/clipper-lib/JSBN-LICENSE.txt','licenses/frontend/stackblur-canvas/LICENSE-MIT.txt','docs/releases/v'+version+'.md','docs/extensions/README.md','examples/packages/examples.board.kaext','examples/packages/examples.projection.kaext','docs/extensions/projection.md','docs/images/projection.png','sdk/index.d.ts','cli/kap-ext.mjs','docs/getting-started.md','docs/mixed-stock-house.kaproj','source/KaPluginEditor-source.zip','static/index.html']) {
   assert.ok((await stat(resolve(app,file))).size > 0, file);
 }
 console.log('Verified Windows app', version, ui.buildId, ui.files.length, 'manifest files,', ui.toolCount, 'tools');

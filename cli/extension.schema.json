@@ -168,7 +168,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -301,7 +307,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -434,7 +446,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -567,7 +585,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -699,7 +723,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -831,7 +861,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -963,7 +999,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -1095,7 +1137,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -1227,7 +1275,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -1359,7 +1413,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -1491,7 +1551,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -1623,7 +1689,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -1755,7 +1827,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -1887,7 +1965,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -2019,7 +2103,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -2151,7 +2241,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -2283,7 +2379,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -2415,7 +2517,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -2547,7 +2655,13 @@
                   "right",
                   "bottom",
                   "tab",
-                  "dialog"
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
                 ]
               },
               "submenu": {
@@ -2599,6 +2713,144 @@
               "id",
               "command",
               "inputSchema"
+            ]
+          }
+        },
+        "projectionProviders": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog",
+                  "projection.toolbar",
+                  "projection.source",
+                  "projection.target",
+                  "projection.results",
+                  "projection.footer",
+                  "context.projection"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
             ]
           }
         }

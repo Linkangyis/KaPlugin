@@ -1,6 +1,6 @@
 # KaPlugin Editor MCP 工具目录
 
-共 265 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
+共 272 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
 
 ## kap_scene_query
 
@@ -841,6 +841,218 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
               "name",
               "parentId",
               "partIds"
+            ]
+          },
+          "minItems": 0
+        },
+        "projections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "partA": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "partB": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "jointIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "minItems": 0,
+                "uniqueItems": true
+              },
+              "roots": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1
+              },
+              "shapes": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "minItems": 3,
+                  "maxItems": 10000
+                },
+                "minItems": 0,
+                "maxItems": 1000
+              },
+              "voids": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "minItems": 3,
+                    "maxItems": 10000
+                  },
+                  "minItems": 0,
+                  "maxItems": 1000
+                },
+                "minItems": 0
+              },
+              "relative": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "position": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "rotation": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                },
+                "required": [
+                  "position",
+                  "rotation"
+                ]
+              },
+              "sourceThickness": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "hostThickness": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "clearance": {
+                "type": "number",
+                "minimum": 0
+              },
+              "stockFit": {
+                "type": "boolean"
+              },
+              "stockKey": {
+                "type": "string"
+              },
+              "edge": {
+                "type": "boolean"
+              },
+              "relief": {
+                "type": "boolean"
+              },
+              "referenceOnly": {
+                "type": "boolean"
+              },
+              "positioned": {
+                "type": "boolean"
+              },
+              "cuts": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "minItems": 3,
+                  "maxItems": 10000
+                },
+                "minItems": 0,
+                "maxItems": 1000
+              },
+              "edgeBefore": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 3,
+                "maxItems": 10000
+              },
+              "edgeAfter": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 3,
+                "maxItems": 10000
+              }
+            },
+            "required": [
+              "id",
+              "partA",
+              "partB",
+              "jointIds",
+              "roots",
+              "shapes",
+              "voids",
+              "relative",
+              "sourceThickness",
+              "hostThickness",
+              "clearance",
+              "stockFit",
+              "stockKey",
+              "edge",
+              "relief",
+              "referenceOnly",
+              "positioned",
+              "cuts"
             ]
           },
           "minItems": 0
@@ -10125,6 +10337,609 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
   "required": [
     "projectId",
     "changes"
+  ]
+}
+```
+
+## kap_tab_detect
+
+识别板件局部 XY 外轮廓中的插舌，返回可选 ID、宽、深、板厚、中心距及间距。异形舌可给出有向根部两端。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partA": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 1,
+      "description": "A 局部毫米根部端点对，按外轮廓逆时针顺序沿舌尖行进。"
+    }
+  },
+  "required": [
+    "projectId",
+    "partA"
+  ]
+}
+```
+
+## kap_projection_preview
+
+只读。A 插舌沿 B 法向投影为全厚度直切孔，返回入口、出口、截面、包络、装入扫掠及问题。默认当前姿态。placement.point 为 B 局部中面毫米坐标，inclination 为板间角，rotation 为根部边在 B 内的方向角。edge 允许开边，relief 沿插入方向让位。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partA": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partB": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 1,
+      "description": "A 局部毫米根部端点对，按外轮廓逆时针顺序沿舌尖行进。"
+    },
+    "tabIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "point": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "face": {
+          "enum": [
+            "front",
+            "back"
+          ]
+        },
+        "inclination": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 90
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "reverse": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "point"
+      ]
+    },
+    "clearance": {
+      "type": "number",
+      "minimum": 0
+    },
+    "stockFit": {
+      "type": "boolean"
+    },
+    "edge": {
+      "type": "boolean"
+    },
+    "relief": {
+      "type": "boolean"
+    },
+    "projectionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "useCurrent": {
+      "type": "boolean"
+    },
+    "section": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_projection_apply
+
+按最新几何重新计算后原子开孔，默认只切 B、保留关联。moveSource 同步摆放 A，connect 在已对齐并验证配合时建立连接，referenceOnly 只留参考。需先预览核对。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "partA": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partB": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 1,
+      "description": "A 局部毫米根部端点对，按外轮廓逆时针顺序沿舌尖行进。"
+    },
+    "tabIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "point": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "face": {
+          "enum": [
+            "front",
+            "back"
+          ]
+        },
+        "inclination": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 90
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "reverse": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "point"
+      ]
+    },
+    "clearance": {
+      "type": "number",
+      "minimum": 0
+    },
+    "stockFit": {
+      "type": "boolean"
+    },
+    "edge": {
+      "type": "boolean"
+    },
+    "relief": {
+      "type": "boolean"
+    },
+    "moveSource": {
+      "type": "boolean"
+    },
+    "connect": {
+      "type": "boolean"
+    },
+    "linked": {
+      "type": "boolean"
+    },
+    "referenceOnly": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "partA",
+    "partB",
+    "expectedRevision"
+  ]
+}
+```
+
+## kap_projection_update
+
+先用 projection_preview 指定 projectionId 查看差异，按关联重算并替换原投影孔。useCurrent 跟随当前姿态，默认使用保存的相对定位。手工冲突拒绝覆盖。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "partA": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partB": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 1,
+      "description": "A 局部毫米根部端点对，按外轮廓逆时针顺序沿舌尖行进。"
+    },
+    "tabIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "point": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "face": {
+          "enum": [
+            "front",
+            "back"
+          ]
+        },
+        "inclination": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 90
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "reverse": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "point"
+      ]
+    },
+    "clearance": {
+      "type": "number",
+      "minimum": 0
+    },
+    "stockFit": {
+      "type": "boolean"
+    },
+    "edge": {
+      "type": "boolean"
+    },
+    "relief": {
+      "type": "boolean"
+    },
+    "moveSource": {
+      "type": "boolean"
+    },
+    "connect": {
+      "type": "boolean"
+    },
+    "linked": {
+      "type": "boolean"
+    },
+    "referenceOnly": {
+      "type": "boolean"
+    },
+    "projectionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "useCurrent": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId",
+    "projectionId",
+    "expectedRevision"
+  ]
+}
+```
+
+## kap_projection_detach
+
+解除投影及其派生连接，保留实际孔槽与板件位置。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "projectionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  },
+  "required": [
+    "projectId",
+    "projectionId",
+    "expectedRevision"
+  ]
+}
+```
+
+## kap_projection_list
+
+按插舌板、承接板或关联 ID 返回投影状态和连接。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partA": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partB": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "projectionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  },
+  "required": [
+    "projectId"
+  ]
+}
+```
+
+## kap_projection_check
+
+复核投影关联的切割与装入，也可按 partA 和 partB 检查拟开孔及试装结果。
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partA": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "partB": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 1,
+      "description": "A 局部毫米根部端点对，按外轮廓逆时针顺序沿舌尖行进。"
+    },
+    "tabIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "point": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "face": {
+          "enum": [
+            "front",
+            "back"
+          ]
+        },
+        "inclination": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 90
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "reverse": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "point"
+      ]
+    },
+    "clearance": {
+      "type": "number",
+      "minimum": 0
+    },
+    "stockFit": {
+      "type": "boolean"
+    },
+    "edge": {
+      "type": "boolean"
+    },
+    "relief": {
+      "type": "boolean"
+    },
+    "projectionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "useCurrent": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
   ]
 }
 ```
@@ -19893,7 +20708,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_load_example
 
-建立独立示例工程，现有工程保持可用。默认ruins是旧结构参考；validated-house是六片胶接生产样件。gear-slider为107全板件6:1齿轮滑块，gear-internal/rack/planetary/fourbar/cam为真实公共机架的内齿/齿条/行星/四杆/凸轮。机构示例通过真实kap_edit_stage逐层生成Part/stock/胶面/轴副/配方及每片装配步骤，界面显示阶段，不整包import冒充建模。返回真实IDs/阶段及装配证据；理想运动/软件资料不等于整机受载或实物生产通过。AI常规建模仍使用edit_stage分阶段操作。
+建立独立示例工程，现有工程保持可用。projection 是五舌待开孔练习，先调用 kap_projection_preview。默认ruins是旧结构参考；validated-house是六片胶接生产样件。gear-slider为107全板件6:1齿轮滑块，gear-internal/rack/planetary/fourbar/cam为真实公共机架的内齿/齿条/行星/四杆/凸轮。机构示例通过真实kap_edit_stage逐层生成Part/stock/胶面/轴副/配方及每片装配步骤，界面显示阶段，不整包import冒充建模。返回真实IDs/阶段及装配证据；理想运动/软件资料不等于整机受载或实物生产通过。AI常规建模仍使用edit_stage分阶段操作。
 
 ```json
 {
@@ -19904,6 +20719,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
       "enum": [
         "ruins",
         "validated-house",
+        "projection",
         "gear-slider",
         "gear-internal",
         "gear-rack",

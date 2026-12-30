@@ -1,5 +1,10 @@
 # 更新记录
 
+## 0.2.1 · 本机开发版
+
+- 新增原生投影开孔、五舌样例、手动试装、实际截面和关联更新。详见[使用说明](docs/releases/v0.2.1.md)。
+- 新增七个 MCP 工具。EXT 1.1 新增投影挂载点、几何查询、双画布绘制和第七个示例插件。详见[开发指南](docs/extensions/projection.md)。
+
 ## [0.2.0](https://github.com/Linkangyis/KaPlugin/releases/tag/v0.2.0) · 2026-12-30
 
 **升级提醒**　CDR 刀线改由[独立扩展](docs/cdr-export.md)生成。SVG、DXF、AI 和正反面印刷稿继续由基础版输出。[完整版本说明与迁移步骤](docs/releases/v0.2.0.md)

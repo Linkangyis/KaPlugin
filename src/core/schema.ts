@@ -46,7 +46,14 @@ export const layoutSchema:Schema=objectSchema({placements:arr(objectSchema({part
 const folderName={...name,pattern:'\\S'};
 const folderSchema=objectSchema({id:idSchema,name:folderName,parentId:nullable(idSchema),partIds:ids});
 const extensionsSchema=objectSchema({requiredChecks:ids,recipes:arr(objectSchema({id:idSchema,provider:idSchema,version:name,command:idSchema,parameters:{type:'object'},partIds:ids,fingerprint:str}))},[]);
-export const projectSchema:Schema=objectSchema({schemaVersion:{const:1},id:idSchema,name,revision:{type:'integer',minimum:0},createdAt:str,updatedAt:str,settings:objectSchema(settingsProperties),parts:arr(objectSchema({id:idSchema,...partProperties},['id',...partRequired])),folders:arr(folderSchema),modules:arr(objectSchema({id:idSchema,...moduleProperties})),joints:arr(objectSchema({id:idSchema,...jointProperties},['id',...Object.keys(jointProperties).filter(k=>k!=='tab')])),materials:arr(objectSchema({id:idSchema,...materialProperties},['id',...Object.keys(materialProperties).filter(k=>!optionalMaterialFields.has(k))])),assets:arr(objectSchema({id:idSchema,...assetProperties})),steps:arr(objectSchema({id:idSchema,...stepProperties})),cameras:arr(objectSchema({id:idSchema,...cameraProperties})),manufacturing:manufacturingSchema,stocks:arr(stockSchema),layout:layoutSchema,physics:physicsSettingsSchema,mechanics:mechanicsSchema,extensions:extensionsSchema},['schemaVersion','id','name','revision','createdAt','updatedAt','settings','parts','modules','joints','materials','assets','steps','cameras']);
+const projectionRoot={type:'array',items:vec2,minItems:2,maxItems:2}
+const projectionFields={
+ id:idSchema,partA:idSchema,partB:idSchema,jointIds:ids,roots:arr(projectionRoot,1),shapes:rings,voids:arr(rings),
+ relative:objectSchema({position:vec3,rotation:vec3}),sourceThickness:positive,hostThickness:positive,clearance:nonnegative,stockFit:bool,
+ stockKey:str,edge:bool,relief:bool,referenceOnly:bool,positioned:bool,cuts:rings,edgeBefore:ringSchema,edgeAfter:ringSchema,
+}
+const projectionSchema=objectSchema(projectionFields,Object.keys(projectionFields).filter(k=>k!=='edgeBefore'&&k!=='edgeAfter'))
+export const projectSchema:Schema=objectSchema({schemaVersion:{const:1},id:idSchema,name,revision:{type:'integer',minimum:0},createdAt:str,updatedAt:str,settings:objectSchema(settingsProperties),parts:arr(objectSchema({id:idSchema,...partProperties},['id',...partRequired])),folders:arr(folderSchema),projections:arr(projectionSchema),modules:arr(objectSchema({id:idSchema,...moduleProperties})),joints:arr(objectSchema({id:idSchema,...jointProperties},['id',...Object.keys(jointProperties).filter(k=>k!=='tab')])),materials:arr(objectSchema({id:idSchema,...materialProperties},['id',...Object.keys(materialProperties).filter(k=>!optionalMaterialFields.has(k))])),assets:arr(objectSchema({id:idSchema,...assetProperties})),steps:arr(objectSchema({id:idSchema,...stepProperties})),cameras:arr(objectSchema({id:idSchema,...cameraProperties})),manufacturing:manufacturingSchema,stocks:arr(stockSchema),layout:layoutSchema,physics:physicsSettingsSchema,mechanics:mechanicsSchema,extensions:extensionsSchema},['schemaVersion','id','name','revision','createdAt','updatedAt','settings','parts','modules','joints','materials','assets','steps','cameras']);
 export const viewProperties={mode:choices('3d','2d','split'),tool:choices('select','translate','rotate','scale'),space:choices('world','local'),materialMode:choices('printed','paper','modules'),explosion:{type:'number',minimum:0,maximum:1},labels:bool,grid:bool,cameraId:nullable(idSchema),autoSelect:bool,showTransform:bool,mechanismGuides:bool};
 export const playbackProperties={playing:bool,time:nonnegative,stepId:nullable(idSchema)};
 export const workspaceSchema=objectSchema({projects:arr(projectSchema),activeProjectId:nullable(idSchema),selection:ids,view:objectSchema(viewProperties,Object.keys(viewProperties).filter(k=>k!=='autoSelect'&&k!=='showTransform'&&k!=='mechanismGuides')),playback:objectSchema(playbackProperties)});
@@ -137,6 +144,19 @@ tool('batch','以单事务执行多条领域命令；任意失败完整回滚、
 tool('edit_stage','提交一个可见的建模阶段（如底座、墙体、屋顶），最多 50 条领域写操作。阶段内原子执行并形成一条撤销记录；成功返回后再创建下一层。必须传当前 expectedRevision；as / $ref 支持引用本阶段前序新建对象。返回精简 ID 映射与变化零件；不支持嵌套阶段、导入、生命周期、视图和文件操作。',{label:{...name,pattern:'\\S'},commands:{type:'array',minItems:1,maxItems:50,items:commandSchema}},['expectedRevision','label','commands']);
 tool('settings_update','更新毫米工程设置。',{changes:objectSchema(settingsProperties,[])},['changes']);
 
+const projectionPair={partA:idSchema,partB:idSchema}
+const projectionQuery={...projectionPair,projectionId:idSchema}
+const projectionInputs={...projectionPair,roots:{...arr(projectionRoot,1),description:'A 局部毫米根部端点对，按外轮廓逆时针顺序沿舌尖行进。'},tabIds:ids,
+ placement:objectSchema({point:vec2,face:choices('front','back'),inclination:{type:'number',exclusiveMinimum:0,maximum:90},rotation:num,reverse:bool},['point']),
+ clearance:nonnegative,stockFit:bool,edge:bool,relief:bool}
+const projectionWrite={...projectionInputs,moveSource:bool,connect:bool,linked:bool,referenceOnly:bool}
+tool('tab_detect','识别板件局部 XY 外轮廓中的插舌，返回可选 ID、宽、深、板厚、中心距及间距。异形舌可给出有向根部两端。',{partA:idSchema,roots:projectionInputs.roots},['partA'],true)
+tool('projection_preview','只读。A 插舌沿 B 法向投影为全厚度直切孔，返回入口、出口、截面、包络、装入扫掠及问题。默认当前姿态。placement.point 为 B 局部中面毫米坐标，inclination 为板间角，rotation 为根部边在 B 内的方向角。edge 允许开边，relief 沿插入方向让位。',{...projectionInputs,projectionId:idSchema,useCurrent:bool,section:{type:'number',minimum:0,maximum:1}},[],true)
+tool('projection_apply','按最新几何重新计算后原子开孔，默认只切 B、保留关联。moveSource 同步摆放 A，connect 在已对齐并验证配合时建立连接，referenceOnly 只留参考。需先预览核对。',projectionWrite,['partA','partB','expectedRevision'])
+tool('projection_update','先用 projection_preview 指定 projectionId 查看差异，按关联重算并替换原投影孔。useCurrent 跟随当前姿态，默认使用保存的相对定位。手工冲突拒绝覆盖。',{...projectionWrite,projectionId:idSchema,useCurrent:bool},['projectionId','expectedRevision'])
+tool('projection_detach','解除投影及其派生连接，保留实际孔槽与板件位置。',{projectionId:idSchema},['projectionId','expectedRevision'])
+tool('projection_list','按插舌板、承接板或关联 ID 返回投影状态和连接。',projectionQuery,[],true)
+tool('projection_check','复核投影关联的切割与装入，也可按 partA 和 partB 检查拟开孔及试装结果。',{...projectionInputs,projectionId:idSchema,useCurrent:bool},[],true)
 DOMAIN_TOOLS.push(...MECHANICS_TOOLS,...G2_TOOLS);
 const ajv=new Ajv({allErrors:true,strict:true});
 export const validateProjectSchema=ajv.compile(projectSchema);

@@ -18,7 +18,7 @@ export const genericFormats=[
 ]
 export const tools=EXT_TOOLS
 function fingerprint(parts:any[]){return sha(new TextEncoder().encode(JSON.stringify(parts)))}
-const grants:Partial<Record<Kind,string>>={mcp:'mcp',timeline:'ui.contribute',validators:'production.inspect',exporters:'production.write',productionPackage:'production.write',tutorial:'production.write',importers:'files.import',canvas2D:'canvas.draw',viewport3D:'canvas.draw',menus:'ui.contribute',views:'ui.contribute',keybindings:'ui.contribute'}
+const grants:Partial<Record<Kind,string>>={projectionProviders:'project.read',mcp:'mcp',timeline:'ui.contribute',validators:'production.inspect',exporters:'production.write',productionPackage:'production.write',tutorial:'production.write',importers:'files.import',canvas2D:'canvas.draw',viewport3D:'canvas.draw',menus:'ui.contribute',views:'ui.contribute',keybindings:'ui.contribute'}
 const ajv=new Ajv({strict:false,allErrors:true,ownProperties:true,addUsedSchema:false})
 export class Installed {
  worker?:Worker
@@ -27,6 +27,8 @@ export class Installed {
  storage:Record<string,any>={}
  module?:PackageData
  running=0
+ waitingForEditor=false
+ inWriteCommand=false
  lastMS=0
  calls=0
  logs:{time:string;message:string;level:string}[]=[]
@@ -64,6 +66,7 @@ export class Installed {
   const work=this.serial.then(async()=>{
    const worker=this.worker
    if(!worker)throw error('插件未运行 '+this.id)
+   this.inWriteCommand=request.type==='command'&&!request.readonly
    const id=++this.index,started=performance.now(),canRead=this.has('project.read'),p=request.project??(canRead?this.owner.engine?.activeProject:undefined)
    const selection=canRead?this.owner.engine?.selectionIds:[]
    const project=p&&canRead? {...p,assets:p.assets.map(({dataUrl,...meta})=>meta)}:undefined
@@ -100,24 +103,30 @@ export class Installed {
     if(request.readonly&&response.actions.some((a:UIAction)=>['selection','edit'].includes(a.kind)))throw error('只读回调不能修改工程')
     for(const action of response.actions){
      const {kind,payload}=action
-     if(kind==='edit'){
+     if(kind==='projectionOpen'){
+      this.require('ui.contribute');this.require('project.read')
+      if(request.readonly)throw error('只读回调不能打开投影窗口')
+      this.owner.ui?.apply(this,action)
+     }else if(kind==='edit'){
       this.require('project.write')
       if(!p)throw error('没有活动工程')
-      await this.owner.edit(this,p,request,payload)
+      this.waitingForEditor=true
+      try{await this.owner.edit(this,p,request,payload)}finally{this.waitingForEditor=false}
      }else if(kind==='storage'){
       this.require('storage')
       if(!safeKey(payload.key))throw error('无效的存储键')
       this.storage[payload.key]=payload.value;await setState('storage:'+this.id,this.storage)
      }else if(kind==='selection'){
       this.require('selection.write')
-      await this.owner.engine?.execute('kap_selection_set',{partIds:payload,projectId:p?.id})
+      this.waitingForEditor=true
+      try{await this.owner.engine?.execute('kap_selection_set',{partIds:payload,projectId:p?.id})}finally{this.waitingForEditor=false}
      }else if(kind==='log'||kind==='error')this.log(payload,kind)
      else{this.require(kind==='draw'?'canvas.draw':'ui.contribute');this.owner.ui?.apply(this,action)}
     }
     return response.result
    }finally{
     task?.signal.removeEventListener('abort',cancel);task?.finish()
-    this.calls++;this.lastMS=performance.now()-started;this.reject=undefined
+    this.calls++;this.lastMS=performance.now()-started;this.reject=undefined;this.inWriteCommand=false
     request.signal?.removeEventListener('abort',cancel)
    }
   })
@@ -160,6 +169,7 @@ export class Registry {
  private cachedTools=new Map<string,{entry:Entry;definition:ToolDefinition;validate:ReturnType<typeof ajv.compile>}>()
  async init(engine:EditorEngine,ui:UI){
   this.engine=engine;this.ui=ui
+  engine.projectionEvent=(event,data,p)=>this.emit(event,data,p)
   this.safe=new URLSearchParams(location.search).has('safe')||localStorage.getItem('ka-safe-next')==='1'
   localStorage.removeItem('ka-safe-next')
   this.sources=await getState('sources',[DEFAULT_SOURCE])
@@ -296,6 +306,9 @@ export class Registry {
   if(!this.installed.size)return
   for(const e of [...this.installed.values()].sort((a,b)=>a.id.localeCompare(b.id))){
    if((name==='onDidChangeTime'||name==='onDidChangeView')&&e.running)continue
+   // A command waiting for its own edit cannot be re-entered on the same serial VM.
+   if((name.includes('Projection')||name.endsWith('DetectTabs'))&&!e.has('project.read'))continue
+   if(name.startsWith('onWill')&&(e.waitingForEditor||e.running&&e.inWriteCommand))continue
    if((only&&e!==only)||this.reason(e)||(!e.listeners.has(name)&&!e.manifest.activationEvents?.includes(name)))continue
    try{
     const result=await e.call({type:'hook',name,payload:(e.has('project.read')||['onDidReceiveMessage','onDidChangeConfiguration'].includes(name))?payload:{event:name},project,readonly:true,signal})
@@ -308,6 +321,10 @@ export class Registry {
  }
  async edit(ext:Installed,p:Project,request:Request,edit:any){
   const commands=edit.commands as any[]
+  for(const c of commands)if(typeof c.name==='string'&&c.name.startsWith('kap_projection_')){
+   ext.require('project.read')
+   c.args={...c.args,expectedRevision:c.args?.expectedRevision??edit.options?.expectedRevision}
+  }
   if(typeof edit.options?.expectedRevision!=='number')throw error('插件写入必须声明 expectedRevision','INVALID_ARGUMENT')
   if(commands.some(c=>c.name==='kap_project_update'&&c.args?.changes?.extensions))throw error('不能重写其他插件的工程记录')
   if(commands.some(c=>typeof c?.name!=='string'||c.name.startsWith('kap_project_')||c.name.startsWith('kap_extension_')||c.args?.changes?.locked===false))throw error('扩展不能修改工程级授权或绕过板件锁定')

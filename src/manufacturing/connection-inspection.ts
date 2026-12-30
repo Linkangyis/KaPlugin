@@ -1,3 +1,4 @@
+import {findLink,linkDiagnostics,verifyLink} from '../projection/links'
 import * as THREE from 'three';
 import polygonClipping from 'polygon-clipping';
 import { localToWorld, normalizeProfile, partQuaternion, pointInRing, signedArea, worldToLocal } from '../core/geometry';
@@ -164,6 +165,8 @@ export function inspectConnections(project: Project,onProgress:(ratio:number,mes
   const result: ConnectionInspection = { validJoints: [], invalidJoints: [], connectedComponents: [], unconnectedPartIds: [], diagnostics: [] };
   const parts = new Map(project.parts.map(p => [p.id, p])), graph = new Map(project.parts.map(p => [p.id, new Set<string>()])), duplicateKeys = new Set<string>();
   const fail = (joint: Joint, code: string, message: string) => { result.invalidJoints.push(joint.id); result.diagnostics.push({ severity: 'error', code, jointId: joint.id, partId: joint.partA, relatedPartId: joint.partB, moduleId: parts.get(joint.partA)?.moduleId ?? undefined, message: `连接“${joint.name}”：${message}` }); };
+  result.diagnostics.push(...linkDiagnostics(project))
+  const projectionResults=new Map<string,string|undefined>()
   let checked=0;for (const joint of project.joints) {
     onProgress(checked++/project.joints.length,`核对真实连接 ${checked}/${project.joints.length}`);
     const a = parts.get(joint.partA), b = parts.get(joint.partB);
@@ -176,7 +179,11 @@ export function inspectConnections(project: Project,onProgress:(ratio:number,mes
     try {
       let problem: string | undefined;
       if (joint.type !== 'glue' && distance(localToWorld(a, joint.anchorA), localToWorld(b, joint.anchorB)) > Math.max(.03, Math.min(.2, joint.clearance / 2))) problem = '两端锚点未对齐，请移动实体或调整真实接头位置；增大间隙不能替代装配对齐。';
-      if (!problem) problem = joint.type === 'glue' ? inspectGlueSurfaceProblem(a, b, joint) : joint.type === 'tab-slot' ? insertionProblem(a, b, joint) : crossLapProblem(a, b, joint);
+      const projection=findLink(project,joint)
+      if(!problem&&projection){
+        if(!projectionResults.has(projection.id))projectionResults.set(projection.id,verifyLink(project,projection))
+        problem=projectionResults.get(projection.id)
+      }else if (!problem) problem = joint.type === 'glue' ? inspectGlueSurfaceProblem(a, b, joint) : joint.type === 'tab-slot' ? insertionProblem(a, b, joint) : crossLapProblem(a, b, joint);
       if (problem) { fail(joint, joint.type === 'glue' ? 'CONNECTION_GLUE_INVALID' : joint.type === 'tab-slot' ? 'CONNECTION_TAB_SLOT_INVALID' : 'CONNECTION_CROSS_LAP_INVALID', problem); continue; }
       const contact = inspectSolidPair(a, b, { contactToleranceMm: joint.type === 'glue' ? GLUE_GAP : Math.min(.5, Math.max(.05, joint.clearance / 2 + .03)) });
       if (contact.intersects) { fail(joint, 'CONNECTION_SOLID_INTERSECTION', `${a.code} 与 ${b.code} 有真实材料穿插（${contact.penetrationMm.toFixed(3)} mm）；连接记录和胶接都不能豁免穿模，请实际挖孔、开槽或调整位置。`); continue; }

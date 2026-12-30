@@ -39,6 +39,12 @@ export class EditorViewport {
   private mechanismPreview = false;
   private currentMechanism:{projectId:string;sourceRevision:number;mechanismId:string;timeSec:number;inputAngleDeltaRad:number}|null=null;
   private selection: string[] = [];
+  onOverlayFrame?:()=>void
+  private projectionHighlight:string[]|null=null
+  highlightProjection(ids:string[]|null){
+    this.projectionHighlight=ids
+    this.assembly?.select(ids??this.selection);this.invalidate()
+  }
   private frame = 0;
   private readonly controlsPosition = new THREE.Vector3();
   private readonly controlsTarget = new THREE.Vector3();
@@ -131,7 +137,7 @@ export class EditorViewport {
     const activeCamera = this.view.cameraId && project.cameras.find(camera => camera.id === this.view.cameraId);
     if (activeCamera && this.view.mode !== '2d') this.setCamera(activeCamera);
   }
-  setSelection(ids: string[]) { this.selection = [...ids]; this.assembly?.select(ids); this.attachTransform(); this.updateLabels(); this.invalidate(); }
+  setSelection(ids: string[]) { this.selection = [...ids]; this.assembly?.select(this.projectionHighlight??ids); this.attachTransform(); this.updateLabels(); this.invalidate(); }
   setViewState(view: ViewState) {
     const wasFlat = this.view.mode === '2d', cameraChanged = this.view.cameraId !== view.cameraId; this.view = { ...view };
     this.mechanismGuides.setVisible(view.mechanismGuides===true);
@@ -161,7 +167,7 @@ export class EditorViewport {
   private update() {
     this.invalidate();
     if (this.transform.dragging) return;
-    this.assembly?.update(this.view, this.playback); this.assembly?.select(this.selection);
+    this.assembly?.update(this.view, this.playback); this.assembly?.select(this.projectionHighlight??this.selection);
     this.stage.grid.visible = this.view.grid && this.view.mode !== '2d'; this.stage.floor.visible = this.view.mode !== '2d'; this.attachTransform(); this.updateLabels();
   }
   private rotationSnapDegrees=5
@@ -244,7 +250,11 @@ export class EditorViewport {
     const ray=this.pointerRay(event)
     const meshes=[...(this.assembly?.parts.values()??[])].filter(v=>v.group.visible).map(v=>v.mesh)
     const hit=ray.intersectObjects(meshes,false)[0]
-    return {origin:ray.ray.origin.toArray(),direction:ray.ray.direction.toArray(),point:hit?.point.toArray(),partId:hit?.object.userData.partId}
+    const normal=hit?.face?.normal
+    const face=normal?(Math.abs(normal.z)<.5?'edge':normal.z>0?'front':'back'):undefined
+    return {origin:ray.ray.origin.toArray(),direction:ray.ray.direction.toArray(),point:hit?.point.toArray(),partId:hit?.object.userData.partId,
+      face,localPoint:hit?.object.worldToLocal(hit.point.clone()).toArray(),localNormal:normal?.toArray(),
+      normal:normal?.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(hit!.object.matrixWorld)).toArray()}
   }
   extensionProject(point:number[]){
     const rect=this.renderer.domElement.getBoundingClientRect(),p=new THREE.Vector3().fromArray(point).project(this.camera)
@@ -322,7 +332,7 @@ export class EditorViewport {
       || 8 * (1 - Math.abs(this.controlsQuaternion.dot(this.camera.quaternion))) > 1e-12;
     if (changed || settling) { this.dirty = true; this.scheduleFrame(); }
     if (!this.dirty) return;
-    this.dirty = false; this.updateLabels();this.mechanismGuides.update(this.assembly,this.camera,this.host.clientWidth,this.host.clientHeight); this.renderer.render(this.stage.scene, this.camera);
+    this.dirty = false; this.updateLabels();this.mechanismGuides.update(this.assembly,this.camera,this.host.clientWidth,this.host.clientHeight); this.renderer.render(this.stage.scene, this.camera);this.onOverlayFrame?.();
   };
   async capture(options: SnapshotOptions = {}): Promise<string> {
     if (!this.project) throw new Error('没有可导出的工程');

@@ -97,6 +97,7 @@ export interface Project {
   createdAt: string; updatedAt: string; settings: ProjectSettings;
   parts: Part[]; modules: Module[]; joints: Joint[];
   folders?: LayerFolder[];
+  projections?: import('../projection/types').ProjectionLink[];
   materials: Material[]; assets: Asset[]; steps: AssemblyStep[]; cameras: CameraPreset[];
   manufacturing?: ManufacturingSettings; layout?: CutLayout;
   stocks?: BoardStock[];

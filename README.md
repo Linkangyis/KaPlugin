@@ -10,12 +10,14 @@
 
 [![Windows CI](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml)
 [![下载 Windows 版](https://img.shields.io/github/v/release/Linkangyis/KaPlugin?label=Windows%20x64&color=1676BD)](https://github.com/Linkangyis/KaPlugin/releases/latest)
-[![MCP](https://img.shields.io/badge/MCP-265%2B%20tools-287A61)](docs/mcp.md)
+[![MCP](https://img.shields.io/badge/MCP-272%2B%20tools-287A61)](docs/mcp.md)
 [![编辑器自有代码 MIT](https://img.shields.io/badge/editor%20source-MIT-617188)](LICENSING.md)
 
 [下载 Windows 便携版](https://github.com/Linkangyis/KaPlugin/releases/latest)　·　[跟做第一套玩具](docs/getting-started.md)　·　[文档目录](docs/README.md)　·　[更新记录](CHANGELOG.md)　·　[许可范围](LICENSING.md)
 
 </div>
+
+**本机开发版 v0.2.1**　新增[投影开孔](docs/user-guide.md#投影开孔)与 [EXT 1.1 几何接口](docs/extensions/projection.md)。在 **文件 → 样例 → 五舌插接 · 投影开孔** 中可直接体验。下方 v0.2.0 下载链接指向上一个公开版本。
 
 ![6:1 齿轮滑块，左侧为轴系树，中间为三维装配，右侧为齿轮参数，底部为理想运转时间轴](docs/images/editor.png)
 

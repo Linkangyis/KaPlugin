@@ -1,3 +1,4 @@
+import {status as projectionStatus} from '../projection/links'
 import {Blocks,Box,PenTool,Ruler,Shapes,FileOutput,Settings,Plus} from 'lucide'
 import {button,el,icon,openCenter,pick,type OpenOutput} from './center'
 import {registry as reg, type Entry,type Installed} from './registry'
@@ -11,7 +12,7 @@ import type {WorkspaceState} from '../core/types'
 
 interface Workbench {
  engine:EditorEngine;viewport:EditorViewport;state:()=>WorkspaceState
- open:OpenOutput;notify:(message:string)=>void;paths:()=>void
+ projection:(args:Record<string,unknown>)=>void;open:OpenOutput;notify:(message:string)=>void;paths:()=>void
  menus:(menu:MenuController)=>void;busy:()=>boolean;action:(name:string,id?:string)=>Promise<void>
 }
 const icons:Record<string,typeof Blocks>={box:Box,blocks:Blocks,pen:PenTool,ruler:Ruler,shapes:Shapes,export:FileOutput,settings:Settings,plus:Plus}
@@ -19,6 +20,7 @@ const $=(selector:string)=>document.querySelector<HTMLElement>(selector)
 const safe=(fn:()=>unknown)=>Promise.resolve().then(fn).catch(e=>reg.ui?.apply(null as any,{kind:'message',payload:String(e.message||e)}))
 const locations:Record<string,string>={'toolbar.top':'.options-bar','toolbar.left':'.tool-rail','toolbar.viewport':'.viewport-header',timeline:'.timeline-title',statusBar:'.status-bar'}
 const contextLocation=(target:Element)=>{
+ if(target.closest('.pj-dialog'))return 'context.projection'
  for(const [selector,id] of [
   ['#viewport','viewport3d'],['#flat-viewport','canvas2d'],['[data-folder]','folder'],['[data-part]','parts'],['.document-tab','project'],['.timeline','timeline'],
   ['.left-panel .module-row','module'],['.left-panel .material-row','resources'],['.kap-texture-panel','texture'],['.mechanics-panel,.mechanism-tree','mechanics']
@@ -30,8 +32,8 @@ const contextLocation=(target:Element)=>{
 export function workbench(opts:Workbench){
  const {engine,viewport,open,notify,state}=opts
  let center:ReturnType<typeof openCenter>|undefined,active:Entry|undefined,moveFrame=0
- const docks=new Map<string,HTMLElement>(),channels=new Map<string,MessagePort>(),drawings=new Map<string,{shapes:any[];layer:SVGSVGElement}>()
- let lastProject='',lastRevision=-1,scheduled=false,lastTime=0
+ const docks=new Map<string,HTMLElement>(),channels=new Map<string,MessagePort>(),drawings=new Map<string,{owner:string;shapes:any[];layer:SVGSVGElement}>()
+ let lastProject='',lastRevision=-1,scheduled=false,lastTime=0,lastLinks=''
  const context=()=>{const s=state(),p=s.projects.find(p=>p.id===s.activeProjectId)
   return {'project.active':!!p,'project.hasLayout':!!p?.layout,'selection.any':s.selection.length>0,'selection.count':s.selection.length,'view.mode':s.view.mode,'editor.busy':opts.busy(),'mechanism.active':!!p?.mechanics?.mechanisms.length,'platform.desktop':!!window.__KAP_HOST__}}
  const bindings=()=>reg.entries('keybindings')
@@ -41,8 +43,11 @@ export function workbench(opts:Workbench){
   if(!condition(item.when,context())||!condition(item.enablement,context())||reg.reason(ext))throw error('命令当前不可用')
   return reg.run(ext,item.command||item.id!,payload)
  }
+ function clearLayer(id:string,view?:string){
+  for(const [key,d] of drawings)if(d.owner===id&&(!view||key===id+':'+view)){d.layer.remove();drawings.delete(key)}
+ }
  function clear(id:string){
-  drawings.get(id)?.layer.remove();drawings.delete(id)
+  clearLayer(id)
   for(const [key,node] of docks)if(key.startsWith(id+':')){node.remove();docks.delete(key)}
   for(const [key,ch] of channels)if(key.startsWith(id+':')){ch.close();channels.delete(key)}
   if(active?.ext.id===id)active=undefined
@@ -57,15 +62,18 @@ export function workbench(opts:Workbench){
    }
    layer.replaceChildren()
    for(const shape of shapes){
-    if(!shape?.points?.length)continue
-    const pts=shape.points.filter((v:any)=>Array.isArray(v)&&v.every(Number.isFinite)).map(project)
+    if(!Array.isArray(shape?.points)||!shape.points.length)continue
+    const pts=shape.points.filter((v:any)=>Array.isArray(v)&&v.length>=(flat?2:3)&&v.every(Number.isFinite)).map(project)
     if(!pts.length)continue
     const node=document.createElementNS('http://www.w3.org/2000/svg',shape.text?'text':shape.radius?'circle':'polyline')
     const [x,y]=pts[0],color=/^#[a-fA-F0-9]{6}$/.test(shape.color)?shape.color:'#62caff'
-    node.setAttribute('fill',shape.text?color:'none')
+    node.setAttribute('fill',shape.text||shape.radius?color:/^#[a-fA-F0-9]{6}$/.test(shape.fill)?shape.fill:'none')
+    if(Number.isFinite(shape.opacity))node.setAttribute('opacity',String(Math.max(0,Math.min(1,shape.opacity))))
+    if(shape.dashed)node.setAttribute('stroke-dasharray','5 4')
     if(shape.text){node.textContent=String(shape.text);node.setAttribute('x',String(x));node.setAttribute('y',String(y))}
     else{
-     node.setAttribute('stroke',color);node.setAttribute('stroke-width','1.75')
+     node.setAttribute('stroke',color);node.setAttribute('stroke-width',String(Number.isFinite(shape.width)?Math.max(.25,Math.min(12,shape.width)):1.75))
+     if(shape.closed)pts.push(pts[0])
      if(shape.radius){node.setAttribute('cx',String(x));node.setAttribute('cy',String(y));node.setAttribute('r',String(Number(shape.radius)))}
      else node.setAttribute('points',pts.map((v:number[])=>v.slice(0,2).join(',')).join(' '))
     }
@@ -74,13 +82,18 @@ export function workbench(opts:Workbench){
   }
  }
  function redraw(){if(!drawings.size||scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;repaint()})}
- function draw(ext:Installed,shapes:any[]){
-  drawings.get(ext.id)?.layer.remove();drawings.delete(ext.id)
-  if(!shapes?.length)return
+ function draw(ext:Installed,request:any){
+  const explicit=request?.view==='2d'||request?.view==='3d'
+  const shapes=explicit?request.shapes:request
+  clearLayer(ext.id,explicit?request.view:undefined)
+  if(!Array.isArray(shapes)||!shapes.length)return
   const layer=document.createElementNS('http://www.w3.org/2000/svg','svg');layer.classList.add('kext-overlay')
-  const flat=active?.ext===ext?active.item.location==='canvas2D':state().view.mode==='2d'
-  $(flat?'#flat-viewport':'#viewport')!.append(layer);drawings.set(ext.id,{layer,shapes});redraw()
+  const flat=explicit?request.view==='2d':active?.ext===ext?active.item.location==='canvas2D':state().view.mode==='2d'
+  $(flat?'#flat-viewport':'#viewport')!.append(layer);drawings.set(ext.id+':'+(flat?'2d':'3d'),{owner:ext.id,layer,shapes});redraw()
  }
+ viewport.onOverlayFrame=redraw
+ const flatSvg=document.querySelector('.flat-svg')
+ if(flatSvg)new MutationObserver(redraw).observe(flatSvg,{attributes:true,attributeFilter:['viewBox']})
  function canvasEvent(ev:PointerEvent){
   if(!active||ev.button===2|| (ev.buttons&2))return
   const flat=active.item.location==='canvas2D',origin=$(flat?'#flat-viewport':'#viewport')!
@@ -92,8 +105,10 @@ export function workbench(opts:Workbench){
    const matrix=document.querySelector<SVGSVGElement>('.flat-svg')?.getScreenCTM()
    const xy=matrix?new DOMPoint(ev.clientX,ev.clientY).matrixTransform(matrix.inverse()):null
    const point=xy?[xy.x,-xy.y]:null
-   const data=flat?{point,snapped:point?.map(Math.round),partId:state().selection[0]}:viewport.extensionRay(ev)
-   void safe(()=>runEntry(active!,{...data,type:ev.type,shift:ev.shiftKey,ctrl:ev.ctrlKey,button:ev.button}))
+   const snapshot=state(),project=snapshot.projects.find(p=>p.id===snapshot.activeProjectId)
+   const grid=project?.settings.snap?project.settings.gridSize:0
+   const data=flat?{point,snapped:point?.map(v=>grid?Math.round(v/grid)*grid:v),gridSize:grid,partId:snapshot.selection[0]}:viewport.extensionRay(ev)
+   void safe(()=>runEntry(active!,{...data,type:ev.type,shift:ev.shiftKey,ctrl:ev.ctrlKey,alt:ev.altKey,button:ev.button,view:flat?'2d':'3d',revision:project?.revision}))
   }
   if(moveFrame)cancelAnimationFrame(moveFrame)
   if(ev.type==='pointermove')moveFrame=requestAnimationFrame(send);else send()
@@ -230,11 +245,13 @@ export function workbench(opts:Workbench){
   }
   for(const k of ['canvas2D','viewport3D'] as const)for(const v of reg.entries(k))add('toolbar.left',title(v),()=>toggle(v,k),v.item.icon||'pen')
   tracks()
+  window.dispatchEvent(new Event('kap-extension-ui-change'))
   if(center?.root.isConnected)center.render()
   else center=undefined
  }
  extendContextMenu((point,menu)=>{
   const location=contextLocation(point.target as Element)
+  if(location==='context.projection')return // supplied by projection window
   for(const v of reg.entries('menus')){
    const i=v.item;if(i.location!==location||!condition(i.when,context()))continue
    menu.items.push({label:[...(i.submenu||[]),title(v)].join(' › '),shortcut:chord(i),disabled:!condition(i.enablement,context()),action:()=>runEntry(v,{location,partId:(point.target as HTMLElement).closest<HTMLElement>('[data-part]')?.dataset.part,x:point.clientX,y:point.clientY})})
@@ -286,6 +303,11 @@ export function workbench(opts:Workbench){
  function changed(s:WorkspaceState){
   const p=s.projects.find(v=>v.id===s.activeProjectId)
   if(lastProject!==p?.id){for(const item of drawings.values())item.layer.remove();drawings.clear();active=undefined;lastProject=p?.id||'';lastRevision=-1;void reg.emit('onDidSwitchProject',{id:lastProject})}
+  if(p&&lastRevision!==p.revision&&reg.installed.size&&(p.projections?.length||lastLinks)){
+   const links=p.projections?.map(l=>({id:l.id,state:projectionStatus(p,l),partA:l.partA,partB:l.partB,jointIds:l.jointIds}))??[]
+   const signature=links.length?JSON.stringify(links):''
+   if(lastLinks!==signature){lastLinks=signature;void reg.emit('onDidChangeProjectionLinks',{projectId:p.id,revision:p.revision,links})}
+  }
   if(p&&lastRevision!==p.revision){lastRevision=p.revision;tracks();void reg.emit('onDidChangeProject',{id:lastProject,revision:lastRevision})}
   updateContext()
   if(reg.entries('views').some(v=>v.item.location==='tab')&&!document.querySelector('.document-tabs [data-extension-mount]'))refresh()
@@ -308,6 +330,7 @@ export function workbench(opts:Workbench){
    progress:(message,ratio)=>{const status=$('#action-status');if(status)status.textContent=message+(typeof ratio==='number'?'  '+Math.round(ratio*100)+'%':'')},
    apply:(e,a)=>{
     switch(a.kind){
+     case 'projectionOpen':opts.projection(a.payload);break
      case 'message':notify(a.payload);break
      case 'view':void safe(()=>view(e,a.payload));break
      case 'post':channels.get(keyOf(e.id,a.payload.id))?.postMessage(a.payload.value);break

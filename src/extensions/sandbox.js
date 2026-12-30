@@ -17,9 +17,17 @@ globalThis.__run = (() => {
     return {run,parts:{...{},createRectangle:(p,as)=>run('part_create',{...p,shape:'rectangle'},as),
       createCircle:(p,as)=>run('part_create',{...p,shape:'circle'},as),createPolygon:(p,as)=>run('part_create',{...p,shape:'polygon'},as),
       update:p=>run('part_update',p),delete:p=>run('part_delete',p)},
-      modules:domain('module'),joints:domain('joint'),folders:domain('folder'),materials:domain('material'),steps:domain('step'),stocks:domain('stock')}
+      projection:domain('projection'),modules:domain('module'),joints:domain('joint'),folders:domain('folder'),materials:domain('material'),steps:domain('step'),stocks:domain('stock')}
+  }
+  const query=(name,args={})=>{
+    const reply=JSON.parse(__projectionQuery(JSON.stringify({name:'kap_'+name,args})))
+    if(reply.error)throw Object.assign(Error(reply.error),{code:reply.code})
+    return reply.result
   }
   const ctx={
+    projection:{detect:args=>query('tab_detect',args),preview:args=>query('projection_preview',args),
+      check:args=>query('projection_check',args),list:args=>query('projection_list',args),
+      open:(args={})=>send('projectionOpen',args)},
     subscriptions,commands:{register(id,fn){if(commands.has(id))throw Error('重复命令 '+id);commands.set(id,fn);return disposable(()=>commands.delete(id))},
       execute(id,args){if(!commands.has(id))throw Error('未注册扩展命令 '+id);return commands.get(id)(args)}},
     hooks:{on:add},selection:{get:()=>request.selection,set:partIds=>send('selection',partIds),onDidChange:fn=>add('onDidChangeSelection',fn)},
@@ -28,7 +36,15 @@ globalThis.__run = (() => {
     storage:{get:(k,d)=>Object.hasOwn(state,k)?state[k]:d,set(k,v){state[k]=v;send('storage',{key:k,value:v})}},
     settings:{get:(k,d)=>request.settings[k]??d},
     window:{message:text=>send('message',String(text)),showView:id=>send('view',id),postMessage:(id,value)=>send('post',{id,value}),status:(id,text)=>send('status',{id,text})},
-    canvas:{draw:shapes=>send('draw',shapes),clear:()=>send('draw',[]),getCamera:()=>request.camera},
+    geometry:{
+      localToWorld:(partId,point)=>query('geometry_local',{partId,point}),
+      worldToLocal:(partId,point)=>query('geometry_world',{partId,point}),
+      section:(partA,partB,section=.5)=>query('geometry_section',{partA,partB,section}),
+      relativePose:(partA,partB)=>query('geometry_relative',{partA,partB}),
+      contact:(partA,partB)=>query('geometry_contact',{partA,partB}),
+      sweep:(partA,partB,offset)=>query('geometry_sweep',{partA,partB,offset})
+    },
+    canvas:{draw:(shapes,view)=>send('draw',view?{shapes,view}:shapes),clear:view=>send('draw',view?{shapes:[],view}:[]),getCamera:()=>request.camera},
     tasks:{progress:(message,ratio)=>globalThis.__report(JSON.stringify({message,ratio}))},
     log:{info:text=>send('log',String(text)),error:text=>send('error',String(text))}
   }

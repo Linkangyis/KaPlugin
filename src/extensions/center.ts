@@ -124,7 +124,7 @@ export function openCenter(open:OpenOutput,initial='installed',paths?:()=>void){
  let category=initial==='security'?'security':'sources',draft=reg.sources.join('\n'),saving=false
  const sourceLines=()=>draft.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
  const sourceChanged=()=>JSON.stringify(sourceLines())!==JSON.stringify(reg.sources)
- const displayDefault=()=> '扩展 API 1.0  ·  '+reg.installed.size+' 个已安装  ·  '+(reg.safe?'安全模式':nativeHost()?'Windows 桌面':'浏览器')
+ const displayDefault=()=> '扩展 API 1.1  ·  '+reg.installed.size+' 个已安装  ·  '+(reg.safe?'安全模式':nativeHost()?'Windows 桌面':'浏览器')
  const close=()=>root.closest('dialog')?.close()
  function setupFooter(){
   footer.replaceChildren(foot)

@@ -4,6 +4,7 @@
 
 | 你想完成的工作 | 从这里开始 |
 | --- | --- |
+| 已有插舌自动开孔 | [五舌插接、斜面试装与关联更新](user-guide.md#投影开孔) · [投影插件与 MCP](extensions/projection.md) |
 | 安装或开发扩展 | [扩展中心](extensions/README.md) · [API 参考](extensions/api.md) · [生产和 MCP](extensions/production.md) |
 | 调整编辑器和工程参数 | [全局设置、用户备份与路径](user-guide.md#全局设置) |
 | 第一次制作 | [安装与小屋教程](getting-started.md) · [示例工程](../examples/README.md) |

@@ -1,5 +1,6 @@
 import {folderIssue} from './folders';
 import { EditorError,type Diagnostic,type Project,type WorkspaceState } from './types';
+import {findLink,linkDiagnostics,validateLinks} from '../projection/links'
 import { normalizeProfile,partArea,jointCheck } from './geometry';
 import { validateProjectSchema,validateWorkspaceSchema } from './schema';
 import {getMaterialPreset} from '../materials/presets';
@@ -11,7 +12,7 @@ export function validateProject(project:Project):Diagnostic[]{
   if(!validateProjectSchema(project))return(validateProjectSchema.errors??[]).map(error=>({severity:'error',code:'INVALID_ARGUMENT',message:`工程结构不合法：${error.instancePath} ${error.message}`,field:error.instancePath}));
   const add=(code:string,message:string,extra:Partial<Diagnostic>={})=>diagnostics.push({severity:'error',code,message,...extra});
   const ids=new Set<string>();
-  for(const entity of [project,...project.parts,...(project.folders??[]),...project.modules,...project.joints,...project.materials,...project.assets,...project.steps,...project.cameras,...(project.stocks??[])]){if(ids.has(entity.id))add('INVALID_REFERENCE',`重复ID：${entity.id}`);ids.add(entity.id);}
+  for(const entity of [project,...(project.projections??[]),...project.parts,...(project.folders??[]),...project.modules,...project.joints,...project.materials,...project.assets,...project.steps,...project.cameras,...(project.stocks??[])]){if(ids.has(entity.id))add('INVALID_REFERENCE',`重复ID：${entity.id}`);ids.add(entity.id);}
   const issue=folderIssue(project);if(issue)add('INVALID_REFERENCE',issue,{field:'folders'});
   const parts=new Map(project.parts.map(p=>[p.id,p])),modules=new Map(project.modules.map(m=>[m.id,m])),materials=new Map(project.materials.map(m=>[m.id,m])),assets=new Map(project.assets.map(a=>[a.id,a])),cameras=new Map(project.cameras.map(c=>[c.id,c])),stocks=new Map((project.stocks??[]).map(stock=>[stock.id,stock]));
   diagnostics.push(...validateMechanics(project));
@@ -29,9 +30,14 @@ export function validateProject(project:Project):Diagnostic[]{
   const assigned=new Set<string>();
   for(const module of project.modules)for(const id of module.partIds){if(assigned.has(id)||!parts.has(id)||parts.get(id)!.moduleId!==module.id)add('INVALID_REFERENCE',`模块成员或归属不一致：${id}`);assigned.add(id);}
   for(const part of project.parts)if(part.moduleId===null&&assigned.has(part.id))add('INVALID_REFERENCE','未分组零件出现在模块中',{partId:part.id});
+  if(project.projections?.length){
+    try{validateLinks(project);diagnostics.push(...linkDiagnostics(project).map(d=>({...d,severity:'warning' as const})))}
+    catch(e){add('INVALID_REFERENCE',(e as Error).message)}
+  }
   for(const joint of project.joints){
     if(joint.partA===joint.partB||!parts.has(joint.partA)||!parts.has(joint.partB)){add('INVALID_REFERENCE','接头必须引用两个存在且不同的零件',{jointId:joint.id});continue;}
     if(joint.tab&&Math.hypot(...joint.tab.direction)<1e-7)add('INVALID_GEOMETRY','插舌方向不能为零',{jointId:joint.id});
+    if(findLink(project,joint))continue // full solid/sweep checks run in the assembly worker
     const check=jointCheck(project,joint);if(!check.aligned)diagnostics.push({severity:'warning',code:'JOINT_ALIGNMENT',message:`连接尚未对齐，锚点距离 ${check.distance.toFixed(3)} mm。`,jointId:joint.id});
   }
   for(const material of project.materials){

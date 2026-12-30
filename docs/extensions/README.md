@@ -1,4 +1,6 @@
-# 扩展开发指南 · EXT API 1.0
+# 扩展开发指南 · EXT API 1.1
+
+**0.2.1 新增**　[投影与几何开发指南](projection.md)覆盖 21 个投影事件、6 个界面挂载位置、5 类提供程序、三维拾取及双画布绘制。
 
 [编辑器首页](../../README.md) · [完整 API 清单](api.md) · [Hook 与工作台](hooks.md) · [生产与 MCP](production.md) · [安装与发布](distribution.md) · [清单 Schema](../../sdk/extension.schema.json)
 
@@ -102,10 +104,11 @@ node cli/kap-ext.mjs dev my-board
 
 `kap-ext install my-board` 只构建一次并放入开发目录。首次安装仍由用户在界面确认。日志页显示执行次数、最近耗时、活跃任务和最近 100 条插件记录。发生死循环可点 **强制停止**，再重新加载。桌面版也可关闭编辑器后运行 `KaPluginEditor.exe --safe-mode`。
 
-### 六个工程示例
+### 七个工程示例
 
 | 示例 | 实际入口与验证点 |
 | --- | --- |
+| [投影开孔助手](../../examples/extensions/projection/src/index.ts) | 在五舌练习中提供特征选择、定位预设、标注、右键开孔与动态 MCP 查询 |
 | [菜单与工具窗](../../examples/extensions/menu/src/index.ts) | 零件 → 示例工具 → 工作区，Ctrl+Alt+K，独立页面点击后状态栏更新 |
 | [参数化底板](../../examples/extensions/board/src/index.ts) | 新建板件、保存配方、恢复编辑、撤销和重做 |
 | [二维绘制](../../examples/extensions/draw/src/index.ts) | 选中已有板件，激活网格工具，拖出矩形，Esc 结束 |

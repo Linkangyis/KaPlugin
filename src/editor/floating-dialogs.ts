@@ -67,6 +67,7 @@ function handleEscape(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.isComposing) return;
   const top = [...states.values()].filter(s => s.dialog.open && s.dialog.isConnected && s.dialog.ownerDocument===document).sort((a, b) => Number(a.dialog.style.zIndex) - Number(b.dialog.style.zIndex)).at(-1);
   if (!top) return;
+  if(top.dialog.hasAttribute('data-picking-root')&&event.target instanceof Node&&top.dialog.contains(event.target))return;
   if(event.target instanceof HTMLInputElement && event.target.closest('.settings-search') && event.target.value)return;
   event.preventDefault();
   event.stopImmediatePropagation();

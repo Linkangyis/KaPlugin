@@ -69,7 +69,7 @@ export function installContextMenu(resolve:(point:MenuPoint)=>ShortcutMenu|undef
     if(target.closest(editable))return;
     if(panel?.contains(target)){e.preventDefault();return;}
     const click=e.button===2?press:undefined;
-    if(!target.closest('.editor-app,#output-body')&&!click?.target.closest('.editor-app,#output-body'))return;
+    if(!target.closest('.editor-app,#output-body,.pj-dialog')&&!click?.target.closest('.editor-app,#output-body,.pj-dialog'))return;
     if(target.closest('#output-body')&&window.getSelection()?.toString())return;
     e.preventDefault();
     if(click&&(e.buttons&2)){click.deferred=true;return;}

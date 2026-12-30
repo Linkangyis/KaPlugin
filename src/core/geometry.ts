@@ -67,7 +67,8 @@ export function booleanProfile(profile:Pick<Part,'outline'|'holes'>,polygon:Vec2
   return normalizeProfile({outline:result[0][0] as Vec2[],holes:result[0].slice(1) as Vec2[][]});
 }
 export function orientedRectangle(center:Vec2,width:number,depth:number,angle=0):Vec2[]{const radians=THREE.MathUtils.degToRad(angle),c=Math.cos(radians),s=Math.sin(radians);return rectangle(-width/2,-depth/2,width,depth).map(([x,y])=>[center[0]+x*c-y*s,center[1]+x*s+y*c]);}
-export function jointCheck(project:Project,joint:Joint){
+export {jointCheck} from '../projection/links'
+export function checkStandardJoint(project:Project,joint:Joint){
   const a=project.parts.find(p=>p.id===joint.partA),b=project.parts.find(p=>p.id===joint.partB);
   if(!a||!b)throw new EditorError('INVALID_REFERENCE','连接引用的零件不存在');
   const worldA=localToWorld(a,joint.anchorA),worldB=localToWorld(b,joint.anchorB),distance=new THREE.Vector3(...worldA).distanceTo(new THREE.Vector3(...worldB));

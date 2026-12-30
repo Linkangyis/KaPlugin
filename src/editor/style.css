@@ -68,7 +68,9 @@
 
 .document-bar>button{flex:none;display:grid;place-items:center;width:30px;height:28px;padding:0;line-height:1}
 .document-bar>button svg{display:block;width:18px;height:18px;pointer-events:none}
-.tool-rail>button{display:grid;place-items:center;line-height:1}
+.tool-rail{overflow-y:auto;scrollbar-width:none}
+.tool-rail::-webkit-scrollbar{display:none}
+.tool-rail>button{display:grid;place-items:center;line-height:1;flex:none}
 .tool-rail svg{width:16px;height:16px;display:block;pointer-events:none}
 .document-file-icon{display:grid;place-items:center;width:9px;height:12px}
 .document-file-icon svg{width:8px;height:8px;stroke-width:1.5}

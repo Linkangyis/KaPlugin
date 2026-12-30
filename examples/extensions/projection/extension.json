@@ -1,0 +1,129 @@
+{
+  "id": "examples.projection",
+  "version": "1.0.0",
+  "name": "插接助手 · 五舌练习",
+  "description": "使用原生截面引擎计算孔槽，提供试插间隙、定位、预览标注和可撤销的批量开孔。",
+  "license": "MIT",
+  "publisher": "KaPlugin",
+  "engines": {
+    "kaplugin": "^0.2.1",
+    "api": "^1.1.0"
+  },
+  "main": "dist/extension.js",
+  "permissions": [
+    "project.read",
+    "project.write",
+    "ui.contribute",
+    "canvas.draw",
+    "mcp"
+  ],
+  "activationEvents": [
+    "onDidApplyProjection",
+    "onDidUpdateProjection"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "open",
+        "title": "选中双板试装"
+      },
+      {
+        "id": "detect",
+        "title": "同边舌组"
+      },
+      {
+        "id": "fit",
+        "title": "试插 +0.2 mm"
+      },
+      {
+        "id": "pose",
+        "title": "45° 居中"
+      },
+      {
+        "id": "check",
+        "title": "间隙检查"
+      },
+      {
+        "id": "overlay",
+        "title": "编号标注"
+      },
+      {
+        "id": "inspect",
+        "title": "计算投影"
+      },
+      {
+        "id": "cut",
+        "title": "按当前姿态开孔"
+      }
+    ],
+    "menus": [
+      {"command":"cut","location":"context.projection","title":"按当前姿态开孔并连接","when":"projection.placed && projection.fits && !projection.linked"},
+      {
+        "command": "open",
+        "location": "menubar.parts",
+        "when": "selection.count == 2",
+        "after": "connect-pair"
+      },
+      {
+        "command": "inspect",
+        "title": "读取孔位",
+        "location": "projection.results"
+      }
+    ],
+    "projectionProviders": [
+      {
+        "id": "detect",
+        "type": "detect",
+        "command": "detect",
+        "title": "同边舌组"
+      },
+      {
+        "id": "placement",
+        "type": "placement",
+        "command": "pose",
+        "title": "45° 居中"
+      },
+      {
+        "id": "clearance",
+        "type": "clearance",
+        "command": "fit",
+        "title": "试插 +0.2 mm"
+      },
+      {
+        "id": "validate",
+        "type": "validate",
+        "command": "check",
+        "title": "检查"
+      },
+      {
+        "id": "overlay",
+        "type": "overlay",
+        "command": "overlay",
+        "title": "编号"
+      }
+    ],
+    "mcp": [
+      {
+        "id": "preview",
+        "title": "投影开孔统计",
+        "command": "inspect",
+        "readOnly": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "partA": {
+              "type": "string"
+            },
+            "partB": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "partA",
+            "partB"
+          ]
+        }
+      }
+    ]
+  }
+}

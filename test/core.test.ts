@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {projectionExample} from '../src/projection/example'
 import {zipProject,decodeProject} from '../src/io/project';
 import {sceneQuery} from '../src/mcp/scene-query';
 import assert from 'node:assert/strict';
@@ -284,6 +285,23 @@ test('nested folders are atomic, persist independently of production modules and
     [{id:'a',name:'A',parentId:null,partIds:[a]},{id:'b',name:'B',parentId:null,partIds:[a]}]
   ])await assert.rejects(run('project_import_data',{project:{...initial,folders},replace:true}),{code:'INVALID_REFERENCE'});
 });
+
+test('projection tools share the project revision and guard stale geometry',async()=>{
+ const engine=new EditorEngine(),project=projectionExample(),[a,b]=project.parts
+ const projectId=project.id,pair={projectId,partA:a.id,partB:b.id}
+ await call(engine,'kap_project_import_data',{project})
+ assert.equal((await call(engine,'kap_tab_detect',{projectId,partA:a.id})).features.length,5)
+ assert.equal((await call(engine,'kap_projection_preview',pair)).cuttable,true)
+ const applied=await call(engine,'kap_projection_apply',{...pair,expectedRevision:0,connect:true})
+ const args={projectId,projectionId:applied.id}
+ assert.equal((await call(engine,'kap_projection_list',args)).count,1)
+ assert.equal((await call(engine,'kap_projection_check',args)).items[0].fits,true)
+ const updated=await call(engine,'kap_projection_update',{...args,expectedRevision:1,clearance:.2})
+ await rejectsCode(call(engine,'kap_projection_detach',{...args,expectedRevision:1}),'REVISION_CONFLICT')
+ await call(engine,'kap_projection_detach',{...args,expectedRevision:updated.revision})
+ assert.equal(engine.activeProject!.parts[1].holes.length,5)
+ assert.equal(engine.activeProject!.joints.length,0)
+})
 
 test('every advertised legacy core tool has been executed; mechanics has a separate real-engine complete inventory suite',()=>{
   const mechanical=new Set([...MECHANICS_TOOLS,...G2_TOOLS].map(t=>t.name));const missing=DOMAIN_TOOLS.filter(tool=>!mechanical.has(tool.name)&&!used.has(tool.name)).map(t=>t.name);assert.deepEqual(missing,[]);

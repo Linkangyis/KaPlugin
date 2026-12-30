@@ -4,10 +4,10 @@ import satisfies from 'semver/functions/satisfies'
 import valid from 'semver/functions/valid'
 import {APP_VERSION} from '../build-info'
 
-export const locations=['menubar.file','menubar.edit','menubar.parts','menubar.modules','menubar.mechanics','menubar.resources','menubar.view','menubar.production','menubar.export','menubar.extensions','menubar.help','context.viewport3d','context.canvas2d','context.parts','context.folder','context.module','context.resources','context.project','context.timeline','context.properties','context.mechanics','context.production','context.texture','toolbar.top','toolbar.left','toolbar.viewport','statusBar','timeline','left','right','bottom','tab','dialog'] as const
-export const hooks=['onDidStart','onWillCommand','onDidCommand','onWillOpenProject','onDidOpenProject','onWillSaveProject','onDidSaveProject','onWillCloseProject','onDidCloseProject','onDidSwitchProject','onDidChangeProject','onDidChangeSelection','onDidChangeView','onDidChangeTime','onDidChangeMechanism','onWillPhysics','onDidPhysics','onWillPreflight','onDidPreflight','onWillExport','onDidExport','onDidChangeConfiguration','onDidChangeExtensions','onDidChangeTool','onDidReceiveMessage'] as const
+export const locations=['menubar.file','menubar.edit','menubar.parts','menubar.modules','menubar.mechanics','menubar.resources','menubar.view','menubar.production','menubar.export','menubar.extensions','menubar.help','context.viewport3d','context.canvas2d','context.parts','context.folder','context.module','context.resources','context.project','context.timeline','context.properties','context.mechanics','context.production','context.texture','toolbar.top','toolbar.left','toolbar.viewport','statusBar','timeline','left','right','bottom','tab','dialog','projection.toolbar','projection.source','projection.target','projection.results','projection.footer','context.projection'] as const
+export const hooks=['onDidStart','onWillCommand','onDidCommand','onWillOpenProject','onDidOpenProject','onWillSaveProject','onDidSaveProject','onWillCloseProject','onDidCloseProject','onDidSwitchProject','onDidChangeProject','onDidChangeSelection','onDidChangeView','onDidChangeTime','onDidChangeMechanism','onWillPhysics','onDidPhysics','onWillPreflight','onDidPreflight','onWillExport','onDidExport','onDidChangeConfiguration','onDidChangeExtensions','onDidChangeTool','onDidReceiveMessage','onDidOpenProjection','onDidCloseProjection','onDidPickProjectionPart','onDidPickProjectionRoot','onDidChangeProjectionPose','onDidChangeProjectionSection','onDidChangeProjectionSelection','onDidChangeProjectionLinks','onDidFailProjection','onWillDetectTabs','onDidDetectTabs','onWillPreviewProjection','onDidPreviewProjection','onWillApplyProjection','onDidApplyProjection','onWillUpdateProjection','onDidUpdateProjection','onWillDetachProjection','onDidDetachProjection','onWillCheckProjection','onDidCheckProjection'] as const
 export const permissions=['project.read','project.write','selection.write','ui.contribute','ui.webview','canvas.draw','storage','mcp','production.inspect','production.write','native.execute','files.import'] as const
-export const contributions=['commands','menus','keybindings','views','configuration','canvas2D','viewport3D','materials','templates','mechanisms','stocks','layout','validators','importers','exporters','productionPackage','tutorial','timeline','mcp'] as const
+export const contributions=['commands','menus','keybindings','views','configuration','canvas2D','viewport3D','materials','templates','mechanisms','stocks','layout','validators','importers','exporters','productionPackage','tutorial','timeline','mcp','projectionProviders'] as const
 export type Kind=typeof contributions[number]
 export interface Item {
  id?:string; title?:string;command?:string; location?:string; group?:string; order?:number; before?:string;after?:string;submenu?:string[];when?:string;enablement?:string;checked?:string;icon?:string;shortcut?:string;key?:string
@@ -48,7 +48,7 @@ export function condition(source:string|undefined,ctx:Record<string,unknown>){
 }
 export function validateManifest(m:Manifest){
  if(!m||typeof m.id!=='string'||!sid.test(m.id)||!valid(m.version)||!m.name||!m.publisher||!Array.isArray(m.permissions)||typeof m.contributes!=='object'||!m.contributes)throw error('清单缺少合法的 ID、名称、发布者、版本或权限')
- if(!satisfies(APP_VERSION,m.engines?.kaplugin)||!satisfies('1.0.0',m.engines?.api))throw error('插件与当前编辑器或 SDK 不兼容','EXTENSION_INCOMPATIBLE')
+ if(!satisfies(APP_VERSION,m.engines?.kaplugin)||!satisfies('1.1.0',m.engines?.api)&&!satisfies('1.0.0',m.engines?.api))throw error('插件与当前编辑器或 SDK 不兼容','EXTENSION_INCOMPATIBLE')
  if(m.permissions.some(p=>!permissions.includes(p as any)))throw error('插件申请了未支持的权限')
  if(typeof m.name!=='string'||typeof m.publisher!=='string'||(m.main!==undefined&&typeof m.main!=='string')||m.activationEvents?.some(v=>typeof v!=='string'))throw error('扩展元数据无效')
  for(const [k,values] of Object.entries(m.contributes)){
@@ -68,6 +68,12 @@ export function validateManifest(m:Manifest){
    }
    if(i.submenu&&(!Array.isArray(i.submenu)||i.submenu.length>8||i.submenu.some(t=>typeof t!=='string'||!t)))throw error('子菜单路径无效')
    if(['menus','views'].includes(name)&&!locations.includes(i.location as any))throw error('未知挂载位置 '+i.location)
+   if(name==='menus'&&(i.location?.startsWith('projection.')||i.location==='context.projection')&&!m.permissions.includes('project.read'))throw error('投影菜单需授权 project.read')
+   if(name==='projectionProviders'){
+    if(i.location&&!['projection.toolbar','projection.source','projection.target','projection.results','projection.footer'].includes(i.location))throw error('投影提供程序挂载位置无效')
+    if(!i.command||!['detect','placement','clearance','overlay','validate'].includes(i.type||''))throw error('投影提供程序需指定类型及命令')
+    if(!m.permissions.includes('project.read')||!m.permissions.includes('ui.contribute')||i.type==='overlay'&&!m.permissions.includes('canvas.draw'))throw error('投影提供程序缺少工程读取、界面或绘制权限')
+   }
    if(name==='commands'&&!i.title)throw error('命令需要 title')
    if(name==='menus'&&!i.command)throw error('菜单需要 command')
    if(name==='keybindings'&&!i.key)throw error('快捷键缺少 key')

@@ -5,10 +5,10 @@ import ts from 'typescript';
 import {chromium,type Browser} from 'playwright';
 import {startBrowserTestServer} from './render-browser-harness';
 
-const examples=['validated-example','example','gear-demo','g2-demo-internal','g2-demo-rack','g2-demo-planetary','g2-demo-fourbar','g2-demo-cam'];
+const examples=['projection-example','validated-example','example','gear-demo','g2-demo-internal','g2-demo-rack','g2-demo-planetary','g2-demo-fourbar','g2-demo-cam'];
 const checks=['preflight','validate','assembly-check','physics-check','mechanism-check','mechanism-cycle-check','mechanism-load-check'];
 
-test('static real menu module routes eight examples through 文件→样例 and seven checks through 生产→检查, then closes every menu level',{},async()=>{
+test('static real menu module routes nine examples through 文件→样例 and seven checks through 生产→检查, then closes every menu level',{},async()=>{
   const [source,css]=await Promise.all([readFile('src/editor/menus.ts','utf8'),readFile('src/editor/menus.css','utf8')]);
   // Native browser DOM test of the actual menu module; no Vite, app fixture,
   // manufacture operation or injected replacement menu definitions are used.
@@ -21,7 +21,7 @@ test('static real menu module routes eight examples through 文件→样例 and 
     const structure=await page.evaluate(()=>[...document.querySelectorAll<HTMLButtonElement>('.kap-menu-panel button[data-action]')].map(button=>({action:button.dataset.action,top:button.closest('.kap-menu-entry')?.querySelector<HTMLElement>('[data-kap-menu]')?.dataset.kapMenu,branch:button.closest('.kap-menu-branch')?.querySelector<HTMLElement>(':scope > [data-submenu]')?.dataset.submenu})));
     for(const action of examples){const matches=structure.filter(item=>item.action===action);assert.deepEqual(matches,[{action,top:'file',branch:'样例'}]);}
     for(const action of checks){const matches=structure.filter(item=>item.action===action);assert.deepEqual(matches,[{action,top:'production',branch:'检查'}]);}
-    assert.equal(structure.filter(item=>item.branch==='样例').length,8);assert.equal(structure.filter(item=>item.branch==='检查').length,7);
+    assert.equal(structure.filter(item=>item.branch==='样例').length,examples.length);assert.equal(structure.filter(item=>item.branch==='检查').length,7);
     assert.ok(structure.filter(item=>item.top==='mechanics').every(item=>!examples.includes(item.action!)&&!checks.includes(item.action!)));
     const sequence=[...examples.map(action=>({top:'file',branch:'样例',action})),...checks.map(action=>({top:'production',branch:'检查',action}))];
     for(const entry of sequence){await page.locator(`[data-kap-menu="${entry.top}"]`).click();await page.locator(`[data-submenu="${entry.branch}"]`).click();await page.locator(`.kap-menu-panel [data-action="${entry.action}"]`).click();assert.equal(await page.locator('.kap-menu-panel:visible').count(),0);}

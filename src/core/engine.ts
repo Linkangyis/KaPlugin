@@ -1,3 +1,7 @@
+import {projectionTask} from '../projection/compute'
+import {applyProjection} from '../projection/plan'
+import {findLink} from '../projection/links'
+import {worldPose,relativePose} from '../projection/section'
 import {listFolders,mutateFolder} from './folders';
 import * as THREE from 'three';
 import { EditorError,type WorkspaceState,type ViewState,type PlaybackState,type Project,type Part,type Material,type Module,type Joint,type AssemblyStep,type CameraPreset,type Asset,type BoardStock,type Vec2,type Vec3 } from './types';
@@ -56,6 +60,7 @@ export class EditorEngine {
   private histories=new Map<string,History>();
   private savedRevisions=new Map<string,number>();
   private queue:Promise<unknown>=Promise.resolve();
+  projectionEvent?: (event:string,data:Record<string,unknown>,p:Project)=>Promise<void>
   private undoLimit=100
   setUndoLimit(n:number){if(Number.isInteger(n)&&n>0)this.undoLimit=n}
   /** Optional blank-project initializer. Sample factories and imports keep their own design parameters. */
@@ -99,7 +104,17 @@ export class EditorEngine {
   markSaved(projectId:string,revision:number){const p=this.project(projectId);if(!Number.isInteger(revision)||revision<0||revision>p.revision)throw new EditorError('INVALID_ARGUMENT','保存版本无效');this.savedRevisions.set(projectId,revision);this.emit();}
   isDirty(projectId:string):boolean{return this.savedRevisions.get(projectId)!==this.project(projectId).revision;}
   execute(name:string,args:Args={}):Promise<any>{
-    const captured=clone(args),run=this.queue.then(()=>this.run(name,captured));this.queue=run.then(()=>undefined,()=>undefined);return run;
+    const captured=clone(args),run=this.queue.then(()=>this.run(name,captured))
+    this.queue=run.then(()=>undefined,()=>undefined)
+    const hasProjection=name.startsWith('kap_projection_')||name==='kap_tab_detect'||
+      Array.isArray(captured?.commands)&&captured.commands.some((c:any)=>typeof c?.name==='string'&&c.name.startsWith('kap_projection_'))
+    if(this.projectionEvent&&hasProjection){
+      void run.catch(e=>{
+        if(this.hasProject(captured?.projectId))void this.projectionEvent?.('onDidFailProjection',
+          {command:name,code:e.code,message:e.message},this.project(captured.projectId))
+      })
+    }
+    return run;
   }
   private project(id?:string){const target=id??this.workspace.activeProjectId;if(!target)throw new EditorError('NOT_FOUND','没有活动工程');return find(this.workspace.projects,target,'工程');}
   private history(id:string):History{let h=this.histories.get(id);if(!h){h={undo:[],redo:[]};this.histories.set(id,h);}return h;}
@@ -113,6 +128,13 @@ export class EditorEngine {
   private cleanTransient(project:Project){if(this.workspace.activeProjectId!==project.id)return;this.workspace.selection=this.workspace.selection.filter(id=>project.parts.some(p=>p.id===id));if(this.workspace.view.cameraId&&!project.cameras.some(c=>c.id===this.workspace.view.cameraId))this.workspace.view.cameraId=null;if(this.workspace.playback.stepId&&!project.steps.some(s=>s.id===this.workspace.playback.stepId))this.workspace.playback={playing:false,time:0,stepId:null};}
   private install(project:Project){const index=this.workspace.projects.findIndex(p=>p.id===project.id);if(index<0)this.workspace.projects.push(project);else this.workspace.projects[index]=project;this.cleanTransient(project);}
   private commit(before:Project,draft:Project,label:string){
+    if(draft.projections?.length){
+      const parts=new Set(draft.parts.map(p=>p.id)),joints=new Set(draft.joints.map(j=>j.id))
+      draft.projections=draft.projections.filter(l=>parts.has(l.partA)&&parts.has(l.partB))
+      for(const l of draft.projections)if(l.jointIds.some(id=>!joints.has(id))){
+        throw new EditorError('PROJECTION_JOINT','投影连接与孔槽按组关联，请在投影窗口取消「建立连接」后更新，或解除关联。')
+      }
+    }
     if(draft.extensions?.recipes){
       const live=new Set(draft.parts.map(p=>p.id))
       for(const recipe of draft.extensions.recipes)recipe.partIds=recipe.partIds.filter(id=>live.has(id))
@@ -148,9 +170,19 @@ export class EditorEngine {
     if(name==='kap_history_undo'||name==='kap_history_redo')return this.travelHistory(current,name==='kap_history_undo');
     if(transient.has(name))return this.updateTransient(current,name,args);
     if(readonly.has(name))return this.read(current,name,args);
+    const projectionWrites:Args[]=[]
+    const write=async(draft:Project,tool:string,input:Args)=>{
+      if(!tool.startsWith('kap_projection_'))return this.mutate(draft,tool,input)
+      const op=tool==='kap_projection_detach'?'Detach':tool==='kap_projection_update'?'Update':'Apply'
+      const plan=op==='Detach'?undefined:await projectionTask(draft,'kap_projection_preview',input)
+      await this.projectionEvent?.('onWill'+op+'Projection',{args:input,plan},draft)
+      const result=applyProjection(draft,tool,input,plan)
+      projectionWrites.push({op,result})
+      return result
+    }
     const draft=clone(current);let result:Args;
     if(name==='kap_batch'||name==='kap_edit_stage'){
-      const results:Args[]=[],aliases=new StageCommandReferences({...MECHANICS_CREATORS,...G2_CREATORS});
+      const results:Args[]=[],aliases=new StageCommandReferences({...MECHANICS_CREATORS,...G2_CREATORS,kap_projection_apply:{primary:'id',outputs:['jointIds','partIds']}});
       for(let index=0;index<args.commands.length;index++){
         const command=args.commands[index];if(disallowedBatch.has(command.name)||readonly.has(command.name))throw new EditorError('INVALID_ARGUMENT','批处理仅支持工程数据写入，不支持生命周期、历史、视图或文件操作',{index,name:command.name});
         try{
@@ -159,7 +191,7 @@ export class EditorEngine {
           const resolved=aliases.resolve(command.args),subArgs={...resolved,projectId:resolved.projectId??current.id};
           if(subArgs.projectId!==current.id)throw new EditorError('INVALID_ARGUMENT','批处理不能跨工程写入');
           validateToolArguments(command.name,subArgs);this.expected(current,subArgs);
-          const entry=await this.mutate(draft,command.name,subArgs);results.push(entry);
+          const entry=await write(draft,command.name,subArgs);results.push(entry);
           if(command.as)aliases.bind(command.as,command.name,entry);
         }catch(error){if(error instanceof EditorError)throw new EditorError(error.code,error.message,{index,name:command.name,cause:error.details});throw error;}
       }
@@ -168,7 +200,7 @@ export class EditorEngine {
         const previousMaterials=new Map(current.materials.map(material=>[material.id,JSON.stringify(material)])),changedMaterials=new Set(draft.materials.filter(material=>previousMaterials.get(material.id)!==JSON.stringify(material)).map(material=>material.id));
         result={label:args.label,idMap:aliases.idMap,createdPartIds:draft.parts.filter(part=>!previousParts.has(part.id)).map(part=>part.id),changedPartIds:draft.parts.filter(part=>changedMaterials.has(part.materialId)||JSON.stringify(previousParts.get(part.id))!==JSON.stringify(part)).map(part=>part.id),deletedPartIds:current.parts.filter(part=>!remainingIds.has(part.id)).map(part=>part.id),results:results.map((entry,index)=>compactCommandResult(entry,index,args.commands[index].name,args.commands[index].as))};
       }else result={results,...(aliases.size?{idMap:aliases.idMap}:{})};
-    }else result=await this.mutate(draft,name,args);
+    }else result=await write(draft,name,args);
     await reconcileMechanicsPartChanges(current,draft);
     if(draft.folders?.length){
       // Generated mechanisms can also retire parts. Keep organizational references in sync.
@@ -176,6 +208,7 @@ export class EditorEngine {
       for(const folder of draft.folders)folder.partIds=folder.partIds.filter(id=>retained.has(id));
     }
     this.commit(current,draft,name==='kap_edit_stage'?`建模阶段 · ${args.label}`:name==='kap_batch'?`批量编辑 · ${args.commands.length} 项`:name);
+    for(const {op,result:out} of projectionWrites)void this.projectionEvent?.('onDid'+op+'Projection',{result:out,revision:draft.revision},draft)
     if(Array.isArray(result.results))result.results=result.results.map((entry:Args)=>({...entry,projectId:draft.id,revision:draft.revision}));
     return this.result(draft,result);
   }
@@ -207,6 +240,13 @@ export class EditorEngine {
     this.workspace=next;this.emit({projectId:project.id,command:name as TransientChange['command'],selection:next.selection,view:next.view,playback:next.playback});return this.result(project,{selection:next.selection,view:next.view,playback:next.playback});
   }
   private async read(project:Project,name:string,args:Args){
+    if(name==='kap_tab_detect'||name.startsWith('kap_projection_')){
+      const event=name==='kap_tab_detect'?'DetectTabs':name==='kap_projection_preview'?'PreviewProjection':name==='kap_projection_check'?'CheckProjection':''
+      if(event)await this.projectionEvent?.('onWill'+event,{args},project)
+      const value=await projectionTask(project,name,args)
+      if(event)void this.projectionEvent?.('onDid'+event,{args,result:value},project)
+      return this.result(project,value)
+    }
     const g2=await readG2Command(project,name,args);if(g2)return this.result(project,g2);
     const mechanics=await readMechanicsCommand(project,name,args);
     if(mechanics!==null)return this.result(project,mechanics);
@@ -346,7 +386,11 @@ export class EditorEngine {
     if(name==='kap_module_duplicate'){
       const source=find(project.modules,args.moduleId,'模块'),module:Module={...clone(source),id:newId('module'),name:args.name??`${source.name} 副本`,partIds:[]};project.modules.push(module);
       const mapping=new Map<string,string>();for(const id of source.partIds){const part=this.copyPart(project,getPart(project,id),undefined,args.offset??[20,0,0],module.id);mapping.set(id,part.id);}
-      for(const joint of [...project.joints])if(mapping.has(joint.partA)&&mapping.has(joint.partB)){const copied=clone(joint);copied.id=newId('joint');copied.partA=mapping.get(joint.partA)!;copied.partB=mapping.get(joint.partB)!;project.joints.push(copied);}
+      const jointMap=new Map<string,string>()
+      for(const joint of [...project.joints])if(mapping.has(joint.partA)&&mapping.has(joint.partB)){const copied=clone(joint);copied.id=newId('joint');copied.partA=mapping.get(joint.partA)!;copied.partB=mapping.get(joint.partB)!;project.joints.push(copied);jointMap.set(joint.id,copied.id)}
+      for(const l of [...(project.projections??[])])if(mapping.has(l.partA)&&mapping.has(l.partB)){
+        project.projections!.push({...clone(l),id:newId('projection'),partA:mapping.get(l.partA)!,partB:mapping.get(l.partB)!,jointIds:l.jointIds.map(id=>jointMap.get(id)!)})
+      }
       return{id:module.id,module,partIds:module.partIds,idMap:Object.fromEntries(mapping)};
     }
     if(name==='kap_material_assign'){find(project.materials,args.materialId,'材质');for(const id of args.partIds)getPart(project,id,true).materialId=args.materialId;return{material:find(project.materials,args.materialId),partIds:args.partIds};}
@@ -381,7 +425,10 @@ export class EditorEngine {
     }
     if(name==='kap_joint_align'){
       const joint=find(project.joints,args.jointId,'接头'),movingA=args.movingPart==='A',moving=getPart(project,movingA?joint.partA:joint.partB,true),fixed=getPart(project,movingA?joint.partB:joint.partA),movingAnchor=movingA?joint.anchorA:joint.anchorB,fixedAnchor=movingA?joint.anchorB:joint.anchorA;
-      if(args.alignRotation){const q=partQuaternion(fixed);if(joint.type!=='glue')q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2));moving.rotation=angleDegrees(q);}
+      const projection=findLink(project,joint)
+      if(args.alignRotation&&projection){
+        Object.assign(moving,movingA?worldPose(projection.relative,fixed):worldPose(relativePose({position:[0,0,0],rotation:[0,0,0]},projection.relative),fixed))
+      }else if(args.alignRotation){const q=partQuaternion(fixed);if(joint.type!=='glue')q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2));moving.rotation=angleDegrees(q);}
       const target=new THREE.Vector3(...localToWorld(fixed,fixedAnchor)),current=new THREE.Vector3(...localToWorld(moving,movingAnchor));moving.position=new THREE.Vector3(...moving.position).add(target.sub(current)).toArray() as Vec3;
       return{id:joint.id,joint,part:moving,check:jointCheck(project,joint)};
     }
@@ -393,6 +440,9 @@ export class EditorEngine {
         const item=find(items,args[idKey],entity) as any;
         if(entity==='material')for(const p of project.parts.filter(p=>p.materialId===item.id))editable(p);
         const changes=clone(args.changes);
+        if(entity==='joint'&&findLink(project,item)&&Object.keys(changes).some(k=>!['name','notes'].includes(k)&&JSON.stringify(item[k])!==JSON.stringify(changes[k]))){
+          throw new EditorError('PROJECTION_JOINT','请在投影开孔窗口调整此连接的孔位和配合参数。')
+        }
         if(entity==='material'){
           // A changed base must not retain the previous base's explicit normal map.
           // A simultaneously supplied normal configuration belongs to the new base.

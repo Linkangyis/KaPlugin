@@ -11,4 +11,4 @@ await fs.copyFile('sdk/index.js','cli/sdk.js')
 await fs.mkdir('docs/extensions',{recursive:true})
 const api=await fs.readFile('sdk/index.d.ts','utf8')
 const table=(name:string,ids:readonly string[])=>'## '+name+'\n\n'+ids.map(id=>'- `'+id+'`').join('\n')+'\n\n'
-await fs.writeFile('docs/extensions/api.md','# Extension API 1.0.0 参考\n\n[返回开发指南](README.md) · [清单结构](../../sdk/extension.schema.json)\n\n'+table('清单贡献点',contributions)+table('挂载位置',locations)+table('权限',permissions)+table('事件',hooks)+'## TypeScript 定义\n\n```typescript\n'+api+'\n```\n')
+await fs.writeFile('docs/extensions/api.md','# Extension API 1.1.0 参考\n\n[返回开发指南](README.md) · [清单结构](../../sdk/extension.schema.json)\n\n'+table('清单贡献点',contributions)+table('挂载位置',locations)+table('权限',permissions)+table('事件',hooks)+'## TypeScript 定义\n\n```typescript\n'+api+'\n```\n')
