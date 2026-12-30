@@ -46,6 +46,62 @@ export const locations = [
   'context.projection',
 ] as const;
 export const hooks = [
+  'onWillPrint',
+  'onDidPrint',
+  'onDidFailPrint',
+  'onWillPrintSide',
+  'onDidPrintSide',
+  'onWillPrintSheet',
+  'onDidPrintSheet',
+  'onDidRenderPrintTile',
+  'onDidConvertPrintTile',
+  'onDidWriteProductionFile',
+  'onWillPackageProduction',
+  'onDidPackageProduction',
+  'onDidChangePrintProfile',
+  'onDidPointer2D',
+  'onDidPointer3D',
+  'onDidWheel2D',
+  'onDidWheel3D',
+  'onDidChangeCamera',
+  'onDidChangeDieView',
+  'onDidChangeDieDraft',
+  'onDidStartVertexDrag',
+  'onDidDragVertex',
+  'onDidEndVertexDrag',
+  'onDidChangeTimelineMode',
+  'onDidStartScrub',
+  'onDidScrub',
+  'onDidEndScrub',
+  'onDidChangePlayback',
+  'onDidChangeAssemblyStep',
+  'onDidChangeMechanismTime',
+  'onDidClickTimelineMarker',
+  'onDidChangePanel',
+  'onDidOpenDialog',
+  'onDidCloseDialog',
+  'onDidFailCommand',
+  'onWillCommit',
+  'onDidChangeHistory',
+  'onDidChangeParts',
+  'onDidChangeContours',
+  'onDidChangeFolders',
+  'onDidChangeModules',
+  'onDidChangeMaterials',
+  'onDidChangeTextures',
+  'onDidChangeAssets',
+  'onDidChangeJoints',
+  'onDidChangeSteps',
+  'onDidChangeCameras',
+  'onDidChangeStocks',
+  'onDidChangeLayout',
+  'onDidChangeProductionSettings',
+  'onDidChangePhysicsSettings',
+  'onDidChangeMechanismData',
+  'onDidChangeProjectSettings',
+  'onDidChangeWorkspace',
+  'onDidChangeToolMode',
+  'onDidChangeOutputProgress',
   'onDidStart',
   'onWillCommand',
   'onDidCommand',
@@ -104,6 +160,7 @@ export const permissions = [
   'mcp',
   'production.inspect',
   'production.write',
+  'print.pixels',
   'native.execute',
   'files.import',
 ] as const;
@@ -124,6 +181,7 @@ export const contributions = [
   'importers',
   'exporters',
   'productionPackage',
+  'printOutputs',
   'tutorial',
   'timeline',
   'mcp',
@@ -156,6 +214,7 @@ export interface Item {
   native?: boolean;
   pack?: boolean;
   pageSize?: boolean;
+  profile?: string;
   info?: Record<string, unknown>;
   inputSchema?: Record<string, any>;
   exposed?: boolean;
@@ -271,7 +330,9 @@ export function validateManifest(m: Manifest) {
   }
   if (
     !satisfies(APP_VERSION, m.engines?.kaplugin) ||
-    (!satisfies('1.1.0', m.engines?.api) && !satisfies('1.0.0', m.engines?.api))
+    (!satisfies('1.2.0', m.engines?.api) &&
+      !satisfies('1.1.0', m.engines?.api) &&
+      !satisfies('1.0.0', m.engines?.api))
   ) {
     throw error('插件与当前编辑器或 SDK 不兼容', 'EXTENSION_INCOMPATIBLE');
   }
@@ -295,6 +356,7 @@ export function validateManifest(m: Manifest) {
       exporters: 'production.write',
       tutorial: 'production.write',
       productionPackage: 'production.write',
+      printOutputs: 'production.write',
       importers: 'files.import',
     };
     if (values?.length && grant[k] && !m.permissions.includes(grant[k])) {
@@ -327,6 +389,7 @@ export function validateManifest(m: Manifest) {
         'description',
         'mime',
         'format',
+        'profile',
         'scope',
       ] as const) {
         if (i[k] !== undefined && typeof i[k] !== 'string') {
@@ -356,6 +419,28 @@ export function validateManifest(m: Manifest) {
         !m.permissions.includes('project.read')
       ) {
         throw error('投影菜单需授权 project.read');
+      }
+      if (name === 'printOutputs') {
+        if (
+          !formatID.test(i.id!) ||
+          /^(?:rgb|cdr|con|prn|aux|nul|lpt[0-9]|com[0-9])$/i.test(i.id!) ||
+          !i.command ||
+          !['icc', 'pixels'].includes(i.type ?? '') ||
+          !['CMYK', 'RGB', 'Gray'].includes(i.format ?? '')
+        ) {
+          throw error('印刷方案需要有效的 ID、命令、转换类型和输出色彩空间');
+        }
+        if (
+          i.type === 'icc' &&
+          (!i.profile ||
+            !/^profiles\/[\w-]+\.(icc|icm)$/i.test(i.profile) ||
+            !m.permissions.includes('files.import'))
+        ) {
+          throw error('ICC 方案需声明内置配置和 files.import 权限');
+        }
+        if (i.type === 'pixels' && !m.permissions.includes('print.pixels')) {
+          throw error('图块回调需要 print.pixels 权限');
+        }
       }
       if (name === 'projectionProviders') {
         if (

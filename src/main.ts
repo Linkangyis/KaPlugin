@@ -155,6 +155,7 @@ document
     'afterbegin',
     '<button data-action="mechanism-reset" id="mechanism-reset" hidden>退出运转预览</button>',
   );
+import { motionSnapshot } from './extensions/editor-events';
 import { workbench } from './extensions/workbench';
 import { registry as extensions } from './extensions/registry';
 let menus = installMenus(document.querySelector<HTMLElement>('.menu-bar')!);
@@ -208,6 +209,17 @@ let recoveryWritable = true;
 let buildingMechanismDemo = false;
 let activeExportCount = 0;
 subscribeExportActivity((jobs) => {
+  if (extensions.observes('onDidChangeOutputProgress')) {
+    extensions.sample('onDidChangeOutputProgress', {
+      jobs: jobs.map(({ id, projectId, ratio, cancellable, cancelling }) => ({
+        id,
+        projectId,
+        ratio,
+        cancellable,
+        cancelling,
+      })),
+    });
+  }
   activeExportCount = jobs.length;
   playbackClock?.reset();
   mechanismPlayback?.suspendClock();
@@ -353,6 +365,9 @@ mechanismPlayback = createMechanismPlayback({
     }
   },
   changed: (preview) => {
+    if (extensions.observes('onDidChangeMechanismTime')) {
+      extensions.sample('onDidChangeMechanismTime', motionSnapshot(preview)!);
+    }
     mechanismTimeline?.update(preview);
     mechanismGraph?.update(preview);
     if (['preparing', 'playing'].includes(preview.status) && mechanismTimeline?.mode === 'assembly') {
@@ -369,7 +384,8 @@ mechanismTimeline = mountMechanismTimeline($('mechanism-timeline-dock'), {
   getProject: project,
   getPlaybackController: () => mechanismPlayback ?? null,
   onError: (error) => toast(error instanceof Error ? error.message : String(error)),
-  onModeChange: async (mode) => {
+  onModeChange: async (mode, previous) => {
+    void extensions.emit('onDidChangeTimelineMode', { mode, previous });
     cancelScrub();
     playbackClock?.reset();
     timelineDock.dataset.timelineMode = mode;
@@ -540,7 +556,7 @@ function execute(
         (name.startsWith('kap_export_') && !name.endsWith('_status') && !name.endsWith('_cancel')
           ? 'Export'
           : '');
-      const event = { command: name, projectId: captured.projectId, revision: beforeRevision };
+      const event = { command: name, projectId: captured.projectId, revision: beforeRevision, source };
       const observe =
         extensions.installed.size > 0 &&
         logged &&
@@ -641,6 +657,14 @@ function execute(
       }
       return source === 'mcp' ? summarizeMcpResult(result) : result;
     } catch (error: any) {
+      if (logged && !name.startsWith('kap_ext')) {
+        void extensions.emit('onDidFailCommand', {
+          command: name,
+          source,
+          projectId: captured.projectId,
+          code: error.code ?? 'FAILED',
+        });
+      }
       logDiagnostic({
         level: 'error',
         category: 'command',
@@ -3636,6 +3660,14 @@ engine.subscribe(render, { transient: false });
 engine.subscribeTransient(renderTransient);
 const extUI = workbench({
   engine,
+  flat,
+  getContext: () => ({
+    leftTab,
+    rightTab,
+    timelineMode: mechanismTimeline?.mode ?? 'assembly',
+    mechanism: motionSnapshot(mechanismPlayback?.state),
+    busy: operationBusy(),
+  }),
   viewport,
   projection,
   open: showOutput,

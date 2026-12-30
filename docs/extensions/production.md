@@ -18,6 +18,62 @@
 
 用返回的 jobId、projectId 轮询 `kap_export_production_status`，完成后传 `includeResult:true` 取回路径。检查 manifest.cutting.formats、providers 和 missing。耗时长可调用对应 cancel。失败时先读错误，未确认写入结果前不要重放请求。单板导出传 `kap_export_sheet` 的 sheet 和 format，sheet 为从 0 开始的全局板号。
 
+## 追加印刷方案
+
+EXT 1.2 的 `contributes.printOutputs` 注册独立输出。基础 RGB 文件保留，输出按板材、正反面和板号组织。只作用于整套生产，不能覆盖刀线或预检。可参考 [CMYK 扩展清单](https://github.com/Linkangyis/KaPluginCMYK/blob/v1.0.0/extension.json) 与[入口](https://github.com/Linkangyis/KaPluginCMYK/blob/v1.0.0/src/index.ts)。
+
+```json
+{
+  "permissions": ["production.write", "files.import"],
+  "files": ["profiles/press.icc"],
+  "contributes": {
+    "commands": [{ "id": "convert", "title": "印刷配置", "readOnly": true }],
+    "printOutputs": [{
+      "id": "press", "title": "印厂四色",
+      "type": "icc", "format": "CMYK", "command": "convert",
+      "profile": "profiles/press.icc", "enabledByDefault": true
+    }]
+  }
+}
+```
+
+**ICC**　用主机提供的 LittleCMS。文件需为允许分发与嵌入的输出配置，放在 profiles 目录并加入 files。宿主验证文件类型、通道、标签表和转换能力。用户在扩展设置中选择的 ICC 保存在本机。通过 `ctx.settings.get('profile.press', null)` 读取名称和摘要，实际配置二进制不传给扩展。配置命令在导出准备时收到 phase 为 setup 的对象，返回渲染意图（0 感知、1 相对比色、2 饱和度、3 绝对比色）、黑点补偿和纯黑策略。
+
+```ts
+ctx.commands.register('convert', () => ({
+  intent: 1, blackPointCompensation: true, blackOnly: true
+}));
+```
+
+**自定义像素**　使用 `type: "pixels"`，申请 `production.write` 与 `print.pixels`，无需 profile。以下示例将红通道作为灰度，清单指定 `format: "Gray"`。输入为按行排列的 RGBA8，包含防接缝边界。返回同宽高的 Uint8Array。Gray、RGB、CMYK 分别为 1、3、4 通道，按像素交错排列。宿主检查字节数，裁切保护边并写入 PDF 和 TIFF。
+
+```ts
+ctx.commands.register('convert', ({ phase, pixels, pixelsWide, pixelsHigh }) => {
+  if (phase === 'setup') return {};
+  const mono = new Uint8Array(pixelsWide * pixelsHigh);
+  for (let i = 0; i < mono.length; i++) mono[i] = pixels[i * 4];
+  return mono;
+});
+```
+
+同一个格式 ID 只能有一个提供者，`rgb` 和 `cdr` 等保留名不可用。设置 `enabledByDefault: false` 后仅在 `requiredFormats` 明确要求时生效。文件名为 `print-front-<id>.pdf` 和 `sheets/001/print-front-<id>.tif`，背面为 back。通过 `manifest.printing.variants`、`stocks[].printVariants` 和 `sheets[].printVariants` 核对。若要求两种扩展输出，可传 `requiredFormats: ["cmyk","cdr"]`。
+
+### 印刷生命周期
+
+订阅方需有 `production.inspect`。此类通知仅用于观察，不能取消导出或修改输出。要阻止不合规的订单，请使用生产检查提供者。回调中不要等待同一导出完成。
+
+| 事件 | 时机 |
+| --- | --- |
+| onDidChangePrintProfile | 修改或恢复扩展配置 |
+| onWillPrint / onDidPrint / onDidFailPrint | 印刷阶段开始、完成或导出异常 |
+| onWillPrintSide / onDidPrintSide | 当前板材的一面 |
+| onWillPrintSheet / onDidPrintSheet | 单张板进入和结束 |
+| onDidRenderPrintTile / onDidConvertPrintTile | 共享原稿绘制、每个额外方案的图块转换完成。只传几何与任务信息 |
+| onDidWriteProductionFile | 文件写入 ZIP，含相对路径和摘要信息 |
+| onWillPackageProduction / onDidPackageProduction | 最终归档开始与完成。归档完成不代表用户已保存文件 |
+
+构建后执行 `node scripts/test-extension-events.mjs` 测试动态注册、提交否决与灰度转换。签名 CMYK 包可运行 `node scripts/test-cmyk.mjs <包路径> [自选ICC路径]` 测试。测试在隔离浏览器会话中进行。
+
 ## 实现文件提供者
 
 | 贡献点 | 接收 | 返回 |

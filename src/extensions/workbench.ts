@@ -1,3 +1,5 @@
+import { assemblyContext, installEditorEvents, committed } from './editor-events';
+import type { FlatEditor } from '../editor/flat-editor';
 import { status as projectionStatus } from '../projection/links';
 import { Blocks, Box, PenTool, Ruler, Shapes, FileOutput, Settings, Plus } from 'lucide';
 import { button, el, openCenter, pick, type OpenOutput } from './center';
@@ -12,6 +14,8 @@ import type { WorkspaceState } from '../core/types';
 interface Workbench {
   engine: EditorEngine;
   viewport: EditorViewport;
+  flat: FlatEditor;
+  getContext: () => object;
   state: () => WorkspaceState;
   projection: (args: Record<string, unknown>) => void;
   open: OpenOutput;
@@ -92,7 +96,8 @@ export function workbench(opts: Workbench) {
   let lastProject = '';
   let lastRevision = -1;
   let scheduled = false;
-  let lastTime = 0;
+  let observations: ReturnType<typeof installEditorEvents> | undefined;
+  let workspaceKey = '';
   let lastLinks = '';
   const context = () => {
     const s = state();
@@ -739,8 +744,18 @@ export function workbench(opts: Workbench) {
           }
           const b = button(
             String(marker.label || '◆'),
-            () =>
-              engine.execute('kap_playback_set', { projectId: p.id, changes: { time: t, playing: false } }),
+            async () => {
+              await engine.execute('kap_playback_set', {
+                projectId: p.id,
+                changes: { time: t, playing: false },
+              });
+              void reg.emit('onDidClickTimelineMarker', {
+                provider: v.ext.id,
+                track: v.item.id,
+                time: t,
+                label: String(marker.label ?? ''),
+              });
+            },
             'kext-marker',
           );
           b.style.left = (100 * t) / duration + '%';
@@ -761,6 +776,15 @@ export function workbench(opts: Workbench) {
     }
   }
   function changed(s: WorkspaceState) {
+    observations?.update();
+    const key = JSON.stringify([s.activeProjectId, ...s.projects.map((p) => p.id)]);
+    if (key !== workspaceKey) {
+      workspaceKey = key;
+      void reg.emit('onDidChangeWorkspace', {
+        activeProjectId: s.activeProjectId,
+        projectIds: s.projects.map((p) => p.id),
+      });
+    }
     const p = s.projects.find((v) => v.id === s.activeProjectId);
     if (lastProject !== p?.id) {
       for (const item of drawings.values()) {
@@ -802,17 +826,17 @@ export function workbench(opts: Workbench) {
     redraw();
   }
   function transient(s: TransientChange) {
+    observations?.update();
     if (s.command === 'kap_playback_set') {
-      if (performance.now() - lastTime < 50) {
-        return;
+      if (reg.observes('onDidChangeTime')) {
+        reg.sample('onDidChangeTime', { ...assemblyContext(state()), ...s.playback });
       }
-      lastTime = performance.now();
-      void reg.emit('onDidChangeTime', s.playback);
     } else {
-      void reg.emit(
-        s.command === 'kap_selection_set' ? 'onDidChangeSelection' : 'onDidChangeView',
-        s.command === 'kap_selection_set' ? { partIds: s.selection } : s.view,
-      );
+      if (s.command === 'kap_selection_set') {
+        void reg.emit('onDidChangeSelection', { partIds: s.selection });
+      } else {
+        reg.sample('onDidChangeView', { ...s.view });
+      }
       updateContext();
     }
     redraw();
@@ -820,6 +844,20 @@ export function workbench(opts: Workbench) {
   async function start() {
     await reg.init(engine, {
       camera: () => viewport.getCamera(),
+      context: () => {
+        const s = state();
+        const p = s.projects.find((x) => x.id === s.activeProjectId);
+        return {
+          timestamp: Date.now(),
+          projectId: p?.id,
+          revision: p?.revision,
+          selection: [...s.selection],
+          view: { ...s.view },
+          die: opts.flat.snapshot(),
+          assembly: assemblyContext(s),
+          ...opts.getContext(),
+        };
+      },
       refresh,
       confirm: async (message) => window.confirm(message),
       progress: (message, ratio) => {
@@ -861,6 +899,18 @@ export function workbench(opts: Workbench) {
         }
       },
     });
+    engine.beforeCommit = (draft, commands) =>
+      reg.observes('onWillCommit')
+        ? reg.emit('onWillCommit', { projectId: draft.id, revision: draft.revision, commands }, draft)
+        : undefined;
+    engine.onCommitted = (before, after, operation, label) => {
+      try {
+        committed(reg, before, after, operation, label);
+      } catch (e) {
+        console.warn('Extension change event', e);
+      }
+    };
+    observations = installEditorEvents(reg, viewport, opts.flat, state);
     changed(state());
     engine.subscribe(changed, { transient: false });
     engine.subscribeTransient(transient);

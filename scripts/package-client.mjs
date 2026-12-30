@@ -58,6 +58,7 @@ for (const name of [
   'mcp-tool-index.md',
   'desktop.md',
   'production-exports.md',
+  'cmyk-export.md',
   'export-save-acceptance.json',
   'production-preflight.md',
   'production-preflight-acceptance.json',
@@ -117,7 +118,7 @@ for (const name of [
 const lock = JSON.parse(await fs.readFile(path.join(root, 'package-lock.json'), 'utf8'));
 const notices = [];
 for (const [relative, info] of Object.entries(lock.packages || {})) {
-  if (!relative.startsWith('node_modules/') || info.dev) {
+  if (!relative.startsWith('node_modules/') || (info.dev && relative !== 'node_modules/lcms-wasm')) {
     continue;
   }
   const folder = path.join(root, relative);
@@ -148,6 +149,12 @@ for (const [relative, info] of Object.entries(lock.packages || {})) {
     await fs.mkdir(licenseDir, { recursive: true });
     await fs.copyFile(path.join(folder, readme.name), path.join(licenseDir, readme.name));
     files.push('licenses/frontend/' + name + '/' + readme.name);
+  }
+  if (name === 'lcms-wasm') {
+    const notice = 'LittleCMS-LICENSE.txt';
+    await fs.mkdir(licenseDir, { recursive: true });
+    await fs.copyFile(path.join(root, 'scripts/notices', notice), path.join(licenseDir, notice));
+    files.push('licenses/frontend/lcms-wasm/' + notice);
   }
   if (name === 'clipper-lib') {
     await fs.mkdir(licenseDir, { recursive: true });

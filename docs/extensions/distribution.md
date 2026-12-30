@@ -14,7 +14,8 @@
 | selection.write | 改选板件 |
 | ui.contribute / ui.webview | 工作台命令、交互 / 自定义隔离页面 |
 | canvas.draw | 画布工具与辅助标注 |
-| production.inspect / production.write | 生产检查 / 生成附加文件和格式 |
+| production.inspect / production.write | 生产检查与印刷事件元数据 / 生成附加文件和格式 |
+| print.pixels | 将每个印刷图块的完整 RGBA 图案交给扩展。仅自定义像素转换需要，声明 ICC 转换无需此权限 |
 | files.import | 解析用户明确选择的导入文件 |
 | mcp | 向 AI 公开明确声明的工具 |
 | storage | 保存扩展私有数据 |

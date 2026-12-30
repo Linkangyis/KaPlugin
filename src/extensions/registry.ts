@@ -40,12 +40,16 @@ type Request = {
   readonly?: boolean;
   revision?: number;
   recipeId?: string;
+  pixels?: Uint8Array<ArrayBuffer>;
+  compact?: boolean;
+  context?: object;
 };
 type UI = {
   refresh: () => void;
   apply: (e: Installed, action: UIAction) => void;
   progress: (text: string, ratio?: number) => void;
   camera: () => unknown;
+  context?: () => object;
   confirm: (text: string) => Promise<boolean>;
 };
 export const genericFormats = [
@@ -68,6 +72,7 @@ const grants: Partial<Record<Kind, string>> = {
   validators: 'production.inspect',
   exporters: 'production.write',
   productionPackage: 'production.write',
+  printOutputs: 'production.write',
   tutorial: 'production.write',
   importers: 'files.import',
   canvas2D: 'canvas.draw',
@@ -149,10 +154,6 @@ export class Installed {
         name: this.id,
       });
       const started = await this.dispatch({ type: 'start', name: 'activate', readonly: true });
-      if (started?.hooks?.some((k: string) => !hooks.includes(k as any))) {
-        throw error('未知 Hook');
-      }
-      this.listeners = new Set(started.hooks);
       for (const cmd of this.manifest.contributes.commands ?? []) {
         if (!started.commands?.includes(cmd.id)) {
           throw error('没有注册命令 ' + cmd.id);
@@ -175,7 +176,7 @@ export class Installed {
       this.inWriteCommand = request.type === 'command' && !request.readonly;
       const id = ++this.index;
       const started = performance.now();
-      const canRead = this.has('project.read');
+      const canRead = this.has('project.read') && !request.compact;
       const p = request.project ?? (canRead ? this.owner.engine?.activeProject : undefined);
       const selection = canRead ? this.owner.engine?.selectionIds : [];
       const project =
@@ -184,6 +185,7 @@ export class Installed {
         type: request.type,
         name: request.name,
         payload: request.payload,
+        context: this.has('project.read') ? (request.context ?? this.owner.ui?.context?.()) : undefined,
         settings: this.info.settings,
         project,
         selection,
@@ -219,7 +221,14 @@ export class Installed {
               if (data.error) {
                 reject(error(data.error));
               } else {
-                resolve(JSON.parse(data.value));
+                const reply = JSON.parse(data.value);
+                if (request.pixels) {
+                  if (!(data.pixels instanceof ArrayBuffer)) {
+                    throw error('图块提供程序未返回像素');
+                  }
+                  reply.result = new Uint8Array(data.pixels);
+                }
+                resolve(reply);
               }
             } catch (e) {
               reject(e);
@@ -230,6 +239,7 @@ export class Installed {
             this.kill();
           };
           worker.postMessage({
+            pixels: request.pixels?.buffer,
             id,
             type: request.type,
             code: request.type === 'start' ? this.module?.code : undefined,
@@ -240,6 +250,13 @@ export class Installed {
         if (worker !== this.worker) {
           throw error('扩展已停止');
         }
+        if (
+          !Array.isArray(response.hooks) ||
+          response.hooks.some((key: string) => !hooks.includes(key as any))
+        ) {
+          throw error('未知 Hook');
+        }
+        this.listeners = new Set(response.hooks);
         const edits = response.actions.filter((a: UIAction) => a.kind === 'edit');
         if (edits.length > 1) {
           throw error('一次调用只允许一个原子编辑阶段');
@@ -447,7 +464,7 @@ export class Registry {
       );
   }
   private checkConflicts(m: RecordInfo['manifest']) {
-    for (const kind of ['exporters', 'importers', 'mcp'] as const) {
+    for (const kind of ['exporters', 'importers', 'mcp', 'printOutputs'] as const) {
       const occupied = new Set(
         this.entries(kind, true)
           .filter((v) => v.ext.id !== m.id)
@@ -455,7 +472,15 @@ export class Registry {
       );
       for (const i of m.contributes[kind] ?? []) {
         const key = kind === 'mcp' ? mcpName(m.id, i.id!) : i.id!;
-        if (occupied.has(key) || genericFormats.some((v) => v.id === key)) {
+        const other =
+          kind === 'exporters' ? 'printOutputs' : kind === 'printOutputs' ? 'exporters' : undefined;
+        if (
+          occupied.has(key) ||
+          genericFormats.some((v) => v.id === key) ||
+          (other &&
+            (m.contributes[other]?.some((v) => v.id === key) ||
+              this.entries(other, true).some((v) => v.ext.id !== m.id && v.item.id === key)))
+        ) {
           throw error('重复工具或格式 ' + key);
         }
         occupied.add(key);
@@ -667,12 +692,63 @@ export class Registry {
       }
     }, 1600);
   }
-  async emit(name: string, payload: any, project?: Project, only?: Installed, signal?: AbortSignal) {
+  observes(name: string) {
+    for (const e of this.installed.values()) {
+      if ((e.listeners.has(name) || e.manifest.activationEvents?.includes(name)) && !this.reason(e)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  // Keep at most one pending sample per stream. End/commit events are not dropped.
+  private latest = new Map<string, () => Promise<void>>();
+  private streams = new Set<string>();
+  sample(name: string, payload: object, key = name) {
+    if (!this.observes(name)) {
+      return;
+    }
+    const context = this.ui?.context?.();
+    this.latest.set(key, () =>
+      this.emit(
+        name,
+        payload,
+        undefined,
+        undefined,
+        undefined,
+        !['onDidChangeTime', 'onDidChangeView'].includes(name),
+        context,
+      ),
+    );
+    if (this.streams.has(key)) {
+      return;
+    }
+    this.streams.add(key);
+    void (async () => {
+      try {
+        while (this.latest.has(key)) {
+          const next = this.latest.get(key)!;
+          this.latest.delete(key);
+          await next();
+        }
+      } finally {
+        this.streams.delete(key);
+      }
+    })();
+  }
+  async emit(
+    name: string,
+    payload: any,
+    project?: Project,
+    only?: Installed,
+    signal?: AbortSignal,
+    compact = false,
+    context?: object,
+  ) {
     if (!this.installed.size) {
       return;
     }
     for (const e of [...this.installed.values()].sort((a, b) => a.id.localeCompare(b.id))) {
-      if ((name === 'onDidChangeTime' || name === 'onDidChangeView') && e.running) {
+      if (name === 'onWillCommit' && !e.has('project.read')) {
         continue;
       }
       // A command waiting for its own edit cannot be re-entered on the same serial VM.
@@ -689,12 +765,23 @@ export class Registry {
       ) {
         continue;
       }
+      const printing =
+        /^on(?:Will|Did)(?:Print|ConvertPrint|RenderPrint|WriteProduction|PackageProduction|FailPrint|ChangePrintProfile)/.test(
+          name,
+        );
+      if (printing && !e.has('production.inspect')) {
+        continue;
+      }
       try {
         const result = await e.call({
           type: 'hook',
+          compact: compact || printing,
+          context: (context ??= e.has('project.read') ? this.ui?.context?.() : undefined),
           name,
           payload:
-            e.has('project.read') || ['onDidReceiveMessage', 'onDidChangeConfiguration'].includes(name)
+            printing ||
+            e.has('project.read') ||
+            ['onDidReceiveMessage', 'onDidChangeConfiguration'].includes(name)
               ? payload
               : { event: name },
           project,
@@ -703,6 +790,7 @@ export class Registry {
         });
         if (name.startsWith('onWill') && (result === false || result?.cancel)) {
           if (
+            printing ||
             name === 'onWillPreflight' ||
             name === 'onWillPhysics' ||
             name === 'onWillExport' ||
@@ -966,6 +1054,28 @@ export class Registry {
         reason: reason || undefined,
         info: item.info,
       });
+    }
+    if (!input) {
+      for (const { ext, item } of this.entries('printOutputs', true)) {
+        const reason = this.reason(ext);
+        output.push({
+          id: item.id,
+          provider: ext.id,
+          label: item.title,
+          scope: ['production'],
+          available: !reason,
+          reason: reason || undefined,
+          version: ext.manifest.version,
+          info: {
+            ...item.info,
+            kind: 'print',
+            colorSpace: item.format,
+            files: ['pdf', 'tif'],
+            profile: ext.info.settings['profile.' + item.id] ?? item.profile,
+            enabledByDefault: item.enabledByDefault !== false,
+          },
+        });
+      }
     }
     if (!input && !output.some((v) => v.id === 'cdr')) {
       output.push({

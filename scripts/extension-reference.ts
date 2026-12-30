@@ -29,6 +29,8 @@ const props = {
   native: { type: 'boolean' },
   pack: { type: 'boolean' },
   pageSize: { type: 'boolean' },
+  profile: s,
+  format: s,
   enabledByDefault: { type: 'boolean' },
 };
 const schema = {
@@ -85,7 +87,7 @@ const table = (name: string, ids: readonly string[]) =>
   '## ' + name + '\n\n' + ids.map((id) => '- `' + id + '`').join('\n') + '\n\n';
 await fs.writeFile(
   'docs/extensions/api.md',
-  '# Extension API 1.1.0 参考\n\n[返回开发指南](README.md) · [清单结构](../../sdk/extension.schema.json)\n\n' +
+  '# Extension API 1.2.0 参考\n\n[返回开发指南](README.md) · [清单结构](../../sdk/extension.schema.json)\n\n' +
     table('清单贡献点', contributions) +
     table('挂载位置', locations) +
     table('权限', permissions) +

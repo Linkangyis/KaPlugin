@@ -296,6 +296,17 @@ export function installFloatingDialog(dialog: HTMLDialogElement): () => void {
 /** Open without a modal backdrop or inert page; remember a user-dragged position for this dialog. */
 export function showFloatingDialog(dialog: HTMLDialogElement, mode: 'normal' | 'message' = 'normal'): void {
   installFloatingDialog(dialog);
+  if (!dialog.open) {
+    const details = { kind: dialog.dataset.panelKind || dialog.id || dialog.classList[0], mode };
+    const notify = (open: boolean) =>
+      document.dispatchEvent(new CustomEvent('kap-dialog', { detail: { ...details, open } }));
+    dialog.addEventListener('close', () => notify(false), { once: true });
+    queueMicrotask(() => {
+      if (dialog.open) {
+        notify(true);
+      }
+    });
+  }
   if (showNativePanel(dialog, mode === 'message')) {
     return;
   }

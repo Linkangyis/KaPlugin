@@ -1,10 +1,13 @@
 /**
- * Lossless tiled RGB TIFF for print sheets. A tile is immediately moved into a
+ * Lossless tiled RGB, CMYK or grayscale TIFF for print sheets. A tile is immediately moved into a
  * Blob, so encoding never allocates an RGBA/RGB buffer for the complete sheet.
  * Classic TIFF uses 32-bit offsets: oversized metadata is rejected up front,
  * and encoded data is checked as each tile arrives (before offsets can wrap).
  */
+import { spaces, type Space } from '../print/color';
 export interface TiffRgbTileOptions {
+  colorSpace?: Space;
+  profile?: Uint8Array<ArrayBuffer>;
   width: number;
   height: number;
   dpiX: number;
@@ -23,12 +26,16 @@ export interface TiffRgbaTile {
 }
 
 const UINT32_MAX = 0xffffffff;
-const IFD_ENTRIES = 15;
-const IFD_END = 8 + 2 + IFD_ENTRIES * 12 + 4;
-const BITS_OFFSET = IFD_END;
-const X_RESOLUTION_OFFSET = BITS_OFFSET + 6;
-const Y_RESOLUTION_OFFSET = X_RESOLUTION_OFFSET + 8;
-const TILE_ARRAYS_OFFSET = Y_RESOLUTION_OFFSET + 8;
+function headerLayout(space: Space, profile: number, count: number) {
+  const channels = spaces[space];
+  const entries = 15 + (space === 'CMYK' ? 2 : 0) + (profile ? 1 : 0);
+  const bits = 8 + 2 + entries * 12 + 4;
+  const x = bits + (channels > 1 ? channels * 2 : 0);
+  const y = x + 8;
+  const arrays = y + 8;
+  const icc = arrays + (count > 1 ? count * 8 : 0);
+  return { entries, bits, x, y, arrays, icc, start: icc + profile + (profile % 2) };
+}
 const MAX_TILE_BYTES = 64 * 1024 * 1024;
 
 function positiveInteger(value: number, label: string): number {
@@ -59,6 +66,9 @@ export class TiffRgbTileWriter {
   readonly tileHeight: number;
   readonly tileCount: number;
   readonly compression: 'deflate' | 'none';
+  private readonly space: Space;
+  private readonly profile?: Uint8Array<ArrayBuffer>;
+  private readonly layout: ReturnType<typeof headerLayout>;
   private readonly columns: number;
   private readonly tileBytes: number;
   private readonly dataOffset: number;
@@ -83,8 +93,11 @@ export class TiffRgbTileWriter {
     this.dpiY = resolution(options.dpiY ?? options.dpiX, '垂直 DPI');
     this.columns = Math.ceil(this.width / this.tileWidth);
     this.tileCount = this.columns * Math.ceil(this.height / this.tileHeight);
-    this.tileBytes = this.tileWidth * this.tileHeight * 3;
-    this.dataOffset = TILE_ARRAYS_OFFSET + (this.tileCount > 1 ? this.tileCount * 8 : 0);
+    this.space = options.colorSpace ?? 'RGB';
+    this.profile = options.profile;
+    this.layout = headerLayout(this.space, this.profile?.length ?? 0, this.tileCount);
+    this.tileBytes = this.tileWidth * this.tileHeight * spaces[this.space];
+    this.dataOffset = this.layout.start;
     this.compression =
       options.compression === 'none' || typeof CompressionStream === 'undefined' ? 'none' : 'deflate';
     const uncompressedBytes = this.dataOffset + this.tileCount * this.tileBytes;
@@ -109,7 +122,9 @@ export class TiffRgbTileWriter {
   }
 
   /** Append regular-grid tiles from left to right, then top to bottom. */
-  async appendTile(tile: TiffRgbaTile): Promise<void> {
+  async appendTile(
+    tile: TiffRgbaTile | (Omit<TiffRgbaTile, 'rgba'> & { samples: Uint8Array }),
+  ): Promise<void> {
     if (this.closed) {
       throw new Error('TIFF 写入器已经结束或释放。');
     }
@@ -128,15 +143,29 @@ export class TiffRgbTileWriter {
         `TIFF 分块顺序或尺寸错误；下一块应为 (${expectedX}, ${expectedY})，${width} × ${height} 像素。`,
       );
     }
-    if (tile.rgba.length !== width * height * 4) {
+    const channels = spaces[this.space];
+    if (
+      'samples' in tile
+        ? tile.samples.length !== width * height * channels
+        : this.space !== 'RGB' || tile.rgba.length !== width * height * 4
+    ) {
       throw new RangeError('TIFF 分块 RGBA 数据长度与尺寸不一致。');
     }
     this.writing = true;
     try {
       const rgb = new Uint8Array(this.tileBytes);
       // Complete edge tiles are stored as TIFF requires; unused pixels are white.
-      rgb.fill(255);
+      if (this.space !== 'CMYK') {
+        rgb.fill(255);
+      }
       for (let y = 0; y < height; y++) {
+        if ('samples' in tile) {
+          rgb.set(
+            tile.samples.subarray(y * width * channels, (y + 1) * width * channels),
+            y * this.tileWidth * channels,
+          );
+          continue;
+        }
         let source = y * width * 4;
         let target = y * this.tileWidth * 3;
         for (let x = 0; x < width; x++, source += 4, target += 3) {
@@ -193,7 +222,9 @@ export class TiffRgbTileWriter {
     header[1] = 0x49;
     view.setUint16(2, 42, true);
     view.setUint32(4, 8, true);
-    view.setUint16(8, IFD_ENTRIES, true);
+    const { entries, bits, x: xResolution, y: yResolution, arrays, icc } = this.layout;
+    const channels = spaces[this.space];
+    view.setUint16(8, entries, true);
     let entry = 10;
     const tag = (id: number, type: number, count: number, value: number) => {
       view.setUint16(entry, id, true);
@@ -208,38 +239,43 @@ export class TiffRgbTileWriter {
     };
     tag(256, 4, 1, this.width);
     tag(257, 4, 1, this.height);
-    tag(258, 3, 3, BITS_OFFSET);
+    tag(258, 3, channels, channels === 1 ? 8 : bits);
     tag(259, 3, 1, this.compression === 'deflate' ? 8 : 1); // lossless Adobe Deflate or raw
-    tag(262, 3, 1, 2); // RGB
+    tag(262, 3, 1, this.space === 'CMYK' ? 5 : this.space === 'RGB' ? 2 : 1);
     tag(274, 3, 1, 1); // top-left origin
-    tag(277, 3, 1, 3); // three samples per pixel
-    tag(282, 5, 1, X_RESOLUTION_OFFSET);
-    tag(283, 5, 1, Y_RESOLUTION_OFFSET);
+    tag(277, 3, 1, channels);
+    tag(282, 5, 1, xResolution);
+    tag(283, 5, 1, yResolution);
     tag(284, 3, 1, 1); // chunky/interleaved RGB
     tag(296, 3, 1, 2); // inches
     tag(322, 4, 1, this.tileWidth);
     tag(323, 4, 1, this.tileHeight);
-    tag(324, 4, this.tileCount, this.tileCount > 1 ? TILE_ARRAYS_OFFSET : this.dataOffset);
-    tag(
-      325,
-      4,
-      this.tileCount,
-      this.tileCount > 1 ? TILE_ARRAYS_OFFSET + this.tileCount * 4 : this.tiles[0].size,
-    );
-    for (let i = 0; i < 3; i++) {
-      view.setUint16(BITS_OFFSET + i * 2, 8, true);
+    tag(324, 4, this.tileCount, this.tileCount > 1 ? arrays : this.dataOffset);
+    tag(325, 4, this.tileCount, this.tileCount > 1 ? arrays + this.tileCount * 4 : this.tiles[0].size);
+    if (this.space === 'CMYK') {
+      tag(332, 3, 1, 1);
+      tag(334, 3, 1, 4);
+    }
+    if (this.profile) {
+      tag(34675, 7, this.profile.length, icc);
+      header.set(this.profile, icc);
+    }
+    if (channels > 1) {
+      for (let i = 0; i < channels; i++) {
+        view.setUint16(bits + 2 * i, 8, true);
+      }
     }
     for (const [offset, dpi] of [
-      [X_RESOLUTION_OFFSET, this.dpiX],
-      [Y_RESOLUTION_OFFSET, this.dpiY],
+      [xResolution, this.dpiX],
+      [yResolution, this.dpiY],
     ] as const) {
       view.setUint32(offset, dpi[0], true);
       view.setUint32(offset + 4, dpi[1], true);
     }
     if (this.tileCount > 1) {
       for (let i = 0; i < this.tileCount; i++) {
-        view.setUint32(TILE_ARRAYS_OFFSET + i * 4, this.tileOffsets[i], true);
-        view.setUint32(TILE_ARRAYS_OFFSET + (this.tileCount + i) * 4, this.tiles[i].size, true);
+        view.setUint32(arrays + i * 4, this.tileOffsets[i], true);
+        view.setUint32(arrays + (this.tileCount + i) * 4, this.tiles[i].size, true);
       }
     }
     const parts: BlobPart[] = [header];

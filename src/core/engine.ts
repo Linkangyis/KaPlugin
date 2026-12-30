@@ -163,6 +163,13 @@ export class EditorEngine {
   private histories = new Map<string, History>();
   private savedRevisions = new Map<string, number>();
   private queue: Promise<unknown> = Promise.resolve();
+  beforeCommit?: (draft: Project, commands: string[]) => Promise<void> | undefined;
+  onCommitted?: (
+    before: Project,
+    after: Project,
+    operation: 'commit' | 'undo' | 'redo',
+    label: string,
+  ) => void;
   projectionEvent?: (event: string, data: Record<string, unknown>, p: Project) => Promise<void>;
   private undoLimit = 100;
   setUndoLimit(n: number) {
@@ -415,6 +422,7 @@ export class EditorEngine {
     }
     history.redo = [];
     this.emit();
+    this.onCommitted?.(before, draft, 'commit', label);
   }
   private result(project: Project, result: Args = {}) {
     return clone({ ...result, projectId: project.id, revision: project.revision });
@@ -613,6 +621,13 @@ export class EditorEngine {
         folder.partIds = folder.partIds.filter((id) => retained.has(id));
       }
     }
+    if (this.beforeCommit) {
+      const commands =
+        name === 'kap_edit_stage' || name === 'kap_batch'
+          ? args.commands.map((c: { name: string }) => c.name)
+          : [name];
+      await this.beforeCommit(draft, commands);
+    }
     this.commit(
       current,
       draft,
@@ -684,6 +699,7 @@ export class EditorEngine {
     target.push(entry);
     this.install(restored);
     this.emit();
+    this.onCommitted?.(current, restored, undo ? 'undo' : 'redo', entry.label);
     return this.result(restored, { project: restored, label: entry.label });
   }
   private updateTransient(project: Project, name: string, args: Args) {

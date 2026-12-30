@@ -96,7 +96,7 @@ globalThis.__run = (() => {
         return commands.get(id)(args);
       },
     },
-    hooks: { on: add },
+    hooks: { on: add, register: add, context: () => request.context ?? {} },
     selection: {
       get: () => request.selection,
       set: (partIds) => send('selection', partIds),
@@ -149,7 +149,7 @@ globalThis.__run = (() => {
     log: { info: (text) => send('log', String(text)), error: (text) => send('error', String(text)) },
   };
   globalThis.console = { log: ctx.log.info, error: ctx.log.error, warn: ctx.log.info };
-  return async (input) => {
+  return async (input, pixels) => {
     request = JSON.parse(input);
     actions = [];
     state = request.storage;
@@ -160,14 +160,14 @@ globalThis.__run = (() => {
         throw Error('缺少 activate(ctx)');
       }
       await extension.activate(ctx);
-      result = { hooks: [...hooks.keys()], commands: [...commands.keys()] };
+      result = { commands: [...commands.keys()] };
     } else if (request.type === 'stop') {
       await extension?.deactivate?.();
       for (const d of subscriptions) {
         d.dispose();
       }
     } else if (request.type === 'hook') {
-      for (const entry of hooks.get(request.name) || []) {
+      for (const entry of [...(hooks.get(request.name) || [])]) {
         const value = await entry.fn(request.payload);
         if (value === false || value?.cancel) {
           result = value;
@@ -175,8 +175,23 @@ globalThis.__run = (() => {
         }
       }
     } else {
+      if (pixels) {
+        request.payload.pixels = new Uint8Array(pixels);
+      }
       result = await ctx.commands.execute(request.name, request.payload);
+      if (pixels) {
+        if (!(result instanceof Uint8Array)) {
+          throw Error('印刷回调必须返回 Uint8Array');
+        }
+        globalThis.__printOutput =
+          result.byteOffset === 0 && result.byteLength === result.buffer.byteLength
+            ? result.buffer
+            : result.slice().buffer;
+        delete request.payload.pixels;
+        result = undefined;
+      }
     }
-    return JSON.stringify({ result, actions });
+    const listeners = [...hooks.keys()].filter((name) => hooks.get(name).length);
+    return JSON.stringify({ result, actions, hooks: listeners });
   };
 })();

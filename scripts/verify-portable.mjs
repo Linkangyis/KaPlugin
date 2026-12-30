@@ -72,6 +72,8 @@ for (const file of [
   'licenses/frontend/clipper-lib/BSL-1.0.txt',
   'licenses/frontend/clipper-lib/JSBN-LICENSE.txt',
   'licenses/frontend/stackblur-canvas/LICENSE-MIT.txt',
+  'licenses/frontend/lcms-wasm/LittleCMS-LICENSE.txt',
+  'docs/cmyk-export.md',
   'docs/releases/v' + version + '.md',
   'docs/extensions/README.md',
   'examples/packages/examples.board.kaext',

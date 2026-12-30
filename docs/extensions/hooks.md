@@ -2,6 +2,50 @@
 
 [开发指南](README.md) · [全部事件和位置](api.md) · [领域命令参数](../mcp-tool-index.md)
 
+## 注册、注销和上下文
+
+EXT 1.2 在同一套注册接口中提供 102 个事件。声明 `engines.kaplugin: "^0.2.1"` 和 `engines.api: "^1.2.0"`。下例在 `activate(ctx)` 中注册，并允许稍后从清单中声明的命令关闭监听。监听时间轴的扩展可以把 `onDidScrub` 放进 `activationEvents`，申请 `project.read` 以取得上下文。调用 `ctx.hooks.on` 和 `ctx.hooks.register` 效果相同。
+
+```ts
+const scrub = ctx.hooks.register('onDidScrub', ({ mode, time }) => {
+  const { projectId, selection, die } = ctx.hooks.context();
+  ctx.log.info(JSON.stringify({ projectId, selection, die, mode, time }));
+});
+ctx.commands.register('stopScrub', () => scrub.dispose());
+ctx.hooks.register('onWillCommit', ({ commands }) => {
+  const draft = ctx.projects.active();
+  if (draft.parts.some(p => !p.name.trim())) {
+    return { cancel: true, message: '请命名所有板件后再提交 ' + commands.join(', ') };
+  }
+}, 20);
+```
+
+- `ctx.hooks.context()` 是当前调用的只读快照，包含时间戳、工程 ID、revision、选择集、视图、刀模、装配时间、机构和面板等信息。没有 `project.read` 时为空对象。后台生产用事件内的 projectId 与 revision 关联导出，活动画布可能已切换。
+- 监听器可以在激活后增删。一次事件使用开始时的监听器列表，`dispose()` 影响后续调用。鼠标移动、滚轮、视图和时钟可能合并中间样本，适合更新覆盖图与读数。需要完整编辑历史时订阅提交后的事件。
+- 高频画布、拖动和印刷通知使用紧凑数据，避免复制整个工程，优先使用回调参数和上下文。普通工程命令可用 `ctx.projects.active()` 读取快照。工程素材元数据不包含图像正文。
+- 普通工程通知需要 `project.read` 才提供具体数据。印刷事件另需 `production.inspect`，只报告元数据。原始像素的访问方式见[印刷扩展](production.md)。
+
+### 1.2 新增事件
+
+| 事件 | 触发点和数据 |
+| --- | --- |
+| `onWillCommit` | 常规项目编辑、批处理或分阶段写入即将提交时调用一次。commands 是命令名列表，项目快照是未提交草稿。返回取消会整批回滚。撤销、重做与文件打开另走各自事件。不会重入正在等待自身写入的插件 |
+| `onDidChangeHistory` | 已提交、撤销或重做，含 operation、label、previousRevision 与 revision |
+| `onDidChangeParts / Folders / Modules / Joints / Materials / Assets / Steps / Cameras / Stocks` | 各集合提交后的 added、updated、removed ID 数组。斜杠后的名称均接在 onDidChange 后 |
+| `onDidChangeContours / Textures` | 受影响的 partIds、删除项以及纹理相关的 materialIds |
+| `onDidChangeProjectSettings / Layout / PhysicsSettings / ProductionSettings / MechanismData` | 对应领域数据发生改变，带工程和事务标识 |
+| `onDidPointer2D / onDidPointer3D / onDidWheel2D / onDidWheel3D` | 被动观察，不抢占原有工具。type、view、screen、按键、修饰键、滚轮 delta 及命中信息。空白处可能无命中 |
+| `onDidChangeCamera / onDidChangeDieView / onDidChangeDieDraft` | 摄像机、刀模视区、绘制草稿 |
+| `onDidStartVertexDrag / onDidDragVertex / onDidEndVertexDrag` | 轮廓顶点拖动。中间位置不代表已写入工程 |
+| `onDidChangeTimelineMode / onDidChangePlayback / onDidChangeAssemblyStep / onDidChangeMechanismTime` | 时间轴模式、装配播放状态、当前装配步骤、机构读数。装配时钟仍可用 onDidChangeTime |
+| `onDidStartScrub / onDidScrub / onDidEndScrub` | 装配或机构时间条。mode、time、min、max、trigger。单位为秒 |
+| `onDidClickTimelineMarker` | 点击扩展时间标记 |
+| `onDidChangeWorkspace / onDidChangePanel / onDidChangeToolMode` | 工作区上下文、左右侧面板、当前工具 |
+| `onDidOpenDialog / onDidCloseDialog / onDidFailCommand / onDidChangeOutputProgress` | 弹窗生命周期、命令异常与输出进度 |
+| [13 个印刷事件](production.md#印刷生命周期) | 配置、板材、正反面、拼板、图块、归档与错误 |
+
+实际可运行的测试见 [事件和灰度导出样例](../../scripts/test-extension-events.mjs)。在工程根目录构建后运行 `npm run test:extensions` 验证。完整名称与权限见 [API 参考](api.md)。
+
 ## 投影工具与共用几何
 
 从 EXT 1.1 起，使用 [投影与几何开发指南](projection.md) 中的接口在任意工具内完成局部与世界坐标转换、全板剖切、连续装入碰撞检测，或自定义投影窗口的工具与标注。接口清单、数据类型和权限见 [API 参考](api.md)。

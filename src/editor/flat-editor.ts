@@ -68,9 +68,48 @@ export class FlatEditor {
     }
     this.render();
   }
+  onToolEvent?: (name: string, data: object) => void;
+  snapshot() {
+    return {
+      partId: this.part?.id,
+      viewBox: this.viewBox ? { ...this.viewBox } : null,
+      gridSize: this.project?.settings.gridSize,
+      snap: this.project?.settings.snap,
+      drawing: this.drawPoints !== null,
+      pointCount: this.drawPoints?.length ?? 0,
+      drag: this.drag ? { index: this.drag.index, ring: this.drag.ring } : null,
+    };
+  }
+  hit(e: PointerEvent | WheelEvent) {
+    const matrix = this.svg.getScreenCTM();
+    if (!matrix) {
+      return this.snapshot();
+    }
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+    const target = (e.target as Element).closest('[data-vertex]');
+    return {
+      ...this.snapshot(),
+      point: [pt.x, -pt.y],
+      snapped: this.point(e),
+      ...(target
+        ? {
+            vertex: Number(target.getAttribute('data-vertex')),
+            ring: Number(target.getAttribute('data-ring')),
+          }
+        : {}),
+    };
+  }
+  private draft(action: string, points = this.drawPoints) {
+    this.onToolEvent?.('onDidChangeDieDraft', {
+      ...this.snapshot(),
+      action,
+      points: points?.map((v) => [...v]) ?? [],
+    });
+  }
   beginPolygon(onDone: (outline: Vec2[]) => void) {
     this.drawPoints = [];
     this.onDraw = onDone;
+    this.draft('begin');
     this.render();
     this.svg.focus();
   }
@@ -84,10 +123,12 @@ export class FlatEditor {
   cancelDrawing() {
     this.drawPoints = null;
     this.onDraw = undefined;
+    this.draft('cancel');
     this.render();
   }
   undoPoint() {
     this.drawPoints?.pop();
+    this.draft('undo');
     this.render();
     this.svg.focus();
   }
@@ -98,6 +139,7 @@ export class FlatEditor {
     if (this.drawPoints && this.drawPoints.length >= 3) {
       const points = this.drawPoints;
       this.drawPoints = null;
+      this.draft('finish', points);
       this.onDraw?.(points);
     }
     this.render();
@@ -158,6 +200,7 @@ export class FlatEditor {
     }
     if (this.drawPoints) {
       this.drawPoints.push(this.point(e));
+      this.draft('add');
       this.render();
       return;
     }
@@ -182,6 +225,12 @@ export class FlatEditor {
       index,
       points: structuredClone(ring < 0 ? this.part.outline : this.part.holes[ring]),
     };
+    this.onToolEvent?.('onDidStartVertexDrag', {
+      ...this.snapshot(),
+      ring,
+      index,
+      point: this.drag.points[index],
+    });
     this.svg.setPointerCapture(e.pointerId);
   }
   private pointerMove(e: PointerEvent) {
@@ -201,6 +250,12 @@ export class FlatEditor {
       return;
     }
     this.drag.points[this.drag.index] = this.point(e);
+    this.onToolEvent?.('onDidDragVertex', {
+      ...this.snapshot(),
+      index: this.drag.index,
+      ring: this.drag.ring,
+      point: this.drag.points[this.drag.index],
+    });
     this.render();
   }
   private async pointerUp(e: PointerEvent) {
@@ -215,6 +270,8 @@ export class FlatEditor {
       return;
     }
     const d = this.drag;
+    const details = { ...this.snapshot(), index: d.index, ring: d.ring, point: d.points[d.index] };
+    let committed = false;
     this.drag = null;
     try {
       await this.execute('kap_profile_vertex_update', {
@@ -225,7 +282,9 @@ export class FlatEditor {
         index: d.index,
         point: d.points[d.index],
       });
+      committed = true;
     } finally {
+      this.onToolEvent?.('onDidEndVertexDrag', { ...details, committed, trigger: e.type });
       this.render();
     }
   }

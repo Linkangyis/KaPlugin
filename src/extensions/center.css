@@ -479,3 +479,19 @@ html:not(.kap-panel-window) #output-dialog.floating-dialog[data-panel-kind='exte
 .kext-btn svg {
   pointer-events: none;
 }
+
+.kext-profile {
+  color: #9fd9f8;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.settings-content .kext-profile-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+.settings-content .kext-profile-option input {
+  margin: 0;
+  accent-color: #56b9ec;
+}

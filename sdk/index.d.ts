@@ -208,6 +208,62 @@ export interface Edit {
 }
 export type Entity = Record<string, (args: object, alias?: string) => void>;
 export type Hook =
+  | 'onWillPrint'
+  | 'onDidPrint'
+  | 'onDidFailPrint'
+  | 'onWillPrintSide'
+  | 'onDidPrintSide'
+  | 'onWillPrintSheet'
+  | 'onDidPrintSheet'
+  | 'onDidRenderPrintTile'
+  | 'onDidConvertPrintTile'
+  | 'onDidWriteProductionFile'
+  | 'onWillPackageProduction'
+  | 'onDidPackageProduction'
+  | 'onDidChangePrintProfile'
+  | 'onDidPointer2D'
+  | 'onDidPointer3D'
+  | 'onDidWheel2D'
+  | 'onDidWheel3D'
+  | 'onDidChangeCamera'
+  | 'onDidChangeDieView'
+  | 'onDidChangeDieDraft'
+  | 'onDidStartVertexDrag'
+  | 'onDidDragVertex'
+  | 'onDidEndVertexDrag'
+  | 'onDidChangeTimelineMode'
+  | 'onDidStartScrub'
+  | 'onDidScrub'
+  | 'onDidEndScrub'
+  | 'onDidChangePlayback'
+  | 'onDidChangeAssemblyStep'
+  | 'onDidChangeMechanismTime'
+  | 'onDidClickTimelineMarker'
+  | 'onDidChangePanel'
+  | 'onDidOpenDialog'
+  | 'onDidCloseDialog'
+  | 'onDidFailCommand'
+  | 'onWillCommit'
+  | 'onDidChangeHistory'
+  | 'onDidChangeParts'
+  | 'onDidChangeContours'
+  | 'onDidChangeFolders'
+  | 'onDidChangeModules'
+  | 'onDidChangeMaterials'
+  | 'onDidChangeTextures'
+  | 'onDidChangeAssets'
+  | 'onDidChangeJoints'
+  | 'onDidChangeSteps'
+  | 'onDidChangeCameras'
+  | 'onDidChangeStocks'
+  | 'onDidChangeLayout'
+  | 'onDidChangeProductionSettings'
+  | 'onDidChangePhysicsSettings'
+  | 'onDidChangeMechanismData'
+  | 'onDidChangeProjectSettings'
+  | 'onDidChangeWorkspace'
+  | 'onDidChangeToolMode'
+  | 'onDidChangeOutputProgress'
   | 'onDidStart'
   | 'onWillCommand'
   | 'onDidCommand'
@@ -308,6 +364,60 @@ export interface CanvasPointer {
   localNormal?: XYZ;
   face?: 'front' | 'back' | 'edge';
 }
+export interface EditorContext {
+  timestamp: number;
+  projectId?: string;
+  revision?: number;
+  selection: string[];
+  view: Record<string, unknown>;
+  leftTab: string;
+  rightTab: string;
+  busy: boolean;
+  timelineMode: 'assembly' | 'mechanism';
+  assembly: {
+    time: number;
+    playing: boolean;
+    duration: number;
+    stepId: string | null;
+    activeStepId: string | null;
+    activeIndex: number;
+  };
+  mechanism: {
+    mechanismId: string | null;
+    status: string;
+    timeSec: number;
+    periodSec: number;
+    direction: number;
+    playbackRate: number;
+    inputAngleDeltaRad: number;
+  } | null;
+  die: {
+    partId?: string;
+    gridSize?: number;
+    snap?: boolean;
+    drawing: boolean;
+    pointCount: number;
+    viewBox: { minX: number; minY: number; width: number; height: number } | null;
+  };
+}
+export interface PrintTile {
+  phase: 'tile';
+  format: 'CMYK' | 'RGB' | 'Gray';
+  side: 'front' | 'back';
+  sheet: number;
+  stockId: string | null;
+  dpi: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  left: number;
+  top: number;
+  pixelsWide: number;
+  pixelsHigh: number;
+  pixels: Uint8Array;
+  box: { x: number; y: number; w: number; h: number };
+}
 export interface Context {
   geometry: GeometryContext;
   projection: ProjectionContext;
@@ -316,7 +426,11 @@ export interface Context {
     register(id: string, fn: Callback): Disposable;
     execute(id: string, args?: object): MaybePromise<unknown>;
   };
-  hooks: { on(name: Hook, fn: Callback, priority?: number): Disposable };
+  hooks: {
+    on(name: Hook, fn: Callback, priority?: number): Disposable;
+    register(name: Hook, fn: Callback, priority?: number): Disposable;
+    context(): Partial<EditorContext>;
+  };
   projects: { active(): Readonly<Project>; onDidChange(fn: Callback): Disposable };
   workspace: {
     edit(

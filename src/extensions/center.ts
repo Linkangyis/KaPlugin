@@ -16,6 +16,7 @@ import {
 import { hostRequest, nativeHost } from '../bridge/desktop';
 import { binaryRequest, endpoint, setState, sha, type PackageData } from './packages';
 import { registry as reg, DEFAULT_SOURCE, type Installed } from './registry';
+import { changeProfile, selectedProfile } from '../print/profiles';
 import { keyOf, type Item } from './api';
 import '../editor/settings-shell.css';
 import './center.css';
@@ -291,7 +292,7 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
       .filter(Boolean);
   const sourceChanged = () => JSON.stringify(sourceLines()) !== JSON.stringify(reg.sources);
   const displayDefault = () =>
-    '扩展 API 1.1  ·  ' +
+    '扩展 API 1.2  ·  ' +
     reg.installed.size +
     ' 个已安装  ·  ' +
     (reg.safe ? '安全模式' : nativeHost() ? 'Windows 桌面' : '浏览器');
@@ -595,7 +596,10 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
     const rows = items.filter(
       (m) =>
         [m.id, m.name, m.publisher].join(' ').toLowerCase().includes(search.value.toLowerCase()) &&
-        (!filter.value || m.contributes?.[filter.value] || m.categories?.includes(filter.value)),
+        (!filter.value ||
+          m.contributes?.[filter.value] ||
+          (filter.value === 'exporters' && m.contributes?.printOutputs) ||
+          m.categories?.includes(filter.value)),
     );
     if (!rows.some((m) => m.id === selected)) {
       selected = rows[0]?.id || '';
@@ -727,6 +731,7 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
             validators: '生产检查',
             productionPackage: '生产包附加文件',
             exporters: '导出格式',
+            printOutputs: '印刷输出',
             configuration: '配置',
             canvas2D: '二维画布',
             viewport3D: '三维装配',
@@ -758,6 +763,52 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
           }
         }
       } else if (page === '设置') {
+        const profiles = (e.manifest.contributes.printOutputs ?? []).filter((i) => i.type === 'icc');
+        for (const item of profiles) {
+          const entry = { ext: e, item };
+          const selection = selectedProfile(entry);
+          const name = selection?.name || String(item.info?.defaultProfile || item.profile);
+          const actions = el('div', 'kext-actions');
+          const reset = button(
+            '恢复内置配置',
+            () =>
+              run(async () => {
+                await changeProfile(entry);
+                notify('已恢复内置 ICC 配置');
+              }),
+            '',
+            RefreshCw,
+          );
+          const choose = button(
+            '导入印厂 ICC…',
+            () =>
+              pick(
+                '.icc,.icm',
+                async (file) =>
+                  run(async () => {
+                    notify('正在校验 ICC 文件…');
+                    await changeProfile(entry, file);
+                    notify('已应用印厂 ICC 配置');
+                  }),
+                detail.ownerDocument,
+              ),
+            'primary',
+            FileUp,
+          );
+          reset.disabled = !selection || !!reg.reason(e);
+          choose.disabled = !!reg.reason(e);
+          actions.append(choose, reset);
+          detail.append(
+            el('h3', '', item.format + ' 印刷配置'),
+            el('p', 'kext-profile', (selection ? '印厂配置 · ' : '内置配置 · ') + name),
+            el(
+              'p',
+              'kext-description',
+              '适用于此电脑后续导出的所有板材。ICC 将嵌入 PDF 和 TIFF，原 RGB 印刷文件继续保留。',
+            ),
+            actions,
+          );
+        }
         const props = e.manifest.contributes.configuration || [];
         for (const cfg of props) {
           const input = el('input', cfg.type === 'boolean' ? '' : 'settings-input');
@@ -775,9 +826,15 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
               await reg.refresh();
               await reg.emit('onDidChangeConfiguration', { key: cfg.id }, undefined, e);
             });
-          detail.append(el('h3', '', cfg.title || cfg.id), input);
+          if (profiles.length && cfg.type === 'boolean') {
+            const row = el('label', 'kext-profile-option');
+            row.append(input, el('span', '', cfg.title || cfg.id));
+            detail.append(row, el('p', 'kext-description', cfg.description ?? ''));
+          } else {
+            detail.append(el('h3', '', cfg.title || cfg.id), input);
+          }
         }
-        if (!props.length) {
+        if (!props.length && !profiles.length) {
           detail.append(el('p', '', '该扩展没有配置项。'));
         }
       } else if (page === '权限') {

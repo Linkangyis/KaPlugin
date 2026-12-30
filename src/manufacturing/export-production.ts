@@ -18,6 +18,7 @@ import {
 } from './model';
 import type { PrintLabel } from './print-labels';
 import { sheetAI } from './illustrator';
+import { openOutput, printEvent, selectedOutputs, type PrintOutput } from '../print/outputs';
 import { TiffRgbTileWriter } from '../io/tiff';
 import { sheetOutput, planFormats, extraFiles } from './path-export';
 import { registry } from '../extensions/registry';
@@ -293,6 +294,8 @@ export async function renderPrintPDF(
   sheetIndices: number[],
   addFile: (path: string, content: Blob | string | Uint8Array) => Promise<void>,
   onProgress: (text: string, ratio?: number) => void,
+  outputs: PrintOutput[] = [],
+  signal?: AbortSignal,
 ): Promise<Blob> {
   const layout = project.layout!;
   const first = getSheetManufacturing(project, layout, sheetIndices[0]);
@@ -329,6 +332,17 @@ export async function renderPrintPDF(
     for (let localIndex = 0; localIndex < sheetIndices.length; localIndex++) {
       const sheet = sheetIndices[localIndex];
       const settings = sheetSettings[localIndex];
+      const meta = sheetManifest[sheet];
+      const page = {
+        side,
+        sheet,
+        localPage: meta.localPage,
+        stockId: meta.stockId,
+        dpi: settings.printDpi,
+        widthMm: settings.sheetWidth,
+        heightMm: settings.sheetHeight,
+      };
+      await printEvent('onWillPrintSheet', project, page, signal);
       const totalTiles = tileCounts[localIndex];
       const orientation = settings.sheetWidth > settings.sheetHeight ? 'landscape' : 'portrait';
       const pixelsX = Math.ceil((settings.sheetWidth / 25.4) * settings.printDpi);
@@ -346,6 +360,9 @@ export async function renderPrintPDF(
         tileHeight: TILE_PIXELS,
         compression: 'deflate',
       });
+      for (const output of outputs) {
+        output.beginSheet(meta, pixelsX, pixelsY, TILE_PIXELS);
+      }
       if (localIndex > 0) {
         pdf.addPage([settings.sheetWidth, settings.sheetHeight], orientation);
       }
@@ -394,6 +411,25 @@ export async function renderPrintPDF(
           drawRegistration(ctx, settings, side);
           const tilePixels = ctx.getImageData(x - left, y - top, coreWidth, coreHeight);
           await tiff.appendTile({ x, y, width: coreWidth, height: coreHeight, rgba: tilePixels.data });
+          const frame = {
+            x,
+            y,
+            width: coreWidth,
+            height: coreHeight,
+            left,
+            top,
+            pixelsWide: canvas.width,
+            pixelsHigh: canvas.height,
+            box: tile,
+          };
+          await printEvent('onDidRenderPrintTile', project, { ...page, ...frame }, signal);
+          for (const output of outputs) {
+            onProgress(
+              `${sideName} · ${output.info.colorSpace} 分色 · 第 ${sheet + 1} 板 · 图块 ${tileIndex + 1}/${totalTiles}`,
+            );
+            const full = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            await output.tile(frame, new Uint8Array(full.data.buffer as ArrayBuffer));
+          }
           pdf.addImage(canvas, 'PNG', tile.x, tile.y, tile.w, tile.h, `${side}-${sheet}-${x}-${y}`, 'FAST');
           // All adjacent rectangles share the *same integer boundary*. Fractional
           // drawImage edges blend separately with white and form pale grid lines.
@@ -425,6 +461,10 @@ export async function renderPrintPDF(
       await addFile(`${sheetManifest[sheet].directory}/print-${side}.tif`, tiff.finish());
       tiff.dispose();
       tiff = undefined;
+      for (const output of outputs) {
+        await output.endSheet(addFile);
+      }
+      await printEvent('onDidPrintSheet', project, page, signal);
       await addFile(`${sheetManifest[sheet].directory}/print-${side}-preview.png`, await canvasBlob(preview));
       preview.width = preview.height = 1;
     }
@@ -751,7 +791,11 @@ export async function exportProduction(
   };
   options.signal?.throwIfAborted();
   const project = structuredClone(source);
-  const formats = planFormats(options.requiredFormats);
+  const providers = selectedOutputs(options.requiredFormats);
+  const formats = planFormats(
+    options.requiredFormats?.filter((id) => !providers.some((v) => v.item.id === id)),
+  );
+  const outputs: PrintOutput[] = [];
   registry.leases++;
   try {
     onProgress('准备生产资源包');
@@ -793,8 +837,43 @@ export async function exportProduction(
       });
     }
     const printLabels = productionPrintLabels(project, labelPlan.labels);
-    const sheets = productionSheetManifest(project, formats);
-    const stocks = productionStockUsage(project);
+    for (const provider of providers) {
+      onProgress('准备印刷配置 · ' + provider.ext.manifest.name);
+      outputs.push(await openOutput(provider, project, options.signal));
+    }
+    const variants = outputs.map((output) => output.info);
+    const variantsFor = (front: string, back: string) =>
+      Object.fromEntries(
+        variants.map((v) => [
+          v.id,
+          {
+            front: front.replace(/(\.\w+)$/, '-' + v.id + '$1'),
+            back: back.replace(/(\.\w+)$/, '-' + v.id + '$1'),
+          },
+        ]),
+      );
+    const sheets = productionSheetManifest(project, formats).map((page) => ({
+      ...page,
+      ...(variants.length
+        ? {
+            printVariants: variantsFor(page.frontTIFF, page.backTIFF),
+          }
+        : {}),
+    }));
+    const stocks = productionStockUsage(project).map((group) => ({
+      ...group,
+      ...(variants.length
+        ? {
+            printVariants: variantsFor(group.frontPDF, group.backPDF),
+          }
+        : {}),
+    }));
+    await printEvent(
+      'onWillPrint',
+      project,
+      { variants, sheets: sheets.length, stocks: stocks.length },
+      options.signal,
+    );
     const grouped = productionUsesStockFolders(project);
     const addFile = async (path: string, content: Blob | string | Uint8Array) => {
       if (files.some((v) => v.path.toLowerCase() === path.toLowerCase())) {
@@ -810,6 +889,12 @@ export async function exportProduction(
       const sha256 = [...new Uint8Array(hash)].map((n) => n.toString(16).padStart(2, '0')).join('');
       zip.file(path, bytes);
       files.push({ path, bytes: bytes.byteLength, sha256 });
+      await printEvent(
+        'onDidWriteProductionFile',
+        project,
+        { path, bytes: bytes.byteLength, sha256 },
+        options.signal,
+      );
     };
     onProgress('准备可重开工程与制造参数');
     await addFile('project.json', JSON.stringify(project, null, 2));
@@ -914,20 +999,32 @@ export async function exportProduction(
       await addFile(stock.calibration, calibrationSVG(project, stock.stockId));
       // Each physical stock owns its own PDFs; never allocate a second combined
       // document or leave operators guessing which material a page is intended for.
-      await addFile(
-        stock.frontPDF,
-        await renderPrintPDF(project, labelPlan.labels, 'front', indices, addFile, (message, ratio) =>
-          onProgress(`${stock.stockName} · ${message}`, ratio),
-        ),
-      );
-      await addFile(
-        stock.backPDF,
-        await renderPrintPDF(project, labelPlan.labels, 'back', indices, addFile, (message, ratio) =>
-          onProgress(`${stock.stockName} · ${message}`, ratio),
-        ),
-      );
+      for (const side of ['front', 'back'] as const) {
+        const file = side === 'front' ? stock.frontPDF : stock.backPDF;
+        const sideContext = { stockId: stock.stockId, side, indices };
+        await printEvent('onWillPrintSide', project, sideContext, options.signal);
+        for (const output of outputs) {
+          output.beginSide(side);
+        }
+        const rgb = await renderPrintPDF(
+          project,
+          labelPlan.labels,
+          side,
+          indices,
+          addFile,
+          (message, ratio) => onProgress(`${stock.stockName} · ${message}`, ratio),
+          outputs,
+          options.signal,
+        );
+        await addFile(file, rgb);
+        for (const output of outputs) {
+          await output.endSide(addFile, file);
+        }
+        await printEvent('onDidPrintSide', project, sideContext, options.signal);
+      }
     }
-    await extraFiles(project, 'project', '', {}, addFile, options.signal);
+    await printEvent('onDidPrint', project, { variants, sheets: sheets.length }, options.signal);
+    await extraFiles(project, 'project', '', { printVariants: variants }, addFile, options.signal);
     if (options.includeTutorial !== false) {
       await extraFiles(project, 'tutorial', 'tutorial/', { steps: project.steps }, addFile, options.signal);
       const tutorial = await generateTutorial(
@@ -941,7 +1038,19 @@ export async function exportProduction(
     onProgress('生成生产资源包清单');
     await yieldTask();
     const axis = duplexAxis(settings);
-    await addFile('README.txt', productionReadme(project, formats));
+    const instructions = variants
+      .map(
+        (v) =>
+          `另附 ${v.colorSpace} 正反面印刷文件 · print-front-${v.id}.pdf / .tif、print-back-${v.id}.pdf / .tif。配置 ${v.profile?.name ?? '由扩展提供'}。同一面只使用一个版本，请勿重复转换。\n`,
+      )
+      .join('');
+    const guide = productionReadme(project, formats);
+    await addFile(
+      'README.txt',
+      variants.length
+        ? guide.replace(/本导出为RGB印刷文件[^\n]+/, '原印刷文件和预览为 RGB。\n' + instructions)
+        : guide,
+    );
     const manifest: Record<string, unknown> = {
       format: 'kaplugin-production',
       version: 1,
@@ -999,6 +1108,7 @@ export async function exportProduction(
         heightMm: settings.sheetHeight,
         dpi: settings.printDpi,
         colorSpace: 'RGB',
+        variants,
         tiff: {
           perSheet: true,
           bitsPerSample: 8,
@@ -1049,6 +1159,7 @@ export async function exportProduction(
     onProgress('封装生产 ZIP 0%', 0);
     await yieldTask();
     let previousPercent = -1;
+    await printEvent('onWillPackageProduction', project, { files: files.length, variants }, options.signal);
     const blob = await zipBlob(zip, (metadata) => {
       const percent = Math.floor(metadata.percent);
       if (percent !== previousPercent) {
@@ -1057,8 +1168,23 @@ export async function exportProduction(
       }
     });
     onProgress('封装生产 ZIP 100%', 1);
+    await printEvent(
+      'onDidPackageProduction',
+      project,
+      { files: files.length, bytes: blob.size, variants },
+      options.signal,
+    );
     return { blob, manifest, diagnostics };
+  } catch (e) {
+    void printEvent('onDidFailPrint', project, {
+      code: (e as EditorError).code ?? 'PRINT_FAILED',
+      cancelled: !!options.signal?.aborted,
+    });
+    throw e;
   } finally {
+    for (const output of outputs) {
+      output.close();
+    }
     registry.leases--;
   }
 }

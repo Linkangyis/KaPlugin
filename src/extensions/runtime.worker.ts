@@ -90,7 +90,9 @@ self.onmessage = async ({ data }) => {
     readable = JSON.parse(data.json).project;
     const fn = vm.getProp(vm.global, '__run');
     const arg = vm.newString(data.json);
-    const promise = vm.unwrapResult(vm.callFunction(fn, vm.undefined, arg));
+    const pixels = data.pixels ? vm.newArrayBuffer(data.pixels) : undefined;
+    const promise = vm.unwrapResult(vm.callFunction(fn, vm.undefined, arg, pixels ?? vm.undefined));
+    pixels?.dispose();
     fn.dispose();
     arg.dispose();
     try {
@@ -99,7 +101,23 @@ self.onmessage = async ({ data }) => {
         if (state.type === 'fulfilled') {
           const value = vm.getString(state.value);
           state.value.dispose();
-          self.postMessage({ id: data.id, value });
+          if (data.pixels) {
+            const handle = vm.getProp(vm.global, '__printOutput');
+            try {
+              const output = vm.getArrayBuffer(handle);
+              try {
+                const bytes = output.value.slice();
+                self.postMessage({ id: data.id, value, pixels: bytes.buffer }, { transfer: [bytes.buffer] });
+              } finally {
+                output.dispose();
+              }
+            } finally {
+              handle.dispose();
+              vm.setProp(vm.global, '__printOutput', vm.undefined);
+            }
+          } else {
+            self.postMessage({ id: data.id, value });
+          }
           break;
         }
         if (state.type === 'rejected') {

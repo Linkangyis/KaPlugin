@@ -60,13 +60,32 @@ export async function unpack(bytes: ArrayBuffer) {
     throw error('原生扩展需要签名和可执行文件');
   }
   const code = m.main ? await get(m.main) : '';
+  const profiles: Record<string, Uint8Array<ArrayBuffer>> = {};
+  for (const entry of m.contributes.printOutputs ?? []) {
+    if (entry.type !== 'icc') {
+      continue;
+    }
+    const profile = zip.file(entry.profile!);
+    if (!profile) {
+      throw error('缺少内置 ICC 文件 ' + entry.profile);
+    }
+    profiles[entry.id!] = new Uint8Array(await profile.async('arraybuffer'));
+  }
   const pages: Record<string, string> = {};
   for (const view of m.contributes.views || []) {
     if (view.html) {
       pages[view.id!] = await get(view.html);
     }
   }
-  return { manifest: m, digest: await sha(bytes), code, pages, signer, binary: hashes['bin/converter.exe'] };
+  return {
+    manifest: m,
+    digest: await sha(bytes),
+    code,
+    pages,
+    profiles,
+    signer,
+    binary: hashes['bin/converter.exe'],
+  };
 }
 export type PackageData = Awaited<ReturnType<typeof unpack>>;
 export const endpoint = '/__kap/extensions/';

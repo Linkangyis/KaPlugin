@@ -1,6 +1,6 @@
-# 扩展开发指南 · EXT API 1.1
+# 扩展开发指南 · EXT API 1.2
 
-**0.2.1 新增**　[投影与几何开发指南](projection.md)覆盖 21 个投影事件、6 个界面挂载位置、5 类提供程序、三维拾取及双画布绘制。
+**0.2.1 新增**　[事件注册与工作台上下文](hooks.md)支持按需监听刀模、画布、时间轴、历史和生产流程。[印刷扩展接口](production.md)提供 ICC 和自定义像素回调两种模式。[投影与几何开发指南](projection.md)覆盖 21 个投影事件、6 个界面挂载位置、5 类提供程序、三维拾取及双画布绘制。
 
 [编辑器首页](../../README.md) · [完整 API 清单](api.md) · [Hook 与工作台](hooks.md) · [生产与 MCP](production.md) · [安装与发布](distribution.md) · [清单 Schema](../../sdk/extension.schema.json)
 
@@ -8,13 +8,13 @@
 
 ## 安装一个可运行的扩展
 
-启动 v0.2.0，按 **Ctrl+Shift+X** 打开扩展中心。点 **从文件安装**，在便携目录的 `examples/packages/` 选择 `examples.board.kaext`。确认来源和权限。打开工程后从 **零件 → 参数化底板** 执行，按 F 聚焦选中的零件。Ctrl+Z 撤销整个建模阶段。
+启动 v0.2.1，按 **Ctrl+Shift+X** 打开扩展中心。点 **从文件安装**，在便携目录的 `examples/packages/` 选择 `examples.board.kaext`。确认来源和权限。打开工程后从 **零件 → 参数化底板** 执行，按 F 聚焦选中的零件。Ctrl+Z 撤销整个建模阶段。
 
 扩展的“设置”可调整下次创建的默认宽度。“介绍”下方可编辑既有配方的 JSON 并重新生成。板件被手动修改后会先询问，片数不匹配时保留原结构。重建支持同片数的普通板件轮廓、孔与厚度，保留位置、ID、材料和现有连接。请重新预检。
 
 ### 管理扩展源
 
-编辑器已预设[官方扩展目录](https://github.com/Linkangyis/KaPluginExtensionRegistry)。需要 [CorelDRAW Exporter](../cdr-export.md) 时在 **浏览** 页点击 **刷新**。该扩展独立发布，需用户授权。
+编辑器已预设[官方扩展目录](https://github.com/Linkangyis/KaPluginExtensionRegistry)。需要 [CMYK 印刷导出](../cmyk-export.md) 或 [CorelDRAW Exporter](../cdr-export.md) 时在 **浏览** 页点击 **刷新**。该扩展独立发布，需用户授权。
 
 在 **扩展中心 → 设置**，从左侧选择 **扩展源**。修改地址后点 **应用**，再切换到 **浏览** 刷新目录。开发模式、安全模式和工程必检项都可以从左侧进入。
 

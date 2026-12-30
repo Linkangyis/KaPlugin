@@ -1,99 +1,81 @@
 <div align="center">
 
-<img src="assets/branding/sizes/icon-128.png" alt="KaPlugin Editor" width="72">
+<img src="assets/branding/sizes/icon-128.png" width="80" alt="KaPlugin Editor 图标">
 
 # KaPlugin Editor
 
-**纸板与木板拼装玩具设计工具 · Windows x64 · v0.2.0**
+**纸板和木板拼装玩具设计工具**
 
-用同一套板件画刀模、试装齿轮、检查连接，再按板材输出印刷稿、切割路径和装配说明书。通过扩展增加工具、生产检查和导出格式。
+画一片板，试装一套机构，交付一份按板材分好的生产包。
 
 [![Windows CI](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml)
-[![下载 Windows 版](https://img.shields.io/github/v/release/Linkangyis/KaPlugin?label=Windows%20x64&color=1676BD)](https://github.com/Linkangyis/KaPlugin/releases/latest)
-[![MCP](https://img.shields.io/badge/MCP-272%2B%20tools-287A61)](docs/mcp.md)
-[![编辑器自有代码 MIT](https://img.shields.io/badge/editor%20source-MIT-617188)](LICENSING.md)
+[![Windows x64](https://img.shields.io/github/v/release/Linkangyis/KaPlugin?label=Windows%20x64&color=1676BD)](https://github.com/Linkangyis/KaPlugin/releases/latest)
+[![EXT API 1.2](https://img.shields.io/badge/EXT_API-1.2-27896F)](docs/extensions/README.md)
+[![272 MCP 工具](https://img.shields.io/badge/MCP-272_tools-287A61)](docs/mcp-tool-index.md)
+[![编辑器代码 MIT](https://img.shields.io/badge/editor-MIT-617188)](LICENSING.md)
 
-[下载 Windows 便携版](https://github.com/Linkangyis/KaPlugin/releases/latest)　·　[跟做第一套玩具](docs/getting-started.md)　·　[文档目录](docs/README.md)　·　[更新记录](CHANGELOG.md)　·　[许可范围](LICENSING.md)
+**[下载 v0.2.1 · Windows x64](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.1/KaPluginEditor-v0.2.1-windows-x64.zip)**　·　[SHA-256](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.1/KaPluginEditor-v0.2.1-windows-x64.zip.sha256)　·　[上手教程](docs/getting-started.md)　·　[文档](docs/README.md)　·　[更新记录](CHANGELOG.md)
 
 </div>
 
-**本机开发版 v0.2.1**　新增[插舌与开槽](docs/user-guide.md#插舌与开槽)与 [EXT 1.1 几何接口](docs/extensions/projection.md)。在 **文件 → 样例 → 五舌插接 · 投影开孔** 中可直接体验。下方 v0.2.0 下载链接指向上一个公开版本。
+[![6∶1 全板件齿轮滑块。左侧是轴系树，右侧是齿轮参数，底部显示输入角度和三根轴的转速](docs/images/editor-v021.png)](docs/images/editor-v021.png)
 
-![6:1 齿轮滑块，左侧为轴系树，中间为三维装配，右侧为齿轮参数，底部为理想运转时间轴](docs/images/editor.png)
+**试试这套 107 片机构**　打开 **文件 → 样例 → 6:1 齿轮滑块**，在底部选择 **理想运转 → 播放**。转动最左侧的输入轮，观察二级传动如何带动右侧滑块走完 20 mm 行程。理想运转用于看运动关系，打样前还要做受载和装配检查。
 
-**打开图中的机构**　选 **文件 → 样例 → 6:1 齿轮滑块**，在底部选择 **理想运转 → 播放**。这套机构用 107 片板件搭出机架、齿轮、叠片轴和连杆。拖动最左边的输入轮，可以观察右侧滑块的 20 mm 行程。
+## v0.2.1 有哪些变化
 
-## 下载与上手
-
-**[下载 v0.2.0 · Windows x64](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.0/KaPluginEditor-v0.2.0-windows-x64.zip)**　[SHA-256](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.0/KaPluginEditor-v0.2.0-windows-x64.zip.sha256) · [版本说明](docs/releases/v0.2.0.md) · [安装与升级](docs/getting-started.md#安装与升级)
-
-> **从 0.1.x 升级**　基础版保留 SVG、DXF 和 AI 刀线。需要 `CUT.cdr` 的用户，请单独安装 [CorelDRAW Exporter](docs/cdr-export.md)。扩展启用后，单板和整套生产包都可以输出兼容 CDRX 的刀线。
-
-1. 完整解压 ZIP，运行 **KaPluginEditor.exe**。Windows 10 / 11 x64 需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。升级前请保存工程，将新版解压到新目录。
-2. 按 **Ctrl+O** 打开随包提供的 `docs/mixed-stock-house.kaproj`，按 **Ctrl+Shift+S** 另存一份。在底部播放装配步骤，切到 **二维刀模** 查看墙板的门窗开孔。
-3. 选 **生产 → 自动拼板**，再运行 **生产 → 检查 → 生产前完整检查**。通过后选 **导出 → 整套生产包…**，在保存窗口指定 ZIP 路径。
-
-<table>
-<tr><td width="42%"><img src="docs/images/house.png" alt="小屋的 P01 至 P06 与说明书编号一致"></td>
-<td>
-
-**[双板材小屋工程](docs/mixed-stock-house.kaproj)**
-
-按底座、四面墙、屋顶三个步骤装好六片板件。两种板材都厚 2 mm。P02 至 P05 采用模切，P01 和 P06 采用激光切割。打开生产包里的 `stock-index.csv`，就能分别找到两组印刷页和刀线。
-
-[跟做一次完整导出 →](docs/getting-started.md)
-
-</td></tr>
-</table>
-
-## v0.2.0 新增功能
-
-| 扩展中心 · Ctrl+Shift+X | 全局配置 · Ctrl+, |
+| 从插舌直接得到孔位 | 给印厂一套独立的 CMYK 文件 |
 | --- | --- |
-| [![扩展中心与已安装的示例](docs/images/extensions.png)](docs/extensions/README.md) | [![应用配置与用户偏好](docs/images/settings.png)](docs/user-guide.md#全局设置) |
-| 从本机文件或[公开目录](https://github.com/Linkangyis/KaPluginExtensionRegistry)安装扩展，核对签名、权限和版本，按需禁用或回退。图中扩展需自行安装。 | 搜索名称、说明或设置 ID，分别修改用户偏好和当前工程。可按板材修改参数，也可导出本地 JSON 备份。 |
+| [![五舌投影的三维试装、二维孔位与尺寸明细](docs/images/projection-v021.png)](docs/images/projection-v021.png) | [![CMYK 扩展的 ICC、黑点补偿与纯黑设置](docs/images/cmyk-v021.png)](docs/images/cmyk-v021.png) |
+| 在 **零件 → 插舌与开槽** 里选择已有插舌或成对创建。并排查看三维试装与二维刀模，换边、翻面、调整间隙。插舌变化后可预览再更新对应的孔。[查看操作步骤](docs/user-guide.md#插舌与开槽) | 安装可选的 **CMYK 印刷导出** 扩展。原 RGB 文件照常保留，另附双面 CMYK PDF 和逐板 TIFF。内置 FOGRA39L Coated，也能换用印厂 ICC。[查看安装和验收流程](docs/cmyk-export.md) |
 
-第一次使用扩展可从便携包的 `examples/packages/` 安装 `examples.board.kaext`，选 **零件 → 参数化底板** 生成第一块板。按 **Ctrl+Shift+P** 查找命令。
+[完整版本说明](docs/releases/v0.2.1.md) · [扩展开发指南](docs/extensions/README.md) · [Hook 注册示例](docs/extensions/hooks.md) · [编写印刷扩展](docs/extensions/production.md)
 
-[扩展开发入门](docs/extensions/README.md) · [Hook 与菜单](docs/extensions/hooks.md) · [API 参考](docs/extensions/api.md) · [权限与发布](docs/extensions/distribution.md) · [生产和 MCP](docs/extensions/production.md)
+## 第一次做拼装玩具
 
-## 从设计到打样
+1. 完整解压便携包，运行 **KaPluginEditor.exe**。支持 Windows 10 / 11 x64，需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。升级时请先保存工程并解压到新目录。
+2. 按 **Ctrl+O** 打开包内的 [双板材小屋](docs/mixed-stock-house.kaproj)。底板和屋顶用激光切割，四面墙用模切。选中一个零件，在 **并排** 视图核对三维位置与二维轮廓。
+3. 在 **生产 → 检查** 核对连接、干涉、装配和稳定性。确认板材、工艺与拼板后，导出生产包。
+4. 解压 ZIP，先看 `stock-index.csv`。按板材目录把正反面印刷稿、刀线和物料清单交给对应工序。按 100% 尺寸试切，检查套准、刀缝和插拔松紧。
 
-| [齿轮设计](docs/getting-started.md#试试齿轮传动) | [生产前检查](docs/production-preflight.md) |
-| --- | --- |
-| [![参数齿轮的二维刀模与三维预览](docs/images/gear.png)](docs/images/gear.png) | [![六片小屋的生产前完整检查报告](docs/images/preflight.png)](docs/images/preflight.png) |
-| 改变齿数、模数和轴孔，核对刀模与板厚。 | 检查穿模、装入路径、胶接条件与重力位移。 |
+[跟做一次完整导出](docs/getting-started.md) · [生产前检查](docs/production-preflight.md) · [读懂生产包](docs/production-exports.md) · [机构打样](docs/gear-prototype-calibration.md)
 
-### 功能与文档
+## 从板件到装配说明书
 
-| 工作 | 编辑器能做什么 | 参考 |
+[![废墟街角的八个装配模块、印刷贴图和步骤时间轴](docs/images/assembly-v021.png)](docs/images/assembly-v021.png)
+
+**废墟街角** 样例展示了如何把 31 片板分成 8 个模块。给墙面、楼板与屋顶设置装入方向和步骤说明，拖动时间轴复看顺序，再导出带零件编号的图解。样例用于演示编辑流程，生产请以当前工程的检查与实物打样为准。
+
+| 做什么 | 可用工具 | 了解更多 |
 | --- | --- | --- |
-| 画板件 | 毫米轮廓、贯穿孔、插舌和卡槽，二维与三维共用几何 | [操作指南](docs/user-guide.md) |
-| 试装 | 记录胶接和插接关系，检查干涉、装入顺序、悬空与掉落 | [生产前检查](docs/production-preflight.md) |
-| 做表面 | 正反面分别叠图，材质可平铺，法线可预览或烘焙明暗 | [材质库](docs/real-materials.md) · [法线](docs/normal-maps.md) |
-| 做运动 | 齿轮组、齿条、内齿、行星、凸轮、四杆，轴系树和传动关系图 | [机构与打样](docs/gear-prototype-calibration.md) |
-| 交付工厂 | 按板材拼板，输出正反 PDF/TIFF、SVG/DXF/AI、可选的兼容 CDR、BOM 和校准条 | [多板材](docs/multiple-stocks.md) · [CDR](docs/cdr-export.md) |
-| 说明与展示 | 装配教程、PNG/JPEG/WebP、GLB、MP4 | [图片](docs/image-export.md) · [视频](docs/video-export.md) |
+| 设计板件 | 毫米轮廓、孔槽、插舌、投影关联、分组与连接 | [操作指南](docs/user-guide.md) |
+| 制作表面 | 正反面独立叠图、平铺材质、法线预览与明暗烘焙 | [材质库](docs/real-materials.md) · [法线](docs/normal-maps.md) |
+| 设计机构 | 齿轮组、齿条、行星、凸轮、四杆、传动关系图 | [机构指南](docs/gear-mechanism-design.md) |
+| 准备生产 | 按板材拼板、PDF 与 TIFF、SVG / DXF / AI 刀线、BOM 和校准条 | [多板材](docs/multiple-stocks.md) · [生产流程](docs/production-workflow.md) |
+| 展示产品 | 装配说明书、PNG / JPEG / WebP、GLB 与 MP4 | [图片](docs/image-export.md) · [视频](docs/video-export.md) |
 
-**制作前请核对**　激光刀线已补偿刀缝。按实际大小打印首板，检查尺寸、套准和试插间隙。机构受载默认正反每向各 1 秒，可在生产参数中切换到完整输入周期。实物强度和耐久需要另行打样。
+## 按需安装扩展
 
-## 让 AI 协助建模
+按 **Ctrl+Shift+X → 浏览 → 刷新** 打开[官方目录](https://github.com/Linkangyis/KaPluginExtensionRegistry)。检查发布者、签名与权限后安装，也可以下载 `.kaext` 从文件安装。以下两款均独立发布。
 
-先打开桌面编辑器，再把解压目录中的 `KaPluginEditor.exe` 以 `--mcp` 参数接入客户端。AI 可以读取工程版本、逐层创建模块、获取预览和检查报告，最后按指定路径保存。长任务有进度和取消接口。
+| 扩展 | 安装后新增 | 源码与许可 |
+| --- | --- | --- |
+| [CMYK 印刷导出](docs/cmyk-export.md) | 本机 ICC 分色，保留 RGB 并追加 CMYK 稿 | [MIT · 内置配置另有条款](https://github.com/Linkangyis/KaPluginCMYK) |
+| [CorelDRAW Exporter](docs/cdr-export.md) | 由切割路径生成兼容 CDRX 的 `CUT.cdr` | [AGPL-3.0-or-later](https://github.com/Linkangyis/KaPluginCorelDRAW) |
 
-[配置与第一条指令](docs/mcp.md) · [分阶段建模实例](docs/mcp-workflow.md) · [工具目录](docs/mcp-tool-index.md)
+## 自动化与开发
 
-## 参与开发
-
-前端使用 TypeScript、Three.js 和 Vite，Windows 主机使用 Go 与 WebView2。安装 Node.js 24 后可先运行浏览器开发版。
+- **连接 AI**　先启动编辑器，给 MCP 客户端配置 `KaPluginEditor.exe --mcp`。可查询当前工程、分阶段创建模块、获取预览、检查生产条件和查询长任务进度。[配置示例](docs/mcp.md) · [分阶段建模](docs/mcp-workflow.md) · [工具目录](docs/mcp-tool-index.md)
+- **开发扩展**　EXT API 1.2 提供 21 类贡献点、39 个挂载位置与 102 个事件。可从随包的 `examples/packages/` 入手，在画布、刀模、时间轴和导出流程接入自己的工具。[SDK](sdk/README.md) · [API 清单](docs/extensions/api.md) · [开发指南](docs/extensions/README.md)
+- **运行源码**　前端使用 TypeScript、Three.js 和 Vite，Windows 主机使用 Go 与 WebView2。用 Node.js 24 在仓库根目录运行以下命令。
 
 ```powershell
 npm ci
 npm run dev
 ```
 
-在 Windows 上运行 `npm run test:ci` 执行发布回归。桌面构建、依赖、版本规则和自动发布流程见[开发与发布指南](docs/development.md)。[提交问题](https://github.com/Linkangyis/KaPlugin/issues/new/choose)时请附上底栏版本和最短复现步骤。
+提交前运行 `npm run lint`、`npm run format:check` 和 `npm run test:ci`。另见[构建与发布](docs/development.md)和[界面组件](docs/ui-components.md)。[提交问题](https://github.com/Linkangyis/KaPlugin/issues/new/choose)时请附底栏版本和最短复现步骤。
 
-## 许可证
+## 许可
 
-编辑器、SDK、CLI、示例和文档的自有代码与内容使用 [MIT](LICENSE)。[独立 CDR 扩展](https://github.com/Linkangyis/KaPluginCorelDRAW)及其 ccx-writer-ts 转换器保留 [AGPL-3.0-or-later](https://github.com/Linkangyis/KaPluginCorelDRAW/blob/v1.0.0/LICENSE)，单独下载并提供对应源码。第三方依赖、WebView2 和材质各有许可。详见[许可范围与旧版说明](LICENSING.md)。
+编辑器、SDK、CLI、示例和文档的自有内容使用 [MIT](LICENSE)。独立扩展、印刷配置、第三方库、WebView2 和材质按各自条款分发。[完整许可与历史版本说明](LICENSING.md)
