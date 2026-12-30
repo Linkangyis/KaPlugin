@@ -46,7 +46,9 @@ function resolution(value: number, label: string): [number, number] {
   // Retain that resolution instead of rounding to the requested integer DPI.
   const denominator = Math.min(1_000_000, Math.floor(UINT32_MAX / value));
   const numerator = Math.round(value * denominator);
-  if (numerator < 1) throw new RangeError(`TIFF ${label} 太小，无法写入分辨率。`);
+  if (numerator < 1) {
+    throw new RangeError(`TIFF ${label} 太小，无法写入分辨率。`);
+  }
   return [numerator, denominator];
 }
 
@@ -83,11 +85,18 @@ export class TiffRgbTileWriter {
     this.tileCount = this.columns * Math.ceil(this.height / this.tileHeight);
     this.tileBytes = this.tileWidth * this.tileHeight * 3;
     this.dataOffset = TILE_ARRAYS_OFFSET + (this.tileCount > 1 ? this.tileCount * 8 : 0);
-    this.compression = options.compression === 'none' || typeof CompressionStream === 'undefined' ? 'none' : 'deflate';
+    this.compression =
+      options.compression === 'none' || typeof CompressionStream === 'undefined' ? 'none' : 'deflate';
     const uncompressedBytes = this.dataOffset + this.tileCount * this.tileBytes;
-    if (!Number.isSafeInteger(this.dataOffset) || this.dataOffset > UINT32_MAX ||
-      (this.compression === 'none' && (!Number.isSafeInteger(uncompressedBytes) || uncompressedBytes > UINT32_MAX))) {
-      throw new RangeError('TIFF 文件将达到或超过 4 GiB，超出经典 TIFF 格式范围；请降低印刷 DPI 或缩小板幅。');
+    if (
+      !Number.isSafeInteger(this.dataOffset) ||
+      this.dataOffset > UINT32_MAX ||
+      (this.compression === 'none' &&
+        (!Number.isSafeInteger(uncompressedBytes) || uncompressedBytes > UINT32_MAX))
+    ) {
+      throw new RangeError(
+        'TIFF 文件将达到或超过 4 GiB，超出经典 TIFF 格式范围；请降低印刷 DPI 或缩小板幅。',
+      );
     }
     if (this.tileBytes > MAX_TILE_BYTES) {
       throw new RangeError('TIFF 单个分块过大，请使用 2048 × 2048 像素或更小的分块。');
@@ -95,19 +104,29 @@ export class TiffRgbTileWriter {
   }
 
   /** Current encoded file size, including its fixed metadata. */
-  get byteLength(): number { return this.dataOffset + this.encodedBytes; }
+  get byteLength(): number {
+    return this.dataOffset + this.encodedBytes;
+  }
 
   /** Append regular-grid tiles from left to right, then top to bottom. */
   async appendTile(tile: TiffRgbaTile): Promise<void> {
-    if (this.closed) throw new Error('TIFF 写入器已经结束或释放。');
-    if (this.writing) throw new Error('TIFF 分块必须顺序写入；请等待前一个 appendTile 完成。');
-    if (this.tiles.length >= this.tileCount) throw new Error('TIFF 分块数量超过图像范围。');
+    if (this.closed) {
+      throw new Error('TIFF 写入器已经结束或释放。');
+    }
+    if (this.writing) {
+      throw new Error('TIFF 分块必须顺序写入；请等待前一个 appendTile 完成。');
+    }
+    if (this.tiles.length >= this.tileCount) {
+      throw new Error('TIFF 分块数量超过图像范围。');
+    }
     const expectedX = (this.tiles.length % this.columns) * this.tileWidth;
     const expectedY = Math.floor(this.tiles.length / this.columns) * this.tileHeight;
     const width = Math.min(this.tileWidth, this.width - expectedX);
     const height = Math.min(this.tileHeight, this.height - expectedY);
     if (tile.x !== expectedX || tile.y !== expectedY || tile.width !== width || tile.height !== height) {
-      throw new RangeError(`TIFF 分块顺序或尺寸错误；下一块应为 (${expectedX}, ${expectedY})，${width} × ${height} 像素。`);
+      throw new RangeError(
+        `TIFF 分块顺序或尺寸错误；下一块应为 (${expectedX}, ${expectedY})，${width} × ${height} 像素。`,
+      );
     }
     if (tile.rgba.length !== width * height * 4) {
       throw new RangeError('TIFF 分块 RGBA 数据长度与尺寸不一致。');
@@ -136,26 +155,35 @@ export class TiffRgbTileWriter {
       // Blob takes a snapshot; the caller can clear/reuse its canvas immediately.
       // Retain only Blob parts, not the temporary RGBA/RGB typed arrays.
       const raw = new Blob([rgb]);
-      const encoded = this.compression === 'deflate'
-        ? await new Response(raw.stream().pipeThrough(new CompressionStream('deflate'))).blob()
-        : raw;
-      if (this.closed) throw new Error('TIFF 写入器已经结束或释放。');
+      const encoded =
+        this.compression === 'deflate'
+          ? await new Response(raw.stream().pipeThrough(new CompressionStream('deflate'))).blob()
+          : raw;
+      if (this.closed) {
+        throw new Error('TIFF 写入器已经结束或释放。');
+      }
       // Align each data block to a TIFF word boundary. Padding is deliberately
       // excluded from TileByteCounts, which counts only the compressed stream.
-      if (this.byteLength + encoded.size + encoded.size % 2 > UINT32_MAX) {
-        throw new RangeError('TIFF 文件将达到或超过 4 GiB，超出经典 TIFF 格式范围；请降低印刷 DPI 或缩小板幅。');
+      if (this.byteLength + encoded.size + (encoded.size % 2) > UINT32_MAX) {
+        throw new RangeError(
+          'TIFF 文件将达到或超过 4 GiB，超出经典 TIFF 格式范围；请降低印刷 DPI 或缩小板幅。',
+        );
       }
       this.tileOffsets.push(this.byteLength);
       this.tiles.push(encoded);
-      this.encodedBytes += encoded.size + encoded.size % 2;
+      this.encodedBytes += encoded.size + (encoded.size % 2);
     } finally {
       this.writing = false;
     }
   }
 
   finish(): Blob {
-    if (this.closed) throw new Error('TIFF 写入器已经结束或释放。');
-    if (this.writing) throw new Error('TIFF 分块还在写入；请等待 appendTile 完成。');
+    if (this.closed) {
+      throw new Error('TIFF 写入器已经结束或释放。');
+    }
+    if (this.writing) {
+      throw new Error('TIFF 分块还在写入；请等待 appendTile 完成。');
+    }
     if (this.tiles.length !== this.tileCount) {
       throw new Error(`TIFF 图像不完整：已写入 ${this.tiles.length}/${this.tileCount} 个分块。`);
     }
@@ -171,8 +199,11 @@ export class TiffRgbTileWriter {
       view.setUint16(entry, id, true);
       view.setUint16(entry + 2, type, true);
       view.setUint32(entry + 4, count, true);
-      if (type === 3 && count === 1) view.setUint16(entry + 8, value, true);
-      else view.setUint32(entry + 8, value, true);
+      if (type === 3 && count === 1) {
+        view.setUint16(entry + 8, value, true);
+      } else {
+        view.setUint32(entry + 8, value, true);
+      }
       entry += 12;
     };
     tag(256, 4, 1, this.width);
@@ -189,9 +220,19 @@ export class TiffRgbTileWriter {
     tag(322, 4, 1, this.tileWidth);
     tag(323, 4, 1, this.tileHeight);
     tag(324, 4, this.tileCount, this.tileCount > 1 ? TILE_ARRAYS_OFFSET : this.dataOffset);
-    tag(325, 4, this.tileCount, this.tileCount > 1 ? TILE_ARRAYS_OFFSET + this.tileCount * 4 : this.tiles[0].size);
-    for (let i = 0; i < 3; i++) view.setUint16(BITS_OFFSET + i * 2, 8, true);
-    for (const [offset, dpi] of [[X_RESOLUTION_OFFSET, this.dpiX], [Y_RESOLUTION_OFFSET, this.dpiY]] as const) {
+    tag(
+      325,
+      4,
+      this.tileCount,
+      this.tileCount > 1 ? TILE_ARRAYS_OFFSET + this.tileCount * 4 : this.tiles[0].size,
+    );
+    for (let i = 0; i < 3; i++) {
+      view.setUint16(BITS_OFFSET + i * 2, 8, true);
+    }
+    for (const [offset, dpi] of [
+      [X_RESOLUTION_OFFSET, this.dpiX],
+      [Y_RESOLUTION_OFFSET, this.dpiY],
+    ] as const) {
       view.setUint32(offset, dpi[0], true);
       view.setUint32(offset + 4, dpi[1], true);
     }
@@ -205,7 +246,9 @@ export class TiffRgbTileWriter {
     const padding = new Blob([new Uint8Array(1)]);
     for (const tile of this.tiles) {
       parts.push(tile);
-      if (tile.size % 2) parts.push(padding);
+      if (tile.size % 2) {
+        parts.push(padding);
+      }
     }
     const result = new Blob(parts, { type: 'image/tiff' });
     this.dispose();

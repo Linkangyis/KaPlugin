@@ -134,88 +134,354 @@
 ## TypeScript 定义
 
 ```typescript
-export interface Board {id:string;name:string;code:string;outline:number[][];holes:number[][][];position:number[];rotation:number[];thickness:number;locked:boolean;moduleId:string|null;stockId?:string|null;materialId:string;visible:boolean}
-export interface Project {id:string;name:string;revision:number;parts:Board[];assets:{id:string;name:string;mime:string}[];modules:object[];joints:object[];materials:object[];settings:object;manufacturing?:object;physics?:object;mechanics?:object;steps:object[];cameras:object[];layout?:object;extensions?:object;stocks?:object[];projections?:Array<{id:string;partA:string;partB:string;roots:TabRoot[];cuts:XY[][];jointIds:string[]}>}
-export type MaybePromise<T>=T|Promise<T>
-export type Callback=(event:any)=>MaybePromise<unknown>
-export interface Disposable {dispose():void}
-export interface BoardOptions {name?:string;code?:string;materialId?:string;stockId?:string;position?:number[];rotation?:number[];thickness?:number}
-export type XY=[number,number]
-export type XYZ=[number,number,number]
-export type TabRoot=[XY,XY]
-export interface TabFeature {id:string;center:XY;root:TabRoot;outline:XY[];holes:XY[][];direction:XY;width:number;depth:number;thickness:number;boardSpan:number;edgeDistances:XY;pitch?:number;gap?:number}
-export interface TabEdge {label:string;direction:XY;tabIds:string[]}
-export interface StraightEdge {index:number;start:XY;end:XY;center:XY;length:number;along:XY;normal:XY;label:string}
-export interface NewTab {edgeIndex:number;offset?:number;width:number;depth:number;count?:number;pitch?:number;name?:string}
+export interface Board {
+  id: string;
+  name: string;
+  code: string;
+  outline: number[][];
+  holes: number[][][];
+  position: number[];
+  rotation: number[];
+  thickness: number;
+  locked: boolean;
+  moduleId: string | null;
+  stockId?: string | null;
+  materialId: string;
+  visible: boolean;
+}
+export interface Project {
+  id: string;
+  name: string;
+  revision: number;
+  parts: Board[];
+  assets: { id: string; name: string; mime: string }[];
+  modules: object[];
+  joints: object[];
+  materials: object[];
+  settings: object;
+  manufacturing?: object;
+  physics?: object;
+  mechanics?: object;
+  steps: object[];
+  cameras: object[];
+  layout?: object;
+  extensions?: object;
+  stocks?: object[];
+  projections?: Array<{
+    id: string;
+    partA: string;
+    partB: string;
+    roots: TabRoot[];
+    cuts: XY[][];
+    jointIds: string[];
+  }>;
+}
+export type MaybePromise<T> = T | Promise<T>;
+export type Callback = (event: any) => MaybePromise<unknown>;
+export interface Disposable {
+  dispose(): void;
+}
+export interface BoardOptions {
+  name?: string;
+  code?: string;
+  materialId?: string;
+  stockId?: string;
+  position?: number[];
+  rotation?: number[];
+  thickness?: number;
+}
+export type XY = [number, number];
+export type XYZ = [number, number, number];
+export type TabRoot = [XY, XY];
+export interface TabFeature {
+  id: string;
+  center: XY;
+  root: TabRoot;
+  outline: XY[];
+  holes: XY[][];
+  direction: XY;
+  width: number;
+  depth: number;
+  thickness: number;
+  boardSpan: number;
+  edgeDistances: XY;
+  pitch?: number;
+  gap?: number;
+}
+export interface TabEdge {
+  label: string;
+  direction: XY;
+  tabIds: string[];
+}
+export interface StraightEdge {
+  index: number;
+  start: XY;
+  end: XY;
+  center: XY;
+  length: number;
+  along: XY;
+  normal: XY;
+  label: string;
+}
+export interface NewTab {
+  edgeIndex: number;
+  offset?: number;
+  width: number;
+  depth: number;
+  count?: number;
+  pitch?: number;
+  name?: string;
+}
 export interface ProjectionOptions {
- newTab?:NewTab
- partA?:string;partB?:string;projectionId?:string;roots?:TabRoot[];tabIds?:string[]
- placement?:{point:XY;face?:'front'|'back';inclination?:number;rotation?:number;reverse?:boolean}
- clearance?:number;stockFit?:boolean;edge?:boolean;relief?:boolean;useCurrent?:boolean
+  newTab?: NewTab;
+  partA?: string;
+  partB?: string;
+  projectionId?: string;
+  roots?: TabRoot[];
+  tabIds?: string[];
+  placement?: {
+    point: XY;
+    face?: 'front' | 'back';
+    inclination?: number;
+    rotation?: number;
+    reverse?: boolean;
+  };
+  clearance?: number;
+  stockFit?: boolean;
+  edge?: boolean;
+  relief?: boolean;
+  useCurrent?: boolean;
 }
-export interface ProjectionWrite extends ProjectionOptions { moveSource?:boolean;connect?:boolean;linked?:boolean;referenceOnly?:boolean }
+export interface ProjectionWrite extends ProjectionOptions {
+  moveSource?: boolean;
+  connect?: boolean;
+  linked?: boolean;
+  referenceOnly?: boolean;
+}
 export interface ProjectionPreview {
- sourceAfter?:{outline:XY[];holes:XY[][]}
- partA:string;partB:string;features:TabFeature[];selectedTabIds:string[];placed:boolean;fits:boolean;cuttable:boolean;clearance:number
- pose:{position:XYZ;rotation:XYZ};relative:{position:XYZ;rotation:XYZ};offset:XYZ;distance:number
- slots:{feature:TabFeature;entry:XY[][];middle:XY[][];exit:XY[][];envelope:XY[][];sweep:XY[][];slice:XY[][];cuts:XY[][];angle:number;through:boolean;face:'front'|'back';insertion:XYZ;anchorA:XYZ;anchorB:XYZ}[]
- problems:{message:string;code:string;level:'cut'|'fit'|'warning';tabId?:string}[]
- before:{outline:XY[];holes:XY[][]};after:{outline:XY[];holes:XY[][]};oldCuts:XY[][]
+  sourceAfter?: { outline: XY[]; holes: XY[][] };
+  partA: string;
+  partB: string;
+  features: TabFeature[];
+  selectedTabIds: string[];
+  placed: boolean;
+  fits: boolean;
+  cuttable: boolean;
+  clearance: number;
+  pose: { position: XYZ; rotation: XYZ };
+  relative: { position: XYZ; rotation: XYZ };
+  offset: XYZ;
+  distance: number;
+  slots: {
+    feature: TabFeature;
+    entry: XY[][];
+    middle: XY[][];
+    exit: XY[][];
+    envelope: XY[][];
+    sweep: XY[][];
+    slice: XY[][];
+    cuts: XY[][];
+    angle: number;
+    through: boolean;
+    face: 'front' | 'back';
+    insertion: XYZ;
+    anchorA: XYZ;
+    anchorB: XYZ;
+  }[];
+  problems: { message: string; code: string; level: 'cut' | 'fit' | 'warning'; tabId?: string }[];
+  before: { outline: XY[]; holes: XY[][] };
+  after: { outline: XY[]; holes: XY[][] };
+  oldCuts: XY[][];
 }
-export interface ProjectionSummary {id:string;partA:string;partB:string;state:string;cuts:number;clearance:number;jointIds:string[];referenceOnly:boolean;fits?:boolean;problem?:string}
-export interface ProjectionList {items:ProjectionSummary[];count:number}
+export interface ProjectionSummary {
+  id: string;
+  partA: string;
+  partB: string;
+  state: string;
+  cuts: number;
+  clearance: number;
+  jointIds: string[];
+  referenceOnly: boolean;
+  fits?: boolean;
+  problem?: string;
+}
+export interface ProjectionList {
+  items: ProjectionSummary[];
+  count: number;
+}
 export interface ProjectionContext {
- detect(args:{partA:string;roots?:TabRoot[]}):{partA:string;features:TabFeature[];edges:TabEdge[];straightEdges:StraightEdge[]}
- preview(args:ProjectionOptions&{section?:number}):ProjectionPreview
- check(args?:ProjectionOptions):ProjectionList|ProjectionPreview
- list(args?:Pick<ProjectionOptions,'partA'|'partB'|'projectionId'>):ProjectionList
- open(args?:ProjectionOptions):void
+  detect(args: { partA: string; roots?: TabRoot[] }): {
+    partA: string;
+    features: TabFeature[];
+    edges: TabEdge[];
+    straightEdges: StraightEdge[];
+  };
+  preview(args: ProjectionOptions & { section?: number }): ProjectionPreview;
+  check(args?: ProjectionOptions): ProjectionList | ProjectionPreview;
+  list(args?: Pick<ProjectionOptions, 'partA' | 'partB' | 'projectionId'>): ProjectionList;
+  open(args?: ProjectionOptions): void;
 }
 export interface Edit {
- projection:{apply(args:ProjectionWrite&{partA:string;partB:string}):void;update(args:Omit<ProjectionWrite,'newTab'>&{projectionId:string}):void;detach(args:{projectionId:string}):void}
- run(command:string,args:object,alias?:string):void
- parts:{
-  createRectangle(data:BoardOptions&{width:number;height:number},alias?:string):void
-  createCircle(data:BoardOptions&{radius:number;segments?:number},alias?:string):void
-  createPolygon(data:BoardOptions&{outline:number[][];holes?:number[][][]},alias?:string):void
-  update(data:{partId:string;changes:object}):void
-  delete(data:{partId:string}):void
- }
- modules:Entity;folders:Entity;materials:Entity;joints:Entity;steps:Entity;stocks:Entity
+  projection: {
+    apply(args: ProjectionWrite & { partA: string; partB: string }): void;
+    update(args: Omit<ProjectionWrite, 'newTab'> & { projectionId: string }): void;
+    detach(args: { projectionId: string }): void;
+  };
+  run(command: string, args: object, alias?: string): void;
+  parts: {
+    createRectangle(data: BoardOptions & { width: number; height: number }, alias?: string): void;
+    createCircle(data: BoardOptions & { radius: number; segments?: number }, alias?: string): void;
+    createPolygon(data: BoardOptions & { outline: number[][]; holes?: number[][][] }, alias?: string): void;
+    update(data: { partId: string; changes: object }): void;
+    delete(data: { partId: string }): void;
+  };
+  modules: Entity;
+  folders: Entity;
+  materials: Entity;
+  joints: Entity;
+  steps: Entity;
+  stocks: Entity;
 }
-export type Entity=Record<string,(args:object,alias?:string)=>void>
-export type Hook='onDidStart'|'onWillCommand'|'onDidCommand'|'onWillOpenProject'|'onDidOpenProject'|'onWillSaveProject'|'onDidSaveProject'|'onWillCloseProject'|'onDidCloseProject'|'onDidSwitchProject'|'onDidChangeProject'|'onDidChangeSelection'|'onDidChangeView'|'onDidChangeTime'|'onDidChangeMechanism'|'onWillPhysics'|'onDidPhysics'|'onWillPreflight'|'onDidPreflight'|'onWillExport'|'onDidExport'|'onDidChangeConfiguration'|'onDidChangeExtensions'|'onDidChangeTool'|'onDidReceiveMessage'|'onDidOpenProjection'|'onDidCloseProjection'|'onDidPickProjectionPart'|'onDidPickProjectionRoot'|'onDidChangeProjectionPose'|'onDidChangeProjectionSection'|'onDidChangeProjectionSelection'|'onDidChangeProjectionLinks'|'onDidFailProjection'|'onWillDetectTabs'|'onDidDetectTabs'|'onWillPreviewProjection'|'onDidPreviewProjection'|'onWillApplyProjection'|'onDidApplyProjection'|'onWillUpdateProjection'|'onDidUpdateProjection'|'onWillDetachProjection'|'onDidDetachProjection'|'onWillCheckProjection'|'onDidCheckProjection'
-export interface CanvasShape {points:number[][];color?:string;radius?:number;text?:string;fill?:string;closed?:boolean;dashed?:boolean;opacity?:number;width?:number}
+export type Entity = Record<string, (args: object, alias?: string) => void>;
+export type Hook =
+  | 'onDidStart'
+  | 'onWillCommand'
+  | 'onDidCommand'
+  | 'onWillOpenProject'
+  | 'onDidOpenProject'
+  | 'onWillSaveProject'
+  | 'onDidSaveProject'
+  | 'onWillCloseProject'
+  | 'onDidCloseProject'
+  | 'onDidSwitchProject'
+  | 'onDidChangeProject'
+  | 'onDidChangeSelection'
+  | 'onDidChangeView'
+  | 'onDidChangeTime'
+  | 'onDidChangeMechanism'
+  | 'onWillPhysics'
+  | 'onDidPhysics'
+  | 'onWillPreflight'
+  | 'onDidPreflight'
+  | 'onWillExport'
+  | 'onDidExport'
+  | 'onDidChangeConfiguration'
+  | 'onDidChangeExtensions'
+  | 'onDidChangeTool'
+  | 'onDidReceiveMessage'
+  | 'onDidOpenProjection'
+  | 'onDidCloseProjection'
+  | 'onDidPickProjectionPart'
+  | 'onDidPickProjectionRoot'
+  | 'onDidChangeProjectionPose'
+  | 'onDidChangeProjectionSection'
+  | 'onDidChangeProjectionSelection'
+  | 'onDidChangeProjectionLinks'
+  | 'onDidFailProjection'
+  | 'onWillDetectTabs'
+  | 'onDidDetectTabs'
+  | 'onWillPreviewProjection'
+  | 'onDidPreviewProjection'
+  | 'onWillApplyProjection'
+  | 'onDidApplyProjection'
+  | 'onWillUpdateProjection'
+  | 'onDidUpdateProjection'
+  | 'onWillDetachProjection'
+  | 'onDidDetachProjection'
+  | 'onWillCheckProjection'
+  | 'onDidCheckProjection';
+export interface CanvasShape {
+  points: number[][];
+  color?: string;
+  radius?: number;
+  text?: string;
+  fill?: string;
+  closed?: boolean;
+  dashed?: boolean;
+  opacity?: number;
+  width?: number;
+}
 export interface GeometryContext {
- localToWorld(partId:string,point:XYZ):XYZ
- worldToLocal(partId:string,point:XYZ):XYZ
- relativePose(partA:string,partB:string):{position:XYZ;rotation:XYZ}
- section(partA:string,partB:string,fraction?:number):{z:number;section:XY[][][];envelope:XY[][][]}
- contact(partA:string,partB:string):{intersects:boolean;penetrationMm:number;distanceMm:number;contact:boolean;axis:XYZ|null}
- sweep(partA:string,partB:string,offset:XYZ):{intersects:boolean;firstT:number|null;lastT:number|null;intervals:{firstT:number;lastT:number}[]}
+  localToWorld(partId: string, point: XYZ): XYZ;
+  worldToLocal(partId: string, point: XYZ): XYZ;
+  relativePose(partA: string, partB: string): { position: XYZ; rotation: XYZ };
+  section(
+    partA: string,
+    partB: string,
+    fraction?: number,
+  ): { z: number; section: XY[][][]; envelope: XY[][][] };
+  contact(
+    partA: string,
+    partB: string,
+  ): { intersects: boolean; penetrationMm: number; distanceMm: number; contact: boolean; axis: XYZ | null };
+  sweep(
+    partA: string,
+    partB: string,
+    offset: XYZ,
+  ): {
+    intersects: boolean;
+    firstT: number | null;
+    lastT: number | null;
+    intervals: { firstT: number; lastT: number }[];
+  };
 }
 export interface CanvasPointer {
- view:'2d'|'3d';type:'pointerdown'|'pointermove'|'pointerup'|'pointercancel';button:number
- shift:boolean;ctrl:boolean;alt:boolean;partId?:string;revision?:number;point?:XY|XYZ;snapped?:XY;gridSize?:number
- localPoint?:XYZ;origin?:XYZ;direction?:XYZ;normal?:XYZ;localNormal?:XYZ;face?:'front'|'back'|'edge'
+  view: '2d' | '3d';
+  type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel';
+  button: number;
+  shift: boolean;
+  ctrl: boolean;
+  alt: boolean;
+  partId?: string;
+  revision?: number;
+  point?: XY | XYZ;
+  snapped?: XY;
+  gridSize?: number;
+  localPoint?: XYZ;
+  origin?: XYZ;
+  direction?: XYZ;
+  normal?: XYZ;
+  localNormal?: XYZ;
+  face?: 'front' | 'back' | 'edge';
 }
-export interface Context{
- geometry:GeometryContext
- projection:ProjectionContext
- subscriptions:Set<Disposable>
- commands:{register(id:string,fn:Callback):Disposable;execute(id:string,args?:object):MaybePromise<unknown>}
- hooks:{on(name:Hook,fn:Callback,priority?:number):Disposable}
- projects:{active():Readonly<Project>;onDidChange(fn:Callback):Disposable}
- workspace:{edit(label:string,options:{expectedRevision:number;parameters?:Record<string,unknown>},callback:(edit:Edit)=>MaybePromise<void>):Promise<void>}
- selection:{get():string[];set(partIds:string[]):void;onDidChange(fn:Callback):Disposable}
- storage:{get<T>(key:string,fallback:T):T;set(key:string,value:unknown):void}
- settings:{get<T>(key:string,fallback:T):T}
- window:{message(text:string):void;showView(id:string):void;postMessage(id:string,value:unknown):void;status(id:string,text:string):void}
- canvas:{getCamera():unknown;clear(view?:'2d'|'3d'):void;draw(shapes:CanvasShape[],view?:'2d'|'3d'):void}
- tasks:{progress(message:string,ratio?:number):void}
- log:{info(text:string):void;error(text:string):void}
+export interface Context {
+  geometry: GeometryContext;
+  projection: ProjectionContext;
+  subscriptions: Set<Disposable>;
+  commands: {
+    register(id: string, fn: Callback): Disposable;
+    execute(id: string, args?: object): MaybePromise<unknown>;
+  };
+  hooks: { on(name: Hook, fn: Callback, priority?: number): Disposable };
+  projects: { active(): Readonly<Project>; onDidChange(fn: Callback): Disposable };
+  workspace: {
+    edit(
+      label: string,
+      options: { expectedRevision: number; parameters?: Record<string, unknown> },
+      callback: (edit: Edit) => MaybePromise<void>,
+    ): Promise<void>;
+  };
+  selection: { get(): string[]; set(partIds: string[]): void; onDidChange(fn: Callback): Disposable };
+  storage: { get<T>(key: string, fallback: T): T; set(key: string, value: unknown): void };
+  settings: { get<T>(key: string, fallback: T): T };
+  window: {
+    message(text: string): void;
+    showView(id: string): void;
+    postMessage(id: string, value: unknown): void;
+    status(id: string, text: string): void;
+  };
+  canvas: {
+    getCamera(): unknown;
+    clear(view?: '2d' | '3d'): void;
+    draw(shapes: CanvasShape[], view?: '2d' | '3d'): void;
+  };
+  tasks: { progress(message: string, ratio?: number): void };
+  log: { info(text: string): void; error(text: string): void };
 }
-export interface Definition {activate(ctx:Context):MaybePromise<void>;deactivate?():MaybePromise<void>}
-export function defineExtension(definition:Definition):Definition
+export interface Definition {
+  activate(ctx: Context): MaybePromise<void>;
+  deactivate?(): MaybePromise<void>;
+}
+export function defineExtension(definition: Definition): Definition;
 
 ```

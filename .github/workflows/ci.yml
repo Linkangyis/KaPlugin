@@ -30,6 +30,11 @@ jobs:
           cache-dependency-path: backApp/go.sum
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Check code quality and formatting
+        run: |
+          npm run lint
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run format:check
       - name: Check generated MCP tool catalog
         run: |
           npm run catalog
@@ -50,6 +55,8 @@ jobs:
           npm run test:settings
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm run test:projection
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run test:dialogs
       - name: Set up MinGW-w64
         id: msys
         uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0

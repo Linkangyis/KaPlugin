@@ -1,1 +1,1 @@
-export {camProject} from '../../src/io/g2-cam-prototype';
+export { camProject } from '../../src/io/g2-cam-prototype';

@@ -1,82 +1,208 @@
 #!/usr/bin/env node
-import fs from 'node:fs/promises'
-import path from 'node:path'
-import {fileURLToPath} from 'node:url'
-import {watch} from 'node:fs'
-import {execFileSync} from 'node:child_process'
-import crypto from 'node:crypto'
-import {build} from 'esbuild'
-import JSZip from 'jszip'
-import Ajv from 'ajv'
-import semver from 'semver'
-const [cmd,value,...more]=process.argv.slice(2)
-const here=path.dirname(fileURLToPath(import.meta.url))
-const hash=b=>crypto.createHash('sha256').update(b).digest('hex')
-const json=async f=>JSON.parse(await fs.readFile(f,'utf8'))
-const write=async(f,body)=>fs.writeFile(f,body,{flag:'wx'})
-const keyfile=process.env.KA_SIGN_KEY
-if(cmd==='create'){
- if(!/^[a-z][a-z0-9-]{0,30}$/.test(value))throw Error('Use a lowercase name')
- await fs.mkdir(value);process.chdir(value);await fs.mkdir('src')
- await write('extension.json',JSON.stringify({id:'local.'+value,name:value,publisher:'local',version:'1.0.0',license:'MIT',engines:{kaplugin:'^0.2.0',api:'^1.0.0'},permissions:['ui.contribute'],main:'dist/extension.js',contributes:{commands:[{id:'hello',title:'Hello '+value}],menus:[{command:'hello',location:'menubar.extensions'}]}},null,2))
- await write('src/index.ts',"import {defineExtension} from '@kaplugin/sdk'\nexport default defineExtension({activate(ctx){ctx.commands.register('hello',()=>ctx.window.message('Hello!'))}})\n")
- await write('package.json',JSON.stringify({name:value,private:true,type:'module',devDependencies:{'@kaplugin/sdk':'file:'+path.resolve(here,'../sdk').replaceAll('\\','/')}},null,2))
- console.log('Created',value)
-}else if(cmd==='keygen'){
- const pair=crypto.generateKeyPairSync('ed25519')
- if(!value)throw Error('Specify a private key path outside the plugin folder')
- await fs.writeFile(value,pair.privateKey.export({format:'pem',type:'pkcs8'}),{flag:'wx',mode:0o600})
- console.log('Public fingerprint',hash(pair.publicKey.export({type:'spki',format:'der'}).subarray(-32)))
-}else{
- if(!['test','validate','install','dev','package'].includes(cmd))throw Error('kap-ext create | dev | validate | test | package | install | keygen')
- const dir=path.resolve(value||'.')
- async function pack(){
- const manifest=await json(path.join(dir,'extension.json'))
- const schema=await json(path.join(here,'extension.schema.json'))
- const validator=new Ajv({strict:false}).compile(schema)
- if(!validator(manifest)||!semver.valid(manifest.version))throw Error(JSON.stringify(validator.errors)||'invalid version')
- const files={'extension.json':Buffer.from(JSON.stringify(manifest,null,2))}
- if(manifest.main){
-  if(manifest.main!=='dist/extension.js')throw Error('CLI expects main=dist/extension.js')
-  const result=await build({absWorkingDir:dir,entryPoints:['src/index.ts'],bundle:true,write:false,platform:'browser',format:'cjs',target:'es2022',alias:{'@kaplugin/sdk':path.resolve(here,'sdk.js')}})
-  files[manifest.main]=result.outputFiles[0].contents
- }
- for(const name of [...(manifest.files||[]),...(manifest.contributes.views||[]).flatMap(v=>v.html?[v.html]:[])]){
-  if(!/^[\w.-]+(\/[\w.-]+)*$/.test(name)||name.split('/').some(p=>p==='..'||p==='.'||p==='__proto__')||['extension.json','signature.json'].includes(name))throw Error('Invalid path '+name)
-  const file=await fs.realpath(path.join(dir,name))
-  if(!file.startsWith(await fs.realpath(dir)+path.sep))throw Error('Outside package')
-  files[name]=await fs.readFile(file)
- }
- const zip=new JSZip(),hashes={}
- for(const name of Object.keys(files).sort()){zip.file(name,files[name]);hashes[name]=hash(files[name])}
- let signer=''
- if(keyfile){
-  const key=crypto.createPrivateKey(await fs.readFile(keyfile)),pub=crypto.createPublicKey(key).export({type:'spki',format:'der'}).subarray(-32)
-  signer=hash(pub)
-  zip.file('signature.json',JSON.stringify({publicKey:pub.toString('base64'),signature:crypto.sign(null,Buffer.from(JSON.stringify(hashes)),key).toString('base64')}))
- }
- if(manifest.permissions.includes('native.execute')&&(!signer||!files['bin/converter.exe']))throw Error('Native packages need bin/converter.exe and KA_SIGN_KEY')
- if(cmd==='test'||cmd==='validate'){
-  if(cmd==='test'){
-   const tests=await fs.readdir(path.join(dir,'test')).catch(()=>[])
-   if(tests.length)execFileSync(process.execPath,['--test',...tests.map(n=>'test/'+n)],{cwd:dir,stdio:'inherit'})
-   const ids=new Set((manifest.contributes.commands||[]).map(c=>c.id))
-   for(const arr of Object.values(manifest.contributes))for(const i of arr)if(i.command&&!ids.has(i.command))throw Error('Unknown command '+i.command)
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { watch } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import { build } from 'esbuild';
+import JSZip from 'jszip';
+import Ajv from 'ajv';
+import semver from 'semver';
+const [cmd, value, ...more] = process.argv.slice(2);
+const here = path.dirname(fileURLToPath(import.meta.url));
+const hash = (b) => crypto.createHash('sha256').update(b).digest('hex');
+const json = async (f) => JSON.parse(await fs.readFile(f, 'utf8'));
+const write = async (f, body) => fs.writeFile(f, body, { flag: 'wx' });
+const keyfile = process.env.KA_SIGN_KEY;
+if (cmd === 'create') {
+  if (!/^[a-z][a-z0-9-]{0,30}$/.test(value)) {
+    throw Error('Use a lowercase name');
   }
-  console.log('Validated',manifest.id);return
- }
- const buf=await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE',compressionOptions:{level:6}})
- const target=cmd==='package'?path.resolve(more[0]||dir):path.resolve(more[0]||process.env.KA_EXTENSION_DEV||path.join(process.env.LOCALAPPDATA||'.','KaPluginEditor','extension-dev'))
- await fs.mkdir(target,{recursive:true})
- const filename=path.join(target,manifest.id+'.kaext')
- const temp=filename+'.'+crypto.randomUUID()+'.tmp'
- await write(temp,buf);if(cmd==='dev')await fs.rename(temp,filename);else{try{await fs.copyFile(temp,filename,1)}finally{await fs.unlink(temp)}}
- console.log(JSON.stringify({filename,sha256:hash(buf),signer}))
- if(cmd==='install'||cmd==='dev')console.log('扩展中心 → 设置 → 扫描开发目录，确认权限。')
- }
- await pack()
- if(cmd==='dev'){
-  let timer
-  watch(dir,{recursive:true},(_,name)=>{if(!name||name.includes('node_modules')||/\.(kaext|tmp)$/.test(name))return;clearTimeout(timer);timer=setTimeout(()=>pack().catch(console.error),160)})
- }
+  await fs.mkdir(value);
+  process.chdir(value);
+  await fs.mkdir('src');
+  await write(
+    'extension.json',
+    JSON.stringify(
+      {
+        id: 'local.' + value,
+        name: value,
+        publisher: 'local',
+        version: '1.0.0',
+        license: 'MIT',
+        engines: { kaplugin: '^0.2.0', api: '^1.0.0' },
+        permissions: ['ui.contribute'],
+        main: 'dist/extension.js',
+        contributes: {
+          commands: [{ id: 'hello', title: 'Hello ' + value }],
+          menus: [{ command: 'hello', location: 'menubar.extensions' }],
+        },
+      },
+      null,
+      2,
+    ),
+  );
+  await write(
+    'src/index.ts',
+    "import {defineExtension} from '@kaplugin/sdk'\nexport default defineExtension({activate(ctx){ctx.commands.register('hello',()=>ctx.window.message('Hello!'))}})\n",
+  );
+  await write(
+    'package.json',
+    JSON.stringify(
+      {
+        name: value,
+        private: true,
+        type: 'module',
+        devDependencies: { '@kaplugin/sdk': 'file:' + path.resolve(here, '../sdk').replaceAll('\\', '/') },
+      },
+      null,
+      2,
+    ),
+  );
+  console.log('Created', value);
+} else if (cmd === 'keygen') {
+  const pair = crypto.generateKeyPairSync('ed25519');
+  if (!value) {
+    throw Error('Specify a private key path outside the plugin folder');
+  }
+  await fs.writeFile(value, pair.privateKey.export({ format: 'pem', type: 'pkcs8' }), {
+    flag: 'wx',
+    mode: 0o600,
+  });
+  console.log(
+    'Public fingerprint',
+    hash(pair.publicKey.export({ type: 'spki', format: 'der' }).subarray(-32)),
+  );
+} else {
+  if (!['test', 'validate', 'install', 'dev', 'package'].includes(cmd)) {
+    throw Error('kap-ext create | dev | validate | test | package | install | keygen');
+  }
+  const dir = path.resolve(value || '.');
+  async function pack() {
+    const manifest = await json(path.join(dir, 'extension.json'));
+    const schema = await json(path.join(here, 'extension.schema.json'));
+    const validator = new Ajv({ strict: false }).compile(schema);
+    if (!validator(manifest) || !semver.valid(manifest.version)) {
+      throw Error(JSON.stringify(validator.errors) || 'invalid version');
+    }
+    const files = { 'extension.json': Buffer.from(JSON.stringify(manifest, null, 2)) };
+    if (manifest.main) {
+      if (manifest.main !== 'dist/extension.js') {
+        throw Error('CLI expects main=dist/extension.js');
+      }
+      const result = await build({
+        absWorkingDir: dir,
+        entryPoints: ['src/index.ts'],
+        bundle: true,
+        write: false,
+        platform: 'browser',
+        format: 'cjs',
+        target: 'es2022',
+        alias: { '@kaplugin/sdk': path.resolve(here, 'sdk.js') },
+      });
+      files[manifest.main] = result.outputFiles[0].contents;
+    }
+    for (const name of [
+      ...(manifest.files || []),
+      ...(manifest.contributes.views || []).flatMap((v) => (v.html ? [v.html] : [])),
+    ]) {
+      if (
+        !/^[\w.-]+(\/[\w.-]+)*$/.test(name) ||
+        name.split('/').some((p) => p === '..' || p === '.' || p === '__proto__') ||
+        ['extension.json', 'signature.json'].includes(name)
+      ) {
+        throw Error('Invalid path ' + name);
+      }
+      const file = await fs.realpath(path.join(dir, name));
+      if (!file.startsWith((await fs.realpath(dir)) + path.sep)) {
+        throw Error('Outside package');
+      }
+      files[name] = await fs.readFile(file);
+    }
+    const zip = new JSZip();
+    const hashes = {};
+    for (const name of Object.keys(files).sort()) {
+      zip.file(name, files[name]);
+      hashes[name] = hash(files[name]);
+    }
+    let signer = '';
+    if (keyfile) {
+      const key = crypto.createPrivateKey(await fs.readFile(keyfile));
+      const pub = crypto.createPublicKey(key).export({ type: 'spki', format: 'der' }).subarray(-32);
+      signer = hash(pub);
+      zip.file(
+        'signature.json',
+        JSON.stringify({
+          publicKey: pub.toString('base64'),
+          signature: crypto.sign(null, Buffer.from(JSON.stringify(hashes)), key).toString('base64'),
+        }),
+      );
+    }
+    if (manifest.permissions.includes('native.execute') && (!signer || !files['bin/converter.exe'])) {
+      throw Error('Native packages need bin/converter.exe and KA_SIGN_KEY');
+    }
+    if (cmd === 'test' || cmd === 'validate') {
+      if (cmd === 'test') {
+        const tests = await fs.readdir(path.join(dir, 'test')).catch(() => []);
+        if (tests.length) {
+          execFileSync(process.execPath, ['--test', ...tests.map((n) => 'test/' + n)], {
+            cwd: dir,
+            stdio: 'inherit',
+          });
+        }
+        const ids = new Set((manifest.contributes.commands || []).map((c) => c.id));
+        for (const arr of Object.values(manifest.contributes)) {
+          for (const i of arr) {
+            if (i.command && !ids.has(i.command)) {
+              throw Error('Unknown command ' + i.command);
+            }
+          }
+        }
+      }
+      console.log('Validated', manifest.id);
+      return;
+    }
+    const buf = await zip.generateAsync({
+      type: 'nodebuffer',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 },
+    });
+    const target =
+      cmd === 'package'
+        ? path.resolve(more[0] || dir)
+        : path.resolve(
+            more[0] ||
+              process.env.KA_EXTENSION_DEV ||
+              path.join(process.env.LOCALAPPDATA || '.', 'KaPluginEditor', 'extension-dev'),
+          );
+    await fs.mkdir(target, { recursive: true });
+    const filename = path.join(target, manifest.id + '.kaext');
+    const temp = filename + '.' + crypto.randomUUID() + '.tmp';
+    await write(temp, buf);
+    if (cmd === 'dev') {
+      await fs.rename(temp, filename);
+    } else {
+      try {
+        await fs.copyFile(temp, filename, 1);
+      } finally {
+        await fs.unlink(temp);
+      }
+    }
+    console.log(JSON.stringify({ filename, sha256: hash(buf), signer }));
+    if (cmd === 'install' || cmd === 'dev') {
+      console.log('扩展中心 → 设置 → 扫描开发目录，确认权限。');
+    }
+  }
+  await pack();
+  if (cmd === 'dev') {
+    let timer;
+    watch(dir, { recursive: true }, (_, name) => {
+      if (!name || name.includes('node_modules') || /\.(kaext|tmp)$/.test(name)) {
+        return;
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => pack().catch(console.error), 160);
+    });
+  }
 }

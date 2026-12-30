@@ -1,1 +1,1 @@
-export {mountTaskProgress as mountPhysicsProgress} from './task-progress';
+export { mountTaskProgress as mountPhysicsProgress } from './task-progress';

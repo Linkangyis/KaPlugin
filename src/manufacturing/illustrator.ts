@@ -1,10 +1,12 @@
-import {EditorError, type CutLayout, type Project} from '../core/types';
-import {offsetProfile, placementPoint, validateManufacturing} from './model';
-import {getPartStockId, getSheetManufacturing, getSheetStockId} from './stocks';
+import { EditorError, type CutLayout, type Project } from '../core/types';
+import { offsetProfile, placementPoint, validateManufacturing } from './model';
+import { getPartStockId, getSheetManufacturing, getSheetStockId } from './stocks';
 
 const POINTS_PER_MM = 72 / 25.4;
 const number = (value: number) => {
-  if (!Number.isFinite(value)) throw new EditorError('INVALID_LAYOUT', '切割路径坐标必须是有限数值');
+  if (!Number.isFinite(value)) {
+    throw new EditorError('INVALID_LAYOUT', '切割路径坐标必须是有限数值');
+  }
   return String(Number(value.toFixed(6)));
 };
 
@@ -12,9 +14,12 @@ const number = (value: number) => {
 function psString(value: string): string {
   let result = '(';
   for (const byte of new TextEncoder().encode(value)) {
-    result += byte < 32 || byte > 126 ? `\\${byte.toString(8).padStart(3, '0')}`
-      : byte === 40 || byte === 41 || byte === 92 ? `\\${String.fromCharCode(byte)}`
-      : String.fromCharCode(byte);
+    result +=
+      byte < 32 || byte > 126
+        ? `\\${byte.toString(8).padStart(3, '0')}`
+        : byte === 40 || byte === 41 || byte === 92
+          ? `\\${String.fromCharCode(byte)}`
+          : String.fromCharCode(byte);
   }
   return result + ')';
 }
@@ -29,18 +34,29 @@ function psString(value: string): string {
  * The tiny prolog below is our own implementation, not Adobe's licensed procsets.
  */
 export function sheetAI(project: Project, layout: CutLayout, sheet: number): string {
-  const stockId = getSheetStockId(layout, sheet), settings = getSheetManufacturing(project, layout, sheet);
+  const stockId = getSheetStockId(layout, sheet);
+  const settings = getSheetManufacturing(project, layout, sheet);
   validateManufacturing(settings);
-  const placements = layout.placements.filter(placement => placement.sheet === sheet);
-  if (!placements.length) throw new EditorError('EMPTY_SHEET', `第 ${sheet + 1} 板没有切割零件`);
-  const width = settings.sheetWidth * POINTS_PER_MM, height = settings.sheetHeight * POINTS_PER_MM;
-  const parts = new Map(project.parts.map(part => [part.id, part])), used = new Set<string>();
+  const placements = layout.placements.filter((placement) => placement.sheet === sheet);
+  if (!placements.length) {
+    throw new EditorError('EMPTY_SHEET', `第 ${sheet + 1} 板没有切割零件`);
+  }
+  const width = settings.sheetWidth * POINTS_PER_MM;
+  const height = settings.sheetHeight * POINTS_PER_MM;
+  const parts = new Map(project.parts.map((part) => [part.id, part]));
+  const used = new Set<string>();
   const paths: string[] = [];
   for (const placement of placements) {
     const part = parts.get(placement.partId);
-    if (!part) throw new EditorError('INVALID_LAYOUT_REFERENCE', '拼板引用已删除的零件');
-    if (getPartStockId(part) !== stockId) throw new EditorError('LAYOUT_STOCK_MISMATCH', `${part.code} 的板材与第 ${sheet + 1} 板不一致`);
-    if (used.has(part.id)) throw new EditorError('DUPLICATE_PLACEMENT', `${part.code} 在第 ${sheet + 1} 板重复排版，不能重复切割`);
+    if (!part) {
+      throw new EditorError('INVALID_LAYOUT_REFERENCE', '拼板引用已删除的零件');
+    }
+    if (getPartStockId(part) !== stockId) {
+      throw new EditorError('LAYOUT_STOCK_MISMATCH', `${part.code} 的板材与第 ${sheet + 1} 板不一致`);
+    }
+    if (used.has(part.id)) {
+      throw new EditorError('DUPLICATE_PLACEMENT', `${part.code} 在第 ${sheet + 1} 板重复排版，不能重复切割`);
+    }
     used.add(part.id);
     if (![placement.x, placement.y].every(Number.isFinite) || ![0, 90].includes(placement.rotation)) {
       throw new EditorError('INVALID_LAYOUT', `${part.code} 的拼板坐标或旋转无效`);
@@ -49,10 +65,17 @@ export function sheetAI(project: Project, layout: CutLayout, sheet: number): str
       paths.push(`% KaPluginPart: ${psString(part.id)} ${psString(part.code)}`);
       for (let index = 0; index < ring.length; index++) {
         const [x, y] = placementPoint(part, placement, ring[index]);
-        if (x < -0.0001 || y < -0.0001 || x > settings.sheetWidth + 0.0001 || y > settings.sheetHeight + 0.0001) {
+        if (
+          x < -0.0001 ||
+          y < -0.0001 ||
+          x > settings.sheetWidth + 0.0001 ||
+          y > settings.sheetHeight + 0.0001
+        ) {
           throw new EditorError('LAYOUT_OUT_OF_BOUNDS', `${part.code} 刀线超过板材边界`);
         }
-        paths.push(`${number(x * POINTS_PER_MM)} ${number((settings.sheetHeight - y) * POINTS_PER_MM)} ${index ? 'L' : 'm'}`);
+        paths.push(
+          `${number(x * POINTS_PER_MM)} ${number((settings.sheetHeight - y) * POINTS_PER_MM)} ${index ? 'L' : 'm'}`,
+        );
       }
       // Lowercase s closes AND strokes. No fill, labels, register marks or board rectangle.
       paths.push('s');

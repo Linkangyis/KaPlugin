@@ -1,1 +1,1 @@
-export const defineExtension=definition=>definition
+export const defineExtension = (definition) => definition;

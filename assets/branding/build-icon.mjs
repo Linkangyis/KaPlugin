@@ -5,19 +5,33 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
-const sharp = require(process.env.KAP_SHARP_PATH || 'C:/Users/Aa196/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
-const python = process.env.KAP_PYTHON_PATH || 'C:/Users/Aa196/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe';
+const sharp = require(
+  process.env.KAP_SHARP_PATH ||
+    'C:/Users/Aa196/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp',
+);
+const python =
+  process.env.KAP_PYTHON_PATH ||
+  'C:/Users/Aa196/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe';
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const source = await fs.readFile(path.join(directory, 'kaplugin-icon.svg'), 'utf8');
 const sizes = [16, 24, 32, 48, 64, 128, 256];
 await fs.mkdir(path.join(directory, 'sizes'), { recursive: true });
-await sharp(Buffer.from(source), { density: 288 }).resize(512, 512).png().toFile(path.join(directory, 'kaplugin-icon.png'));
+await sharp(Buffer.from(source), { density: 288 })
+  .resize(512, 512)
+  .png()
+  .toFile(path.join(directory, 'kaplugin-icon.png'));
 for (const size of sizes) {
   // Optical weight correction keeps the existing K legible in the small Windows
   // titlebar sizes; the geometry and colours remain the same brand artwork.
   const small = size <= 24 ? source.replace('stroke-width="0"', 'stroke-width="4"') : source;
-  const rendered = await sharp(Buffer.from(small), { density: 288 }).resize(size * 4, size * 4).png().toBuffer();
-  await sharp(rendered).resize(size, size, { kernel: 'lanczos3' }).png().toFile(path.join(directory, 'sizes', `icon-${size}.png`));
+  const rendered = await sharp(Buffer.from(small), { density: 288 })
+    .resize(size * 4, size * 4)
+    .png()
+    .toBuffer();
+  await sharp(rendered)
+    .resize(size, size, { kernel: 'lanczos3' })
+    .png()
+    .toFile(path.join(directory, 'sizes', `icon-${size}.png`));
 }
 const code = String.raw`
 from pathlib import Path

@@ -2,6 +2,15 @@ scripts/notices/*.txt text eol=lf
 backApp/vendor-webview2/WebView2-LICENSE.txt -whitespace
 backApp/vendor-webview2/WebView2.h -text -whitespace linguist-vendored
 backApp/vendor-webview2/SDK-LICENSE.txt -text -whitespace
+# Keep source and generated SDK examples stable across Windows and CI.
+*.ts text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.go text eol=lf
+*.cc text eol=lf
+*.py text eol=lf
 *.kaproj binary
 *.dll binary
 *.ico binary

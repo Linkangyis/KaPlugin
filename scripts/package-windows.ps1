@@ -10,7 +10,9 @@ try {
     }
     $client = Get-Content -Raw -LiteralPath 'src/build-info.ts'
     $hostSource = Get-Content -Raw -LiteralPath 'backApp/internal/localapi/types.go'
-    if (-not $client.Contains("APP_VERSION='$version'") -or -not $hostSource.Contains('const AppVersion = "' + $version + '"')) {
+    $expected = [regex]::Escape($version)
+    $clientPattern = '(?m)^export\s+const\s+APP_VERSION\s*=\s*[''"]' + $expected + '[''"]\s*;?\s*$'
+    if ($client -cnotmatch $clientPattern -or -not $hostSource.Contains('const AppVersion = "' + $version + '"')) {
         throw 'Frontend and native versions must match package.json.'
     }
 

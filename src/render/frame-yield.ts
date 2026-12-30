@@ -1,16 +1,22 @@
 /** Wait for a visible frame even on slow GPUs. A minimized WebView2 can still
  * report "visible" while it stops sending frames, so use the host state too. */
 export function yieldForPaint(frames: 1 | 2 = 1): Promise<void> {
-  return new Promise(resolve => {
-    if (typeof document === 'undefined' || document.visibilityState !== 'visible' ||
-        typeof requestAnimationFrame !== 'function') {
+  return new Promise((resolve) => {
+    if (
+      typeof document === 'undefined' ||
+      document.visibilityState !== 'visible' ||
+      typeof requestAnimationFrame !== 'function'
+    ) {
       setTimeout(resolve, 0);
       return;
     }
-    let frame: number, fallback: ReturnType<typeof setTimeout> | undefined;
+    let frame: number;
+    let fallback: ReturnType<typeof setTimeout> | undefined;
     let finished = false;
     const resume = () => {
-      if (finished) return;
+      if (finished) {
+        return;
+      }
       finished = true;
       clearTimeout(fallback);
       cancelAnimationFrame(frame);
@@ -21,8 +27,16 @@ export function yieldForPaint(frames: 1 | 2 = 1): Promise<void> {
       }
       resolve();
     };
-    const visibility = () => { if (document.visibilityState !== 'visible') resume(); };
-    const hostState = (event: Event) => { if ((event as CustomEvent).detail?.minimized) resume(); };
+    const visibility = () => {
+      if (document.visibilityState !== 'visible') {
+        resume();
+      }
+    };
+    const hostState = (event: Event) => {
+      if ((event as CustomEvent).detail?.minimized) {
+        resume();
+      }
+    };
     document.addEventListener?.('visibilitychange', visibility);
     if (typeof window !== 'undefined') {
       window.addEventListener('pagehide', resume);
@@ -31,13 +45,21 @@ export function yieldForPaint(frames: 1 | 2 = 1): Promise<void> {
       if (window.kapHostWindowCommand) {
         window.addEventListener('kap-host-window-state', hostState);
         const checkHost = async () => {
-          if (finished) return;
+          if (finished) {
+            return;
+          }
           try {
-            const state = await window.kapHostWindowCommand!('ready') as {minimized?: boolean};
-            if (finished) return;
-            if (state?.minimized || !document.hasFocus()) return resume();
+            const state = (await window.kapHostWindowCommand!('ready')) as { minimized?: boolean };
+            if (finished) {
+              return;
+            }
+            if (state?.minimized || !document.hasFocus()) {
+              return resume();
+            }
             fallback = setTimeout(checkHost, 250);
-          } catch { resume(); }
+          } catch {
+            resume();
+          }
         };
         fallback = setTimeout(checkHost, 100);
       }
@@ -45,8 +67,12 @@ export function yieldForPaint(frames: 1 | 2 = 1): Promise<void> {
       // Non-DOM renderers have no window visibility events.
       fallback = setTimeout(resume, 100);
     }
-    frame = requestAnimationFrame(frames === 1 ? resume : () => {
-      frame = requestAnimationFrame(resume);
-    });
+    frame = requestAnimationFrame(
+      frames === 1
+        ? resume
+        : () => {
+            frame = requestAnimationFrame(resume);
+          },
+    );
   });
 }

@@ -1,1 +1,1 @@
-export {fourBarProject} from '../../src/io/g2-fourbar-prototype';
+export { fourBarProject } from '../../src/io/g2-fourbar-prototype';

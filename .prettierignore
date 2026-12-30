@@ -1,0 +1,9 @@
+node_modules/
+tmp/
+dist/
+release/
+coverage/
+backApp/test-output/
+backApp/vendor-webview2/
+public/materials/
+**/*.min.*

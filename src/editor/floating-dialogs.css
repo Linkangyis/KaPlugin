@@ -19,10 +19,25 @@ dialog.floating-dialog {
   filter: none;
   backdrop-filter: none;
 }
-dialog.floating-dialog[open] { display: flex; flex-direction: column; }
-dialog.floating-dialog:not([open]) { display: none; }
-dialog.floating-dialog::backdrop { background: transparent; backdrop-filter: none; }
-dialog.floating-dialog > form { display: flex; flex-direction: column; width: 100%; max-height: inherit; min-height: 0; margin: 0; }
+dialog.floating-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.floating-dialog:not([open]) {
+  display: none;
+}
+dialog.floating-dialog::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+dialog.floating-dialog > form {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: inherit;
+  min-height: 0;
+  margin: 0;
+}
 dialog.floating-dialog > header,
 dialog.floating-dialog > form > header {
   position: relative;
@@ -32,14 +47,45 @@ dialog.floating-dialog > form > header {
   touch-action: none;
 }
 dialog.floating-dialog.is-dragging > header,
-dialog.floating-dialog.is-dragging > form > header { cursor: grabbing; }
-dialog.floating-dialog header :is(button, input, select, textarea, a, [role="button"]) { cursor: auto; }
-dialog.floating-dialog header button { cursor: pointer; }
-dialog.floating-dialog footer { flex: 0 0 auto; }
-#form-dialog.floating-dialog { width: 440px; }
-#form-dialog.floating-dialog #dialog-fields { flex: 1 1 auto; min-height: 0; width: auto; max-width: none; max-height: none; overflow: auto; }
-#output-dialog.floating-dialog { width: 1050px; }
-#output-dialog.floating-dialog > header { position: relative; }
-#output-dialog.floating-dialog #output-body { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; }
-body.floating-dialog-dragging { user-select: none; cursor: grabbing; }
-body.floating-dialog-dragging iframe { pointer-events: none; }
+dialog.floating-dialog.is-dragging > form > header {
+  cursor: grabbing;
+}
+dialog.floating-dialog header :is(button, input, select, textarea, a, [role='button']) {
+  cursor: auto;
+}
+dialog.floating-dialog header button {
+  cursor: pointer;
+}
+dialog.floating-dialog footer {
+  flex: 0 0 auto;
+}
+#form-dialog.floating-dialog {
+  width: 440px;
+}
+#form-dialog.floating-dialog #dialog-fields {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  overflow: auto;
+}
+#output-dialog.floating-dialog {
+  width: 1050px;
+}
+#output-dialog.floating-dialog > header {
+  position: relative;
+}
+#output-dialog.floating-dialog #output-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+}
+body.floating-dialog-dragging {
+  user-select: none;
+  cursor: grabbing;
+}
+body.floating-dialog-dragging iframe {
+  pointer-events: none;
+}

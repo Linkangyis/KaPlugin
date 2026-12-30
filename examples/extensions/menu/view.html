@@ -1,10 +1,19 @@
-<meta charset="utf-8"><h2>工作台消息</h2><p>通过独立通道更新状态栏。</p><button disabled>发送到状态栏</button><p id="result"></p>
+<meta charset="utf-8" />
+<h2>工作台消息</h2>
+<p>通过独立通道更新状态栏。</p>
+<button disabled>发送到状态栏</button>
+<p id="result"></p>
 <script>
-window.addEventListener('message',e=>{
- if(e.data?.type!=='kap.connect')return
- const port=e.ports[0],button=document.querySelector('button')
- button.disabled=false
- button.onclick=()=>port.postMessage({action:'count'})
- port.onmessage=event=>document.getElementById('result').textContent=event.data
-},{once:true})
+  window.addEventListener(
+    'message',
+    (e) => {
+      if (e.data?.type !== 'kap.connect') return;
+      const port = e.ports[0],
+        button = document.querySelector('button');
+      button.disabled = false;
+      button.onclick = () => port.postMessage({ action: 'count' });
+      port.onmessage = (event) => (document.getElementById('result').textContent = event.data);
+    },
+    { once: true },
+  );
 </script>
