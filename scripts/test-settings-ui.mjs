@@ -44,6 +44,9 @@ try {
   await field('ui.font').fill('14');
   await field('view.space').selectOption('world');
   await field('stock.materialThickness').fill('3');
+  await cat('output');
+  await field('output.requiredFormats').fill('sample,plot');
+  await field('output.requiredFormats').fill('');
   await cat('keyboard');
   await field('keys.translate').selectOption('q');
   await gui.locator('[data-save]').click();

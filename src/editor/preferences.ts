@@ -540,10 +540,16 @@ export function validate(data: Values) {
           (s.min !== undefined && v < s.min) ||
           (s.max !== undefined && v > s.max) ||
           (s.integer && !Number.isInteger(v)))) ||
-      (typeof v === 'string' && (!v.trim() || v.length > 256))
+      (typeof v === 'string' && ((!v.trim() && s.initial !== '') || v.length > 256))
     ) {
       throw invalid(s.key, s.title + ' 的值无效');
     }
+  }
+  const requested = String(data['output.requiredFormats'] ?? '')
+    .split(/[,，\s]+/)
+    .filter(Boolean);
+  if (requested.some((name) => !/^[a-z][a-z0-9]{0,15}$/i.test(name))) {
+    throw invalid('output.requiredFormats', '请填写有效的格式 ID，多项用逗号分隔。');
   }
   const assigned = new Set<Value>();
   for (const [id, title] of keyBindings) {

@@ -236,6 +236,10 @@ export function showSettings(opts: Options) {
   const providers = new Map(registry.installed);
   for (const ext of providers.values()) {
     for (const cfg of ext.manifest.contributes.configuration || []) {
+      // Only the extension center's file picker can validate and replace a binary setting.
+      if (cfg.type === 'file') {
+        continue;
+      }
       const key = pluginKey(ext.id, cfg.id!);
       const fallback = cfg.type === 'boolean' ? false : cfg.type === 'number' ? 0 : '';
       const initial = typeof cfg.default === typeof fallback ? (cfg.default as Value) : fallback;
