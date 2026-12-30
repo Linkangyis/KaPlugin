@@ -17,8 +17,10 @@ try {
   assert.equal(await page.locator('.menu-bar > details.menu-entry').count(), 0);
   for (const selector of ['.app-mark', '.window-drag', '#menu-project', '.native-controls']) assert.equal(await page.locator(`.menu-bar > ${selector}`).count(), 1);
   const actions = await page.locator('.kap-menubar-items [data-action]').evaluateAll(nodes => [...new Set(nodes.map(node => node.dataset.action))]);
-  for (const action of ['new','open','save','save-as','save-json','example','close-project','undo','redo','duplicate','delete','select-all','add-rectangle','add-circle','draw-polygon','add-hole','add-tab','add-slot','connect-pair','add-module','module-from-selection','duplicate-module','import-svg','import-image','add-material','view-3d','view-2d','view-split','fit','camera-save','production-panel','pack','preflight','production-export','calibration','export-svg','export-bom','export-glb','export-png','tutorial','help']) assert.ok(actions.includes(action), `missing original action ${action}`);
-  checks.push('旧动作全部保留，原生窗口区域保持原位');
+  for (const action of ['new','open','save','save-as','save-json','example','close-project','undo','redo','duplicate','delete','select-all','add-rectangle','add-circle','draw-polygon','add-hole','projection','add-module','module-from-selection','duplicate-module','import-svg','import-image','add-material','view-3d','view-2d','view-split','fit','camera-save','production-panel','pack','preflight','production-export','calibration','export-svg','export-bom','export-glb','export-png','tutorial','help']) assert.ok(actions.includes(action), `missing original action ${action}`);
+  assert.equal(await page.locator('.kap-menubar-items [data-action=projection]').count(),1);
+  assert.ok(!actions.some(a=>['add-tab','add-slot','connect-pair'].includes(a)));
+  checks.push('插舌与开槽入口统一，原生窗口区域保持原位');
 
   await top('file').click(); assert.equal(await openCount(), 1);
   await top('edit').hover(); assert.equal(await top('edit').getAttribute('aria-expanded'), 'true'); assert.equal(await top('file').getAttribute('aria-expanded'), 'false');
@@ -56,7 +58,9 @@ try {
   await top('file').click(); const filePanel = await panelFor(top('file')); await filePanel.locator('[data-submenu="导入"]').hover();
   const importPanel = await panelFor(filePanel.locator('[data-submenu="导入"]')); assert.equal(await importPanel.locator('[data-action]').count(), 3);
   await filePanel.locator('[data-submenu="导出"]').hover(); assert.equal(await importPanel.isVisible(), false);
-  const exportPanel = await panelFor(filePanel.locator('[data-submenu="导出"]')); assert.equal(await exportPanel.locator('[data-action]').count(), 7);
+  const exportPanel = await panelFor(filePanel.locator('[data-submenu="导出"]')); assert.deepEqual(await exportPanel.locator('[data-action]').evaluateAll(nodes=>nodes.map(n=>n.dataset.action)),[
+    'save-json','export-sheet','export-svg','export-bom','export-glb','export-png','export-video','tutorial','production-export'
+  ]);
   await fs.mkdir('tmp', { recursive: true }); await page.screenshot({ path: 'tmp/menu-check-open.png' });
   checks.push('文件导入/导出二级完整，兄弟子菜单互斥');
 

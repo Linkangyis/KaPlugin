@@ -441,7 +441,7 @@ export class EditorEngine {
         if(entity==='material')for(const p of project.parts.filter(p=>p.materialId===item.id))editable(p);
         const changes=clone(args.changes);
         if(entity==='joint'&&findLink(project,item)&&Object.keys(changes).some(k=>!['name','notes'].includes(k)&&JSON.stringify(item[k])!==JSON.stringify(changes[k]))){
-          throw new EditorError('PROJECTION_JOINT','请在投影开孔窗口调整此连接的孔位和配合参数。')
+          throw new EditorError('PROJECTION_JOINT','请在插舌与开槽窗口调整此连接的孔位和配合参数。')
         }
         if(entity==='material'){
           // A changed base must not retain the previous base's explicit normal map.
@@ -492,6 +492,6 @@ export class EditorEngine {
     }else if(name==='kap_profile_boolean')Object.assign(part,booleanProfile(part,args.polygon,args.operation));
     else if(name==='kap_profile_tab_add'||name==='kap_profile_slot_add')Object.assign(part,booleanProfile(part,orientedRectangle(args.center,args.width,args.depth,args.angle??0),name==='kap_profile_tab_add'?'union':'difference'));
     else throw new EditorError('NOT_FOUND',`未知轮廓命令：${name}`);
-    this.normalizePart(part);return{id:part.id,part};
+    this.normalizePart(part);delete project.layout;return{id:part.id,part};
   }
 }

@@ -1,3 +1,4 @@
+import type {StraightEdge} from './create'
 import type {Part,Vec2} from '../core/types'
 import type {Feature,Plan,Ring,Root} from './types'
 import {boundsOf,dist,snapBoundary} from './features'
@@ -8,11 +9,11 @@ const trace=(ring:Ring)=>'M'+ring.map(q=>q[0]+','+-q[1]).join('L')+'Z'
 const fmt=(n:number)=>Number(n.toFixed(2))
 export type Mark={points:Ring;color?:string;text?:string}
 export interface Drawing {
- a:Part;b:Part;plan?:Plan;features:Feature[];selected:Set<string>;roots:Root[];start?:Vec2
- source:boolean;picking:boolean;overlay:Mark[]; layers:Set<string>;point?:Vec2;grid:number;snapping:string
+ a:Part;b:Part;plan?:Plan;createEdge?:StraightEdge;slotShape?:Ring;features:Feature[];selected:Set<string>;roots:Root[];start?:Vec2
+ source:boolean;picking:boolean;freeSlot?:boolean;overlay:Mark[]; layers:Set<string>;point?:Vec2;grid:number;snapping:string
 }
 export function drawing(svg:SVGSVGElement,onPoint:(point:Vec2,end?:Vec2)=>void,select:(id:string)=>void){
- let data:Drawing,previous='',factor=1,span=1,center:Vec2=[0,0],drag:{id:number;x:number;y:number;first:Vec2;right:boolean}|undefined
+ let data:Drawing,previous='',factor=1,autoFit=true,span=1,center:Vec2=[0,0],drag:{id:number;x:number;y:number;first:Vec2;right:boolean}|undefined
  const tag=(type:string,params:Record<string,string|number>,text?:string)=>{
   const el=svg.ownerDocument.createElementNS(ns,type)
   for(const [name,v] of Object.entries(params))el.setAttribute(name,String(v))
@@ -27,6 +28,8 @@ export function drawing(svg:SVGSVGElement,onPoint:(point:Vec2,end?:Vec2)=>void,s
  const unit=()=>span/factor/Math.max(1,svg.clientWidth)
  function snap(p:Vec2){
   const {a,b,source,grid,snapping}=data
+  if(data.freeSlot)return p
+  if(source&&data.createEdge)return snapBoundary(p,a.outline).point
   if(source){
    const v=a.outline.find(q=>dist(p,q)<unit()*9)
    return v??snapBoundary(p,a.outline).point
@@ -65,9 +68,18 @@ export function drawing(svg:SVGSVGElement,onPoint:(point:Vec2,end?:Vec2)=>void,s
   }
   const dash=4*u+' '+3*u
   if(source){
+   if(data.createEdge){
+    const {start,end,center,along,normal}=data.createEdge
+    tag('line',{x1:start[0],y1:-start[1],x2:end[0],y2:-end[1],stroke:'#fac671','stroke-width':2.5*u})
+    const tip=([x,y]:Vec2,t:number,n:number):Vec2=>[x+(along[0]*t+normal[0]*n)*u,y+(along[1]*t+normal[1]*n)*u]
+    const pt=tip(center,0,-26)
+    tag('line',{x1:pt[0]-along[0]*11*u,y1:-pt[1]+along[1]*11*u,x2:pt[0]+along[0]*10*u,y2:-pt[1]-along[1]*10*u,stroke:'#fac671','stroke-width':1.5*u})
+    path([tip(pt,10,0),tip(pt,4,-3),tip(pt,4,3)],'#fac671','#fac671')
+   }
+   if(data.slotShape)path(data.slotShape,'#79dbff','#2078a999',dash)
    for(const [i,f] of features.entries()){
     const el=path(f.outline,selected.has(f.id)?color:'#8295a1',selected.has(f.id)?'#277bab88':'#374554')
-    el.dataset.feature=f.id
+    if(!data.createEdge)el.dataset.feature=f.id
     label([f.center[0],f.center[1]-f.direction[1]*10*u],(i+1)+' · '+fmt(f.width))
    }
    for(const pair of roots)pair.forEach(p=>mark(p,'#ffca73'))
@@ -98,14 +110,15 @@ export function drawing(svg:SVGSVGElement,onPoint:(point:Vec2,end?:Vec2)=>void,s
  }
  function fit(){
   if(!data||!svg.clientWidth)return
-  const box=boundsOf((data.source?data.a:data.b).outline)
+  const box=boundsOf(data.source&&data.createEdge?[...data.a.outline,...data.features.flatMap(f=>f.outline)]:(data.source?data.a:data.b).outline)
   span=1.2*Math.max(box.maxX-box.minX,(box.maxY-box.minY)*svg.clientWidth/Math.max(1,svg.clientHeight),1)
   center=[(box.maxX+box.minX)/2,(box.maxY+box.minY)/2]
-  factor=1;paint()
+  factor=1;autoFit=true;paint()
  }
  svg.onwheel=e=>{
   e.preventDefault()
   if(!data)return
+  autoFit=false
   const before=point(e)
   factor=Math.max(.1,Math.min(1000,factor*(e.deltaY<0?1.15:1/1.15)))
   paint();const after=point(e)
@@ -123,9 +136,10 @@ export function drawing(svg:SVGSVGElement,onPoint:(point:Vec2,end?:Vec2)=>void,s
  svg.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return
   if(drag.right){
+   autoFit=false
    center=[center[0]-(e.clientX-drag.x)*unit(),center[1]+(e.clientY-drag.y)*unit()]
    drag.x=e.clientX;drag.y=e.clientY;paint()
-  }else if(data.source){
+  }else if(data.source&&!data.createEdge&&!data.freeSlot){
    svg.querySelector('.pj-box')?.remove()
    const p=point(e),s=drag.first
    tag('rect',{class:'pj-box',x:Math.min(s[0],p[0]),y:-Math.max(s[1],p[1]),width:Math.abs(s[0]-p[0]),height:Math.abs(s[1]-p[1]),stroke:color,'stroke-width':unit(),fill:'#57b7ff22'})
@@ -137,14 +151,14 @@ export function drawing(svg:SVGSVGElement,onPoint:(point:Vec2,end?:Vec2)=>void,s
   const d=drag;drag=undefined;paint()
   if(!d.right){
    const p=point(e)
-   if(data.source&&dist(d.first,p)>unit()*8)onPoint(d.first,p)
+   if(data.source&&!data.createEdge&&!data.freeSlot&&dist(d.first,p)>unit()*8)onPoint(d.first,p)
    else onPoint(snap(p))
   }
  }
- const observer=new ResizeObserver(()=>{if(factor===1)fit();else paint()})
+ const observer=new ResizeObserver(()=>{if(autoFit)fit();else paint()})
  observer.observe(svg)
  return {refresh(next:Drawing){
-  data=next;const id=(data.source?data.a.id:data.b.id)+':'+data.source
-  if(previous!==id){previous=id;fit()}else paint()
+  data=next;const id=(data.source?data.a.id:data.b.id)+':'+data.source+':'+(data.freeSlot?'slot':data.createEdge?'tab':'project')
+  if(previous!==id||data.createEdge&&data.source&&autoFit&&data.features.length){previous=id;fit()}else paint()
  },fit,dispose(){observer.disconnect()}}
 }

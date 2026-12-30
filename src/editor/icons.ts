@@ -4,7 +4,7 @@ function put(selector:string,name:string){document.querySelectorAll<HTMLElement>
 function paint(){createIcons({icons,attrs:{'stroke-width':1.5,width:16,height:16}});document.querySelectorAll('svg[data-lucide]').forEach(svg=>svg.removeAttribute('data-lucide'));}
 export function installEditorIcons(){
   for(const [tool,name]of Object.entries({select:'mouse-pointer-2',translate:'move',rotate:'rotate-cw',scale:'maximize-2'}))put(`.tool-rail [data-tool="${tool}"]`,name);
-  for(const [action,name]of Object.entries({'add-rectangle':'rectangle-horizontal','draw-polygon':'hexagon','add-hole':'circle-dot','connect-pair':'puzzle',projection:'scan-line',pack:'grid-2-x2','global-settings':'settings',help:'circle-help'}))put(`.tool-rail [data-action="${action}"]`,name);
+  for(const [action,name]of Object.entries({'add-rectangle':'rectangle-horizontal','draw-polygon':'hexagon','add-hole':'circle-dot',projection:'scan-line',pack:'grid-2-x2','global-settings':'settings',help:'circle-help'}))put(`.tool-rail [data-action="${action}"]`,name);
   put('#dialog-x,#output-close','x');paint();
 }
 export function updateDocumentIcons(){put('.document-file-icon','diamond');paint();}

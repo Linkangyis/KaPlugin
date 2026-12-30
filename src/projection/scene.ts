@@ -95,7 +95,10 @@ export function projectionScene(host:HTMLElement,place:(point:Vec2,face:'front'|
   if(!w||!h)return
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();render()
  }
- const observer=new ResizeObserver(resize)
+ const observer=new ResizeObserver(()=>{
+  resize()
+  if(current.startsWith('single:'))view('front')
+ })
  observer.observe(host)
  orbit.addEventListener('change',render)
  const clean=(group:T.Group)=>{
@@ -205,12 +208,20 @@ export function projectionScene(host:HTMLElement,place:(point:Vec2,face:'front'|
   }
   slide(displaced)
  }
+ function single(part:Part,outlines:Ring[]){
+  clean(source);clean(model);clean(guides);preview=undefined;relative=undefined
+  labels.replaceChildren();pins=[];projected=undefined;source.visible=false;hostMesh=undefined
+  mesh(part,model,0xdeab77,false)
+  for(const ring of outlines)for(const sign of [-1,1])loop(ring,sign*part.thickness/2,0x5fe4ff,model)
+  const id='single:'+part.id+':'+(outlines.length?'tab':'slot')
+  if(id!==current){current=id;resize();view('front')}else render()
+ }
  function opacity(value:number){
   alpha=value
   if(hostMesh)(hostMesh.material as T.Material).opacity=alpha
   render()
  }
- return {view,slide,opacity,refresh,dispose(){
+ return {view,slide,opacity,refresh,single,dispose(){
   live=false;labels.remove();pins=[];observer.disconnect();orbit.removeEventListener('change',render);orbit.dispose()
   clean(source);clean(model);clean(guides);renderer.dispose();renderer.forceContextLoss();canvas.remove()
  }}

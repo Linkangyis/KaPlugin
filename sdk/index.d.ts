@@ -9,13 +9,17 @@ export type XYZ=[number,number,number]
 export type TabRoot=[XY,XY]
 export interface TabFeature {id:string;center:XY;root:TabRoot;outline:XY[];holes:XY[][];direction:XY;width:number;depth:number;thickness:number;boardSpan:number;edgeDistances:XY;pitch?:number;gap?:number}
 export interface TabEdge {label:string;direction:XY;tabIds:string[]}
+export interface StraightEdge {index:number;start:XY;end:XY;center:XY;length:number;along:XY;normal:XY;label:string}
+export interface NewTab {edgeIndex:number;offset?:number;width:number;depth:number;count?:number;pitch?:number;name?:string}
 export interface ProjectionOptions {
+ newTab?:NewTab
  partA?:string;partB?:string;projectionId?:string;roots?:TabRoot[];tabIds?:string[]
  placement?:{point:XY;face?:'front'|'back';inclination?:number;rotation?:number;reverse?:boolean}
  clearance?:number;stockFit?:boolean;edge?:boolean;relief?:boolean;useCurrent?:boolean
 }
 export interface ProjectionWrite extends ProjectionOptions { moveSource?:boolean;connect?:boolean;linked?:boolean;referenceOnly?:boolean }
 export interface ProjectionPreview {
+ sourceAfter?:{outline:XY[];holes:XY[][]}
  partA:string;partB:string;features:TabFeature[];selectedTabIds:string[];placed:boolean;fits:boolean;cuttable:boolean;clearance:number
  pose:{position:XYZ;rotation:XYZ};relative:{position:XYZ;rotation:XYZ};offset:XYZ;distance:number
  slots:{feature:TabFeature;entry:XY[][];middle:XY[][];exit:XY[][];envelope:XY[][];sweep:XY[][];slice:XY[][];cuts:XY[][];angle:number;through:boolean;face:'front'|'back';insertion:XYZ;anchorA:XYZ;anchorB:XYZ}[]
@@ -25,14 +29,14 @@ export interface ProjectionPreview {
 export interface ProjectionSummary {id:string;partA:string;partB:string;state:string;cuts:number;clearance:number;jointIds:string[];referenceOnly:boolean;fits?:boolean;problem?:string}
 export interface ProjectionList {items:ProjectionSummary[];count:number}
 export interface ProjectionContext {
- detect(args:{partA:string;roots?:TabRoot[]}):{partA:string;features:TabFeature[];edges:TabEdge[]}
+ detect(args:{partA:string;roots?:TabRoot[]}):{partA:string;features:TabFeature[];edges:TabEdge[];straightEdges:StraightEdge[]}
  preview(args:ProjectionOptions&{section?:number}):ProjectionPreview
  check(args?:ProjectionOptions):ProjectionList|ProjectionPreview
  list(args?:Pick<ProjectionOptions,'partA'|'partB'|'projectionId'>):ProjectionList
  open(args?:ProjectionOptions):void
 }
 export interface Edit {
- projection:{apply(args:ProjectionWrite&{partA:string;partB:string}):void;update(args:ProjectionWrite&{projectionId:string}):void;detach(args:{projectionId:string}):void}
+ projection:{apply(args:ProjectionWrite&{partA:string;partB:string}):void;update(args:Omit<ProjectionWrite,'newTab'>&{projectionId:string}):void;detach(args:{projectionId:string}):void}
  run(command:string,args:object,alias?:string):void
  parts:{
   createRectangle(data:BoardOptions&{width:number;height:number},alias?:string):void

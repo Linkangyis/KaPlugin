@@ -16,8 +16,23 @@ dialog.pj-dialog[open]{display:flex;flex-direction:column;min-width:0;height:min
 .pj-body input[type=number]{width:81px;font-variant-numeric:tabular-nums}
 .pj-body input:not([type=range]),.pj-body select{background:#222427;min-width:0}
 .pj-body input[type=range]{min-width:40px}
+.pj-actions{border-bottom:1px solid #181a1d;background:#25272a;flex-wrap:wrap}
+.pj-switch{display:flex;align-items:center;gap:3px}
+.pj-switch button{border-color:transparent;background:transparent;color:#c3c8cd}
+.pj-switch button.active{background:#263e4b;border-color:#457c99;color:#b5e6ff}
+.pj-actions select[name=solo]{height:26px;font-size:11px;color:#c8cdd2;background:#303234}
+.pj-dialog:is([data-operation=tab],[data-operation=slot]) .pj-actions select[name=solo]{color:#b5e6ff;background:#263e4b;border-color:#457c99}
+.pj-actions [data-role=effect]{font-size:11px;color:#94d1f1;white-space:nowrap}
+.pj-divide{height:17px;width:1px;background:#4d5256;margin:0 4px}
+.pj-dialog:is([data-operation=tab],[data-operation=slot]) .pj-pair-only{display:none}
+.pj-dialog:not([data-operation=existing]) .pj-list{flex-basis:150px}
+.pj-generator [name=sideIndex]{width:158px}
+.pj-generator [name=jointName]{width:114px}
+.pj-generator input[type=number]{width:69px}
+.pj-generator input[name=count]{width:50px}
+.pj-generator{border-bottom:1px solid #404245;margin-bottom:4px;padding-bottom:9px!important}
 .pj-top,.pj-row{display:flex;align-items:center;gap:8px}
-.pj-top{padding:12px 15px;flex:none;background:#303030;border-bottom:1px solid #191919;flex-wrap:wrap}
+.pj-top{padding:8px 13px;flex:none;background:#303030;border-bottom:1px solid #191919;flex-wrap:wrap}
 .pj-top strong{color:#70c7ef}
 .pj-top label{flex:1 1 204px}
 .pj-top label select{flex:1}
@@ -59,7 +74,7 @@ dialog.pj-dialog[open]{display:flex;flex-direction:column;min-width:0;height:min
 .pj-source-edge select{width:139px}
 .pj-wrap{flex-wrap:wrap;gap:8px 12px;padding-block:5px}
 .pj-presets{display:flex;gap:4px}
-.pj-list{flex:0 0 210px;display:flex;flex-direction:column;overflow:hidden}
+.pj-list{flex:0 0 186px;display:flex;flex-direction:column;overflow:hidden}
 .pj-list .pj-row{padding:7px 14px;overflow:auto}
 .pj-list strong{white-space:nowrap}
 .pj-table{flex:1;overflow:auto;scrollbar-width:thin}

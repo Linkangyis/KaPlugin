@@ -1,5 +1,7 @@
 # KaPlugin Editor
 
+- 开发功能前，先检查项目是否已有相同或相近的功能，查阅现有界面入口、实现、MCP 工具、扩展接口和测试。优先复用或整合已有能力，避免重复开发和功能冲突。
+
 - 源码在本目录。用户指定最终可运行成品发布到 `D:\XListCom\KaPluginUserApp`；本目录 `release` 可用于集成暂存。`D:\XListCom\EditorMOX\Ht` 及其子目录严格只读，不运行会写入其中的构建或脚本，不继承该项目的发布路径。
 - 用户要求先完成技术验证再正式开发，gate 记录在 `docs/technical-validation.md`。目标范围与验收见 `docs/plan.md`、`docs/acceptance-matrix.md`。
 - 以中文沟通。界面匹配参考项目的深灰编辑器布局；不是原纸模演示页的浅色展示站。

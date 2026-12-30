@@ -17,7 +17,7 @@
 
 </div>
 
-**本机开发版 v0.2.1**　新增[投影开孔](docs/user-guide.md#投影开孔)与 [EXT 1.1 几何接口](docs/extensions/projection.md)。在 **文件 → 样例 → 五舌插接 · 投影开孔** 中可直接体验。下方 v0.2.0 下载链接指向上一个公开版本。
+**本机开发版 v0.2.1**　新增[插舌与开槽](docs/user-guide.md#插舌与开槽)与 [EXT 1.1 几何接口](docs/extensions/projection.md)。在 **文件 → 样例 → 五舌插接 · 投影开孔** 中可直接体验。下方 v0.2.0 下载链接指向上一个公开版本。
 
 ![6:1 齿轮滑块，左侧为轴系树，中间为三维装配，右侧为齿轮参数，底部为理想运转时间轴](docs/images/editor.png)
 

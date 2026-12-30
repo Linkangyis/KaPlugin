@@ -111,6 +111,22 @@ export default defineExtension({
 {"name":"kap_projection_apply","arguments":{"projectId":"P","expectedRevision":0,"partA":"A","partB":"B","placement":{"point":[0,0],"face":"front","inclination":45,"rotation":0},"moveSource":true,"connect":true}}
 ```
 
+**同时创建插舌和槽**　用 `kap_tab_detect` 返回的 `straightEdges` 选择一条足够长的直外边。每条边含零基 `index`、局部起止点 `start/end`、中点、外法向 `normal` 和长度。轮廓变更后重读索引。给 `kap_projection_preview`、`kap_projection_apply` 或插件接口传相同的 `newTab`。省略该字段时沿用已有插舌。
+
+```ts
+const {straightEdges} = ctx.projection.detect({partA})
+const edge = straightEdges.find(e => e.label === '下边' && e.length >= 65)
+if (edge) {
+  const newTab = {edgeIndex: edge.index, width: 9, depth: 4, offset: 0, count: 3, pitch: 27}
+  const params = {partA, partB, newTab}
+  const plan = ctx.projection.preview(params)
+  ctx.log.info(JSON.stringify({canCut: plan.cuttable, fits: plan.fits, placed: plan.placed}))
+  ctx.projection.open(params)
+}
+```
+
+`offset` 从边中点沿起点到终点计量，负数表示反向。`pitch` 是中心距，多舌时必填且须大于舌宽。`name` 指定连接名称。预览中的 `sourceAfter` 和 `after` 分别给出 A 和 B 的新轮廓。确认前检查 `fits` 和 `placed`。新建舌槽不可同时指定已有的 `roots`、`tabIds`、`projectionId` 或 `referenceOnly: true`。要改已生成的槽，使用关联的更新命令。原有 `kap_connector_create` 仍兼容已对齐的单舌正交插接。
+
 **按边选择插舌**　`kap_tab_detect` 和 `ctx.projection.detect` 返回 `edges`。每组给出 `label`（刀模方向）、`direction`（A 局部向外单位向量）和 `tabIds`。相互平行但不共线的台阶分开编号。切换边时，给预览及写入命令传入同一组 `tabIds` 和试装 `placement`。B 的入口由 `placement.face` 决定。已关联的孔位也能用新的自动识别 ID 换边。若按手选根部检测，提交相同的 `roots` 及对应的 ID。轮廓修改后重新识别。
 
 ```ts

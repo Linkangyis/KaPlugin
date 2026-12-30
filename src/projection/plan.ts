@@ -7,10 +7,11 @@ import {ringDistance,offsetProfile} from '../manufacturing/model'
 import {inspectSolidPair,sweepSolidPair} from '../manufacturing/solid-inspection'
 import {aligned,insertionOffset,positionTabs,relativePose,sectionFor,shoulderProblem,worldPose} from './section'
 import {boundsOf,detectTabs,dot,EPS,fail,manualTabs,sameRing,dist,tabEdges} from './features'
+import {createTabs,straightEdges} from './create'
 import {boards,resolveFeatures,restored,status,stockKey,verifyLink} from './links'
 import type {Plan,Profile,ProjectionLink,ProjectionRequest,Problem,Ring,TabSection} from './types'
 
-function cutProfile(b:Profile,cut:Ring,edge:boolean){
+export function cutProfile(b:Profile,cut:Ring,edge:boolean){
  const outside=cut.some(p=>pointInRing(p,b.outline)!==1)||clip.difference([cut],[b.outline]).length>0
  if(outside&&!edge)fail('EDGE','投影跨越板边。若确实需要缺口，请明确启用「允许开边槽」。')
  if(b.holes.some(h=>ringDistance(h,cut)<EPS||clip.intersection([h],[cut]).length>0))fail('HOLE','投影与已有孔洞或另一插舌重叠。')
@@ -20,7 +21,10 @@ function cutProfile(b:Profile,cut:Ring,edge:boolean){
  return next
 }
 export function preparePlan(p:Project,args:ProjectionRequest){
- const {a,b,link}=boards(p,args)
+ const {a:source,b,link}=boards(p,args)
+ if(args.newTab&&(link||args.roots||args.tabIds||args.referenceOnly))fail('MODE','创建插舌不能与已有插舌、定位参考或更新关联同时使用。')
+ const created=args.newTab?createTabs(source,args.newTab):undefined
+ const a=created?{...source,...created.profile}:source
  const m=getPartManufacturing(p,b)
  if(args.stockFit&&args.clearance!==undefined)fail('CLEARANCE','跟随板材和指定间隙不能同时启用。')
  const clearance=args.clearance??(link&&!link.stockFit&&!args.stockFit?link.clearance:m.fitClearance)
@@ -28,14 +32,14 @@ export function preparePlan(p:Project,args:ProjectionRequest){
  // Saved root IDs describe the previously linked subset. Fresh tab IDs refer to
  // the current board outline, including edges outside that saved subset.
  const useSaved=link&&!args.tabIds?.some(id=>id.startsWith('tab-'))
- const features=args.roots?.length?manualTabs(a,args.roots):useSaved?resolveFeatures(a,link):detectTabs(a)
+ const features=created?.features??(args.roots?.length?manualTabs(a,args.roots):useSaved?resolveFeatures(a,link):detectTabs(a))
  if(!features.length)fail('NO_TAB','未自动识别到插舌。请点选根部两端，或交换 A 和 B。')
  let chosen=features
  if(args.tabIds){
   chosen=features.filter(f=>args.tabIds!.includes(f.id))
   if(!chosen.length||chosen.length!==args.tabIds.length)fail('SELECTION','请选择本次识别的插舌。')
  }
- if(!args.tabIds&&!link&&!args.roots?.length&&!args.placement){
+ if(!created&&!args.tabIds&&!link&&!args.roots?.length&&!args.placement){
   // Tabs pointing away from the receiver are not candidates in the current pose.
   const current=relativePose(a,b)
   const entered=features.filter(f=>{
@@ -82,7 +86,7 @@ export function preparePlan(p:Project,args:ProjectionRequest){
   issue('EDGE_CONFLICT','此板已有开边关联，请在同一组中更新或先解除已有开边关联。')
  if(!slots.length&&!problems.length)issue('EMPTY','没有有效投影。')
  try{offsetProfile({...b,...after},m.process==='laser'?m.kerf/2:0)}catch(e:any){issue(e.code||'KERF',e.message)}
- const plan:Plan={partA:a.id,partB:b.id,features,selectedTabIds:chosen.map(f=>f.id),pose,relative,placed,clearance,slots,problems,before,after,
+ const plan:Plan={...(created?{sourceAfter:created.profile}:{}),partA:a.id,partB:b.id,features,selectedTabIds:chosen.map(f=>f.id),pose,relative,placed,clearance,slots,problems,before,after,
   cuttable:!problems.some(e=>e.level==='cut'),fits:false,oldCuts:link?.cuts??[],distance:0,offset:[0,0,0]}
  if(plan.cuttable){
   if(clearance>1+EPS)issue('LOOSE','总间隙超过 1 mm，只能作让位孔，不能确认插接定位。','fit')
@@ -114,8 +118,9 @@ export function queryProjection(p:Project,name:string,args:ProjectionRequest){
   const a=p.parts.find(x=>x.id===args.partA)
   if(!a)fail('NOT_FOUND','请选择插舌板。')
   const features=args.roots?.length?manualTabs(a,args.roots):detectTabs(a)
-  return {partA:a.id,features,edges:tabEdges(features)}
+  return {partA:a.id,features,edges:tabEdges(features),straightEdges:straightEdges(a)}
  }
+ if(args.newTab&&(!args.partA||!args.partB||args.projectionId))fail('MODE','请指定 A、B 两块板来创建插舌。')
  if(name==='kap_projection_list'||name==='kap_projection_check'&&(args.projectionId||!(args.partA&&args.partB))){
   const items=(p.projections??[]).filter(l=>(!args.projectionId||l.id===args.projectionId)&&(!args.partA||l.partA===args.partA)&&(!args.partB||l.partB===args.partB)).map(l=>{
    const state=status(p,l)
@@ -150,6 +155,11 @@ export function applyProjection(p:Project,name:string,args:ProjectionRequest,pre
  if(!reference&&!plan.cuttable||reference&&(!plan.slots.length||plan.slots.length!==plan.selectedTabIds.length))fail('INVALID',plan.problems.find(q=>q.level==='cut')?.message??'没有可用孔位。',plan.problems)
  if(args.moveSource&&a.locked)fail('LOCKED','插舌板已锁定，不能同步摆放。')
  if(connect&&(!keep||!plan.fits||!plan.placed&&!args.moveSource))fail('FIT','需保留关联，实际对齐并通过贯穿、接触与装入检查后才能建连接。',plan.problems)
+ if(args.newTab){
+  if(a.locked)fail('LOCKED','插舌板已锁定，无法新增插舌。')
+  if(!plan.sourceAfter||!plan.fits||reference||link)fail('FIT','请先确认新插舌可以贯穿并顺利装入承接板。',plan.problems)
+  Object.assign(a,plan.sourceAfter)
+ }
  if(!reference){
   Object.assign(b,plan.after)
   if(args.moveSource)Object.assign(a,plan.pose)
@@ -173,7 +183,9 @@ export function applyProjection(p:Project,name:string,args:ProjectionRequest,pre
    const match=link?.roots.findIndex(([start,end])=>dist(start,s.feature.root[0])<EPS&&dist(end,s.feature.root[1])<EPS)
    const oldId=link?.jointIds[match!==undefined&&match>=0?match:index]
    const prior=existing.find(j=>j.id===oldId&&!group.jointIds.includes(j.id))
-   const joint:Joint={id:prior?.id??newId('joint'),name:prior?.name??a.code+' → '+b.code+' · 投影插接 '+(index+1),type:'tab-slot',
+   const label=args.newTab?.name?.trim()
+   const name=label?(plan.slots.length>1?label.slice(0,248)+' '+(index+1):label):a.code+' → '+b.code+' · 投影插接 '+(index+1)
+   const joint:Joint={id:prior?.id??newId('joint'),name:prior?.name??name,type:'tab-slot',
     partA:a.id,partB:b.id,anchorA:s.anchorA,anchorB:s.anchorB,clearance:plan.clearance,notes:prior?.notes&&!prior.notes.startsWith('投影开孔 · ')?prior.notes:'投影开孔 · '+s.angle.toFixed(2)+'°',
     tab:{width:s.feature.width,depth:s.feature.depth,direction:s.feature.direction}}
    if(p.joints.some(j=>j.type===joint.type&&j.partA===a.id&&j.partB===b.id&&j.anchorA.every((x,i)=>Math.abs(x-joint.anchorA[i])<EPS)))fail('DUPLICATE','该插舌已有连接。')
@@ -182,5 +194,5 @@ export function applyProjection(p:Project,name:string,args:ProjectionRequest,pre
   const problem=verifyLink(p,group)
   if(problem)fail('FIT',problem)
  }
- return {id:keep?group.id:undefined,partIds:[a.id,b.id],jointIds:group.jointIds,outputRefs:{partIds:[a.id,b.id],jointIds:group.jointIds},referenceOnly:reference,positioned:group.positioned,holes:reference?0:group.cuts.length,problems:plan.problems}
+ return {id:keep?group.id:undefined,partIds:[a.id,b.id],jointIds:group.jointIds,outputRefs:{partIds:[a.id,b.id],jointIds:group.jointIds},referenceOnly:reference,positioned:group.positioned,holes:reference?0:group.cuts.length,...(args.newTab?{createdTabs:plan.features.length}:{}),problems:plan.problems}
 }

@@ -105,7 +105,7 @@ function firstOutside(part: Part, center: Vec2, direction: Vec2): number {
 }
 function insertionProblem(a: Part, b: Part, joint: Joint): string | undefined {
   const tab = joint.tab;
-  if (!tab) return '缺少插舌宽度、深度和方向，只有连接记录不能证明可装配；请使用“成对插接连接”生成真实插舌和槽孔。';
+  if (!tab) return '缺少插舌宽度、深度和方向，只有连接记录不能证明可装配；请使用“插舌与开槽”生成真实插舌和槽孔。';
   if (!Number.isFinite(tab.width) || !Number.isFinite(tab.depth) || tab.width <= 0 || tab.depth <= 0 || Math.hypot(...tab.direction) < 1e-8) return '插舌尺寸或方向无效，请重新生成真实插接。';
   const dir = new THREE.Vector2(...tab.direction).normalize(), d: Vec2 = [dir.x, dir.y], w: Vec2 = [-dir.y, dir.x], c: Vec2 = [joint.anchorA[0], joint.anchorA[1]], nb = vector(b, [0, 0, 1]), insertion = vector(a, [...d, 0]);
   if (Math.abs(vector(a, [0, 0, 1]).dot(nb)) > Math.sin(Math.PI / 180) || Math.abs(insertion.dot(nb)) < ANGLE_COS) return '板面或插入方向不正交，插舌会斜切承接板；请校正板面与插舌方向。';

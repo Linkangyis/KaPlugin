@@ -10343,7 +10343,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_tab_detect
 
-识别板件局部 XY 外轮廓中的插舌，返回每条插舌边 edges（局部方向、名称及 tabIds）以及各舌的宽、深、板厚、中心距和间距。异形舌可给出有向根部两端。
+识别板件局部 XY 外轮廓中的插舌，返回可创建插舌的直边 straightEdges 和每条已有插舌边 edges（局部方向、名称及 tabIds）以及各舌的宽、深、板厚、中心距和间距。异形舌可给出有向根部两端。
 
 ```json
 {
@@ -10388,7 +10388,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_projection_preview
 
-只读。A 插舌沿 B 法向投影为全厚度直切孔，返回入口、出口、截面、包络、装入扫掠及问题。默认当前姿态。placement.point 为 B 局部中面毫米坐标，inclination 为板间角，rotation 为根部边在 B 内的方向角。edge 允许开边，relief 沿插入方向让位。
+只读。传 newTab 预览新插舌，省略则使用已有插舌。A 插舌沿 B 法向投影为全厚度直切孔，返回入口、出口、截面、包络、装入扫掠及问题。默认当前姿态。placement.point 为 B 局部中面毫米坐标，inclination 为板间角，rotation 为根部边在 B 内的方向角。edge 允许开边，relief 沿插入方向让位。
 
 ```json
 {
@@ -10486,6 +10486,47 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     "relief": {
       "type": "boolean"
     },
+    "newTab": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "edgeIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "depth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pitch": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "edgeIndex",
+        "width",
+        "depth"
+      ],
+      "description": "创建矩形插舌和对应槽。edgeIndex 取 tab_detect 的 straightEdges，offset 是从直边中点沿 start 到 end 的有符号距离。count 大于 1 时必填中心距 pitch。不得同时指定 roots、tabIds 或已有投影。"
+    },
     "projectionId": {
       "type": "string",
       "minLength": 1,
@@ -10508,7 +10549,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_projection_apply
 
-按最新几何重新计算后原子开孔，默认只切 B、保留关联。moveSource 同步摆放 A，connect 在已对齐并验证配合时建立连接，referenceOnly 只留参考。需先预览核对。
+按最新几何重新计算后原子开孔，默认只切 B、保留关联。传 newTab 同时在 A 加舌，需试装通过，不可仅保留参考。moveSource 同步摆放 A，connect 在已对齐并验证配合时建立连接，referenceOnly 只留参考。需先预览核对。
 
 ```json
 {
@@ -10621,6 +10662,47 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     },
     "referenceOnly": {
       "type": "boolean"
+    },
+    "newTab": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "edgeIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "depth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pitch": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "edgeIndex",
+        "width",
+        "depth"
+      ],
+      "description": "创建矩形插舌和对应槽。edgeIndex 取 tab_detect 的 straightEdges，offset 是从直边中点沿 start 到 end 的有符号距离。count 大于 1 时必填中心距 pitch。不得同时指定 roots、tabIds 或已有投影。"
     }
   },
   "required": [
@@ -10932,6 +11014,47 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     },
     "relief": {
       "type": "boolean"
+    },
+    "newTab": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "edgeIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "depth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pitch": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "edgeIndex",
+        "width",
+        "depth"
+      ],
+      "description": "创建矩形插舌和对应槽。edgeIndex 取 tab_detect 的 straightEdges，offset 是从直边中点沿 start 到 end 的有符号距离。count 大于 1 时必填中心距 pitch。不得同时指定 roots、tabIds 或已有投影。"
     },
     "projectionId": {
       "type": "string",

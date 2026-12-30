@@ -1,19 +1,21 @@
 import {installFloatingDialog,showFloatingDialog} from '../editor/floating-dialogs'
 import {focusPanel} from '../editor/native-panels'
-import {partBounds,partQuaternion} from '../core/geometry'
+import {partBounds,partQuaternion,orientedRectangle} from '../core/geometry'
 import {Vector3} from 'three'
 import {validateToolArguments} from '../core/schema'
 import {getPartManufacturing} from '../manufacturing/stocks'
 import {registry as ext,type Entry} from '../extensions/registry'
 import {condition} from '../extensions/api'
 import {describePose} from './section'
+import {cutProfile} from './plan'
 import {projectionTask} from './compute'
-import {boundsOf,manualTabs,tabEdges,sameRing,type TabEdge} from './features'
+import {boundsOf,manualTabs,tabEdges,sameRing,snapBoundary,type TabEdge} from './features'
+import {straightEdges,defaultEdge,edgeOffset,createTabs,type StraightEdge} from './create'
 import {drawing,type Mark} from './drawing'
 import {projectionScene} from './scene'
 import {status,states,resolveFeatures} from './links'
 import type {Part,Project,Vec2,Vec3} from '../core/types'
-import type {Feature,Plan,ProjectionRequest,Root} from './types'
+import type {Feature,Plan,ProjectionRequest,Root,NewTab,Profile,Ring} from './types'
 import './panel.css'
 
 type Options={
@@ -36,11 +38,15 @@ export function linkRows(p:Project){
 function template(){
  const layer=(key:string,name:string,on=false)=>'<label data-layer="'+key+'"><input type="checkbox" '+(on?'checked':'')+'>'+name+'</label>'
  const field=(id:string,name:string,step=1)=>'<label>'+name+'<input type="number" name="'+id+'" value="0" step="'+step+'"></label>'
- return `<header><b>投影开孔</b><button data-do="cancel" aria-label="关闭">×</button></header>
+ return `<header><b>插舌与开槽</b><button data-do="cancel" aria-label="关闭">×</button></header>
  <div class="pj-body">
- <div class="pj-top"><label><strong>A</strong> 插舌板<select name="a"></select></label>
+ <div class="pj-actions pj-row">
+ <div class="pj-switch" role="group" aria-label="两板插接"><button data-op="existing">使用已有插舌</button><button data-op="pair">创建插舌并开槽</button></div>
+ <span class="pj-divide"></span><select name="solo" aria-label="单板加工"><option value="" disabled>单板加工</option><option value="tab">单板 · 只做插舌</option><option value="slot">单板 · 只开槽</option></select>
+ <div class="pj-fill"></div><span data-role="effect"></span></div>
+ <div class="pj-top"><label><strong>A</strong> <span data-role="boardLabel">插舌板</span><select name="a"></select></label>
  <button data-do="swap" title="交换插舌板与承接板" aria-label="交换板件">⇄</button>
- <label><strong>B</strong> 承接板<select name="b"></select></label>
+ <label class="pj-pair-only"><strong>B</strong> 承接板<select name="b"></select></label>
  <button data-do="reuse" title="使用主画布中选取的两块板">读取选择</button>
  <select name="link" aria-label="投影关联"></select>
  <span data-slot="toolbar"></span></div>
@@ -62,6 +68,17 @@ function template(){
   </section>
  </div>
  <section class="pj-options">
+  <div class="pj-row pj-wrap pj-generator" hidden>
+   <label title="按 A 刀模逆时针编号，也可直接点击外边"><strong>A 直边</strong><select name="sideIndex" aria-label="A 直边"></select></label>
+   ${field('shift','偏移 mm',.1)}<button data-do="midpoint" title="回到所选直边的中点">边中点</button>
+   ${field('width','舌宽 mm',.1)}${field('depth','舌深 mm',.1)}${field('count','数量')}${field('pitch','中心距 mm',.1)}
+   <label class="pj-pair-only">连接名<input name="jointName" type="text" maxlength="240" placeholder="自动命名"></label>
+  </div>
+  <div class="pj-row pj-wrap pj-cut" hidden>
+   ${field('cutX','中心 X mm',.1)}${field('cutY','中心 Y mm',.1)}${field('cutWidth','槽长 mm',.1)}${field('cutHeight','槽宽 mm',.1)}${field('cutAngle','角度 °')}
+   <label><input name="openCut" type="checkbox">允许开边槽</label>
+  </div>
+  <div class="pj-pair-only">
   <div class="pj-row pj-wrap">
    <label class="pj-source-edge" title="按 A 板二维刀模的方向识别，切换插舌边会重新试装"><strong>A 插舌边</strong><select name="tabEdge" aria-label="A 插舌边"></select></label>
    <select name="mode" aria-label="定位方式"><option value="current">当前装配位置</option><option value="manual">手动试装定位</option><option value="saved">保存的定位</option></select>
@@ -76,7 +93,7 @@ function template(){
    ${field('clearance','总间隙 mm',.01)}<button data-do="stock">跟随板材</button>
    <label><input name="edge" type="checkbox">允许开边槽</label><label><input name="relief" type="checkbox">沿装入方向让位</label>
    <span data-slot="target"></span>
-  </div>
+  </div></div>
  </section>
  <div class="pj-list"><div class="pj-row"><strong data-role="summary">插舌</strong><button data-do="all">全选</button><button data-do="none">清空</button>
  <span data-slot="results"></span><div class="pj-fill"></div><small data-role="material"></small></div>
@@ -94,7 +111,7 @@ function template(){
 export function openProjection(opts:Options,initial:ProjectionRequest={}){
  if(active){active.focus();if(initial.projectionId)active.change(initial.projectionId);return}
  const p0=opts.project()
- if(!p0||p0.parts.length<2){opts.notify('至少需要两块板。请先绘制插舌板和承接板。');return}
+ if(!p0?.parts.length){opts.notify('请先创建一块板。');return}
  try{validateToolArguments('kap_projection_preview',{...initial,projectId:p0.id})}catch{opts.notify('投影参数不符合要求，请检查板件、角度和坐标。');return}
  const dialog=document.createElement('dialog')
  dialog.className='pj-dialog';dialog.style.width='1180px';dialog.dataset.panelKind='projection';dialog.innerHTML=template()
@@ -108,6 +125,10 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  const error=(e:any)=>message(e?.message||String(e),true)
  const emit=(key:string,data:object={})=>void ext.emit(key,{projectId:p.id,revision:p.revision,partA:a?.id,partB:b?.id,...data},p)
  let p=p0,a:Part,b:Part,features:Feature[]=[],chosen=new Set<string>(),roots:Root[]=[],start:Vec2|undefined
+ type Operation='existing'|'pair'|'tab'|'slot'
+ let op:Operation='existing',lines:StraightEdge[]=[],singleProfile:Profile|undefined,slotShape:Ring|undefined
+ const single=()=>op==='tab'||op==='slot'
+ const creating=()=>op==='pair'||op==='tab'
  let source=false,picking=false,follow=true,dead=false,stale=false,busy=false,pending=false,selectionChanged=false
  let plan:Plan|undefined,overlay:Mark[]=[],worker:AbortController|undefined,generation=0
  let frame=0,timer=0,scene:ReturnType<typeof projectionScene>|undefined
@@ -125,8 +146,16 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
   input('mode').value='manual';fill('x',pt[0]);fill('y',pt[1]);schedule()
  }
  const placement=()=>({point:[mm('x'),mm('y')] as Vec2,face:value('face') as 'front'|'back',inclination:mm('inclination'),rotation:mm('rotation'),reverse:check('reverse')})
+ function newTab():NewTab{
+  const count=mm('count'),name=value('jointName').trim()
+  const tab={edgeIndex:mm('sideIndex'),offset:mm('shift'),width:mm('width'),depth:mm('depth'),count,
+    ...(count>1?{pitch:mm('pitch')}:{}),...(name?{name}:{})}
+  if(count<1||!Number.isSafeInteger(count)||tab.width<=0||tab.depth<=0)throw Error('舌宽和舌深须大于零，数量须为正整数。')
+  if(count>1&&tab.pitch!<=tab.width)throw Error('中心距必须大于舌宽。')
+  return tab
+ }
  const params=():ProjectionRequest=>({partA:a.id,partB:b.id,...(link()?{projectionId:link()!.id,useCurrent:value('mode')==='current'}:{}),
-  ...(rootInput().length?{roots:rootInput()}:{}),...(selectionChanged?{tabIds:[...chosen]}:{}),...(value('mode')==='manual'?{placement:placement()}:{}),
+  ...(creating()?{newTab:newTab()}:{...(rootInput().length?{roots:rootInput()}:{}),...(selectionChanged?{tabIds:[...chosen]}:{})}),...(value('mode')==='manual'?{placement:placement()}:{}),
   ...(!follow?{clearance:mm('clearance')}:link()&&!link()!.stockFit?{stockFit:true}:{}),edge:check('edge'),relief:check('relief')})
  function stop(){
   cancelAnimationFrame(frame);frame=0;btn('play').textContent='▷ 试插'
@@ -137,10 +166,12 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  function draw(){
   if(!a||!b)return
   field('hint').textContent=source?(picking?(start?'选择根部另一端 · Esc 取消':'按顺序点选根部两端 · 自动吸附轮廓'):edges.length>1?'点其他边的插舌切换整边 · 同边点选增减':'点选或框选插舌 · 右键平移 · 滚轮缩放'):'点击设置 B 中面落点 · 右键平移 · 滚轮缩放'
+  if(creating()&&source)field('hint').textContent='点外边设置舌组中心 · 偏移沿高亮箭头为正'
+  if(op==='slot')field('hint').textContent='点击刀模设置槽中心 · 右键平移 · 滚轮缩放'
   btn('source').classList.toggle('active',source);btn('target').classList.toggle('active',!source)
   btn('roots').classList.toggle('active',picking)
   dialog.toggleAttribute('data-picking-root',picking)
-  map.refresh({a,b,plan,features,selected:chosen,roots,start,source,picking,overlay,layers:layers(),point:value('mode')==='manual'?[+value('x'),+value('y')]:undefined,grid:p.settings.gridSize,snapping:value('snap')})
+  map.refresh({a,b,plan,freeSlot:op==='slot',createEdge:creating()?lines[+value('sideIndex')]:undefined,slotShape,features,selected:chosen,roots,start,source,picking,overlay,layers:layers(),point:value('mode')==='manual'?[+value('x'),+value('y')]:undefined,grid:p.settings.gridSize,snapping:value('snap')})
  }
  function table(){
   const body=q('tbody')
@@ -153,22 +184,53 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
    const box=slot?.cuts[0]?boundsOf(slot.cuts[0]):undefined
    const row=[f.width,f.depth,f.thickness,f.pitch,f.gap]
    tr.innerHTML='<td><label><input type="checkbox" data-tab="'+clean(f.id)+'" '+(chosen.has(f.id)?'checked':'')+'>'+String(i+1).padStart(2,'0')+'</label></td>'+row.map(x=>'<td>'+(x===undefined?'—':num(x))+'</td>').join('')+'<td>'+num(f.boardSpan)+' · '+f.edgeDistances.map(num).join(' / ')+'</td><td>'+f.center.map(num).join(' / ')+'</td><td></td>'
+   if(creating())tr.cells[0].textContent=String(i+1).padStart(2,'0')
    const cell=tr.insertCell(1)
    const edge=edgeFor(f.id)
-   if(edge){
+   if(creating())cell.textContent=lines[+value('sideIndex')]?.label??''
+   else if(edge){
     const pick=dialog.ownerDocument.createElement('button')
     pick.dataset.pickEdge=edge.tabIds[0];pick.textContent=edge.label
     pick.title='只用'+edge.label+'的 '+edge.tabIds.length+' 枚插舌试装'
     pick.classList.toggle('active',chosen.has(f.id));cell.append(pick)
    }
    const last=tr.lastElementChild!
-   last.textContent=code?code.message:box?'包围框 '+num(box.maxX-box.minX)+' × '+num(box.maxY-box.minY):'—'
+   last.textContent=op==='tab'?'仅修改 A':code?code.message:box?'包围框 '+num(box.maxX-box.minX)+' × '+num(box.maxY-box.minY):'—'
    if(code)last.classList.add('pj-error')
    body.append(tr)
   }
  }
  function ui(){
   const l=link(),disabled=busy||stale||pending||detecting||!!start
+  dialog.dataset.operation=op
+  for(const t of dialog.querySelectorAll<HTMLButtonElement>('[data-op]')){
+   t.classList.toggle('active',t.dataset.op===op)
+   t.setAttribute('aria-pressed',String(t.dataset.op===op))
+   t.disabled=busy||stale||p.parts.length<2&&['existing','pair'].includes(t.dataset.op!)
+  }
+  const one=single(),make=creating()
+  input('solo').value=one?op:''
+  input('solo').disabled=busy||stale
+  const effect=one?'只修改当前板件':make?'A 新增插舌 · B 开槽':l?'更新 B 的关联槽位':'沿用 A 的插舌 · B 开槽'
+  field('effect').textContent=effect+(one?'':(check('move')?' · 移动 A':'')+(check('connect')?' · 建立连接':''))
+  field('boardLabel').textContent=one?'加工板件':'插舌板'
+  q('th').textContent=make?'序号':'使用'
+  btn('swap').hidden=one
+  input('link').hidden=one
+  q('.pj-generator').hidden=!make
+  q('.pj-cut').hidden=op!=='slot'
+  q('.pj-list').hidden=op==='slot'
+  q('.pj-source-edge').hidden=op!=='existing'
+  input('pitch').disabled=Number(value('count'))<=1
+  input('jointName').disabled=!check('connect')
+  input('jointName').title=check('connect')?'多枚插舌将自动添加编号':'勾选「建立连接」后可填写'
+  btn('source').textContent=make?'选边 A':'选舌 A'
+  for(const key of ['all','none','auto','roots'])btn(key).hidden=op!=='existing'
+  for(const key of ['source','target'])btn(key).hidden=one
+  for(const key of ['linked','connect','move'])input(key).closest('label')!.hidden=one
+  q('.pj-slider').hidden=one
+  q('.pj-layers').hidden=one
+  q('.pj-space').parentElement!.querySelector('b')!.textContent=one?'三维预览':'三维试装'
   const currentEdge=selectedEdge()
   const edgeId=currentEdge?.tabIds[0]??''
   const partial=!!currentEdge&&currentEdge.tabIds.length!==chosen.size
@@ -193,13 +255,22 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
   btn('reference').title='只保存试装方案，不修改板件、孔位或连接。'
   btn('apply').disabled=disabled||b.locked||!plan?.cuttable||check('connect')&&(!plan?.fits||!plan.placed&&!check('move'))
   btn('apply').textContent=l&&!l.referenceOnly?'更新孔槽':'应用开孔'
-  btn('reference').hidden=!!l&&!l.referenceOnly
+  if(op==='pair'){
+   btn('apply').textContent='创建插舌并开槽'
+   btn('apply').disabled||=a.locked||!plan?.fits
+  }
+  if(one){
+   btn('apply').textContent=op==='tab'?'创建插舌':'应用开槽'
+   btn('apply').disabled=disabled||a.locked||!singleProfile
+   field('sceneHint').textContent='左键旋转 · 右键平移 · 滚轮缩放'
+  }
+  btn('reference').hidden=op!=='existing'||!!l&&!l.referenceOnly
   btn('reference').disabled=disabled||b.locked||!plan?.slots.length||plan.slots.length!==chosen.size
   btn('detach').hidden=!l;btn('detach').disabled=busy||stale||b.locked
   btn('play').disabled=!plan?.distance||disabled
   btn('reload').hidden=!stale
   field('angle').textContent=plan?.slots.length?num(plan.slots[0].angle)+'° · '+(plan.slots[0].face==='front'?'正面':'背面'):''
-  field('material').textContent='A '+num(a.thickness)+' mm · B '+num(b.thickness)+' mm · '+getPartManufacturing(p,b).materialName
+  field('material').textContent=one?'板厚 '+num(a.thickness)+' mm':'A '+num(a.thickness)+' mm · B '+num(b.thickness)+' mm · '+getPartManufacturing(p,b).materialName
   btn('stock').classList.toggle('active',follow)
  }
  function emitSelection(){
@@ -230,6 +301,15 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  }
  const map=drawing(dialog.querySelector<SVGSVGElement>('.pj-map')!, (pt,end)=>{
   if(stale||busy||detecting)return
+  if(op==='slot'){fill('cutX',pt[0]);fill('cutY',pt[1]);schedule();return}
+  if(source&&creating()){
+   const near=snapBoundary(pt,a.outline),line=lines[near.at]
+   if(!line)return
+   const offset=edgeOffset(line,near.point)
+   const center=Math.abs(offset)<Math.min(1,line.length*.04)
+   changeLine(line,center?0:offset)
+   return
+  }
   if(source){
    if(end){
     choose(features.filter(f=>f.outline.some(([x,y])=>x>=Math.min(pt[0],end[0])&&x<=Math.max(pt[0],end[0])&&y>=Math.min(pt[1],end[1])&&y<=Math.max(pt[1],end[1]))).map(f=>f.id))
@@ -245,8 +325,8 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
   }else{
    placePoint(pt)
   }
- },id=>{if(!picking&&!detecting)toggle(id,true)})
- async function detect(ids?:string[],lost=false,prior?:Feature[]){
+ },id=>{if(op==='existing'&&!picking&&!detecting)toggle(id,true)})
+ async function detect(ids?:string[],lost=false,prior?:Feature[],suggestCreation=false){
   if(stale||dead||busy)return
   const epoch=++generation
   worker?.abort();clearTimeout(timer);stop()
@@ -261,6 +341,9 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
    const result=await projectionTask(p,'kap_tab_detect',args,signal)
    if(dead||epoch!==generation)return
    features=result.features
+   if(!features.length&&suggestCreation&&!roots.length&&!link()&&!a.locked&&!b.locked){
+    load({partA:a.id,partB:b.id},'pair',true);return
+   }
    // Updates resolve only their old roots unless an explicit root list is supplied.
    // Keep the original root IDs first and append other detected edges to the picker.
    if(link()&&!roots.length&&!ids?.some(id=>id.startsWith('tab-'))){
@@ -297,15 +380,46 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
    el.value=id;el.textContent=label;return el
   }))
  }
- function load(request:ProjectionRequest={}){
+ const savedFields=new Map<Operation,{request:ProjectionRequest;values:Record<string,string>;checked:Record<string,boolean>;source:boolean}>()
+ const fields=['shift','width','depth','count','pitch','sideIndex','jointName','cutX','cutY','cutWidth','cutHeight','cutAngle','mode','x','y','rotation','inclination','face','snap']
+ function switchMode(next:Operation){
+  if(next===op||busy||stale)return
+  const request:ProjectionRequest={partA:a.id,partB:b===a?undefined:b.id,projectionId:link()?.id,edge:check('edge'),relief:check('relief')}
+  if(op==='existing'&&!link()){
+   if(roots.length)request.roots=roots.slice()
+   if(selectionChanged&&chosen.size)request.tabIds=[...chosen]
+  }
+  if(!follow)request.clearance=+value('clearance')
+  savedFields.set(op,{request,source,values:Object.fromEntries(fields.map(k=>[k,value(k)])),
+    checked:Object.fromEntries(['openCut','move','connect','linked','reverse'].map(k=>[k,check(k)]))})
+  const saved=savedFields.get(next)
+  load(saved?.request??{partA:a.id,...(b!==a?{partB:b.id}:{})},next,true)
+  if(saved){
+   for(const [k,v]of Object.entries(saved.values))input(k).value=v
+   for(const [k,v]of Object.entries(saved.checked))input(k).checked=v
+   source=saved.source
+   schedule()
+  }
+ }
+ function changeLine(line:StraightEdge,offset:number){
+  input('sideIndex').value=String(line.index);fill('shift',offset)
+  if(op==='pair'&&value('mode')==='current'&&!defaultEdge([line],a,b).placed){
+   input('mode').value='manual'
+   input('connect').checked=false
+  }
+  schedule()
+ }
+ function load(request:ProjectionRequest={},next:Operation=request.newTab?'pair':'existing',switching=false){
   const current=opts.project()
-  if(!current||current.id!==p.id||current.parts.length<2){close();return}
+  if(!current||current.id!==p.id||!current.parts.length){close();return}
   if((request.partA&&!current.parts.some(v=>v.id===request.partA))||(request.partB&&!current.parts.some(v=>v.id===request.partB))||request.partA&&request.partA===request.partB){
    opts.notify('指定板件不存在或两块板相同，请重新选择。');close();return
   }
   if(request.projectionId&&!current.projections?.some(v=>v.id===request.projectionId)){
    opts.notify('投影关联已不存在，请重新选择。');close();return
   }
+  if(!switching)savedFields.clear()
+  op=current.parts.length===1?(next==='slot'?'slot':'tab'):request.projectionId?'existing':next
   p=current;stale=false;selectionChanged=false;start=undefined;picking=false;source=false
   const entries=p.parts.map(v=>[v.id,v.code+' · '+v.name] as [string,string])
   options('a',entries);options('b',entries)
@@ -313,9 +427,11 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
   input('link').value=request.projectionId||''
   const l=link(),ids=opts.selection()
   a=p.parts.find(v=>v.id===(l?.partA||request.partA||ids[0]))??p.parts[0]
-  b=p.parts.find(v=>v.id===(l?.partB||request.partB||ids[1])&&v!==a)??p.parts.find(v=>v!==a)!
+  b=p.parts.find(v=>v.id===(l?.partB||request.partB||ids[1])&&v!==a)??p.parts.find(v=>v!==a)??a
   input('a').value=a.id;input('b').value=b.id
-  roots=request.roots??[]
+  roots=request.roots?.slice()??[]
+  singleProfile=undefined;slotShape=undefined
+  lines=creating()?straightEdges(a):[]
   let lost=false,prior:Feature[]|undefined
   if(l&&!roots.length){
    try{prior=resolveFeatures(a,l)}
@@ -330,19 +446,62 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
   input('edge').checked=request.edge??l?.edge??false;input('relief').checked=request.relief??l?.relief??false
   input('linked').checked=true;input('connect').checked=!!l?.jointIds.length;input('move').checked=false
   input('travel').value='1'
-  opts.highlight([a.id,b.id]);emit('onDidPickProjectionPart')
-  void detect(request.tabIds,lost,prior)
+  opts.highlight(single()?[a.id]:[a.id,b.id]);emit('onDidPickProjectionPart',{operation:op})
+  if(op==='existing')void detect(request.tabIds,lost,prior,!switching&&!request.placement&&!request.tabIds)
+  else{
+   generation++;worker?.abort();clearTimeout(timer);stop();detecting=false;canSuggestTrial=false
+   features=[];edges=[];chosen.clear();linkedRoots=undefined;source=true
+   if(creating()){
+    const spec=request.newTab
+    const {edge,placed}=defaultEdge(lines,a,op==='pair'?b:undefined)
+    options('sideIndex',lines.map(e=>[String(e.index),e.label+' '+(e.index+1)+' · '+num(e.length)+' mm']))
+    input('sideIndex').value=String(spec?.edgeIndex??edge.index)
+    fill('width',spec?.width??Math.min(9,edge.length*.5))
+    fill('depth',spec?.depth??Math.max(4,single()?a.thickness:b.thickness))
+    fill('shift',spec?.offset??0);fill('count',spec?.count??1);fill('pitch',spec?.pitch??20)
+    input('jointName').value=spec?.name??''
+    if(!spec&&!request.placement&&!placed)input('mode').value='manual'
+    input('connect').checked=op==='pair'&&value('mode')==='current'&&placed
+   }else{
+    const bounds=partBounds(a)
+    fill('cutX',bounds.x+bounds.width/2);fill('cutY',bounds.y+bounds.height/2)
+    fill('cutWidth',Math.min(9,bounds.width/2));fill('cutHeight',Math.min(a.thickness+getPartManufacturing(p,a).fitClearance,bounds.height/2))
+    fill('cutAngle',0);input('openCut').checked=false
+   }
+   schedule()
+  }
   mountContributions()
  }
  function stock(clearance?:number){
   follow=clearance===undefined
   fill('clearance',clearance??getPartManufacturing(p,b).fitClearance)
  }
+ function previewSingle(){
+  singleProfile=undefined;slotShape=undefined;features=[];chosen.clear()
+  try{
+   if(op==='tab'){
+    const created=createTabs(a,newTab())
+    features=created.features;chosen=new Set(features.map(f=>f.id));singleProfile=created.profile
+   }else{
+    const w=mm('cutWidth'),d=mm('cutHeight')
+    if(w<=0||d<=0)throw Error('槽长和槽宽须大于零。')
+    const cut=orientedRectangle([mm('cutX'),mm('cutY')],w,d,mm('cutAngle'))
+    slotShape=cut
+    singleProfile=cutProfile(a,cut,check('openCut'))
+   }
+   message(a.locked?'当前板件已锁定。':op==='tab'?'将在 '+a.code+' 新增 '+features.length+' 枚插舌。':'将在 '+a.code+' 切出矩形槽。',a.locked)
+  }catch(e){singleProfile=undefined;error(e)}
+  pending=false
+  scene?.single(singleProfile?{...a,...singleProfile}:a,features.map(f=>f.outline))
+  ui();table();draw()
+ }
  function schedule(){
   if(stale||busy||dead||detecting)return
   generation++;worker?.abort();stop();clearTimeout(timer);pending=true;plan=undefined;overlay=[]
+  if(single()){ui();previewSingle();return}
+  if(creating()){features=[];chosen.clear()}
   ui();table();draw()
-  if(!chosen.size){pending=false;scene?.refresh(a,b);ui();message(features.length?'请选择至少一个插舌。':'切到「选舌 A」，点选根部两端，或交换板件。');return}
+  if(!creating()&&!chosen.size){pending=false;scene?.refresh(a,b);ui();message(features.length?'请选择至少一个插舌。':'没有识别到插舌。请点选已有舌根两端，或切换到「创建插舌并开槽」。');return}
   message('正在计算真实截面与装入路径…')
   const id=generation
   timer=window.setTimeout(()=>{if(id===generation)void recompute(id)},65)
@@ -358,6 +517,7 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
    const result:Plan=await projectionTask(p,'kap_projection_preview',args,signal)
    if(dead||id!==generation)return
    plan=result
+   if(creating()){features=result.features;chosen=new Set(result.selectedTabIds)}
    if(value('mode')!=='manual'){
     const inferred=describePose(result.relative,result.slots.map(s=>s.feature))
     if(inferred){
@@ -393,7 +553,7 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
    emit('onDidPreviewProjection',{args,result})
    providerNotes=extras
    showSummary(result,extras)
-   scene?.refresh(a,b,result,marks3d,edges);move();table();draw();mountContributions()
+   scene?.refresh(result.sourceAfter?{...a,...result.sourceAfter}:a,b,result,marks3d,edges);move();table();draw();mountContributions()
   }catch(e:any){if(id===generation&&!dead&&!signal.aborted){error(e);emit('onDidFailProjection',{message:e.message});scene?.refresh(a,b)}}
   finally{if(id===generation&&!dead){pending=false;ui()}}
  }
@@ -401,12 +561,14 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  function showSummary(result:Plan,extras:string[]){
    const texts=[...new Set(result.problems.map(v=>v.message)),...extras]
    if(result.problems.some(v=>v.code==='PROJECTION_EDGE'))texts.push('可尝试居中或平面旋转 90°。')
+   if(creating()&&a.locked)texts.unshift('插舌板已锁定。')
    if(b.locked)texts.unshift('承接板已锁定。')
    if(check('connect')&&!result.placed&&!check('move'))texts.unshift('建立连接前请选择同步摆放或使用当前已对齐位置。')
    if(result.blockedAt!==undefined)texts.push('首次干涉在试插进度 '+Math.round(result.blockedAt*100)+'%。')
    if(!result.placed&&!check('move'))texts.push('A 将保留原位。')
-   const summary=result.cuttable?'可直切 · '+(result.fits?'双板试装通过':'仅作开孔，配合未通过')+' · '+result.slots.length+' 个插舌':'暂不可开孔'
-   message([summary,...texts].join('　'),!result.cuttable||!result.fits||b.locked)
+   if(creating()&&!result.fits)texts.unshift('新插舌需先通过试装。')
+   const summary=result.cuttable?'可直切 · '+(result.fits?'双板试装通过':creating()?'配合未通过':'仅作开孔，配合未通过')+' · '+result.slots.length+' 个插舌':'暂不可开孔'
+   message([summary,...texts].join('　'),!result.cuttable||!result.fits||b.locked||creating()&&a.locked)
  }
  function validMark(v:any,dimension:number){
   return v&&Array.isArray(v.points)&&v.points.length&&v.points.every((p:any)=>Array.isArray(p)&&p.length===dimension&&p.every(Number.isFinite))&&(v.text===undefined||typeof v.text==='string')
@@ -427,8 +589,10 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  window.addEventListener('kap-extension-ui-change',refreshContributions)
  function mountContributions(){
   dialog.querySelectorAll('[data-slot]').forEach(n=>n.replaceChildren())
+  if(single())return
   for(const entry of [...ext.entries('projectionProviders'),...ext.entries('menus').filter(v=>v.item.location?.startsWith('projection.')||v.item.location==='context.projection')]){
    const {item}=entry
+   if(op==='pair'&&item.type==='detect')continue
    if(item.type==='validate'||item.type==='overlay'||!condition(item.when,context()))continue
    const location=item.location==='context.projection'?'results':item.location?.split('.')[1]||({detect:'source',placement:'target',clearance:'target'} as any)[item.type||'']
    if(!['toolbar','source','target','results','footer'].includes(location))continue
@@ -471,10 +635,16 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
   busy=true;ui()
   q('.pj-body').inert=true
   try{
+   if(single()){
+    if(!singleProfile||a.locked||kind!=='apply')throw Error('当前轮廓不可写入。')
+    await opts.execute('kap_profile_set',{projectId:p.id,partId:a.id,expectedRevision:p.revision,...singleProfile})
+    opts.notify(op==='tab'?'插舌已创建，请重新拼板':'槽已切出，请重新拼板')
+    busy=false;close();return
+   }
    const name=kind==='detach'?'kap_projection_detach':old?'kap_projection_update':'kap_projection_apply'
    const args=kind==='detach'?{projectionId:old!.id}:{...params(),referenceOnly:kind==='reference',moveSource:kind==='apply'&&check('move'),connect:kind==='apply'&&check('connect'),linked:kind==='reference'||check('linked')}
    const result=await opts.execute(name,{...args,projectId:p.id,expectedRevision:p.revision})
-   opts.notify(kind==='detach'?'已解除关联，孔槽已保留':kind==='reference'?'已保留投影定位参考':'已生成 '+result.holes+' 个孔槽，请重新拼板')
+   opts.notify(kind==='detach'?'已解除关联，孔槽已保留':kind==='reference'?'已保留投影定位参考':(result.createdTabs?'已新增 '+result.createdTabs+' 枚插舌，':'')+'已生成 '+result.holes+' 个孔槽，请重新拼板')
    busy=false;close()
   }catch(e){error(e)}finally{if(!dead){q('.pj-body').inert=false;busy=false;ui()}}
  }
@@ -495,15 +665,17 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  dialog.addEventListener('click',e=>{
   const t=(e.target as Element).closest('button')
   if(!t)return
+  if(t.dataset.op){switchMode(t.dataset.op as Operation);return}
   if(t.dataset.pickEdge){pickEdge(t.dataset.pickEdge);return}
   if(t.dataset.degree){input('mode').value='manual';fill('inclination',Number(t.dataset.degree));schedule();return}
   switch(t.dataset.do){
+   case 'midpoint':fill('shift',0);schedule();break
    case 'cancel':close();break
    case 'apply':case 'reference':case 'detach':void commit(t.dataset.do);break
    case 'front':case 'side':case 'fit':scene?.view(t.dataset.do);break
-   case 'swap':load({partA:b.id,partB:a.id});break
-   case 'reuse':load();break
-   case 'reload':load({projectionId:link()?.id,partA:a.id,partB:b.id});break
+   case 'swap':load({partA:b.id,partB:a.id},op);break
+   case 'reuse':load({},op);break
+   case 'reload':load({projectionId:link()?.id,partA:a.id,partB:b!==a?b.id:undefined},op);break
    case 'center':{
     const r=partBounds(b)
     placePoint([r.x+r.width/2,r.y+r.height/2]);break
@@ -535,6 +707,8 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  })
  dialog.addEventListener('input',e=>{
   const t=e.target as HTMLInputElement
+  if(t.name==='solo'){switchMode(t.value as Operation);return}
+  if(t.name==='sideIndex'){changeLine(lines[Number(t.value)],0);return}
   if(t.name==='tabEdge'){pickEdge(t.value);return}
   if(t.name==='face')input('mode').value='manual'
   if(t.name==='mode')canSuggestTrial=false
@@ -554,8 +728,9 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
   if(t.name==='opacity'){scene?.opacity(1-Number(t.value));return}
   if(t.name==='link'){load({projectionId:t.value});return}
   if(t.name==='a'||t.name==='b'){
+   if(single()){load({partA:t.value},op);return}
    if(value('a')===value('b'))input(t.name==='a'?'b':'a').value=t.name==='a'?a.id:b.id
-   load({partA:value('a'),partB:value('b')});return
+   load({partA:value('a'),partB:value('b')},op);return
   }
   if(t.dataset.tab){toggle(t.dataset.tab);return}
   if(t.closest('[data-layer]')){draw();return}

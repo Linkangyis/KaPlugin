@@ -118,7 +118,7 @@ export function installEditorShortcuts(o:Options){
     if(at('.pj-dialog')){
       const tool=at('.pj-dialog')!
       const quick=(id:string)=>tool.querySelector<HTMLButtonElement>('[data-do="'+id+'"]')
-      return menu('投影开孔',button('切换至插舌板',quick('source')),button('切换至承接板',quick('target')),
+      return menu('插舌与开槽',...(quick('source')?.hidden?[]:[button('切换至插舌板',quick('source')),button('切换至承接板',quick('target'))]),
         button('三维复位',quick('fit')),button('二维复位',quick('reset2')),null,
         ...[...tool.querySelectorAll<HTMLButtonElement>('[data-projection-context]')].map(el=>item(el.textContent||'扩展',()=>el.click(),el.disabled)))
     }
@@ -194,8 +194,7 @@ export function installEditorShortcuts(o:Options){
         newFolder,groupItem(chosen),moveItem({partIds:chosen},locked),item('移至根目录',()=>move(p,{partIds:chosen},null),locked||!chosen.some(id=>index.owner.has(id))),
         item('从所选创建结构模块…',()=>selected(()=>action('module-from-selection')),locked),
         item('从所选创建装配步骤…',()=>selected(()=>action('add-step'))),
-        item('投影开孔…',()=>selected(()=>action('projection')),p.parts.length<2),
-        item('生成成对插接…',()=>selected(()=>action('connect-pair')),chosen.length!==2||locked),null,
+        item('插舌与开槽…',()=>selected(()=>action('projection')),!p.parts.length),null,
         item(allShown?'隐藏所选':'显示所选',()=>set('visible',!allShown),locked),item(allLocked?'解锁所选':'锁定所选',()=>set('locked',!allLocked)),null,
         item('复制零件',()=>selected(()=>action('duplicate')),false,'Ctrl+D'),item('删除零件',()=>selected(()=>action('delete')),locked,'Delete'));
     }
@@ -238,7 +237,7 @@ export function installEditorShortcuts(o:Options){
           item('删除此顶点',()=>write(p,'profile_vertex_remove',{partId:current.id,index:Number(vertex.dataset.vertex),ring:ring<0?'outline':'hole',...(ring<0?{}:{holeIndex:ring})}),blocked||!points||points.length<=3),
           ...(ring>=0?[item('删除此孔',()=>write(p,'profile_hole_delete',{partId:current.id,holeIndex:ring}),blocked)]:[])
         ]:[item('在此处插入顶点',()=>flat.insertAt(point.clientX,point.clientY),blocked)]),
-        cmd('添加孔洞…','add-hole',blocked),cmd('添加插舌…','add-tab',blocked),cmd('添加插槽…','add-slot',blocked),cmd('投影开孔…','projection',p.parts.length<2),
+        cmd('添加孔洞…','add-hole',blocked),cmd('插舌与开槽…','projection',!p.parts.length),
         item('编辑轮廓参数',()=>o.setTab('profile'),!current),null,cmd('绘制多边形','draw-polygon'),item(p.settings.snap?'关闭吸附':'开启吸附',()=>write(p,'settings_update',{changes:{snap:!p.settings.snap}})));
     }
     const mechanismMode=!!document.querySelector('.timeline[data-timeline-mode=mechanism]');
@@ -318,7 +317,7 @@ export function installEditorShortcuts(o:Options){
     if(at('.status-bar'))return menu('本地工具',cmd('本地工具连接与配置','local-tools'),cmd('诊断日志','diagnostic-logs'),cmd('操作说明','help'),null,timeline());
     if(at('.tool-rail,.options-bar'))return menu('工具快捷操作',
       ...(['select','translate','rotate','scale'] as const).map((tool,i)=>viewItem(['选择工具','移动工具','旋转工具','缩放工具'][i],{tool},view.tool===tool)),null,
-      ...newParts,cmd('投影开孔…','projection',p.parts.length<2),cmd('生成成对插接…','connect-pair',p.parts.length<2),cmd('自动拼板','pack',!p.parts.length));
+      ...newParts,cmd('插舌与开槽…','projection',!p.parts.length),cmd('自动拼板','pack',!p.parts.length));
     if(at('.viewport-bottom,.viewport-header')){
       const camera=p.cameras.find(c=>c.id===view.cameraId);
       return menu('视口与镜头',cmd('三维装配','view-3d',view.mode==='3d'),cmd('二维刀模','view-2d',view.mode==='2d'),cmd('并排观察','view-split',view.mode==='split'),
@@ -327,7 +326,7 @@ export function installEditorShortcuts(o:Options){
         null,cmd('导出图片…','export-png',!p.parts.length),cmd('导出视频…','export-video',!p.parts.length),timeline());
     }
     if(at('.canvas-pair,.center-panel'))return menu('画布快捷操作',
-      cmd('投影开孔…','projection',p.parts.length<2),
+      cmd('插舌与开槽…','projection',!p.parts.length),
       selectAll,clear,null,cmd('聚焦当前选择','fit',!ids.length,o.focusShortcut?.()||'F'),item('重置视角',async()=>{await run('kap_view_set',{changes:{cameraId:null}});viewport.fit();},!p.parts.length),play,
       viewItem('显示 / 隐藏参考网格',{grid:!view.grid}),cmd('显示 / 隐藏变换控件','show-transform'),viewItem('世界坐标',{space:'world'},view.space==='world'),viewItem('局部坐标',{space:'local'},view.space==='local'),
       null,timeline(),null,cmd('从选择创建装配步骤…','add-step',!ids.length),groupItem(ids),newFolder,null,

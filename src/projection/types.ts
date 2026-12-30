@@ -10,7 +10,11 @@ export interface Feature {
 }
 export type Pose=Pick<Part,'position'|'rotation'>
 export type Profile=Pick<Part,'outline'|'holes'>
+export interface NewTab {
+ edgeIndex:number;offset?:number;width:number;depth:number;count?:number;pitch?:number;name?:string
+}
 export interface ProjectionOptions {
+ newTab?:NewTab
  partA:string;partB:string; roots?:Root[]; tabIds?:string[];placement?:Placement
  clearance?:number;stockFit?:boolean;edge?:boolean;relief?:boolean;section?:number
 }
@@ -31,6 +35,7 @@ export interface TabSection {
  cuts:Ring[]; through:boolean; face:Face; angle:number; insertion:Vec3; anchorA:Vec3; anchorB:Vec3
 }
 export interface Plan {
+ sourceAfter?:Profile
  partA:string;partB:string; pose:Pose;relative:Pose;placed:boolean;clearance:number
  slots:TabSection[]; features:Feature[]; selectedTabIds:string[]; problems:Problem[]; before:Profile; after:Profile; oldCuts:Ring[]
  cuttable:boolean; fits:boolean; distance:number; blockedAt?:number; overlap?:number; offset:Vec3
