@@ -163,7 +163,8 @@ try {
  let center=await openPanel(s,'#ext-center','扩展中心')
  const approve=async()=>{
   await center.locator('.kext-review .primary').click({timeout:0})
-  await center.locator('.kext-feedback').filter({hasText:'扩展 API'}).waitFor({timeout:0})
+  await center.waitForFunction(()=>!document.querySelector('.kext-review')&&!/^正在/.test(document.querySelector('.kext-feedback').textContent),null,{timeout:0})
+  assert.match(await center.locator('.kext-feedback').textContent(),/扩展 API/)
  }
  const install=async file=>{
   const choose=center.waitForEvent('filechooser')
@@ -187,6 +188,7 @@ try {
   await center.locator('.kext-nav').getByText('设置').click()
   await center.locator('.kext-detail textarea').fill('http://127.0.0.1:'+server.address().port+'/index.json')
   await center.getByText('保存目录').click()
+  await center.locator('.kext-feedback').filter({hasText:'已保存'}).waitFor()
   await center.locator('.kext-nav').getByText('浏览').click()
   await center.locator('.kext-header').getByText('刷新').click()
   await center.getByText('下载并检查').click()
@@ -234,6 +236,13 @@ try {
  await waitUntil(async()=>!(await listTools()).includes('kap_ext_examples_mcp_count'),'extension tool not removed')
  check('disabled plugin withdrawn from format list and stdio')
  await finish(center,'.panel-caption [data-window=close]')
+ await page.reload()
+ await page.waitForFunction(()=>window.kapEditor?.catalog?.length>=265)
+ await page.locator('#ext-center').waitFor()
+ await waitUntil(async()=>(await page.evaluate(()=>window.kapEditor.execute('kap_extension_list',{}))).extensions.length===3,'restore registry')
+ const restored=await page.evaluate(()=>window.kapEditor.execute('kap_extension_list',{}))
+ assert.equal(restored.extensions.find(e=>e.id==='kaplugin.coreldraw').enabled,false)
+ check('extension grants and disabled flags persisted in SQLite')
  assert.deepEqual(report.browserErrors,[])
  console.log('Artifacts',runDir)
 } catch(e){

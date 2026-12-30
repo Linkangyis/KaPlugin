@@ -55,7 +55,8 @@ export function openCenter(open:OpenOutput,initial='installed',paths?:()=>void){
   notify('')
  }
  const local=()=>pick('.kaext',async file=>{notify('正在验证 '+file.name);await run(()=>file.arrayBuffer().then(bytes=>install(new Uint8Array(bytes).slice().buffer)))},root.ownerDocument)
- const remote=async(url:string)=>{
+ const remote=async(url:string,source=url)=>{
+  if(nativeHost())return new Response(await binaryRequest('fetch',{method:'POST',body:JSON.stringify({url,source})}))
   if(!url.startsWith('https://')&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url))throw Error('仅支持 HTTPS 或本机测试源')
   const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'follow'})
   if(!r.ok)throw Error('无法读取扩展源 HTTP '+r.status)
@@ -77,7 +78,7 @@ export function openCenter(open:OpenOutput,initial='installed',paths?:()=>void){
  }
  const download=async(m:any)=>{
   notify('正在下载 '+m.name)
-  const data=await (await remote(new URL(m.url,m.source).href)).arrayBuffer()
+  const data=await (await remote(new URL(m.url,m.source).href,m.source)).arrayBuffer()
   if(await sha(data)!==m.sha256)throw Error('下载内容与目录摘要不符')
   await install(data,undefined,m)
  }

@@ -121,6 +121,9 @@ func (h *Host) extensionCall(w http.ResponseWriter, r *http.Request) error {
 	if _, err := db.Exec("CREATE TABLE IF NOT EXISTS extension_data (k TEXT PRIMARY KEY, v BLOB NOT NULL)"); err != nil {
 		return err
 	}
+	if action == "fetch" && method == "POST" {
+		return fetchExtension(w, r, db)
+	}
 	if action == "state" && len(key) > 0 && len(key) < 200 {
 		switch method {
 		case "GET":

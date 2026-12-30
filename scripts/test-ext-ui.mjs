@@ -2,6 +2,7 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {preview} from 'vite'
 import path from 'node:path'
+import JSZip from 'jszip'
 import fs from 'node:fs/promises'
 const server=await preview({configFile:false,preview:{port:0,host:'127.0.0.1',strictPort:false}})
 const browser=await chromium.launch({channel:'msedge',headless:true})
@@ -17,11 +18,11 @@ const open=async()=>{
  await center().waitFor()
 }
 const close=async()=>{if(await center().count())await page.locator('#output-close:visible').click()}
-const install=async id=>{
+const install=async (id,file)=>{
  await open()
  const choose=page.waitForEvent('filechooser')
  await center().locator('.kext-header').getByRole('button',{name:'从文件安装'}).click()
- await (await choose).setFiles(path.resolve('tmp/examples/examples.'+id+'.kaext'))
+ await (await choose).setFiles(file||path.resolve('tmp/examples/examples.'+id+'.kaext'))
  await center().getByText('授权并安装',{exact:true}).click()
  await page.waitForFunction(async id=>(await window.kapEditor.execute('kap_extension_list',{})).extensions.some(e=>e.id==='examples.'+id),id)
  console.log('installed',id)
@@ -113,6 +114,33 @@ try{
  await page.waitForFunction(async()=>(await window.kapEditor.execute('kap_extension_list',{})).extensions.length===5)
  assert.deepEqual(errors,[])
  console.log('persistence, disable, uninstall OK')
+ const demo=await JSZip.loadAsync(await fs.readFile('tmp/examples/examples.board.kaext'))
+ const metadata=JSON.parse(await demo.file('extension.json').async('text'))
+ metadata.version='1.0.1'
+ demo.file('extension.json',JSON.stringify(metadata))
+ const next='tmp/proof/board-v2.kaext'
+ await fs.writeFile(next,await demo.generateAsync({type:'nodebuffer'}))
+ await install('board',next)
+ await center().getByRole('button',{name:'回退 1.0.0'}).click()
+ await center().locator('.kext-review .primary').click()
+ await center().getByRole('button',{name:'回退 1.0.1'}).waitFor()
+ await close()
+ assert.equal((await run('kap_extension_get',{id:'examples.board'})).version,'1.0.0')
+ await page.reload()
+ await page.locator('#ext-center').waitFor()
+ assert.equal((await getProject()).extensions.recipes[0].partIds[0],pid)
+ console.log('upgrade, rollback and saved recipe OK')
+ const failing=new JSZip()
+ failing.file('extension.json',JSON.stringify({...metadata,id:'examples.failure',permissions:['production.write'],contributes:{commands:[{id:'bad',title:'Invalid output'}],exporters:[{id:'plt',command:'bad'}]}}))
+ failing.file(metadata.main,"module.exports={activate(ctx){ctx.commands.register('bad',()=>{throw Error('conversion failed')})}}")
+ await fs.writeFile('tmp/proof/failure.kaext',await failing.generateAsync({type:'nodebuffer'}))
+ await install('failure','tmp/proof/failure.kaext')
+ await close()
+ const house=await run('kap_load_example',{preset:'validated-house'})
+ await run('kap_layout_pack',{projectId:house.projectId})
+ await assert.rejects(run('kap_export_production',{projectId:house.projectId,includeTutorial:false,requiredFormats:['plt']}),/conversion failed/)
+ console.log('failed converter prevents production delivery')
+ assert.deepEqual(errors,[])
 } catch(e){
  await page.screenshot({path:'tmp/proof/failure.png'})
  console.error('failure',String(e).slice(0,350))
