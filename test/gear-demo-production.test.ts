@@ -40,6 +40,40 @@ test('Minimized WebView2 can suspend either paint while still reporting a visibl
   }
 });
 
+test('A slow visible frame holds the stage until paint, but native minimization releases it', async () => {
+  const globals = globalThis as unknown as Record<string, unknown>;
+  const names = ['document','window','requestAnimationFrame','cancelAnimationFrame'];
+  const saved = names.map(name => Object.getOwnPropertyDescriptor(globals, name));
+  let pending: FrameRequestCallback | undefined, checked = 0;
+  const host = Object.assign(new EventTarget(), {kapHostWindowCommand:async () => {
+    checked++;
+    return {minimized:false};
+  }});
+  try {
+    globals.window = host;
+    globals.document = Object.assign(new EventTarget(), {visibilityState:'visible',hasFocus:()=>true});
+    globals.requestAnimationFrame = (cb: FrameRequestCallback) => { pending=cb; return 1; };
+    globals.cancelAnimationFrame = () => {pending=undefined;};
+    let finished = false;
+    const first = yieldForPaint().then(()=>{finished=true;});
+    await new Promise(resolve=>setTimeout(resolve,150));
+    assert.ok(checked>0);
+    assert.equal(finished,false);
+    assert.ok(pending);
+    pending(150);
+    await first;
+    const second = yieldForPaint(2);
+    host.dispatchEvent(new CustomEvent('kap-host-window-state',{detail:{minimized:true}}));
+    await second;
+    assert.equal(pending,undefined);
+  } finally {
+    names.forEach((name,i)=>{
+      if(saved[i])Object.defineProperty(globals,name,saved[i]!);
+      else delete globals[name];
+    });
+  }
+});
+
 test('全板件样件具有真实分板BOM、可执行逐片装配路径、可保存跨引擎资料，构造通过不冒充受载物理',{},async()=>{
   const engine=new EditorEngine(),phases:string[]=[];const demo=await createGearMechanismDemo(engine,label=>phases.push(label));const p=engine.getProject(demo.projectId);
   assert.equal(p.parts.length,107);assert.equal(phases.filter(label=>/^\d\d ·/.test(label)).length,19);

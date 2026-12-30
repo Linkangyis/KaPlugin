@@ -47,6 +47,10 @@ args = ['--mcp']
 
 ### 设计和导出
 
+`kap_project_create` 使用本机 **应用配置 → 用户 → 新工程默认值** 中的网格、工艺、印刷和物理参数。导入工程与内置样例保留自己的参数。批量生产前请核对返回的工程和板材设置。用户在 **当前工程** 中应用修改也会更新工程版本。
+
+`kap_export_production` 未指定 `includeTutorial` 或 `requiredFormats` 时，分别读取 **生产包与教程** 中的说明书和 CDR 偏好。若本次订单必须交付 CDR，请显式传入 `requiredFormats: ["cdr"]`，并确保已安装且启用对应扩展。
+
 1. 用 `kap_scene_query` 获取 `projectId`、`revision` 和目标 ID。只在需要时取详细几何。
 2. 每个模块调用一次 `kap_edit_stage`，写入前传 `expectedRevision`。各阶段之间用 `kap_preview_image` 查看结果。版本冲突时重新读取，断线后先核对上次写入状态。
 3. 用 `kap_physics_settings_set` 设置 `changes` 中的 `mechanismLoadMode` 和 `mechanismDurationSec`。按时长模式取 `duration`，完整输入周期取 `full-cycle`。独立受载检查可明确指定 `durationSec`。
