@@ -145,6 +145,7 @@ export class Installed {
   this.owner.ui?.apply(this,{kind:'clear',payload:null})
  }
 }
+export const DEFAULT_SOURCE='https://raw.githubusercontent.com/Linkangyis/KaPluginExtensionRegistry/main/index.json'
 export class Registry {
  installed=new Map<string,Installed>()
  engine?:EditorEngine
@@ -161,7 +162,7 @@ export class Registry {
   this.engine=engine;this.ui=ui
   this.safe=new URLSearchParams(location.search).has('safe')||localStorage.getItem('ka-safe-next')==='1'
   localStorage.removeItem('ka-safe-next')
-  this.sources=await getState('sources',['https://raw.githubusercontent.com/Linkangyis/KaPluginExtensionRegistry/main/index.json'])
+  this.sources=await getState('sources',[DEFAULT_SOURCE])
   this.market=await getState('market',[])
   for(const info of await getState<RecordInfo[]>('installed',[])){
    const e=new Installed(info,this);this.installed.set(e.id,e)

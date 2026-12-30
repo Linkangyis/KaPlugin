@@ -41,7 +41,7 @@
 
 ## 生产检查
 
-声明 production.inspect 和 project.read，参考[示例实现](../../examples/extensions/check/src/index.ts)。用户在扩展的 **功能** 下勾选当前工程必检。检查的完整 ID 为 `examples.check:minThickness`。普通检查失败为警告，必检失败、缺失或中断会拦截生产。卸载必检扩展后，工程记录继续保留，可在 **扩展中心 → 设置** 逐项确认取消必检。修改后保存工程并重新检查。内置检查始终执行。
+声明 production.inspect 和 project.read，参考[示例实现](../../examples/extensions/check/src/index.ts)。用户在扩展的 **功能** 下勾选当前工程必检。检查的完整 ID 为 `examples.check:minThickness`。普通检查失败为警告，必检失败、缺失或中断会拦截生产。卸载必检扩展后，工程记录继续保留，可在 **扩展中心 → 设置 → 工程必检** 逐项确认取消必检。修改后保存工程并重新检查。内置检查始终执行。
 
 ## 注册 MCP
 

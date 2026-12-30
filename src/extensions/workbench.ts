@@ -176,7 +176,7 @@ export function workbench(opts:Workbench){
   if(name==='ext-import')return importFile()
   if(name.startsWith('ext:'))return map.get(name)?.()
   if(name==='ext-safe'&&reg.safe){reg.safe=false;return reg.refresh()}
-  center=openCenter(open,name==='ext-safe'?'settings':name==='ext-install'?'install':'installed',opts.paths)
+  center=openCenter(open,name==='ext-safe'?'security':name==='ext-install'?'install':'installed',opts.paths)
  }
  function menu(defs:MenuDefinition[]){
   map.clear()

@@ -32,10 +32,10 @@ const svg=(icon:typeof FolderOpen)=>{const el=createElement(icon);el.setAttribut
 export function showPathSettings(updated:()=>void){
   if(opened){if(!focusPanel('paths'))opened.focus();return;}
   const dialog=document.createElement('dialog');
-  opened=dialog;dialog.className='path-settings';dialog.dataset.panelKind='paths';dialog.style.width='760px';
+  opened=dialog;dialog.className='path-settings settings-shell';dialog.dataset.panelKind='paths';dialog.style.width='760px';
   dialog.innerHTML=`<header><b>应用配置</b><button type="button" aria-label="关闭">×</button></header>
-    <div class="paths-tabs"><strong>路径</strong><span>当前电脑 · 所有工程</span></div>
-    <div class="paths-layout"><nav aria-label="路径分类"></nav><div class="paths-content"></div></div>
+    <div class="paths-tabs settings-tabs"><strong>路径</strong><span>当前电脑 · 所有工程</span></div>
+    <div class="paths-layout settings-layout"><nav aria-label="路径分类"></nav><div class="paths-content settings-content"></div></div>
     <footer><div role="status" aria-live="polite"></div><button type="button" data-reset-all>全部恢复默认</button><button type="button" data-cancel>取消</button><button type="button" data-save class="primary">应用</button></footer>`;
   const find=<T extends HTMLElement=HTMLElement>(selector:string)=>dialog.querySelector<T>(selector)!;
   const tabs=find('nav'),body=find('.paths-content'),status=find('[role=status]');
