@@ -8,7 +8,7 @@ export const common: Entry[] = [
 ];
 export const outputs: Entry[] = [
   ['production', '生产资源包', '整套生产包 ZIP，包内仍按板材分类。'],
-  ['drawing', '刀线与单板', 'AI、CDR、DXF、SVG 和校准图。'],
+  ['drawing', '刀线与单板', 'AI、DXF、SVG、扩展刀线和校准图。'],
   ['document', '说明书与清单', '装配说明书 PDF、HTML 和物料清单 CSV。'],
   ['image', '预览图片', 'PNG、JPEG 和 WebP。'],
   ['video', '视频', '装配和机构动画 MP4。'],

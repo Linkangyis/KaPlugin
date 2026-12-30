@@ -1,5 +1,5 @@
 /**
- * Lossless tiled RGB, CMYK or grayscale TIFF for print sheets. A tile is immediately moved into a
+ * Lossless tiled RGB or grayscale TIFF for print sheets. A tile is immediately moved into a
  * Blob, so encoding never allocates an RGBA/RGB buffer for the complete sheet.
  * Classic TIFF uses 32-bit offsets: oversized metadata is rejected up front,
  * and encoded data is checked as each tile arrives (before offsets can wrap).
@@ -7,7 +7,6 @@
 import { spaces, type Space } from '../print/color';
 export interface TiffRgbTileOptions {
   colorSpace?: Space;
-  profile?: Uint8Array<ArrayBuffer>;
   width: number;
   height: number;
   dpiX: number;
@@ -26,15 +25,14 @@ export interface TiffRgbaTile {
 }
 
 const UINT32_MAX = 0xffffffff;
-function headerLayout(space: Space, profile: number, count: number) {
+function headerLayout(space: Space, count: number) {
   const channels = spaces[space];
-  const entries = 15 + (space === 'CMYK' ? 2 : 0) + (profile ? 1 : 0);
+  const entries = 15;
   const bits = 8 + 2 + entries * 12 + 4;
   const x = bits + (channels > 1 ? channels * 2 : 0);
   const y = x + 8;
   const arrays = y + 8;
-  const icc = arrays + (count > 1 ? count * 8 : 0);
-  return { entries, bits, x, y, arrays, icc, start: icc + profile + (profile % 2) };
+  return { entries, bits, x, y, arrays, start: arrays + (count > 1 ? count * 8 : 0) };
 }
 const MAX_TILE_BYTES = 64 * 1024 * 1024;
 
@@ -67,7 +65,6 @@ export class TiffRgbTileWriter {
   readonly tileCount: number;
   readonly compression: 'deflate' | 'none';
   private readonly space: Space;
-  private readonly profile?: Uint8Array<ArrayBuffer>;
   private readonly layout: ReturnType<typeof headerLayout>;
   private readonly columns: number;
   private readonly tileBytes: number;
@@ -94,8 +91,7 @@ export class TiffRgbTileWriter {
     this.columns = Math.ceil(this.width / this.tileWidth);
     this.tileCount = this.columns * Math.ceil(this.height / this.tileHeight);
     this.space = options.colorSpace ?? 'RGB';
-    this.profile = options.profile;
-    this.layout = headerLayout(this.space, this.profile?.length ?? 0, this.tileCount);
+    this.layout = headerLayout(this.space, this.tileCount);
     this.tileBytes = this.tileWidth * this.tileHeight * spaces[this.space];
     this.dataOffset = this.layout.start;
     this.compression =
@@ -155,9 +151,7 @@ export class TiffRgbTileWriter {
     try {
       const rgb = new Uint8Array(this.tileBytes);
       // Complete edge tiles are stored as TIFF requires; unused pixels are white.
-      if (this.space !== 'CMYK') {
-        rgb.fill(255);
-      }
+      rgb.fill(255);
       for (let y = 0; y < height; y++) {
         if ('samples' in tile) {
           rgb.set(
@@ -222,7 +216,7 @@ export class TiffRgbTileWriter {
     header[1] = 0x49;
     view.setUint16(2, 42, true);
     view.setUint32(4, 8, true);
-    const { entries, bits, x: xResolution, y: yResolution, arrays, icc } = this.layout;
+    const { entries, bits, x: xResolution, y: yResolution, arrays } = this.layout;
     const channels = spaces[this.space];
     view.setUint16(8, entries, true);
     let entry = 10;
@@ -241,7 +235,7 @@ export class TiffRgbTileWriter {
     tag(257, 4, 1, this.height);
     tag(258, 3, channels, channels === 1 ? 8 : bits);
     tag(259, 3, 1, this.compression === 'deflate' ? 8 : 1); // lossless Adobe Deflate or raw
-    tag(262, 3, 1, this.space === 'CMYK' ? 5 : this.space === 'RGB' ? 2 : 1);
+    tag(262, 3, 1, this.space === 'RGB' ? 2 : 1);
     tag(274, 3, 1, 1); // top-left origin
     tag(277, 3, 1, channels);
     tag(282, 5, 1, xResolution);
@@ -252,14 +246,6 @@ export class TiffRgbTileWriter {
     tag(323, 4, 1, this.tileHeight);
     tag(324, 4, this.tileCount, this.tileCount > 1 ? arrays : this.dataOffset);
     tag(325, 4, this.tileCount, this.tileCount > 1 ? arrays + this.tileCount * 4 : this.tiles[0].size);
-    if (this.space === 'CMYK') {
-      tag(332, 3, 1, 1);
-      tag(334, 3, 1, 4);
-    }
-    if (this.profile) {
-      tag(34675, 7, this.profile.length, icc);
-      header.set(this.profile, icc);
-    }
     if (channels > 1) {
       for (let i = 0; i < channels; i++) {
         view.setUint16(bits + 2 * i, 8, true);

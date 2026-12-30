@@ -1301,14 +1301,16 @@ function renderTimeline() {
   }
   renderTimelinePlayback();
 }
+function visiblePlayback() {
+  return scrubIntent && scrubIntent.projectId === state.activeProjectId
+    ? { time: scrubIntent.time, playing: false, stepId: null }
+    : state.playback;
+}
 function renderTimelinePlayback() {
   const p = project();
   const steps = p?.steps || [];
   const total = steps.reduce((sum, step) => sum + step.duration, 0);
-  const playback =
-    scrubIntent && scrubIntent.projectId === p?.id
-      ? { time: scrubIntent.time, playing: false, stepId: null }
-      : state.playback;
+  const playback = visiblePlayback();
   const text = `${playback.time.toFixed(2)}s / ${total.toFixed(2)}s`;
   if ($('time-readout').textContent !== text) {
     $('time-readout').textContent = text;
@@ -1790,7 +1792,7 @@ async function action(name: string, id?: string) {
         `<h3>MCP 本地连接</h3><p>${host ? '已连接本机容器，MCP 可控制当前工程。' : '在桌面客户端中启用本机文件与 MCP。浏览器版支持下载工程和导出。'}`,
         `</p>`,
         `<pre>${esc(localToolsConfiguration(localToolsState()))}</pre><p>先打开编辑器。AI 使用稳定 ID 操作，共用同一命令和撤销记录。支持 ${service.catalog.length} 个工具。</p>`,
-        `<h3>开源许可与源码</h3><p>KaPlugin Editor 自有代码使用 MIT。CDR 转换器由独立扩展提供，采用 AGPL-3.0-or-later。解压目录的 LICENSING.md 说明许可范围，source/KaPluginEditor-source.zip 提供对应源码。</p></div>`,
+        `<h3>开源许可与源码</h3><p>KaPlugin Editor 自有代码使用 MIT。扩展许可和源码由各发布者提供。解压目录的 LICENSING.md 说明许可范围，source/KaPluginEditor-source.zip 提供对应源码。</p></div>`,
       ].join(''),
       770,
       'help',
@@ -2583,7 +2585,7 @@ async function action(name: string, id?: string) {
           select(
             '文件格式',
             'format',
-            formats.find((v) => v.id === id)?.id || (formats.some((v) => v.id === 'cdr') ? 'cdr' : 'svg'),
+            formats.find((v) => v.id === id)?.id || formats.find((v) => v.preferred)?.id || 'svg',
             formats.map((v) => [v.id, v.label || v.id.toUpperCase() + ' 刀线']),
           ) +
           '</div><p class="inline-note">按真实板幅导出，激光刀线已包含刀缝补偿。可在扩展中心安装其他输出格式。</p>',
@@ -3661,11 +3663,12 @@ engine.subscribeTransient(renderTransient);
 const extUI = workbench({
   engine,
   flat,
+  playback: visiblePlayback,
   getContext: () => ({
     leftTab,
     rightTab,
     timelineMode: mechanismTimeline?.mode ?? 'assembly',
-    mechanism: motionSnapshot(mechanismPlayback?.state),
+    mechanism: motionSnapshot(mechanismPlayback?.state, mechanismTimeline?.visibleTime),
     busy: operationBusy(),
   }),
   viewport,

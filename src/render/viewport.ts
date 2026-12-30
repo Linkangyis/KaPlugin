@@ -39,6 +39,18 @@ const CLICK_DISTANCE_PX = 4;
 export class EditorViewport {
   readonly renderer: THREE.WebGLRenderer;
   private readonly stage = createStage();
+  extensionView() {
+    const cameraNow = () => this.camera;
+    return {
+      three: THREE,
+      scene: this.stage.scene,
+      renderer: this.renderer,
+      get camera() {
+        return cameraNow();
+      },
+      invalidate: () => this.invalidate(),
+    };
+  }
   private camera: RenderCamera = createCamera(initialCamera);
   private readonly controls: OrbitControls;
   private readonly transform: TransformControls;

@@ -4,7 +4,7 @@
 
 ## 查询能力
 
-每次导出前调用 `kap_export_formats`。可传 `scope` 为 sheet、production、project、image、media、all。为定位未安装或被停用的扩展，传 `includeUnavailable:true`。返回 generation 和 formats 数组，每个条目有 id、provider、scope、available，以及可选的 version、reason、info。相同的入口也适用于浏览器版的本地命令层，原生程序只在桌面端可用。
+每次导出前调用 `kap_export_formats`。可传 `scope` 为 sheet、production、project、image、media、all。为定位已安装但不可用的扩展，传 `includeUnavailable:true`。返回 generation 和 formats 数组，每个条目有 id、provider、scope、available，以及可选的 version、reason、info。相同的入口也适用于浏览器版的本地命令层。
 
 ```json
 {"name":"kap_export_formats","arguments":{"scope":"sheet","includeUnavailable":true}}
@@ -18,45 +18,34 @@
 
 用返回的 jobId、projectId 轮询 `kap_export_production_status`，完成后传 `includeResult:true` 取回路径。检查 manifest.cutting.formats、providers 和 missing。耗时长可调用对应 cancel。失败时先读错误，未确认写入结果前不要重放请求。单板导出传 `kap_export_sheet` 的 sheet 和 format，sheet 为从 0 开始的全局板号。
 
-## 追加印刷方案
+## 注册文件提供者
 
-EXT 1.2 的 `contributes.printOutputs` 注册独立输出。基础 RGB 文件保留，输出按板材、正反面和板号组织。只作用于整套生产，不能覆盖刀线或预检。可参考 [CMYK 扩展清单](https://github.com/Linkangyis/KaPluginCMYK/blob/v1.0.0/extension.json) 与[入口](https://github.com/Linkangyis/KaPluginCMYK/blob/v1.0.0/src/index.ts)。
-
-```json
-{
-  "permissions": ["production.write", "files.import"],
-  "files": ["profiles/press.icc"],
-  "contributes": {
-    "commands": [{ "id": "convert", "title": "印刷配置", "readOnly": true }],
-    "printOutputs": [{
-      "id": "press", "title": "印厂四色",
-      "type": "icc", "format": "CMYK", "command": "convert",
-      "profile": "profiles/press.icc", "enabledByDefault": true
-    }]
-  }
-}
-```
-
-**ICC**　用主机提供的 LittleCMS。文件需为允许分发与嵌入的输出配置，放在 profiles 目录并加入 files。宿主验证文件类型、通道、标签表和转换能力。用户在扩展设置中选择的 ICC 保存在本机。通过 `ctx.settings.get('profile.press', null)` 读取名称和摘要，实际配置二进制不传给扩展。配置命令在导出准备时收到 phase 为 setup 的对象，返回渲染意图（0 感知、1 相对比色、2 饱和度、3 绝对比色）、黑点补偿和纯黑策略。
+使用 EXT API 1.3，清单中声明 `moduleFormat: "esm"`，并指定 `main: "dist/extension.js"`。单板刀线和印刷扩展都需要 production.write，读取印刷图块还要申请 print.pixels。先声明贡献点，再在 activate(ctx) 中用一致的 ID 注册函数。无需改动主程序。
 
 ```ts
-ctx.commands.register('convert', () => ({
-  intent: 1, blackPointCompensation: true, blackOnly: true
-}));
-```
-
-**自定义像素**　使用 `type: "pixels"`，申请 `production.write` 与 `print.pixels`，无需 profile。以下示例将红通道作为灰度，清单指定 `format: "Gray"`。输入为按行排列的 RGBA8，包含防接缝边界。返回同宽高的 Uint8Array。Gray、RGB、CMYK 分别为 1、3、4 通道，按像素交错排列。宿主检查字节数，裁切保护边并写入 PDF 和 TIFF。
-
-```ts
-ctx.commands.register('convert', ({ phase, pixels, pixelsWide, pixelsHigh }) => {
-  if (phase === 'setup') return {};
-  const mono = new Uint8Array(pixelsWide * pixelsHigh);
-  for (let i = 0; i < mono.length; i++) mono[i] = pixels[i * 4];
-  return mono;
+ctx.exporters.register('plot', ({ svg, width, height }) => {
+  return encodePlot(svg, width, height);
+});
+ctx.print.register('press', async event => {
+  // 按 sessionId 分开管理不同导出任务，自行完成文件编码。
+  return jobs.handle(event);
 });
 ```
 
-同一个格式 ID 只能有一个提供者，`rgb` 和 `cdr` 等保留名不可用。设置 `enabledByDefault: false` 后仅在 `requiredFormats` 明确要求时生效。文件名为 `print-front-<id>.pdf` 和 `sheets/001/print-front-<id>.tif`，背面为 back。通过 `manifest.printing.variants`、`stocks[].printVariants` 和 `sheets[].printVariants` 核对。若要求两种扩展输出，可传 `requiredFormats: ["cmyk","cdr"]`。
+| 清单或阶段 | 参数与返回 |
+| --- | --- |
+| exporters | 例如 `{"id":"plot","title":"绘图文件","info":{"mime":"application/octet-stream","preferred":true}}`。回调接收 sheet、svg、format、width、height，返回字符串、Uint8Array 或 ArrayBuffer。preferred 允许提供者建议默认格式 |
+| printOutputs | 例如 `{"id":"press","title":"印厂输出","type":"files","format":"Press"}`。enabledByDefault 为 false 时只响应 requiredFormats。ID 需唯一 |
+| setup | 每次导出初始化，返回可选元数据 channels、profile、options。初始化失败时插件需自行释放未完成的任务 |
+| beginSide、beginSheet | 正面或背面开始、单板开始。板材、全局板号、页码、宽高像素、毫米和块尺寸由回调提供 |
+| tile | pixels 为 RGBA8 的 Uint8Array，含防接缝边界。pixelsWide 和 pixelsHigh 为完整尺寸，左上角 left、top。核心区域为 x、y、width、height。box 为 PDF 放置框，单位毫米。原稿已按背面对齐。插件可自行将像素所有权传入自己的线程 |
+| endSheet、endSide | 分别返回一个 TIFF 与一个 PDF 文件，支持 Blob、ArrayBuffer 或 Uint8Array。主机用声明的 ID 添加文件后缀，写入对应板材目录 |
+| dispose | 每次导出完成或失败后清理。取消信号用 ctx.tasks.signal，插件卸载用 ctx.signal |
+| pixels 兼容模式 | RGB 或 Gray 可使用 type 为 pixels 的回调，返回与完整图块大小相符的 3 或 1 通道 Uint8Array，使用通用编码器 |
+
+通过清单 files 列出自带资源，用 `ctx.resources.read(path)` 读取独立的二进制数据。配置项可声明 `type: "file"`、accept、command 并申请 files.import。用户选择文件后，命令收到 name 和 bytes，返回 `{name}` 才写入设置，拒绝时抛出错误。通过 `await ctx.settings.readFile(id)` 读取已选数据。配置元数据从 `ctx.settings.get(id, fallback)` 获取。
+
+完整实现见 [CMYK 印刷插件](https://github.com/Linkangyis/KaPluginCMYK/tree/v1.1.0/src) 和 [CDRX 刀线插件](https://github.com/Linkangyis/KaPluginCorelDRAW/tree/v1.1.0/src)。提供者自行管理专用依赖、文件验证、后台任务和清理。
 
 ### 印刷生命周期
 

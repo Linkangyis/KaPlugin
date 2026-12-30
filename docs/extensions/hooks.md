@@ -4,7 +4,7 @@
 
 ## 注册、注销和上下文
 
-EXT 1.2 在同一套注册接口中提供 102 个事件。声明 `engines.kaplugin: "^0.2.1"` 和 `engines.api: "^1.2.0"`。下例在 `activate(ctx)` 中注册，并允许稍后从清单中声明的命令关闭监听。监听时间轴的扩展可以把 `onDidScrub` 放进 `activationEvents`，申请 `project.read` 以取得上下文。调用 `ctx.hooks.on` 和 `ctx.hooks.register` 效果相同。
+EXT 1.3 在同一套注册接口中提供 102 个事件。声明 `engines.kaplugin: "^0.2.1"` 和 `engines.api: "^1.3.0"`。下例在 `activate(ctx)` 中注册，并允许稍后从清单中声明的命令关闭监听。监听时间轴的扩展可以把 `onDidScrub` 放进 `activationEvents`，申请 `project.read` 以取得上下文。调用 `ctx.hooks.on` 和 `ctx.hooks.register` 效果相同。
 
 ```ts
 const scrub = ctx.hooks.register('onDidScrub', ({ mode, time }) => {
@@ -20,16 +20,16 @@ ctx.hooks.register('onWillCommit', ({ commands }) => {
 }, 20);
 ```
 
-- `ctx.hooks.context()` 是当前调用的只读快照，包含时间戳、工程 ID、revision、选择集、视图、刀模、装配时间、机构和面板等信息。没有 `project.read` 时为空对象。后台生产用事件内的 projectId 与 revision 关联导出，活动画布可能已切换。
-- 监听器可以在激活后增删。一次事件使用开始时的监听器列表，`dispose()` 影响后续调用。鼠标移动、滚轮、视图和时钟可能合并中间样本，适合更新覆盖图与读数。需要完整编辑历史时订阅提交后的事件。
-- 高频画布、拖动和印刷通知使用紧凑数据，避免复制整个工程，优先使用回调参数和上下文。普通工程命令可用 `ctx.projects.active()` 读取快照。工程素材元数据不包含图像正文。
-- 普通工程通知需要 `project.read` 才提供具体数据。印刷事件另需 `production.inspect`，只报告元数据。原始像素的访问方式见[印刷扩展](production.md)。
+- `ctx.hooks.context()` 每次从应用读取当前工作台状态，含选择集、可见时间、视图、刀模和面板。需要 project.read。事件参数描述触发时刻，异步等待后请重新读取实时状态。
+- `ctx.selection.get()`、`ctx.projects.active()` 在画布、时间轴等高频事件里也可用。提交前的 active() 提供草稿，导出和预检回调提供任务所属工程。读取工程请按只读使用，修改走 workspace.edit 和版本校验。跨工程任务不要假设前台仍是导出的工程。
+- 在 activate 内注册回调。把 DOM 事件的清理器放入 ctx.subscriptions 或使用 ctx.signal。在 deactivate 里清理动画和插件自建的线程。调用 ctx.workbench() 需要 ui.contribute。插件可以直接调用页面接口，权限声明无法限制同一页面内的任意脚本。
+- 新插件建议使用 moduleFormat 为 esm 的单文件入口，兼容旧 CommonJS 包。热重载或禁用会注销命令和监听。回调在同一插件内按顺序处理，鼠标移动等界面事件可能按动画帧采样。
 
-### 1.2 新增事件
+### 工作台与输出事件
 
 | 事件 | 触发点和数据 |
 | --- | --- |
-| `onWillCommit` | 常规项目编辑、批处理或分阶段写入即将提交时调用一次。commands 是命令名列表，项目快照是未提交草稿。返回取消会整批回滚。撤销、重做与文件打开另走各自事件。不会重入正在等待自身写入的插件 |
+| `onWillCommit` | 常规项目编辑、批处理或分阶段写入即将提交时调用一次。commands 是命令名列表，项目数据是未提交草稿。返回取消会整批回滚。撤销、重做与文件打开另走各自事件。不会重入正在等待自身写入的插件 |
 | `onDidChangeHistory` | 已提交、撤销或重做，含 operation、label、previousRevision 与 revision |
 | `onDidChangeParts / Folders / Modules / Joints / Materials / Assets / Steps / Cameras / Stocks` | 各集合提交后的 added、updated、removed ID 数组。斜杠后的名称均接在 onDidChange 后 |
 | `onDidChangeContours / Textures` | 受影响的 partIds、删除项以及纹理相关的 materialIds |
@@ -52,7 +52,7 @@ ctx.hooks.register('onWillCommit', ({ commands }) => {
 
 ## 生命周期
 
-加载时先解析清单、兼容范围和依赖。启用后可见菜单，首次调用命令或匹配激活事件才创建 Worker。每个脚本独占 QuickJS 上下文。入口导出 `activate(ctx)` 与可选 `deactivate()`。注册函数返回可注销对象，停用时自动释放。命令和 Hook 在单个插件内串行执行。
+加载时先解析清单、兼容范围和依赖。启用后可见菜单，首次调用命令或匹配激活事件才载入模块。脚本在编辑器页面直接执行。入口导出 `activate(ctx)` 与可选 `deactivate()`。注册函数返回可注销对象，停用时自动释放。命令和 Hook 在单个插件内串行执行。
 
 `activationEvents` 可列出事件名，例如 `onDidStart` 和 `onDidChangeSelection`。命令、检查、视图、导出和 MCP 请求本身就会激活插件。仅监听事件的扩展需在清单列出激活事件，避免休眠期间漏过第一次通知。
 
@@ -76,8 +76,8 @@ ctx.hooks.on('onDidChangeSelection', e => {
 | onWillOpenProject、onDidOpenProject | 新建、导入、打开文件、载入样例，文件入口提供 fileName 或工程 ID |
 | onWillSaveProject、onDidSaveProject | 保存工程包前后，取消系统选址不会发送成功事件 |
 | onWillCloseProject、onDidCloseProject | 单个工程关闭前后。系统进程退出另走宿主清理 |
-| onDidSwitchProject、onDidChangeProject | 活动 ID、提交后的 revision。使用 ctx.projects.active() 查询最新快照 |
-| onDidChangeSelection、onDidChangeView、onDidChangeTime | partIds、当前视图、装配时钟快照 |
+| onDidSwitchProject、onDidChangeProject | 活动 ID、提交后的 revision。使用 ctx.projects.active() 查询最新数据 |
+| onDidChangeSelection、onDidChangeView、onDidChangeTime | partIds、当前视图、装配时钟数据 |
 | onDidChangeMechanism、onDidChangeTool | 机构编辑命令，活动画布工具 |
 | onWillPhysics、onDidPhysics | 计算前和模拟结果。机构检查可读 mechanismPhysics |
 | onWillPreflight、onDidPreflight | 生产检查前及 valid、checks、diagnostics |
@@ -93,7 +93,7 @@ ctx.hooks.on('onDidChangeSelection', e => {
 | 贡献 | 用法 |
 | --- | --- |
 | commands、keybindings | 命令 ID 与 title，键盘组合写成 Ctrl+Alt+B。Ctrl+Shift+P 打开命令面板 |
-| views | location 可为 left、right、bottom、tab、dialog。command 回执作为文本或 JSON 展示，html 使用隔离页面 |
+| views | location 可为 left、right、bottom、tab、dialog。command 回执作为文本或 JSON 展示，html 使用页面内嵌视图 |
 | configuration | 每项提供 id、title、type、default。支持 string、boolean、number |
 | templates、materials、mechanisms | 分别挂入样例、资源、机构菜单。用 edit.run 提交真实板件或材质 |
 | stocks、layout | 生产菜单下的板材预设和扩展拼板。已有板材用 stock_update，手动拼板须检查边距和分板 ID |
@@ -103,7 +103,7 @@ ctx.hooks.on('onDidChangeSelection', e => {
 
 ## 选择、装配和预览
 
-用 `ctx.selection.get()` 读取已选 ID 数组。用 `ctx.selection.set(ids)` 请求改选，需要 selection.write。工程快照不含图片 dataUrl。只在需要时读取，避免在每次鼠标移动时复制全部资源。
+用 `ctx.selection.get()` 读取已选 ID 数组。用 `ctx.selection.set(ids)` 请求改选，需要 selection.write。工程数据不含图片 dataUrl。只在需要时读取，避免在每次鼠标移动时复制全部资源。
 
 二维工具收到 type、point、snapped、partId 和组合键，局部 Y 轴向上。三维工具收到世界坐标射线 origin、direction，命中时额外提供 point 和 partId。使用 `ctx.canvas.draw([{points:[[0,0],[20,10]],color:'#63bffa'}])` 添加线段。用 radius 绘制点，用 text 标注。三维点传三元数组。覆盖层仅用于预览，切换工程或停止工具后清理。
 
@@ -111,6 +111,6 @@ ctx.hooks.on('onDidChangeSelection', e => {
 
 ## 自定义页面
 
-静态 HTML 放入包内并声明 `ui.webview`、`ui.contribute`。页面在无同源权限的沙箱内运行。内联 CSS 与脚本可用，图片用 data URL。用 `kap.connect` 取得传入的 MessagePort，窗口通信通过 port.postMessage 和 ctx.window.postMessage。请自行检查消息结构。实际例子见[页面](../../examples/extensions/menu/view.html)和[插件脚本](../../examples/extensions/menu/src/index.ts)。
+静态 HTML 放入包内并声明 `ui.webview`、`ui.contribute`。页面在同源 iframe 中展示，可直接访问应用页面。内联 CSS 与脚本可用，图片用 data URL。用 `kap.connect` 取得传入的 MessagePort，窗口通信通过 port.postMessage 和 ctx.window.postMessage。请自行检查消息结构。实际例子见[页面](../../examples/extensions/menu/view.html)和[插件脚本](../../examples/extensions/menu/src/index.ts)。
 
 使用浏览器或 Windows 版均可运行普通页面。Windows 的 dialog 通过已有独立 WebView2 显示，沿用可拖动标题栏和窗口层级。页面无法直接获取 Go 宿主令牌。

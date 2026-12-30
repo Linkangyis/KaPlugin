@@ -16,6 +16,7 @@ interface Workbench {
   viewport: EditorViewport;
   flat: FlatEditor;
   getContext: () => object;
+  playback: () => WorkspaceState['playback'];
   state: () => WorkspaceState;
   projection: (args: Record<string, unknown>) => void;
   open: OpenOutput;
@@ -369,7 +370,6 @@ export function workbench(opts: Workbench) {
       const page = (await ext.pkg()).pages[id];
       const frame = el('iframe');
       frame.title = item.title || id;
-      frame.sandbox.add('allow-scripts');
       frame.referrerPolicy = 'no-referrer';
       const channel = new MessageChannel();
       channels.set(key, channel.port1);
@@ -384,9 +384,7 @@ export function workbench(opts: Workbench) {
           frame.contentWindow.postMessage({ type: 'kap.connect', id }, '*', [channel.port2]);
         }
       };
-      frame.srcdoc =
-        "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'\"><style>body{color:#ddd;background:#24262a;font:13px system-ui}</style>" +
-        page;
+      frame.srcdoc = '<style>body{color:#ddd;background:#24262a;font:13px system-ui}</style>' + page;
       root.append(frame);
     } else {
       const data = await runEntry({ ext, item }, { view: id });
@@ -829,7 +827,7 @@ export function workbench(opts: Workbench) {
     observations?.update();
     if (s.command === 'kap_playback_set') {
       if (reg.observes('onDidChangeTime')) {
-        reg.sample('onDidChangeTime', { ...assemblyContext(state()), ...s.playback });
+        reg.sample('onDidChangeTime', { ...assemblyContext(state(), opts.playback()), ...opts.playback() });
       }
     } else {
       if (s.command === 'kap_selection_set') {
@@ -844,6 +842,16 @@ export function workbench(opts: Workbench) {
   async function start() {
     await reg.init(engine, {
       camera: () => viewport.getCamera(),
+      project: () => {
+        const s = state();
+        return s.projects.find((p) => p.id === s.activeProjectId);
+      },
+      workbench: () => ({
+        document,
+        viewport: viewport.extensionView(),
+        die: document.querySelector('.flat-svg'),
+        timeline: document.querySelector('.timeline'),
+      }),
       context: () => {
         const s = state();
         const p = s.projects.find((x) => x.id === s.activeProjectId);
@@ -851,10 +859,10 @@ export function workbench(opts: Workbench) {
           timestamp: Date.now(),
           projectId: p?.id,
           revision: p?.revision,
-          selection: [...s.selection],
+          selection: engine.selectionIds,
           view: { ...s.view },
           die: opts.flat.snapshot(),
-          assembly: assemblyContext(s),
+          assembly: assemblyContext(s, opts.playback()),
           ...opts.getContext(),
         };
       },

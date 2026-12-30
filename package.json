@@ -25,7 +25,6 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",
-    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "ajv": "8.17.1",
     "clipper-lib": "6.4.2",
     "jspdf": "3.0.3",
@@ -33,7 +32,6 @@
     "lucide": "0.468.0",
     "mediabunny": "1.61.0",
     "polygon-clipping": "0.15.7",
-    "quickjs-emscripten-core": "0.32.0",
     "semver": "7.7.3",
     "three": "0.180.0"
   },
@@ -48,7 +46,6 @@
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-prettier": "5.5.7",
     "globals": "16.5.0",
-    "lcms-wasm": "1.0.5",
     "playwright": "1.55.1",
     "prettier": "3.10.3",
     "tsx": "4.20.5",

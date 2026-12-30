@@ -1,3 +1,4 @@
+import { createRuntime } from './runtime';
 import Ajv from 'ajv';
 import { beginExportProgress } from '../io/export-progress';
 import satisfies from 'semver/functions/satisfies';
@@ -7,7 +8,7 @@ import { hostRequest, nativeHost } from '../bridge/desktop';
 import {
   error,
   EXT_TOOLS,
-  hooks,
+  permissions,
   keyOf,
   mcpName,
   safeKey,
@@ -31,8 +32,8 @@ import {
 
 export type Entry = { ext: Installed; item: Item };
 export type UIAction = { kind: string; payload: any };
-type Request = {
-  type: 'start' | 'command' | 'hook' | 'stop';
+export type Request = {
+  type: 'start' | 'command' | 'hook' | 'stop' | 'provider';
   name: string;
   payload?: any;
   project?: Project;
@@ -40,9 +41,6 @@ type Request = {
   readonly?: boolean;
   revision?: number;
   recipeId?: string;
-  pixels?: Uint8Array<ArrayBuffer>;
-  compact?: boolean;
-  context?: object;
 };
 type UI = {
   refresh: () => void;
@@ -50,6 +48,8 @@ type UI = {
   progress: (text: string, ratio?: number) => void;
   camera: () => unknown;
   context?: () => object;
+  project?: () => Project | undefined;
+  workbench?: () => unknown;
   confirm: (text: string) => Promise<boolean>;
 };
 export const genericFormats = [
@@ -82,8 +82,11 @@ const grants: Partial<Record<Kind, string>> = {
   keybindings: 'ui.contribute',
 };
 const ajv = new Ajv({ strict: false, allErrors: true, ownProperties: true, addUsedSchema: false });
+export function needsTrust(info: RecordInfo) {
+  return !!info.manifest.main || !!info.manifest.contributes.views?.some((v) => v.html);
+}
 export class Installed {
-  worker?: Worker;
+  runtime?: ReturnType<typeof createRuntime>;
   listeners = new Set<string>();
   activating?: Promise<void>;
   storage: Record<string, any> = {};
@@ -96,8 +99,6 @@ export class Installed {
   logs: { time: string; message: string; level: string }[] = [];
   failure = '';
   private serial = Promise.resolve<any>(null);
-  private index = 0;
-  private reject?: (e: Error) => void;
   constructor(
     public info: RecordInfo,
     public owner: Registry,
@@ -128,7 +129,7 @@ export class Installed {
       name: this.manifest.name,
       version: this.manifest.version,
       enabled: this.info.enabled,
-      active: !!this.worker,
+      active: !!this.runtime,
       permissions: this.info.grants,
       reason: this.owner.reason(this),
     };
@@ -149,16 +150,9 @@ export class Installed {
       if (!pkg.code) {
         return;
       }
-      this.worker = new Worker(new URL('./runtime.worker.ts', import.meta.url), {
-        type: 'module',
-        name: this.id,
-      });
-      const started = await this.dispatch({ type: 'start', name: 'activate', readonly: true });
-      for (const cmd of this.manifest.contributes.commands ?? []) {
-        if (!started.commands?.includes(cmd.id)) {
-          throw error('没有注册命令 ' + cmd.id);
-        }
-      }
+      this.module = pkg;
+      this.runtime = createRuntime(this);
+      await this.dispatch({ type: 'start', name: 'activate', readonly: true });
     })().catch((e) => {
       this.failure = String(e);
       this.log(e.message, 'error');
@@ -168,106 +162,53 @@ export class Installed {
     return this.activating;
   }
   private dispatch(request: Request): Promise<any> {
+    const requestedRuntime = this.runtime;
     const work = this.serial.then(async () => {
-      const worker = this.worker;
-      if (!worker) {
+      if (this.runtime !== requestedRuntime) {
+        throw error('扩展已停止');
+      }
+      const runtime = this.runtime;
+      if (!runtime) {
         throw error('插件未运行 ' + this.id);
       }
-      this.inWriteCommand = request.type === 'command' && !request.readonly;
-      const id = ++this.index;
       const started = performance.now();
-      const canRead = this.has('project.read') && !request.compact;
-      const p = request.project ?? (canRead ? this.owner.engine?.activeProject : undefined);
-      const selection = canRead ? this.owner.engine?.selectionIds : [];
-      const project =
-        p && canRead ? { ...p, assets: p.assets.map(({ dataUrl, ...meta }) => meta) } : undefined;
-      const json = JSON.stringify({
-        type: request.type,
-        name: request.name,
-        payload: request.payload,
-        context: this.has('project.read') ? (request.context ?? this.owner.ui?.context?.()) : undefined,
-        settings: this.info.settings,
-        project,
-        selection,
-        storage: this.storage,
-        camera: this.has('canvas.draw') ? this.owner.ui?.camera() : undefined,
-      });
+      const p =
+        request.project ??
+        this.owner.ui?.project?.() ??
+        (this.has('project.read') ? this.owner.engine?.activeProject : undefined);
       request.signal?.throwIfAborted();
+      this.inWriteCommand = request.type === 'command' && !request.readonly;
+      const actions: UIAction[] = [];
+      const cancel = new AbortController();
+      const signal = AbortSignal.any([
+        runtime.signal,
+        cancel.signal,
+        ...(request.signal ? [request.signal] : []),
+      ]);
       let task: ReturnType<typeof beginExportProgress> | undefined;
-      const cancel = () => this.kill();
-      request.signal?.addEventListener('abort', cancel, { once: true });
-      try {
-        const response = await new Promise<any>((resolve, reject) => {
-          this.reject = reject;
-          worker.onmessage = ({ data }) => {
-            if (data.id !== id) {
-              return;
-            }
-            try {
-              if (data.progress) {
-                const { message, ratio } = JSON.parse(data.progress);
-                if (!task && !request.signal) {
-                  task = beginExportProgress(
-                    p || { id: this.id, name: this.manifest.name },
-                    this.manifest.name,
-                    { cancellable: true, cancelMessage: '正在取消扩展任务…' },
-                  );
-                  task.signal.addEventListener('abort', cancel, { once: true });
-                }
-                task?.update(String(message), ratio);
-                this.owner.ui?.progress(String(message), ratio);
-                return;
-              }
-              if (data.error) {
-                reject(error(data.error));
-              } else {
-                const reply = JSON.parse(data.value);
-                if (request.pixels) {
-                  if (!(data.pixels instanceof ArrayBuffer)) {
-                    throw error('图块提供程序未返回像素');
-                  }
-                  reply.result = new Uint8Array(data.pixels);
-                }
-                resolve(reply);
-              }
-            } catch (e) {
-              reject(e);
-            }
-          };
-          worker.onerror = (e) => {
-            reject(error(e.message || '插件进程异常'));
-            this.kill();
-          };
-          worker.postMessage({
-            pixels: request.pixels?.buffer,
-            id,
-            type: request.type,
-            code: request.type === 'start' ? this.module?.code : undefined,
-            json,
+      const abort = () => cancel.abort();
+      const report = (message: string, ratio?: number) => {
+        if (!task && !request.signal) {
+          task = beginExportProgress(p || { id: this.id, name: this.manifest.name }, this.manifest.name, {
+            cancellable: true,
+            cancelMessage: '正在取消扩展任务…',
           });
-        });
-        this.reject = undefined;
-        if (worker !== this.worker) {
-          throw error('扩展已停止');
+          task.signal.addEventListener('abort', abort, { once: true });
         }
-        if (
-          !Array.isArray(response.hooks) ||
-          response.hooks.some((key: string) => !hooks.includes(key as any))
-        ) {
-          throw error('未知 Hook');
-        }
-        this.listeners = new Set(response.hooks);
-        const edits = response.actions.filter((a: UIAction) => a.kind === 'edit');
+        task?.update(String(message), ratio);
+        this.owner.ui?.progress(String(message), ratio);
+      };
+      try {
+        const result = await runtime.run({ request, actions, signal, report });
+        signal.throwIfAborted();
+        const edits = actions.filter((a: UIAction) => a.kind === 'edit');
         if (edits.length > 1) {
           throw error('一次调用只允许一个原子编辑阶段');
         }
-        if (
-          request.readonly &&
-          response.actions.some((a: UIAction) => ['selection', 'edit'].includes(a.kind))
-        ) {
+        if (request.readonly && actions.some((a: UIAction) => ['selection', 'edit'].includes(a.kind))) {
           throw error('只读回调不能修改工程');
         }
-        for (const action of response.actions) {
+        for (const action of actions) {
           const { kind, payload } = action;
           if (kind === 'projectionOpen') {
             this.require('ui.contribute');
@@ -309,15 +250,13 @@ export class Installed {
             this.owner.ui?.apply(this, action);
           }
         }
-        return response.result;
+        return result;
       } finally {
-        task?.signal.removeEventListener('abort', cancel);
+        task?.signal.removeEventListener('abort', abort);
         task?.finish();
         this.calls++;
         this.lastMS = performance.now() - started;
-        this.reject = undefined;
         this.inWriteCommand = false;
-        request.signal?.removeEventListener('abort', cancel);
       }
     });
     this.serial = work.catch(() => {});
@@ -330,7 +269,7 @@ export class Installed {
     }
     this.running++;
     try {
-      if (!this.worker && request.type === 'hook' && this.manifest.main === undefined) {
+      if (!this.runtime && request.type === 'hook' && this.manifest.main === undefined) {
         return;
       }
       await this.start();
@@ -346,7 +285,7 @@ export class Installed {
     }
   }
   async stop() {
-    if (this.worker && !this.running) {
+    if (this.runtime && !this.running) {
       try {
         await this.dispatch({ type: 'stop', name: 'deactivate', readonly: true });
       } catch (e) {
@@ -356,9 +295,8 @@ export class Installed {
     this.kill();
   }
   kill() {
-    this.reject?.(error('已终止扩展 ' + this.id, 'EXTENSION_STOPPED'));
-    this.worker?.terminate();
-    this.worker = undefined;
+    this.runtime?.dispose();
+    this.runtime = undefined;
     this.activating = undefined;
     this.listeners.clear();
     this.owner.ui?.apply(this, { kind: 'clear', payload: null });
@@ -393,6 +331,13 @@ export class Registry {
     for (const info of await getState<RecordInfo[]>('installed', [])) {
       const e = new Installed(info, this);
       this.installed.set(e.id, e);
+      if (
+        (needsTrust(info) && !info.trusted) ||
+        info.manifest.permissions.some((p) => !permissions.includes(p as any))
+      ) {
+        info.enabled = false;
+        info.dev = undefined;
+      }
       if (info.enabled && !this.safe) {
         try {
           const p = await loadPackage(info.digest);
@@ -409,13 +354,6 @@ export class Registry {
       }
     }
     await this.refresh(false);
-    if (!this.safe) {
-      for (const e of this.installed.values()) {
-        if (e.info.dev && e.manifest.permissions.includes('native.execute')) {
-          e.info.dev = undefined;
-        }
-      }
-    }
     void this.emit('onDidStart', {});
     if (!this.safe && nativeHost() && [...this.installed.values()].some((e) => e.info.dev)) {
       this.watchDev();
@@ -424,6 +362,15 @@ export class Registry {
   reason(e: Installed, chain = new Set<string>()): string {
     if (this.safe) {
       return 'SAFE_MODE';
+    }
+    if (
+      e.manifest.permissions.some((p) => !permissions.includes(p as any)) ||
+      e.manifest.contributes.printOutputs?.some((v) => !['files', 'pixels'].includes(v.type ?? ''))
+    ) {
+      return '此版本的扩展需要更新，请从目录获取兼容版本。';
+    }
+    if (e.info.enabled && needsTrust(e.info) && !e.info.trusted) {
+      return '请确认信任此来源后启用，脚本将直接在编辑器中运行。';
     }
     if (!e.info.enabled) {
       return 'EXTENSION_DISABLED';
@@ -443,9 +390,6 @@ export class Registry {
       if (!dep || !satisfies(dep.manifest.version, range) || this.reason(dep, new Set(chain))) {
         return 'DEPENDENCY_UNAVAILABLE ' + id;
       }
-    }
-    if (e.manifest.permissions.includes('native.execute') && !nativeHost()) {
-      return 'DESKTOP_REQUIRED';
     }
     return '';
   }
@@ -552,9 +496,6 @@ export class Registry {
     ) {
       throw error('扩展 ID、版本或发布者指纹不符');
     }
-    if (m.permissions.includes('native.execute') && !nativeHost()) {
-      throw error('原生扩展需要 Windows 桌面版');
-    }
     return this.change(async () => {
       const old = this.installed.get(m.id);
       if (old?.running) {
@@ -578,6 +519,7 @@ export class Registry {
         manifest: m,
         digest: pkg.digest,
         grants: [...m.permissions],
+        trusted: true,
         signer: pkg.signer,
         enabled: true,
         settings: {
@@ -593,7 +535,7 @@ export class Registry {
         info.previous = old?.info.previous;
       }
       const e = new Installed(info, this);
-      e.module = pkg.binary ? undefined : pkg;
+      e.module = pkg;
       await old?.stop();
       this.installed.set(e.id, e);
       try {
@@ -618,7 +560,7 @@ export class Registry {
       }
     });
   }
-  async manage(id: string, action: 'enable' | 'disable' | 'remove' | 'rollback' | 'restart') {
+  async manage(id: string, action: 'enable' | 'disable' | 'remove' | 'rollback' | 'restart', trust = false) {
     return this.change(async () => {
       const e = this.installed.get(id);
       if (!e) {
@@ -632,7 +574,14 @@ export class Registry {
         throw error('没有历史版本');
       }
       if (action === 'enable' || action === 'restart' || action === 'rollback') {
-        await loadPackage(action === 'rollback' ? prev!.digest : e.info.digest);
+        const target = action === 'rollback' ? prev! : e.info;
+        if (needsTrust(target) && !target.trusted && !trust) {
+          throw error('请在扩展中心确认来源可信');
+        }
+        await loadPackage(target.digest);
+        if (trust) {
+          target.trusted = true;
+        }
       }
       if (this.leases || e.running) {
         throw error('任务正在运行', 'EXTENSION_BUSY');
@@ -649,6 +598,10 @@ export class Registry {
         e.failure = '';
       }
       await this.refresh();
+      const next = this.installed.get(id);
+      if (next && !this.reason(next) && next.manifest.activationEvents?.includes('onDidStart')) {
+        void this.emit('onDidStart', {}, undefined, next);
+      }
       if (action === 'remove') {
         for (const hash of new Set([e.info.digest, prev?.digest])) {
           if (hash) {
@@ -680,7 +633,7 @@ export class Registry {
               bytes,
               async (p) =>
                 p.manifest.id === e.id &&
-                !p.binary &&
+                (!needsTrust(e.info) || e.info.trusted === true) &&
                 p.manifest.permissions.every((v) => e.info.grants.includes(v)),
               name,
             );
@@ -700,50 +653,13 @@ export class Registry {
     }
     return false;
   }
-  // Keep at most one pending sample per stream. End/commit events are not dropped.
-  private latest = new Map<string, () => Promise<void>>();
-  private streams = new Set<string>();
-  sample(name: string, payload: object, key = name) {
-    if (!this.observes(name)) {
-      return;
+  // Producers already sample pointer/camera changes per animation frame. Forward actual calls in order.
+  sample(name: string, payload: object) {
+    if (this.observes(name)) {
+      void this.emit(name, payload);
     }
-    const context = this.ui?.context?.();
-    this.latest.set(key, () =>
-      this.emit(
-        name,
-        payload,
-        undefined,
-        undefined,
-        undefined,
-        !['onDidChangeTime', 'onDidChangeView'].includes(name),
-        context,
-      ),
-    );
-    if (this.streams.has(key)) {
-      return;
-    }
-    this.streams.add(key);
-    void (async () => {
-      try {
-        while (this.latest.has(key)) {
-          const next = this.latest.get(key)!;
-          this.latest.delete(key);
-          await next();
-        }
-      } finally {
-        this.streams.delete(key);
-      }
-    })();
   }
-  async emit(
-    name: string,
-    payload: any,
-    project?: Project,
-    only?: Installed,
-    signal?: AbortSignal,
-    compact = false,
-    context?: object,
-  ) {
+  async emit(name: string, payload: any, project?: Project, only?: Installed, signal?: AbortSignal) {
     if (!this.installed.size) {
       return;
     }
@@ -775,8 +691,6 @@ export class Registry {
       try {
         const result = await e.call({
           type: 'hook',
-          compact: compact || printing,
-          context: (context ??= e.has('project.read') ? this.ui?.context?.() : undefined),
           name,
           payload:
             printing ||
@@ -948,6 +862,22 @@ export class Registry {
       projectId: p.id,
     });
   }
+  async provide(
+    ext: Installed,
+    kind: 'exporters' | 'printOutputs',
+    item: Item,
+    payload: any,
+    other: Partial<Request>,
+  ) {
+    if (this.installed.get(ext.id) !== ext) {
+      throw error('提供者已注销');
+    }
+    ext.require('production.write');
+    if (item.command) {
+      return this.run(ext, item.command, payload, other);
+    }
+    return ext.call({ ...other, type: 'provider', name: kind + ':' + item.id, payload });
+  }
   async run(ext: Installed, command: string, payload: any = {}, other: Partial<Request> = {}) {
     if (this.installed.get(ext.id) !== ext) {
       throw error('扩展已卸载', 'NOT_FOUND');
@@ -1047,6 +977,7 @@ export class Registry {
       output.push({
         id: item.id,
         label: item.title,
+        preferred: item.info?.preferred === true,
         scope: input ? ['project'] : ['sheet', 'production'],
         provider: ext.id,
         version: ext.manifest.version,
@@ -1071,20 +1002,10 @@ export class Registry {
             kind: 'print',
             colorSpace: item.format,
             files: ['pdf', 'tif'],
-            profile: ext.info.settings['profile.' + item.id] ?? item.profile,
             enabledByDefault: item.enabledByDefault !== false,
           },
         });
       }
-    }
-    if (!input && !output.some((v) => v.id === 'cdr')) {
-      output.push({
-        id: 'cdr',
-        scope: ['sheet', 'production'],
-        provider: 'kaplugin.coreldraw',
-        available: false,
-        reason: nativeHost() ? 'EXTENSION_NOT_INSTALLED' : 'DESKTOP_REQUIRED',
-      });
     }
     return output.filter(
       (v) => (v.available || includeUnavailable) && (scope === 'all' || v.scope.includes(scope)),

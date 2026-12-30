@@ -1,6 +1,19 @@
-# 扩展开发指南 · EXT API 1.2
+# 扩展开发指南 · EXT API 1.3
 
-**0.2.1 新增**　[事件注册与工作台上下文](hooks.md)支持按需监听刀模、画布、时间轴、历史和生产流程。[印刷扩展接口](production.md)提供 ICC 和自定义像素回调两种模式。[投影与几何开发指南](projection.md)覆盖 21 个投影事件、6 个界面挂载位置、5 类提供程序、三维拾取及双画布绘制。
+## EXT 1.3 · 应用内插件
+
+扩展的入口、命令和 Hook 在编辑器页面内直接执行，能使用 DOM、Three.js 和浏览器接口。**只安装你信任的插件。** 签名用于核对来源，清单权限约束 SDK 调用，不隔离插件代码。升级时曾获授权的旧脚本会先暂停，请核对发布者后重新启用。曾使用旧版转换器或印刷插件的用户请安装 v1.1.0，新版需要 EXT 1.3，并重新选择印厂文件。
+
+插件代码自行决定是否启用后台线程，管理自己的消息、传输列表和释放过程。主程序不创建插件 Worker。同步死循环会阻塞整个编辑器。启动异常时可用 `KaPluginEditor.exe --safe-mode` 暂停加载。
+
+| 注册点 | 插件职责 | 可运行的独立范例 |
+| --- | --- | --- |
+| `ctx.exporters.register(id, fn)` | 接收已完成刀缝补偿的 SVG、板幅毫米数与板号，转换并校验后返回 Uint8Array | [CorelDRAW Exporter](https://github.com/Linkangyis/KaPluginCorelDRAW/tree/v1.1.0) |
+| `ctx.print.register(id, fn)` | 分阶段读取印刷图块，自行编码并返回每板 TIFF 和每面 PDF | [CMYK 印刷导出](https://github.com/Linkangyis/KaPluginCMYK/tree/v1.1.0) |
+| `ctx.hooks.register(name, fn)` | 监听命令、几何、视图、时间轴和生产事件。返回值有 dispose 方法 | [事件指南](hooks.md) |
+| `ctx.workbench()` | 取得应用文档、视口的 three、scene、renderer、camera 与 invalidate，以及刀模 SVG 和时间轴元素 | [接口类型](api.md) |
+
+两个范例均可通过 `KAPLUGIN_HOME` 指向已解压的发行版，用 Node.js 24 执行 `npm ci`、`npm run build` 独立打包。安装和卸载均不要求修改或重新编译编辑器。
 
 [编辑器首页](../../README.md) · [完整 API 清单](api.md) · [Hook 与工作台](hooks.md) · [生产与 MCP](production.md) · [安装与发布](distribution.md) · [清单 Schema](../../sdk/extension.schema.json)
 
@@ -102,7 +115,7 @@ node cli/kap-ext.mjs dev my-board
 
 默认写到本机扩展开发目录。自定义目录可用第三个参数或 `KA_EXTENSION_DEV` 传入。在 **扩展中心 → 设置 → 开发模式 → 扫描开发目录** 首次确认权限。保存源码后自动打包，宿主按修改时间重载同 ID 且没有新增权限的脚本包。关闭开发进程后安装记录仍保留。原生工具和新增权限要重新确认。
 
-`kap-ext install my-board` 只构建一次并放入开发目录。首次安装仍由用户在界面确认。日志页显示执行次数、最近耗时、活跃任务和最近 100 条插件记录。发生死循环可点 **强制停止**，再重新加载。桌面版也可关闭编辑器后运行 `KaPluginEditor.exe --safe-mode`。
+`kap-ext install my-board` 只构建一次并放入开发目录。首次安装仍由用户在界面确认。日志页显示执行次数、最近耗时、活跃任务和最近 100 条插件记录。正常响应时可点 **停止扩展**。桌面版也可关闭编辑器后运行 `KaPluginEditor.exe --safe-mode`。
 
 ### 七个工程示例
 

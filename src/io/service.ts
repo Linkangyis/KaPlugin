@@ -81,7 +81,12 @@ export function createToolService(
         {
           includeTutorial: args.includeTutorial ?? !!pref('output.tutorial'),
           signal,
-          requiredFormats: args.requiredFormats ?? (pref('output.cdr') ? ['cdr'] : []),
+          requiredFormats:
+            args.requiredFormats ??
+            String(pref('output.requiredFormats') ?? '')
+              .toLowerCase()
+              .split(/[，,\s]+/)
+              .filter(Boolean),
           guide: guideOptions(),
         },
         onProgress,

@@ -10,25 +10,12 @@ export class PrintPDF {
   private pages: number[] = [];
   private page?: Page;
   private color: string;
-  private intent = '';
   private space: Space;
-  constructor(space: Space, profile?: Uint8Array<ArrayBuffer>) {
+  constructor(space: Space) {
     this.space = space;
     this.append('%PDF-1.7\n');
     this.append(new Uint8Array([37, 226, 227, 207, 211, 10]));
     this.color = '/Device' + space;
-    if (profile) {
-      const id = this.stream('/N ' + spaces[space] + ' /Alternate ' + this.color, new Blob([profile]));
-      this.color = '[/ICCBased ' + id + ' 0 R]';
-      if (space === 'CMYK') {
-        const intent = this.object(
-          '<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (Custom) /DestOutputProfile ' +
-            id +
-            ' 0 R >>',
-        );
-        this.intent = ' /OutputIntents [' + intent + ' 0 R]';
-      }
-    }
   }
   private append(part: string | Blob | Uint8Array<ArrayBuffer>) {
     this.parts.push(part);
@@ -112,7 +99,7 @@ export class PrintPDF {
         '] >>',
       2,
     );
-    this.object('<< /Type /Catalog /Pages 2 0 R' + this.intent + ' >>', 1);
+    this.object('<< /Type /Catalog /Pages 2 0 R >>', 1);
     const xref = this.size;
     this.append('xref\n0 ' + this.offsets.length + '\n0000000000 65535 f \n');
     for (const pos of this.offsets.slice(1)) {

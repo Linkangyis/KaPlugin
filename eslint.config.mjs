@@ -39,10 +39,6 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['src/extensions/sandbox.js'],
-    languageOptions: { globals: { module: 'readonly', __projectionQuery: 'readonly' } },
-  },
-  {
     files: ['**/*.ts'],
     extends: [...tseslint.configs.recommended],
     rules: {

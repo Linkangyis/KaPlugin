@@ -56,20 +56,17 @@ export async function unpack(bytes: ArrayBuffer) {
     }
     signer = await sha(pub);
   }
-  if (m.permissions.includes('native.execute') && (!signer || !hashes['bin/converter.exe'])) {
-    throw error('原生扩展需要签名和可执行文件');
-  }
   const code = m.main ? await get(m.main) : '';
-  const profiles: Record<string, Uint8Array<ArrayBuffer>> = {};
-  for (const entry of m.contributes.printOutputs ?? []) {
-    if (entry.type !== 'icc') {
-      continue;
+  const resources = new Map<string, Uint8Array<ArrayBuffer>>();
+  for (const name of m.files ?? []) {
+    if (!m.main) {
+      break;
     }
-    const profile = zip.file(entry.profile!);
-    if (!profile) {
-      throw error('缺少内置 ICC 文件 ' + entry.profile);
+    const entry = zip.file(name);
+    if (!entry) {
+      throw error('扩展缺少资源 ' + name);
     }
-    profiles[entry.id!] = new Uint8Array(await profile.async('arraybuffer'));
+    resources.set(name, new Uint8Array(await entry.async('arraybuffer')));
   }
   const pages: Record<string, string> = {};
   for (const view of m.contributes.views || []) {
@@ -82,9 +79,8 @@ export async function unpack(bytes: ArrayBuffer) {
     digest: await sha(bytes),
     code,
     pages,
-    profiles,
+    resources,
     signer,
-    binary: hashes['bin/converter.exe'],
   };
 }
 export type PackageData = Awaited<ReturnType<typeof unpack>>;
@@ -141,9 +137,6 @@ export async function storePackage(pkg: PackageData, bytes: ArrayBuffer) {
     return browserStore('zip:' + pkg.digest, 'put', bytes);
   }
   await binaryRequest('package?key=' + pkg.digest, { method: 'POST', body: bytes });
-  if (pkg.binary && pkg.manifest.permissions.includes('native.execute')) {
-    await post('grant?key=' + pkg.digest + '&binary=' + pkg.binary, {});
-  }
 }
 export async function loadPackage(hash: string) {
   const buf = nativeHost()

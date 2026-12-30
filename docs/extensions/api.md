@@ -1,4 +1,4 @@
-# Extension API 1.2.0 参考
+# Extension API 1.3.0 参考
 
 [返回开发指南](README.md) · [清单结构](../../sdk/extension.schema.json)
 
@@ -81,7 +81,6 @@
 - `production.inspect`
 - `production.write`
 - `print.pixels`
-- `native.execute`
 - `files.import`
 
 ## 事件
@@ -596,7 +595,7 @@ export interface EditorContext {
 }
 export interface PrintTile {
   phase: 'tile';
-  format: 'CMYK' | 'RGB' | 'Gray';
+  format: string;
   side: 'front' | 'back';
   sheet: number;
   stockId: string | null;
@@ -609,10 +608,60 @@ export interface PrintTile {
   top: number;
   pixelsWide: number;
   pixelsHigh: number;
-  pixels: Uint8Array;
+  pixels: Uint8Array<ArrayBuffer>;
   box: { x: number; y: number; w: number; h: number };
 }
+export interface SheetInput {
+  format: string;
+  svg: string;
+  width: number;
+  height: number;
+  sheet: number;
+}
+export type ExtensionBytes = Uint8Array<ArrayBuffer> | ArrayBuffer;
+export type PrintEvent = { sessionId: string; id: string; format: string } & (
+  | { phase: 'setup' | 'dispose' }
+  | { phase: 'beginSide' | 'endSide'; side: 'front' | 'back' }
+  | {
+      phase: 'beginSheet';
+      sheet: number;
+      stockId: string | null;
+      side: 'front' | 'back';
+      tileSize: number;
+      width: number;
+      height: number;
+      widthMm: number;
+      heightMm: number;
+      dpi: number;
+      localPage: number;
+    }
+  | PrintTile
+  | { phase: 'endSheet'; sheet: number; stockId: string | null; side: 'front' | 'back' }
+);
+export interface PrintMetadata {
+  channels?: number;
+  profile?: { name: string; sha256: string; custom: boolean };
+  options?: Record<string, unknown>;
+}
 export interface Context {
+  /** Aborted on extension unload. */
+  signal: AbortSignal;
+  exporters: {
+    register(id: string, fn: (input: SheetInput) => MaybePromise<ExtensionBytes | string>): Disposable;
+  };
+  print: {
+    register(
+      id: string,
+      fn: (event: PrintEvent) => MaybePromise<void | PrintMetadata | Blob | ExtensionBytes>,
+    ): Disposable;
+  };
+  resources: { list(): string[]; read(path: string): Uint8Array<ArrayBuffer> };
+  workbench(): {
+    document: Document;
+    viewport: { three: any; scene: any; renderer: any; readonly camera: any; invalidate(): void };
+    die: SVGSVGElement | null;
+    timeline: HTMLElement | null;
+  };
   geometry: GeometryContext;
   projection: ProjectionContext;
   subscriptions: Set<Disposable>;
@@ -635,7 +684,10 @@ export interface Context {
   };
   selection: { get(): string[]; set(partIds: string[]): void; onDidChange(fn: Callback): Disposable };
   storage: { get<T>(key: string, fallback: T): T; set(key: string, value: unknown): void };
-  settings: { get<T>(key: string, fallback: T): T };
+  settings: {
+    get<T>(key: string, fallback: T): T;
+    readFile(id: string): Promise<Uint8Array<ArrayBuffer> | undefined>;
+  };
   window: {
     message(text: string): void;
     showView(id: string): void;
@@ -647,7 +699,7 @@ export interface Context {
     clear(view?: '2d' | '3d'): void;
     draw(shapes: CanvasShape[], view?: '2d' | '3d'): void;
   };
-  tasks: { progress(message: string, ratio?: number): void };
+  tasks: { readonly signal: AbortSignal; progress(message: string, ratio?: number): void };
   log: { info(text: string): void; error(text: string): void };
 }
 export interface Definition {

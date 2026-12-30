@@ -9,7 +9,7 @@ for (const example of await readdir('examples/extensions', { withFileTypes: true
     continue;
   }
   const project = 'examples/extensions/' + example.name;
-  for (const action of ['test', 'package']) {
+  for (const action of process.argv.includes('--pack-only') ? ['package'] : ['test', 'package']) {
     execFileSync(process.execPath, ['cli/kap-ext.mjs', action, project, stage], {
       stdio: 'inherit',
       env: { ...process.env, KA_SIGN_KEY: '' },

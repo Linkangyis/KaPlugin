@@ -346,7 +346,7 @@ try {
   assert.equal((await snapshot()).parts[1].holes.length, 0);
   const diagnostics = await run('extension_diagnostics', { id: 'examples.projection' });
   assert.ok(diagnostics.extensions[0].logs.some((v) => v.message.includes('开孔完成')));
-  console.log('PASS installed extension, QuickJS, dynamic MCP, providers, revision conflict');
+  console.log('PASS installed extension, native JS, dynamic MCP, providers, revision conflict');
   const empty = await run('project_create', { name: '单板试装' });
   const projectId = empty.id;
   const part = await run('part_create', {

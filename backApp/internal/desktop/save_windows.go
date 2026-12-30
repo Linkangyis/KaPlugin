@@ -19,7 +19,7 @@ func validateSaveName(name string) error {
 		}
 	}
 	switch strings.ToLower(filepath.Ext(name)) {
-	case ".zip", ".json", ".png", ".jpg", ".jpeg", ".webp", ".kaproj", ".svg", ".glb", ".csv", ".html", ".pdf", ".dxf", ".ai", ".cdr", ".tif", ".tiff", ".mp4":
+	case ".zip", ".json", ".png", ".jpg", ".jpeg", ".webp", ".kaproj", ".svg", ".glb", ".csv", ".html", ".pdf", ".dxf", ".ai", ".tif", ".tiff", ".mp4":
 		return nil
 	}
 	if filestore.ExtensionFormat(name) {
@@ -30,9 +30,7 @@ func validateSaveName(name string) error {
 
 func saveFileFilter(extension string) string {
 	label := strings.ToUpper(extension) + " 文件"
-	if extension == "cdr" {
-		label = "CorelDRAW 兼容文件（CMX/CCX）"
-	} else if extension == "ai" {
+	if extension == "ai" {
 		label = "Adobe Illustrator 兼容矢量文件"
 	}
 	return label + "\x00*." + extension + "\x00\x00"

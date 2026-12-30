@@ -122,18 +122,18 @@ export function committed(reg: Registry, before: Project, after: Project, operat
     }
   }
 }
-export function motionSnapshot(state?: MechanismPlaybackState) {
+export function motionSnapshot(state?: MechanismPlaybackState, timeSec?: number) {
   if (!state) {
     return null;
   }
   const { sample, ...body } = state;
-  return { ...body, hasSample: !!sample };
+  return { ...body, timeSec: timeSec ?? body.timeSec, hasSample: !!sample };
 }
-export function assemblyContext(s: WorkspaceState) {
+export function assemblyContext(s: WorkspaceState, playback = s.playback) {
   const p = s.projects.find((v) => v.id === s.activeProjectId);
   let duration = 0;
   let activeIndex = -1;
-  const { time, stepId, playing } = s.playback;
+  const { time, stepId, playing } = playback;
   const steps = p?.steps ?? [];
   for (const [index, step] of steps.entries()) {
     duration += step.duration;
@@ -208,7 +208,7 @@ export function installEditorEvents(
         cancelAnimationFrame(frame);
         frames.delete(name);
       }
-      void reg.emit(name, data(), undefined, undefined, undefined, true);
+      void reg.emit(name, data());
     }
   }
   for (const e of ['pointerdown', 'pointerup', 'pointercancel', 'pointermove', 'wheel'] as const) {
@@ -218,7 +218,7 @@ export function installEditorEvents(
     if (name === 'onDidDragVertex') {
       reg.sample(name, detail);
     } else if (reg.observes(name)) {
-      void reg.emit(name, detail, undefined, undefined, undefined, true);
+      void reg.emit(name, detail);
     }
   };
   const svg = document.querySelector('.flat-svg');
@@ -261,17 +261,17 @@ export function installEditorEvents(
         if (type === 'input' || type === 'pointerdown') {
           if (!scrubbing) {
             scrubbing = true;
-            void reg.emit('onDidStartScrub', payload, undefined, undefined, undefined, true);
+            void reg.emit('onDidStartScrub', payload);
           }
           if (type === 'input') {
             reg.sample('onDidScrub', payload);
           }
         } else if (scrubbing) {
           scrubbing = false;
-          void reg.emit('onDidEndScrub', payload, undefined, undefined, undefined, true);
+          void reg.emit('onDidEndScrub', payload);
         }
       },
-      { capture: true, passive: true },
+      { passive: true },
     );
   }
   let panels = '';
@@ -281,7 +281,7 @@ export function installEditorEvents(
     const key = left + '|' + right;
     if (key !== panels) {
       panels = key;
-      void reg.emit('onDidChangePanel', { left, right }, undefined, undefined, undefined, true);
+      void reg.emit('onDidChangePanel', { left, right });
     }
   };
   const observer = new MutationObserver(panelChanged);
@@ -290,7 +290,7 @@ export function installEditorEvents(
     .forEach((el) => observer.observe(el, { attributes: true, subtree: true, attributeFilter: ['class'] }));
   document.addEventListener('kap-dialog', (event) => {
     const { open, ...info } = (event as CustomEvent).detail;
-    void reg.emit(open ? 'onDidOpenDialog' : 'onDidCloseDialog', info, undefined, undefined, undefined, true);
+    void reg.emit(open ? 'onDidOpenDialog' : 'onDidCloseDialog', info);
   });
   let priorTool = state().view.tool;
   let previousPlayback = assemblyContext(state());
@@ -306,10 +306,10 @@ export function installEditorEvents(
       }
       const playback = assemblyContext(s);
       if (playback.playing !== previousPlayback.playing) {
-        void reg.emit('onDidChangePlayback', playback, undefined, undefined, undefined, true);
+        void reg.emit('onDidChangePlayback', playback);
       }
       if (playback.activeStepId !== previousPlayback.activeStepId) {
-        void reg.emit('onDidChangeAssemblyStep', playback, undefined, undefined, undefined, true);
+        void reg.emit('onDidChangeAssemblyStep', playback);
       }
       previousPlayback = playback;
     },

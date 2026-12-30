@@ -3,7 +3,7 @@
 ## [0.2.1](https://github.com/Linkangyis/KaPlugin/releases/tag/v0.2.1) · 2026-12-31
 
 - 新增 [CMYK 印刷导出](docs/cmyk-export.md) 的宿主支持。扩展通过官方目录独立安装，保留原 RGB，按板材追加双面 CMYK PDF 与 TIFF。
-- EXT 1.2 新增 56 个事件，支持配方提交前校验、双画布和时间轴采样、生产文件通知、ICC 和像素级印刷输出。[Hook 文档](docs/extensions/hooks.md)
+- EXT 1.3 新增 56 个事件，支持配方提交前校验、双画布和时间轴采样、生产文件通知、ICC 和像素级印刷输出。[Hook 文档](docs/extensions/hooks.md)
 - 抽取[通用界面组件](docs/ui-components.md)，统一 ESLint 和 Prettier 检查。
 
 - 新增原生投影开孔、五舌样例、手动试装、实际截面和关联更新。详见[使用说明](docs/releases/v0.2.1.md)。

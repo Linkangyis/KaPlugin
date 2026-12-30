@@ -3,7 +3,6 @@ import { EditorError } from '../core/types';
 import { checkedSheetManufacturing, offsetProfile, placementPoint, sheetDXF, sheetSVG } from './model';
 import { sheetAI } from './illustrator';
 import { registry } from '../extensions/registry';
-import { binaryRequest } from '../extensions/packages';
 
 /** Only actual cutting contours enter the converter: no print labels or registration marks. */
 export function sheetPathSVG(project: Project, layout: CutLayout, sheet: number): string {
@@ -38,7 +37,7 @@ export function planFormats(required: string[] = []) {
   const formats = registry.formats(false, 'sheet', true);
   for (const id of required) {
     if (!formats.some((f) => f.id === id && f.available)) {
-      throw new EditorError('FORMAT_UNAVAILABLE', '所需的刀线格式不可用 ' + id, { format: id, formats });
+      throw new EditorError('FORMAT_UNAVAILABLE', '所需的输出格式不可用 ' + id, { format: id, formats });
     }
   }
   const extras = registry
@@ -50,6 +49,14 @@ export function planFormats(required: string[] = []) {
   return { extras, used, missing: formats.filter((f) => !f.available) };
 }
 export function decodedFile(value: any) {
+  if (value instanceof Uint8Array && value.length) {
+    return value.buffer instanceof ArrayBuffer
+      ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
+      : value.slice();
+  }
+  if (value instanceof ArrayBuffer && value.byteLength) {
+    return new Uint8Array(value);
+  }
   if (typeof value === 'string' && value.length) {
     return new TextEncoder().encode(value);
   }
@@ -81,35 +88,15 @@ export async function sheetOutput(
   const width = settings.sheetWidth;
   const height = settings.sheetHeight;
   try {
-    let data: Uint8Array<ArrayBuffer>;
-    if (item.native) {
-      ext.require('native.execute');
-      const q = new URLSearchParams({ key: ext.info.digest, format, pack: item.pack ? '1' : '0' });
-      if (item.pageSize) {
-        q.set('width', String(width));
-        q.set('height', String(height));
-      }
-      data = new Uint8Array(await binaryRequest('convert?' + q, { method: 'POST', body: svg, signal }));
-    } else {
-      data = decodedFile(
-        await registry.run(
-          ext,
-          item.command!,
-          { sheet, svg, width, height, format },
-          { project, signal, readonly: true },
-        ),
-      );
-    }
-    if (
-      item.info?.container === 'RIFF/CDRX' &&
-      (data.length < 12 ||
-        new TextDecoder().decode(data.slice(0, 4)) !== 'RIFF' ||
-        new TextDecoder().decode(data.slice(8, 12)) !== 'CDRX' ||
-        new DataView(data.buffer).getUint32(4, true) + 8 !== data.length)
-    ) {
-      throw Error('CDRX 文件不完整');
-    }
-    return data;
+    return decodedFile(
+      await registry.provide(
+        ext,
+        'exporters',
+        item,
+        { sheet, svg, width, height, format },
+        { project, signal, readonly: true },
+      ),
+    );
   } catch (e) {
     signal?.throwIfAborted();
     throw new EditorError(
@@ -147,7 +134,7 @@ export async function extraFiles(
     for (const f of result) {
       if (
         typeof f.name !== 'string' ||
-        !/^[-\w\u4e00-\u9fff ]{1,80}\.(txt|json|csv|md|svg|png|jpg|pdf|tif|dxf|ai|cdr|webp)$/i.test(f.name) ||
+        !/^[-\w\u4e00-\u9fff ]{1,80}\.(txt|json|csv|md|svg|png|jpg|pdf|tif|dxf|ai|webp)$/i.test(f.name) ||
         /^(con|nul|prn|aux|lpt\d|com\d)\./i.test(f.name)
       ) {
         throw new EditorError('INVALID_EXTENSION_OUTPUT', '附加文件名无效');

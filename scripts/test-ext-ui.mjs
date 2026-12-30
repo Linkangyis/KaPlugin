@@ -88,11 +88,9 @@ try {
   await close();
   console.log('settings layout, draft, reset and cancellation OK');
   const p = await page.evaluate(() => window.kapEditor.engine.activeProjectId);
-  assert.equal(
-    (await run('kap_export_formats', { scope: 'sheet', includeUnavailable: true })).formats.find(
-      (f) => f.id === 'cdr',
-    ).available,
-    false,
+  assert.deepEqual(
+    (await run('kap_export_formats', { scope: 'sheet', includeUnavailable: true })).formats.map((f) => f.id),
+    ['svg', 'dxf', 'ai'],
   );
   for (const id of ['board', 'mcp', 'draw', 'measure', 'check', 'menu']) {
     await install(id);

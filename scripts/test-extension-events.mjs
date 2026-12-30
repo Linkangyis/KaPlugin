@@ -68,9 +68,30 @@ function activate(ctx) {
   let tracking;
   ctx.commands.register('probe', ({ mode }) => {
     if (mode === 'start') {
+      if (
+        ctx.workbench().document !== document ||
+        !ctx.workbench().viewport.scene.isScene ||
+        !(ctx.workbench().die instanceof SVGSVGElement)
+      ) {
+        throw Error('Expected in-app DOM and scene');
+      }
+      document.documentElement.dataset.nativeHook = 'registered';
+      ctx.subscriptions.add({
+        dispose() {
+          delete document.documentElement.dataset.nativeHook;
+        },
+      });
+
       for (const name of names) {
         ctx.hooks.register(name, (payload) => {
-          events[name] = payload;
+          const live = ctx.hooks.context();
+          events[name] = {
+            ...payload,
+            observedSelection: ctx.selection.get(),
+            contextSelection: live.selection,
+            observedProject: ctx.projects.active().id,
+            observedTime: live.assembly.time,
+          };
         });
       }
       tracking = ctx.hooks.on('onDidChangeSelection', () => {
@@ -108,7 +129,14 @@ async function createProbe() {
     license: 'MIT',
     engines: { kaplugin: '^0.2.1', api: '^1.2.0' },
     main: 'dist/extension.js',
-    permissions: ['production.inspect', 'project.read', 'production.write', 'print.pixels', 'mcp'],
+    permissions: [
+      'production.inspect',
+      'project.read',
+      'production.write',
+      'print.pixels',
+      'mcp',
+      'ui.contribute',
+    ],
     contributes: {
       commands: [
         { id: 'probe', title: 'Probe', readOnly: true },
@@ -209,6 +237,18 @@ try {
   );
   assert.ok(!('pixels' in events.onDidConvertPrintTile));
   assert.equal(events.onDidConvertPrintTile.projectId, projectId);
+  assert.equal(await page.locator('html').getAttribute('data-native-hook'), 'registered');
+  for (const key of ['onDidPointer2D', 'onDidPointer3D', 'onDidStartScrub', 'onDidScrub', 'onDidEndScrub']) {
+    assert.equal(events[key].observedProject, projectId);
+    assert.deepEqual(events[key].observedSelection, [a.id]);
+    assert.deepEqual(events[key].contextSelection, [a.id]);
+    if (key.includes('Scrub')) {
+      assert.equal(events[key].observedTime, events[key].time);
+    }
+  }
+  await page.locator('#ext-center').click();
+  await center.getByText('禁用', { exact: true }).click();
+  await page.waitForFunction(() => !document.documentElement.dataset.nativeHook);
   assert.deepEqual(errors, []);
   console.log('PASS editor events, registration, unsubscribe, pre-commit veto and pixel export');
 } catch (e) {

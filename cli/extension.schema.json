@@ -32,6 +32,12 @@
     "main": {
       "type": "string"
     },
+    "moduleFormat": {
+      "enum": [
+        "esm",
+        "cjs"
+      ]
+    },
     "files": {
       "type": "array",
       "items": {
@@ -69,7 +75,6 @@
           "production.inspect",
           "production.write",
           "print.pixels",
-          "native.execute",
           "files.import"
         ]
       }
@@ -210,16 +215,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -355,16 +351,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -500,16 +487,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -645,16 +623,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -789,16 +758,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -933,16 +893,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -1077,16 +1028,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -1221,16 +1163,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -1365,16 +1298,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -1509,16 +1433,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -1653,16 +1568,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -1797,16 +1703,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -1941,16 +1838,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -2085,16 +1973,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -2229,16 +2108,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -2373,16 +2243,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -2517,16 +2378,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -2661,16 +2513,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -2805,16 +2648,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -2949,16 +2783,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {
@@ -3095,16 +2920,7 @@
               "info": {
                 "type": "object"
               },
-              "native": {
-                "type": "boolean"
-              },
-              "pack": {
-                "type": "boolean"
-              },
-              "pageSize": {
-                "type": "boolean"
-              },
-              "profile": {
+              "accept": {
                 "type": "string"
               },
               "format": {

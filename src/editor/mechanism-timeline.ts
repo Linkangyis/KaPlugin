@@ -19,6 +19,7 @@ export interface MechanismTimeline {
   update(state: MechanismPlaybackState): void;
   setMode(mode: MechanismTimelineMode): Promise<void>;
   readonly mode: MechanismTimelineMode;
+  readonly visibleTime?: number;
   dispose(): void;
 }
 const fixed = (value: number, digits = 3) =>
@@ -704,6 +705,9 @@ export function mountMechanismTimeline(
           rateInput.value = choice.value;
         }
       }
+    },
+    get visibleTime() {
+      return intent ?? state?.timeSec;
     },
     get mode() {
       return mode;

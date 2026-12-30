@@ -82,7 +82,7 @@ export default defineExtension({
 - `ctx.geometry.contact(A,B)` 给出实体相交、穿透量、距离与轴。`sweep(A,B,offset)` 检查 A 从世界偏移量到当前姿态的连续直线装入，返回首次及末次干涉比例和所有区间。几何检测使用实际轮廓及孔洞。
 - `viewport3D` 工具收到射线、命中点、局部与世界法线、localPoint 和 face（front、back 或 edge）。`canvas2D` 工具收到 point、snapped、gridSize 和当前板 ID。投影计算不采用相机透视、爆炸图偏移或动画临时姿态。
 - `ctx.canvas.draw(shapes, '2d')` 和 `ctx.canvas.draw(shapes, '3d')` 分别写入独立预览层，前者为刀模局部坐标，后者为世界坐标。可使用 closed、fill、dashed、opacity、width。调用 `ctx.canvas.clear('2d')` 清理单层，无参数清理全部。本机视图只保存真实板件。
-- 只读查询在 QuickJS 所属 Worker 上执行。不会返回 DOM、主程序数据库句柄、宿主令牌或图片原始字节。只读回调禁止改选和改写工程。
+- 只读查询由编辑器内的 JavaScript 回调直接调用。不会返回 DOM、主程序数据库句柄、宿主令牌或图片原始字节。只读回调禁止改选和改写工程。
 
 ## 事件
 

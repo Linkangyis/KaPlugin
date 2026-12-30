@@ -280,7 +280,13 @@ num('video.bitrate', 'video', '视频码率', '输出码率越高，文件通常
 add('output.tutorial', 'output', '生产包包含说明书', '整套生产包默认生成 PDF 和 HTML 装配图解。', true, {
   common: true,
 });
-add('output.cdr', 'output', '生产包必须包含 CDR', '启用后，缺少可用 CDR 扩展时阻止整套生产导出。', false);
+add(
+  'output.requiredFormats',
+  'output',
+  '生产包必需格式',
+  '输入扩展格式 ID，多个用英文逗号分隔。缺失时阻止导出。',
+  '',
+);
 pick('output.guide', 'output', '单独导出说明书格式', '用于“导出 → 装配教程”。', 'pdf', [
   ['pdf', 'PDF · A3'],
   ['html', 'HTML · 离线网页'],

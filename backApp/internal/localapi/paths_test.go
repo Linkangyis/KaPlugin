@@ -88,7 +88,7 @@ func TestPathUpdatesRouteRealOutputAndPreserveExplicitDestinations(t *testing.T)
 	if _, err := os.Stat(filepath.Join(p.Logs, "app.jsonl")); err != nil {
 		t.Fatal(err)
 	}
-	for name, dir := range map[string]string{"a.kaproj": p.Project, "a.json": p.Project, "a.zip": p.Project, "a-production.zip": p.Production, "a.AI": p.Drawing, "a.cdr": p.Drawing, "a.svg": p.Drawing, "a.dxf": p.Drawing, "a.pdf": p.Document, "a.html": p.Document, "a.csv": p.Document, "a.JPG": p.Image, "a.webp": p.Image, "a.png": p.Image, "a.mp4": p.Video, "a.glb": p.Model, "KaPluginEditor-logs.zip": p.Export} {
+	for name, dir := range map[string]string{"a.kaproj": p.Project, "a.json": p.Project, "a.zip": p.Project, "a-production.zip": p.Production, "a.AI": p.Drawing, "a.svg": p.Drawing, "a.dxf": p.Drawing, "a.pdf": p.Document, "a.html": p.Document, "a.csv": p.Document, "a.JPG": p.Image, "a.webp": p.Image, "a.png": p.Image, "a.mp4": p.Video, "a.glb": p.Model, "KaPluginEditor-logs.zip": p.Export} {
 		saved, err := h.files.Export(bytes.NewBufferString("test"), name, "", false)
 		if err != nil || filepath.Dir(saved.Path) != dir || h.OutputDirectory(name) != dir {
 			t.Fatalf("wrong directory for %s: %s %v", name, saved.Path, err)

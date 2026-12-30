@@ -15,8 +15,8 @@ import {
 } from 'lucide';
 import { hostRequest, nativeHost } from '../bridge/desktop';
 import { binaryRequest, endpoint, setState, sha, type PackageData } from './packages';
-import { registry as reg, DEFAULT_SOURCE, type Installed } from './registry';
-import { changeProfile, selectedProfile } from '../print/profiles';
+import { registry as reg, DEFAULT_SOURCE, needsTrust, type Installed } from './registry';
+import { changeSettingFile } from './setting-files';
 import { keyOf, type Item } from './api';
 import '../editor/settings-shell.css';
 import './center.css';
@@ -96,7 +96,7 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
   let candidate = '';
   const allow = async (pkg: PackageData) => {
     candidate = pkg.manifest.id;
-    const { manifest: m, binary, signer } = pkg;
+    const { manifest: m, signer } = pkg;
     return ask(
       '安装 ' + m.name + '  ' + m.version,
       [
@@ -104,9 +104,7 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
         '申请能力  ' + m.permissions.join(' / '),
         signer ? '签名有效，请与发布者核对指纹  ' + signer : '未签名。请先核实离线包的来源。',
         'SHA-256  ' + pkg.digest,
-        binary
-          ? '此扩展将运行独立 EXE，具有当前 Windows 用户的系统访问权限。仅安装可信程序。'
-          : '脚本在隔离环境内运行。',
+        '只安装你信任的扩展。脚本会直接在编辑器页面运行，可以访问页面、工程和浏览器接口。',
       ],
       '授权并安装',
     );
@@ -241,7 +239,26 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
   root.append(top, layout, footer);
   function actions(e: Installed) {
     const row = el('div', 'kext-actions');
-    const manage = (t: Parameters<typeof reg.manage>[1]) => run(() => reg.manage(e.id, t));
+    const manage = (t: Parameters<typeof reg.manage>[1]) =>
+      run(async () => {
+        const target = t === 'rollback' ? e.info.previous! : e.info;
+        const trust = needsTrust(target) && !target.trusted && ['enable', 'restart', 'rollback'].includes(t);
+        if (
+          trust &&
+          !(await ask(
+            '信任扩展来源',
+            [
+              target.manifest.name + ' · ' + target.manifest.publisher,
+              '扩展将直接在编辑器中运行，可以访问页面、工程和浏览器接口。',
+              'SHA-256  ' + target.digest,
+            ],
+            '信任并启用',
+          ))
+        ) {
+          return;
+        }
+        await reg.manage(e.id, t, trust);
+      });
     const newer = reg.market.find((m) => m.id === e.id && m.version !== e.manifest.version);
     if (newer) {
       row.append(button('安装 ' + newer.version, () => run(() => download(newer)), 'primary', Download));
@@ -263,11 +280,11 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
         }),
       );
     }
-    if (e.worker) {
+    if (e.runtime) {
       row.append(
-        button('强制停止', () => {
-          e.kill();
-          e.failure = '已手动停止';
+        button('停止扩展', async () => {
+          await e.stop();
+          e.failure = '已手动停止，可重新加载';
           return run(() => reg.refresh());
         }),
       );
@@ -292,7 +309,7 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
       .filter(Boolean);
   const sourceChanged = () => JSON.stringify(sourceLines()) !== JSON.stringify(reg.sources);
   const displayDefault = () =>
-    '扩展 API 1.2  ·  ' +
+    '扩展 API 1.3  ·  ' +
     reg.installed.size +
     ' 个已安装  ·  ' +
     (reg.safe ? '安全模式' : nativeHost() ? 'Windows 桌面' : '浏览器');
@@ -635,7 +652,7 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
           el(
             'span',
             'kext-state' + (reg.reason(e) ? ' off' : ''),
-            reg.reason(e) ? '已停用' : e.worker ? '运行中' : '已启用',
+            reg.reason(e) ? '已停用' : e.runtime ? '运行中' : '已启用',
           ),
         );
       }
@@ -763,32 +780,31 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
           }
         }
       } else if (page === '设置') {
-        const profiles = (e.manifest.contributes.printOutputs ?? []).filter((i) => i.type === 'icc');
+        const profiles = (e.manifest.contributes.configuration ?? []).filter((i) => i.type === 'file');
         for (const item of profiles) {
-          const entry = { ext: e, item };
-          const selection = selectedProfile(entry);
-          const name = selection?.name || String(item.info?.defaultProfile || item.profile);
+          const selection = e.info.settings[item.id!] as { name: string } | undefined;
+          const name = selection?.name || String(item.info?.placeholder ?? '尚未选择文件');
           const actions = el('div', 'kext-actions');
           const reset = button(
             '恢复内置配置',
             () =>
               run(async () => {
-                await changeProfile(entry);
-                notify('已恢复内置 ICC 配置');
+                await changeSettingFile(e, item);
+                notify('已恢复默认配置');
               }),
             '',
             RefreshCw,
           );
           const choose = button(
-            '导入印厂 ICC…',
+            String(item.info?.choose ?? '选择文件…'),
             () =>
               pick(
-                '.icc,.icm',
+                item.accept!,
                 async (file) =>
                   run(async () => {
-                    notify('正在校验 ICC 文件…');
-                    await changeProfile(entry, file);
-                    notify('已应用印厂 ICC 配置');
+                    notify('正在校验 配置文件…');
+                    await changeSettingFile(e, item, file);
+                    notify('已应用配置');
                   }),
                 detail.ownerDocument,
               ),
@@ -799,17 +815,17 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
           choose.disabled = !!reg.reason(e);
           actions.append(choose, reset);
           detail.append(
-            el('h3', '', item.format + ' 印刷配置'),
-            el('p', 'kext-profile', (selection ? '印厂配置 · ' : '内置配置 · ') + name),
+            el('h3', '', item.title ?? item.id!),
             el(
               'p',
-              'kext-description',
-              '适用于此电脑后续导出的所有板材。ICC 将嵌入 PDF 和 TIFF，原 RGB 印刷文件继续保留。',
+              'kext-profile',
+              (selection ? String(item.info?.customLabel ?? '自选文件') : '内置配置') + ' · ' + name,
             ),
+            el('p', 'kext-description', item.description ?? ''),
             actions,
           );
         }
-        const props = e.manifest.contributes.configuration || [];
+        const props = (e.manifest.contributes.configuration || []).filter((i) => i.type !== 'file');
         for (const cfg of props) {
           const input = el('input', cfg.type === 'boolean' ? '' : 'settings-input');
           input.value = String(e.info.settings[cfg.id!] ?? '');

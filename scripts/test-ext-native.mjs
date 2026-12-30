@@ -251,7 +251,7 @@ try {
     (await tool('kap_export_formats', { scope: 'sheet', includeUnavailable: true })).formats.find(
       (v) => v.id === 'cdr',
     );
-  assert.equal((await cdr()).available, false);
+  assert.equal(await cdr(), undefined);
   const opened = await tool('kap_project_open', { inputPath: path.resolve('docs/mixed-stock-house.kaproj') });
   const projectId = opened.projectId;
   await tool('kap_layout_pack', { projectId });
@@ -609,7 +609,7 @@ try {
   await center.locator('.kext-row').filter({ hasText: 'CorelDRAW' }).click();
   await center.getByRole('button', { name: '禁用', exact: true }).click();
   await center.getByRole('button', { name: '启用', exact: true }).waitFor();
-  assert.equal((await cdr()).available, false);
+  assert.equal((await cdr())?.available, false);
   await center.locator('.kext-row').filter({ hasText: 'AI 板件统计' }).click();
   await center.getByRole('button', { name: '禁用', exact: true }).click();
   await waitUntil(

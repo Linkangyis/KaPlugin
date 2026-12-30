@@ -7,10 +7,10 @@ import (
 	"testing"
 )
 
-func TestCompatibleCDRSaveFilter(t *testing.T) {
-	filter := saveFileFilter("cdr")
-	if !strings.Contains(filter, "CMX/CCX") || !strings.HasSuffix(filter, "\x00*.cdr\x00\x00") {
-		t.Fatalf("CDR save filter must identify compatibility and extension: %q", filter)
+func TestRegisteredSaveFilter(t *testing.T) {
+	filter := saveFileFilter("plot")
+	if !strings.Contains(filter, "PLOT") || !strings.HasSuffix(filter, "\x00*.plot\x00\x00") {
+		t.Fatalf("custom save filter must identify compatibility and extension: %q", filter)
 	}
 	if saveFileFilter("svg") != "SVG 文件\x00*.svg\x00\x00" {
 		t.Fatal("existing SVG filter changed")

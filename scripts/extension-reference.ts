@@ -26,10 +26,7 @@ const props = {
   readOnly: { type: 'boolean' },
   html: s,
   info: { type: 'object' },
-  native: { type: 'boolean' },
-  pack: { type: 'boolean' },
-  pageSize: { type: 'boolean' },
-  profile: s,
+  accept: s,
   format: s,
   enabledByDefault: { type: 'boolean' },
 };
@@ -44,6 +41,7 @@ const schema = {
     version: s,
     license: s,
     main: s,
+    moduleFormat: { enum: ['esm', 'cjs'] },
     files: { type: 'array', items: s },
     engines: { type: 'object', properties: { kaplugin: s, api: s }, required: ['kaplugin', 'api'] },
     permissions: { type: 'array', uniqueItems: true, items: { enum: permissions } },
@@ -87,7 +85,7 @@ const table = (name: string, ids: readonly string[]) =>
   '## ' + name + '\n\n' + ids.map((id) => '- `' + id + '`').join('\n') + '\n\n';
 await fs.writeFile(
   'docs/extensions/api.md',
-  '# Extension API 1.2.0 参考\n\n[返回开发指南](README.md) · [清单结构](../../sdk/extension.schema.json)\n\n' +
+  '# Extension API 1.3.0 参考\n\n[返回开发指南](README.md) · [清单结构](../../sdk/extension.schema.json)\n\n' +
     table('清单贡献点', contributions) +
     table('挂载位置', locations) +
     table('权限', permissions) +

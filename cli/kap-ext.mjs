@@ -97,7 +97,8 @@ if (cmd === 'create') {
         bundle: true,
         write: false,
         platform: 'browser',
-        format: 'cjs',
+        format: manifest.moduleFormat ?? 'cjs',
+        external: ['module', 'node:*'],
         target: 'es2022',
         alias: { '@kaplugin/sdk': path.resolve(here, 'sdk.js') },
       });
@@ -138,9 +139,6 @@ if (cmd === 'create') {
           signature: crypto.sign(null, Buffer.from(JSON.stringify(hashes)), key).toString('base64'),
         }),
       );
-    }
-    if (manifest.permissions.includes('native.execute') && (!signer || !files['bin/converter.exe'])) {
-      throw Error('Native packages need bin/converter.exe and KA_SIGN_KEY');
     }
     if (cmd === 'test' || cmd === 'validate') {
       if (cmd === 'test') {

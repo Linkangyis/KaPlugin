@@ -21446,7 +21446,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_export_production
 
-导出按板材分组的生产 ZIP。调用 kap_export_formats(scope=production) 查询刀线和印刷扩展。requiredFormats 指定必需格式，如 ["cmyk"] 强制另附 CMYK PDF/TIFF，["cdr","cmyk"] 同时要求 CDR 刀线。默认生成所有可用默认格式，缺项在 manifest.cutting.missing 列出。
+导出按板材分组的生产 ZIP。调用 kap_export_formats(scope=production) 查询刀线和印刷扩展。requiredFormats 指定必须生成的格式 ID。默认生成所有可用默认格式，缺项在 manifest.cutting.missing 列出。
 
 ```json
 {

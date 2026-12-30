@@ -361,7 +361,7 @@ export async function renderPrintPDF(
         compression: 'deflate',
       });
       for (const output of outputs) {
-        output.beginSheet(meta, pixelsX, pixelsY, TILE_PIXELS);
+        await output.beginSheet(meta, pixelsX, pixelsY, TILE_PIXELS);
       }
       if (localIndex > 0) {
         pdf.addPage([settings.sheetWidth, settings.sheetHeight], orientation);
@@ -425,7 +425,7 @@ export async function renderPrintPDF(
           await printEvent('onDidRenderPrintTile', project, { ...page, ...frame }, signal);
           for (const output of outputs) {
             onProgress(
-              `${sideName} · ${output.info.colorSpace} 分色 · 第 ${sheet + 1} 板 · 图块 ${tileIndex + 1}/${totalTiles}`,
+              `${sideName} · ${output.info.colorSpace} 处理 · 第 ${sheet + 1} 板 · 图块 ${tileIndex + 1}/${totalTiles}`,
             );
             const full = ctx.getImageData(0, 0, canvas.width, canvas.height);
             await output.tile(frame, new Uint8Array(full.data.buffer as ArrayBuffer));
@@ -728,7 +728,7 @@ export function productionReadme(project: Project, formats = planFormats()) {
         `板材「${stock.stockName}」${stock.stockId ? `（ID: ${stock.stockId}）` : '（默认板材）'}：${stock.materialName} ${stock.materialThickness} mm；${stock.sheetWidth} × ${stock.sheetHeight} mm；${stock.sheetCount} 板 / ${stock.partCount} 片。\n文件夹：${stock.folder || '根目录'}；正面 ${stock.frontPDF}；背面 ${stock.backPDF}；PDF 页 1–${stock.sheetCount} 顺序对应全局板号 ${stock.sheetNumbers.join('、')}。\n工艺：${stock.process === 'laser' ? `激光，刀缝 ${stock.settings.kerf} mm，外轮廓外扩/孔内缩 ${stock.settings.kerf / 2} mm` : '模切，刀缝补偿 0 mm'}；印刷 ${stock.settings.printDpi} dpi，出血 ${stock.settings.bleed} mm；${stock.settings.partLabels !== false ? `旁注字号 ${stock.settings.labelFontSizeMm ?? 2.5} mm` : '不印旁注编号'}；${stock.settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸，背面${duplexAxis(stock.settings) === 'x' ? '左右' : '上下'}翻面；校准条 ${stock.calibration}。`,
     )
     .join('\n\n');
-  return `${project.name} — 生产文件\n\n${guide}\n\n${grouped ? '每种板材已放入独立文件夹，含各自的正反面PDF、刀线、预览图、BOM、参数及校准条。根目录不另生成混合板材PDF。' : '本工程仅使用默认板材，生产文件保留在根目录。'}stock-index.json / stock-index.csv 按板材 ID 列出名称、厚度、工艺、文件夹与页数；stock-BOM.csv 汇总用量。\n每组 print-front.pdf / print-back.pdf 正反面页序一一对应，页面为该板材的真实毫米尺寸。按100%实际大小打印，关闭“适应纸张”；使用该板材的dpi、出血、套准与翻纸方式。文件已处理背面方向，不要在打印驱动中再次镜像。正式印刷不含红色刀线。\n零件编号印于外侧留白，与说明书及 BOM 同码，不覆盖图案或出血。print-labels.json 记录逐片正反面毫米位置、板材 ID 与背翻轴；旁注不是刀线，也不写入单件贴图。\n\n各组 sheets/NNN/${formats.used.map((v) => 'CUT.' + v.id).join('、')} 的 NNN 是全工程板号，可由 manifest.json 的 sheets 查到该组PDF localPage。仅将 CUT 图层用于切割；SVG 的 REGISTRATION 图层是套准标记。DXF为毫米、Y向上；SVG/印刷为左上原点、Y向下。CUT.ai 为 Adobe Illustrator 5 兼容 PostScript 可编辑矢量文件，1:1板幅、0.01mm红色闭合CUT刀线，不含旁注、套准线或板框。激光模式已补偿刀缝，不要再次补偿。\n每板 print-front.tif / print-back.tif 是与正式PDF使用同一生产像素的RGB 8位无损TIFF，包含该板材DPI、真实物理板幅、出血、旁注与套准；背面已经翻面，不要再次镜像。TIF按块无损压缩，无需外部转换程序。print-*-preview.png 仍是缩略检查图，不能代替正式PDF/TIF。\n${formats.extras.map((v) => v.item.title + ' · ' + v.ext.id + ' ' + v.ext.manifest.version).join('、')}\n${formats.missing.length ? '未生成格式 ' + formats.missing.map((v) => v.id + ' (' + v.reason + ')').join('、') : ''}\n各组 calibration.svg 仅适用于所属板材，不能混用；校准文件说明了是否需要施加激光刀缝补偿。\nproject.kaproj 是可重开工程；project.json 含完整工程和排版。builtin-materials.json 记录扫描材质的来源、许可与文件摘要；materials/polyhaven/ 保存原始图与许可，粗糙度仅用于三维显示；法线默认只用于三维，明确开启印刷明暗后才烘焙进PDF/TIF。\nBOM.csv 区分每片的实体板材与外观材质；stock-BOM.csv 是板材用量。manufacturing.json / manifest.json 的顶层 settingsScope 指明默认参数，生产以每组制造参数及 sheets 记录为准。physics-report.json 与 production-checks.json 保存本次预检；manifest.json 记录文件摘要。\n\n每种板材的首板均需按100%打印并实测尺寸、套准和试插配合后再批量复制。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`;
+  return `${project.name} — 生产文件\n\n${guide}\n\n${grouped ? '每种板材已放入独立文件夹，含各自的正反面PDF、刀线、预览图、BOM、参数及校准条。根目录不另生成混合板材PDF。' : '本工程仅使用默认板材，生产文件保留在根目录。'}stock-index.json / stock-index.csv 按板材 ID 列出名称、厚度、工艺、文件夹与页数；stock-BOM.csv 汇总用量。\n每组 print-front.pdf / print-back.pdf 正反面页序一一对应，页面为该板材的真实毫米尺寸。按100%实际大小打印，关闭“适应纸张”；使用该板材的dpi、出血、套准与翻纸方式。文件已处理背面方向，不要在打印驱动中再次镜像。正式印刷不含红色刀线。\n零件编号印于外侧留白，与说明书及 BOM 同码，不覆盖图案或出血。print-labels.json 记录逐片正反面毫米位置、板材 ID 与背翻轴；旁注不是刀线，也不写入单件贴图。\n\n各组 sheets/NNN/${formats.used.map((v) => 'CUT.' + v.id).join('、')} 的 NNN 是全工程板号，可由 manifest.json 的 sheets 查到该组PDF localPage。仅将 CUT 图层用于切割；SVG 的 REGISTRATION 图层是套准标记。DXF为毫米、Y向上；SVG/印刷为左上原点、Y向下。CUT.ai 为 Adobe Illustrator 5 兼容 PostScript 可编辑矢量文件，1:1板幅、0.01mm红色闭合CUT刀线，不含旁注、套准线或板框。激光模式已补偿刀缝，不要再次补偿。\n每板 print-front.tif / print-back.tif 是与正式PDF使用同一生产像素的RGB 8位无损TIFF，包含该板材DPI、真实物理板幅、出血、旁注与套准；背面已经翻面，不要再次镜像。TIF按块无损压缩，无需外部转换程序。print-*-preview.png 仍是缩略检查图，不能代替正式PDF/TIF。\n${formats.extras.map((v) => v.item.title + ' · ' + v.ext.id + ' ' + v.ext.manifest.version).join('、')}\n${formats.missing.length ? '未生成格式 ' + formats.missing.map((v) => v.id + ' (' + v.reason + ')').join('、') : ''}\n各组 calibration.svg 仅适用于所属板材，不能混用；校准文件说明了是否需要施加激光刀缝补偿。\nproject.kaproj 是可重开工程；project.json 含完整工程和排版。builtin-materials.json 记录扫描材质的来源、许可与文件摘要；materials/polyhaven/ 保存原始图与许可，粗糙度仅用于三维显示；法线默认只用于三维，明确开启印刷明暗后才烘焙进PDF/TIF。\nBOM.csv 区分每片的实体板材与外观材质；stock-BOM.csv 是板材用量。manufacturing.json / manifest.json 的顶层 settingsScope 指明默认参数，生产以每组制造参数及 sheets 记录为准。physics-report.json 与 production-checks.json 保存本次预检；manifest.json 记录文件摘要。\n\n每种板材的首板均需按100%打印并实测尺寸、套准和试插配合后再批量复制。本导出为RGB印刷文件，请按照印厂要求确认印刷条件。\n`;
 }
 /** Text label locations must use the flip and typography of their own sheet. */
 export function productionPrintLabels(project: Project, labels: PrintLabel[]) {
@@ -838,7 +838,7 @@ export async function exportProduction(
     }
     const printLabels = productionPrintLabels(project, labelPlan.labels);
     for (const provider of providers) {
-      onProgress('准备印刷配置 · ' + provider.ext.manifest.name);
+      onProgress('准备印刷扩展 · ' + provider.ext.manifest.name);
       outputs.push(await openOutput(provider, project, options.signal));
     }
     const variants = outputs.map((output) => output.info);
@@ -1004,7 +1004,7 @@ export async function exportProduction(
         const sideContext = { stockId: stock.stockId, side, indices };
         await printEvent('onWillPrintSide', project, sideContext, options.signal);
         for (const output of outputs) {
-          output.beginSide(side);
+          await output.beginSide(side);
         }
         const rgb = await renderPrintPDF(
           project,
@@ -1183,7 +1183,7 @@ export async function exportProduction(
     throw e;
   } finally {
     for (const output of outputs) {
-      output.close();
+      await output.close();
     }
     registry.leases--;
   }

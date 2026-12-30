@@ -40,7 +40,12 @@ test('EXT rejects invalid dependencies, permissions and unresolved menu commands
     }),
   );
   assert.throws(() =>
-    validateManifest({ ...base, contributes: { exporters: [{ id: 'exe', native: true }] } }),
+    validateManifest({
+      ...base,
+      permissions: ['production.write'],
+      main: 'dist/extension.js',
+      contributes: { exporters: [{ id: 'exe' }] },
+    }),
   );
 });
 test('EXT signature pins payload and rejects tampering', async () => {
@@ -67,11 +72,12 @@ test('EXT missing mandatory checks fail while optional providers do not change o
   const report = await registry.checks(p);
   assert.equal(report.diagnostics[0].severity, 'error');
   assert.equal(report.diagnostics[0].code, 'REQUIRED_EXTENSION_MISSING');
-  assert.ok(planFormats().missing.some((f) => f.id === 'cdr'));
+  assert.deepEqual(planFormats().missing, []);
   const e = new Installed(
     {
       manifest: { ...base, dependencies: { 'test.beta': '^1' } },
       digest: '',
+      trusted: true,
       enabled: true,
       settings: {},
       grants: [],

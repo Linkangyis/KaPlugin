@@ -24,7 +24,6 @@ func TestProductionArtworkFormatsWriteActualFiles(t *testing.T) {
 		data       []byte
 	}{
 		{"CUT.ai", "application/postscript", []byte("%!PS-Adobe-3.0 EPSF-3.0\n%%EOF\n")},
-		{"CUT.cdr", "application/vnd.corel-draw", []byte{'R', 'I', 'F', 'F', 4, 0, 0, 0, 'C', 'D', 'R', 'X'}},
 		{"print-front.tif", "image/tiff", []byte{'I', 'I', 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
 		{"print-back.TIFF", "image/tiff", []byte{'I', 'I', 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
 	} {
@@ -41,8 +40,8 @@ func TestProductionArtworkFormatsWriteActualFiles(t *testing.T) {
 			t.Fatalf("write %s: %v", sample.name, err)
 		}
 	}
-	if mime, err := Mime("CUT.CDR"); err != nil || mime != "application/vnd.corel-draw" {
-		t.Fatalf("compatible CDR MIME: %q %v", mime, err)
+	if _, err := Mime("CUT.plot"); err == nil {
+		t.Fatal("unregistered extension accepted")
 	}
 }
 

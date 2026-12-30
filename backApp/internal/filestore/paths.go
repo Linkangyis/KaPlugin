@@ -40,7 +40,7 @@ func (p Paths) Output(name string) string {
 		default:
 			dir = p.Project
 		}
-	case ".ai", ".cdr", ".dxf", ".svg", ".tif", ".tiff":
+	case ".ai", ".dxf", ".svg", ".tif", ".tiff":
 		dir = p.Drawing
 	case ".csv", ".pdf", ".html":
 		dir = p.Document

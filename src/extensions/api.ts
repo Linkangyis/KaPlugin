@@ -161,7 +161,6 @@ export const permissions = [
   'production.inspect',
   'production.write',
   'print.pixels',
-  'native.execute',
   'files.import',
 ] as const;
 export const contributions = [
@@ -211,10 +210,7 @@ export interface Item {
   scope?: string;
   format?: string;
   mime?: string;
-  native?: boolean;
-  pack?: boolean;
-  pageSize?: boolean;
-  profile?: string;
+  accept?: string;
   info?: Record<string, unknown>;
   inputSchema?: Record<string, any>;
   exposed?: boolean;
@@ -230,6 +226,8 @@ export interface Manifest {
   version: string;
   engines: { kaplugin: string; api: string };
   main?: string;
+  files?: string[];
+  moduleFormat?: 'esm' | 'cjs';
   activationEvents?: string[];
   dependencies?: Record<string, string>;
   permissions: string[];
@@ -239,6 +237,7 @@ export interface RecordInfo {
   manifest: Manifest;
   digest: string;
   enabled: boolean;
+  trusted?: boolean;
   signer?: string;
   dev?: string;
   grants: string[];
@@ -330,7 +329,8 @@ export function validateManifest(m: Manifest) {
   }
   if (
     !satisfies(APP_VERSION, m.engines?.kaplugin) ||
-    (!satisfies('1.2.0', m.engines?.api) &&
+    (!satisfies('1.3.0', m.engines?.api) &&
+      !satisfies('1.2.0', m.engines?.api) &&
       !satisfies('1.1.0', m.engines?.api) &&
       !satisfies('1.0.0', m.engines?.api))
   ) {
@@ -342,6 +342,8 @@ export function validateManifest(m: Manifest) {
   if (
     typeof m.name !== 'string' ||
     typeof m.publisher !== 'string' ||
+    (m.moduleFormat !== undefined && !['cjs', 'esm'].includes(m.moduleFormat)) ||
+    (m.files !== undefined && (!Array.isArray(m.files) || m.files.some((f) => typeof f !== 'string'))) ||
     (m.main !== undefined && typeof m.main !== 'string') ||
     m.activationEvents?.some((v) => typeof v !== 'string')
   ) {
@@ -389,7 +391,7 @@ export function validateManifest(m: Manifest) {
         'description',
         'mime',
         'format',
-        'profile',
+        'accept',
         'scope',
       ] as const) {
         if (i[k] !== undefined && typeof i[k] !== 'string') {
@@ -420,26 +422,27 @@ export function validateManifest(m: Manifest) {
       ) {
         throw error('投影菜单需授权 project.read');
       }
+      if (name === 'configuration' && i.type === 'file') {
+        if (!m.permissions.includes('files.import') || !i.command || !i.accept) {
+          throw error('文件配置需要 files.import、accept 和校验命令');
+        }
+      }
       if (name === 'printOutputs') {
         if (
           !formatID.test(i.id!) ||
-          /^(?:rgb|cdr|con|prn|aux|nul|lpt[0-9]|com[0-9])$/i.test(i.id!) ||
-          !i.command ||
-          !['icc', 'pixels'].includes(i.type ?? '') ||
-          !['CMYK', 'RGB', 'Gray'].includes(i.format ?? '')
+          /^(?:rgb|con|prn|aux|nul|lpt[0-9]|com[0-9])$/i.test(i.id!) ||
+          !i.format
         ) {
-          throw error('印刷方案需要有效的 ID、命令、转换类型和输出色彩空间');
+          throw error('无效的印刷输出声明');
         }
         if (
-          i.type === 'icc' &&
-          (!i.profile ||
-            !/^profiles\/[\w-]+\.(icc|icm)$/i.test(i.profile) ||
-            !m.permissions.includes('files.import'))
+          !['files', 'pixels'].includes(i.type ?? '') ||
+          (i.type === 'pixels' && !['RGB', 'Gray'].includes(i.format))
         ) {
-          throw error('ICC 方案需声明内置配置和 files.import 权限');
+          throw error('此输出方案需要更新扩展，请从官方目录安装兼容版本。');
         }
-        if (i.type === 'pixels' && !m.permissions.includes('print.pixels')) {
-          throw error('图块回调需要 print.pixels 权限');
+        if (!m.permissions.includes('print.pixels')) {
+          throw error('印刷回调需要 print.pixels 权限');
         }
       }
       if (name === 'projectionProviders') {
@@ -523,16 +526,14 @@ export function validateManifest(m: Manifest) {
           'productionPackage',
           'tutorial',
           'importers',
-          'exporters',
         ].includes(name) &&
         !i.command &&
-        !i.native &&
         !i.html
       ) {
         throw error('缺少 command');
       }
-      if (i.native && (name !== 'exporters' || !m.permissions.includes('native.execute'))) {
-        throw error('原生转换缺少权限');
+      if ((name === 'exporters' || name === 'printOutputs') && !m.main) {
+        throw error('文件提供者需要插件入口');
       }
       if (i.html && (!m.permissions.includes('ui.webview') || name !== 'views')) {
         throw error('自定义页面缺少权限');

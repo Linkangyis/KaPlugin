@@ -92,7 +92,7 @@ await fs.cp(path.join(root, 'examples'), path.join(destination, 'examples'), {
 });
 execFileSync(
   process.execPath,
-  ['scripts/package-examples.mjs', path.join(destination, 'examples', 'packages')],
+  ['scripts/package-examples.mjs', path.join(destination, 'examples', 'packages'), '--pack-only'],
   { cwd: root, windowsHide: true },
 );
 for (const name of [
@@ -118,7 +118,7 @@ for (const name of [
 const lock = JSON.parse(await fs.readFile(path.join(root, 'package-lock.json'), 'utf8'));
 const notices = [];
 for (const [relative, info] of Object.entries(lock.packages || {})) {
-  if (!relative.startsWith('node_modules/') || (info.dev && relative !== 'node_modules/lcms-wasm')) {
+  if (!relative.startsWith('node_modules/') || info.dev) {
     continue;
   }
   const folder = path.join(root, relative);
@@ -149,12 +149,6 @@ for (const [relative, info] of Object.entries(lock.packages || {})) {
     await fs.mkdir(licenseDir, { recursive: true });
     await fs.copyFile(path.join(folder, readme.name), path.join(licenseDir, readme.name));
     files.push('licenses/frontend/' + name + '/' + readme.name);
-  }
-  if (name === 'lcms-wasm') {
-    const notice = 'LittleCMS-LICENSE.txt';
-    await fs.mkdir(licenseDir, { recursive: true });
-    await fs.copyFile(path.join(root, 'scripts/notices', notice), path.join(licenseDir, notice));
-    files.push('licenses/frontend/lcms-wasm/' + notice);
   }
   if (name === 'clipper-lib') {
     await fs.mkdir(licenseDir, { recursive: true });

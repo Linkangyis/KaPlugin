@@ -10,7 +10,7 @@
 
 [![Windows CI](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml)
 [![Windows x64](https://img.shields.io/github/v/release/Linkangyis/KaPlugin?label=Windows%20x64&color=1676BD)](https://github.com/Linkangyis/KaPlugin/releases/latest)
-[![EXT API 1.2](https://img.shields.io/badge/EXT_API-1.2-27896F)](docs/extensions/README.md)
+[![EXT API 1.3](https://img.shields.io/badge/EXT_API-1.3-27896F)](docs/extensions/README.md)
 [![272 MCP 工具](https://img.shields.io/badge/MCP-272_tools-287A61)](docs/mcp-tool-index.md)
 [![编辑器代码 MIT](https://img.shields.io/badge/editor-MIT-617188)](LICENSING.md)
 
@@ -23,6 +23,8 @@
 **试试这套 107 片机构**　打开 **文件 → 样例 → 6:1 齿轮滑块**，在底部选择 **理想运转 → 播放**。转动最左侧的输入轮，观察二级传动如何带动右侧滑块走完 20 mm 行程。理想运转用于看运动关系，打样前还要做受载和装配检查。
 
 ## v0.2.1 有哪些变化
+
+**重发版使用 EXT 1.3**　旧构建 d7075cb 已撤回。扩展在编辑器页面直接运行，请仅安装可信来源。旧脚本需重新启用，两款输出插件均需升级至 v1.1.0。详见[独立插件范例](docs/extensions/README.md)。
 
 | 从插舌直接得到孔位 | 给印厂一套独立的 CMYK 文件 |
 | --- | --- |
@@ -66,7 +68,7 @@
 ## 自动化与开发
 
 - **连接 AI**　先启动编辑器，给 MCP 客户端配置 `KaPluginEditor.exe --mcp`。可查询当前工程、分阶段创建模块、获取预览、检查生产条件和查询长任务进度。[配置示例](docs/mcp.md) · [分阶段建模](docs/mcp-workflow.md) · [工具目录](docs/mcp-tool-index.md)
-- **开发扩展**　EXT API 1.2 提供 21 类贡献点、39 个挂载位置与 102 个事件。可从随包的 `examples/packages/` 入手，在画布、刀模、时间轴和导出流程接入自己的工具。[SDK](sdk/README.md) · [API 清单](docs/extensions/api.md) · [开发指南](docs/extensions/README.md)
+- **开发扩展**　EXT API 1.3 提供 21 类贡献点、39 个挂载位置与 102 个事件。可从随包的 `examples/packages/` 入手，在画布、刀模、时间轴和导出流程接入自己的工具。[SDK](sdk/README.md) · [API 清单](docs/extensions/api.md) · [开发指南](docs/extensions/README.md)
 - **运行源码**　前端使用 TypeScript、Three.js 和 Vite，Windows 主机使用 Go 与 WebView2。用 Node.js 24 在仓库根目录运行以下命令。
 
 ```powershell
