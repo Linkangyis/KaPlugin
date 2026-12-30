@@ -110,6 +110,16 @@ export async function generateTutorial(project: Project, options: TutorialOption
   project={...project,parts:project.parts.map(part=>({...part,visible:true}))};
   const dpi = options.dpi ?? 150; if (!Number.isFinite(dpi) || dpi < 72 || dpi > 240) throw new Error('教程分辨率须为72–240dpi');
   aborted(options.signal);
+  for(const {item,ext} of registry.entries('tutorial')){
+    if(item.type!=='template')continue
+    const template=await registry.run(ext,item.command!,{steps:project.steps},{project,readonly:true,signal:options.signal})
+    if(!template||typeof template!=='object')throw new Error('教程模板需返回标题或步骤标注')
+    if(typeof template.title==='string'&&!options.title)options={...options,title:template.title}
+    project={...project,steps:project.steps.map(step=>{
+      const note=template.annotations?.[step.id]
+      return typeof note==='string'?{...step,notes:[step.notes,note].filter(Boolean).join(' · ')}:step
+    })}
+  }
   const groups: Module[] = project.modules.map(m => ({ ...m, partIds: project.parts.filter(p => p.moduleId === m.id).map(p => p.id) })).filter(m => m.partIds.length);
   const unassigned = project.parts.filter(p => !p.moduleId || !groups.some(m => m.id === p.moduleId));
   if (unassigned.length) groups.push({ id: '__unassigned', name: '独立零件', color: '#c2ad87', notes: '此组包含尚未归入模块的零件。', partIds: unassigned.map(p => p.id) });

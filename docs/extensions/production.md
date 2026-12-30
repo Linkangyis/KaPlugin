@@ -26,7 +26,7 @@
 | exporters | sheet、svg、width、height、format | UTF-8 文本或 `{base64:"..."}`，不得返回文件路径。格式 ID 对应文件后缀 |
 | validators | id 和只读工程快照 | 空数组表示通过，问题数组每项有 message 和可选 partId |
 | productionPackage | scope 为 project、stock、sheet，后两者有 stockId，单板有 sheet | 数组 `[{name:"list.txt",text:"..."}]` 或每项的 base64 数据 |
-| tutorial | steps | type 为 page 时返回 `[{title:"装配提示",lines:["核对编号"]}]`，追加到 PDF 和 HTML。其他类型返回附加文件数组 |
+| tutorial | steps | type 为 template 时返回 `{title,annotations:{[stepId]:说明文字}}`，给现有步骤追加标注。type 为 page 时返回 `[{title:"装配提示",lines:["核对编号"]}]`，追加到 PDF 和 HTML。其他类型返回附加文件数组 |
 
 扩展导出器接收的是毫米制 SVG。只有 CUT 外轮廓与贯穿孔，已经按板材决定是否补偿刀缝，无旁注和套准。附加文件进入对应范围的 `extensions/<插件ID>/<贡献ID>/`，不能覆盖标准文件。插件需授权 production.write。通过 `enabledByDefault:false` 可把格式设为仅按需输出。转换失败、内容为空或缺少指定格式时停止写出。
 

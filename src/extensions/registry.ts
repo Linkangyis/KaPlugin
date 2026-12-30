@@ -18,7 +18,7 @@ export const genericFormats=[
 ]
 export const tools=EXT_TOOLS
 function fingerprint(parts:any[]){return sha(new TextEncoder().encode(JSON.stringify(parts)))}
-const grants:Partial<Record<Kind,string>>={mcp:'mcp',validators:'production.inspect',exporters:'production.write',productionPackage:'production.write',tutorial:'production.write',importers:'files.import',canvas2D:'canvas.draw',viewport3D:'canvas.draw',menus:'ui.contribute',views:'ui.contribute',keybindings:'ui.contribute'}
+const grants:Partial<Record<Kind,string>>={mcp:'mcp',timeline:'ui.contribute',validators:'production.inspect',exporters:'production.write',productionPackage:'production.write',tutorial:'production.write',importers:'files.import',canvas2D:'canvas.draw',viewport3D:'canvas.draw',menus:'ui.contribute',views:'ui.contribute',keybindings:'ui.contribute'}
 const ajv=new Ajv({strict:false,allErrors:true,ownProperties:true,addUsedSchema:false})
 export class Installed {
  worker?:Worker
@@ -50,7 +50,7 @@ export class Installed {
   this.activating=(async()=>{
    this.storage=this.has('storage')?await getState('storage:'+this.id,{}):{}
    const pkg=await this.pkg()
-   if(this.owner.reason (this))throw error('插件已暂停')
+   if(this.owner.reason(this))throw error('插件已暂停')
    if(!pkg.code)return
    this.worker=new Worker(new URL('./runtime.worker.ts',import.meta.url),{type:'module',name:this.id})
    const started=await this.dispatch({type:'start',name:'activate',readonly:true})
@@ -136,7 +136,7 @@ export class Installed {
   }catch(e:any){this.log(e.message,'error');throw e}finally{this.running--}
  }
  async stop(){
-  if(this.worker&&!this.running)try{await this.dispatch({type:'stop',name:'deactivate',readonly:true})}  catch(e){this.log(String(e),'error')}
+  if(this.worker&&!this.running)try{await this.dispatch({type:'stop',name:'deactivate',readonly:true})}catch(e){this.log(String(e),'error')}
   this.kill()
  }
  kill(){
@@ -209,7 +209,6 @@ export class Registry {
   }
  }
  async refresh(persist=true){
-  if(persist)await setState('installed',[...this.installed.values()].map(e=>e.info))
   this.cachedTools.clear()
   for(const entry of this.entries('mcp')){
    const {item,ext}=entry,name=mcpName(ext.id,item.id!)
@@ -217,11 +216,12 @@ export class Registry {
    this.cachedTools.set(name,{entry,definition,validate:ajv.compile(item.inputSchema!)})
   }
   this.generation++
+  this.ui?.refresh()
+  if(persist)await setState('installed',[...this.installed.values()].map(e=>e.info))
   if(nativeHost()){
    await post('tools',this.dynamicTools())
    await post('formats',{extensions:this.entries('exporters').map(({item})=>item.id)})
   }
-  this.ui?.refresh()
   if(persist)void this.emit('onDidChangeExtensions',{generation:this.generation})
  }
  dynamicTools(){return [...this.cachedTools.values()].map(t=>t.definition)}
@@ -292,7 +292,9 @@ export class Registry {
   },1600)
  }
  async emit(name:string,payload:any,project?:Project,only?:Installed,signal?:AbortSignal){
+  if(!this.installed.size)return
   for(const e of [...this.installed.values()].sort((a,b)=>a.id.localeCompare(b.id))){
+   if((name==='onDidChangeTime'||name==='onDidChangeView')&&e.running)continue
    if((only&&e!==only)||this.reason(e)||(!e.listeners.has(name)&&!e.manifest.activationEvents?.includes(name)))continue
    try{
     const result=await e.call({type:'hook',name,payload:(e.has('project.read')||['onDidReceiveMessage','onDidChangeConfiguration'].includes(name))?payload:{event:name},project,readonly:true,signal})
@@ -305,6 +307,7 @@ export class Registry {
  }
  async edit(ext:Installed,p:Project,request:Request,edit:any){
   const commands=edit.commands as any[]
+  if(typeof edit.options?.expectedRevision!=='number')throw error('插件写入必须声明 expectedRevision','INVALID_ARGUMENT')
   if(commands.some(c=>c.name==='kap_project_update'&&c.args?.changes?.extensions))throw error('不能重写其他插件的工程记录')
   if(commands.some(c=>typeof c?.name!=='string'||c.name.startsWith('kap_project_')||c.name.startsWith('kap_extension_')||c.args?.changes?.locked===false))throw error('扩展不能修改工程级授权或绕过板件锁定')
   if(request.revision!==undefined&&request.revision!==p.revision)throw error('工程版本冲突','REVISION_CONFLICT')

@@ -229,6 +229,7 @@ export function workbench(opts:Workbench){
    if(target)add(target,title(v),()=>view(v.ext,v.item.id!))
   }
   for(const k of ['canvas2D','viewport3D'] as const)for(const v of reg.entries(k))add('toolbar.left',title(v),()=>toggle(v,k),v.item.icon||'pen')
+  tracks()
   if(center?.root.isConnected)center.render()
   else center=undefined
  }
@@ -253,6 +254,30 @@ export function workbench(opts:Workbench){
   }
   if(fn){event.preventDefault();event.stopImmediatePropagation();void safe(fn)}
  },true)
+ let trackVersion=0
+ function tracks(){
+  const root=$('#timeline-lanes'),version=++trackVersion
+  if(!root)return
+  root.querySelectorAll('[data-kext-track]').forEach(v=>v.remove())
+  const snapshot=state(),p=snapshot.projects.find(v=>v.id===snapshot.activeProjectId)
+  if(!p)return
+  const duration=p.steps.reduce((sum,v)=>sum+v.duration,0)
+  for(const v of reg.entries('timeline')){
+   const row=el('div','step-lane'),label=el('div','step-label'),track=el('div','step-track')
+   label.append(el('b','','EXT'),el('span','',title(v)));row.dataset.kextTrack=keyOf(v.ext.id,v.item.id!)
+   row.append(label,track);root.append(row)
+   void safe(async()=>{
+    const markers=await reg.run(v.ext,v.item.command!,{duration},{project:p,readonly:true})
+    if(version!==trackVersion||!row.isConnected||!Array.isArray(markers)||duration<=0)return
+    for(const marker of markers){
+     const t=Number(marker.time)
+     if(!Number.isFinite(t)||t<0||t>duration)continue
+     const b=button(String(marker.label||'◆'),()=>engine.execute('kap_playback_set',{projectId:p.id,changes:{time:t,playing:false}}),'kext-marker')
+     b.style.left=100*t/duration+'%';b.title=t+' s';track.append(b)
+    }
+   })
+  }
+ }
  let contextKey=''
  function updateContext(){
   const next=JSON.stringify({...context(),'editor.busy':false})
@@ -261,8 +286,10 @@ export function workbench(opts:Workbench){
  function changed(s:WorkspaceState){
   const p=s.projects.find(v=>v.id===s.activeProjectId)
   if(lastProject!==p?.id){for(const item of drawings.values())item.layer.remove();drawings.clear();active=undefined;lastProject=p?.id||'';lastRevision=-1;void reg.emit('onDidSwitchProject',{id:lastProject})}
-  if(p&&lastRevision!==p.revision){lastRevision=p.revision;void reg.emit('onDidChangeProject',{id:lastProject,revision:lastRevision})}
-  updateContext();redraw()
+  if(p&&lastRevision!==p.revision){lastRevision=p.revision;tracks();void reg.emit('onDidChangeProject',{id:lastProject,revision:lastRevision})}
+  updateContext()
+  if(reg.entries('views').some(v=>v.item.location==='tab')&&!document.querySelector('.document-tabs [data-extension-mount]'))refresh()
+  redraw()
  }
  function transient(s:TransientChange){
   if(s.command==='kap_playback_set'){

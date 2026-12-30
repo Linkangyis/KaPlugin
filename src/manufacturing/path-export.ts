@@ -50,7 +50,7 @@ export async function sheetOutput(project:Project,layout:CutLayout,sheet:number,
 export async function extraFiles(project:Project,scope:string,base:string,context:object,add:(path:string,content:Uint8Array)=>Promise<void>,signal?:AbortSignal){
  const entries=registry.entries(scope==='tutorial'?'tutorial':'productionPackage')
  for(const {item,ext} of entries){
-  if(scope==='tutorial'&&item.type==='page')continue
+  if(scope==='tutorial'&&['page','template'].includes(item.type||''))continue
   if(scope!=='tutorial'&&(item.scope||'project')!==scope)continue
   const result=await registry.run(ext,item.command!,{scope,...context},{project,readonly:true,signal})
   if(!Array.isArray(result))throw new EditorError('INVALID_EXTENSION_OUTPUT','附加文件应为数组')

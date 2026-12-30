@@ -49,6 +49,7 @@ ctx.hooks.on('onDidChangeSelection', e => {
 | configuration | 每项提供 id、title、type、default。支持 string、boolean、number |
 | templates、materials、mechanisms | 分别挂入样例、资源、机构菜单。用 edit.run 提交真实板件或材质 |
 | stocks、layout | 生产菜单下的板材预设和扩展拼板。已有板材用 stock_update，手动拼板须检查边距和分板 ID |
+| timeline | 声明 id、title、command。只读命令收到 duration 秒并返回 `[{time:1.5,label:"检查轴孔"}]`，点击标记定位时间 |
 | canvas2D、viewport3D | 在工具栏注册左键工具。右键保留给平移，Esc 注销当前手势 |
 | validators、exporters、productionPackage、tutorial | 见[生产接口](production.md) |
 

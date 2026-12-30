@@ -21,6 +21,7 @@
 - `exporters`
 - `productionPackage`
 - `tutorial`
+- `timeline`
 - `mcp`
 
 ## 挂载位置

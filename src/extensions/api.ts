@@ -7,7 +7,7 @@ import {APP_VERSION} from '../build-info'
 export const locations=['menubar.file','menubar.edit','menubar.parts','menubar.modules','menubar.mechanics','menubar.resources','menubar.view','menubar.production','menubar.export','menubar.extensions','menubar.help','context.viewport3d','context.canvas2d','context.parts','context.folder','context.module','context.resources','context.project','context.timeline','context.properties','context.mechanics','context.production','context.texture','toolbar.top','toolbar.left','toolbar.viewport','statusBar','timeline','left','right','bottom','tab','dialog'] as const
 export const hooks=['onDidStart','onWillCommand','onDidCommand','onWillOpenProject','onDidOpenProject','onWillSaveProject','onDidSaveProject','onWillCloseProject','onDidCloseProject','onDidSwitchProject','onDidChangeProject','onDidChangeSelection','onDidChangeView','onDidChangeTime','onDidChangeMechanism','onWillPhysics','onDidPhysics','onWillPreflight','onDidPreflight','onWillExport','onDidExport','onDidChangeConfiguration','onDidChangeExtensions','onDidChangeTool','onDidReceiveMessage'] as const
 export const permissions=['project.read','project.write','selection.write','ui.contribute','ui.webview','canvas.draw','storage','mcp','production.inspect','production.write','native.execute','files.import'] as const
-export const contributions=['commands','menus','keybindings','views','configuration','canvas2D','viewport3D','materials','templates','mechanisms','stocks','layout','validators','importers','exporters','productionPackage','tutorial','mcp'] as const
+export const contributions=['commands','menus','keybindings','views','configuration','canvas2D','viewport3D','materials','templates','mechanisms','stocks','layout','validators','importers','exporters','productionPackage','tutorial','timeline','mcp'] as const
 export type Kind=typeof contributions[number]
 export interface Item {
  id?:string; title?:string;command?:string; location?:string; group?:string; order?:number; before?:string;after?:string;submenu?:string[];when?:string;enablement?:string;checked?:string;icon?:string;shortcut?:string;key?:string
@@ -51,6 +51,10 @@ export function validateManifest(m:Manifest){
  if(!satisfies(APP_VERSION,m.engines?.kaplugin)||!satisfies('1.0.0',m.engines?.api))throw error('插件与当前编辑器或 SDK 不兼容','EXTENSION_INCOMPATIBLE')
  if(m.permissions.some(p=>!permissions.includes(p as any)))throw error('插件申请了未支持的权限')
  if(typeof m.name!=='string'||typeof m.publisher!=='string'||(m.main!==undefined&&typeof m.main!=='string')||m.activationEvents?.some(v=>typeof v!=='string'))throw error('扩展元数据无效')
+ for(const [k,values] of Object.entries(m.contributes)){
+  const grant:Record<string,string>={mcp:'mcp',canvas2D:'canvas.draw',viewport3D:'canvas.draw',validators:'production.inspect',exporters:'production.write',tutorial:'production.write',productionPackage:'production.write',importers:'files.import'}
+  if(values?.length&&grant[k]&&!m.permissions.includes(grant[k]))throw error('缺少授权 '+grant[k])
+ }
  const commands=new Set((m.contributes.commands||[]).map(c=>c.id))
  for(const [name,items] of Object.entries(m.contributes)){
   if(!contributions.includes(name as Kind)||!Array.isArray(items))throw error('未知贡献点 '+name)
@@ -68,9 +72,10 @@ export function validateManifest(m:Manifest){
    if(name==='menus'&&!i.command)throw error('菜单需要 command')
    if(name==='keybindings'&&!i.key)throw error('快捷键缺少 key')
    if(name==='views'&&!['dialog','tab','bottom','left','right'].includes(i.location||''))throw error('视图位置无效')
+   if(['templates','stocks','mechanisms','materials','layout','timeline','views','canvas2D','viewport3D','menus','keybindings'].includes(name)&&!m.permissions.includes('ui.contribute'))throw error('界面贡献需要 ui.contribute 权限')
    if(name==='commands'&&!m.main)throw error('脚本命令需要 main')
    if(i.command&&!commands.has(i.command))throw error('引用未注册命令 '+i.command)
-   if(['keybindings','menus','views','mcp','templates','materials','stocks','layout','mechanisms','canvas2D','viewport3D','validators','productionPackage','tutorial','importers','exporters'].includes(name)&&!i.command&&!i.native&&!i.html)throw error('缺少 command')
+   if(['keybindings','menus','views','mcp','templates','materials','stocks','layout','mechanisms','timeline','canvas2D','viewport3D','validators','productionPackage','tutorial','importers','exporters'].includes(name)&&!i.command&&!i.native&&!i.html)throw error('缺少 command')
    if(i.native&&(name!=='exporters'||!m.permissions.includes('native.execute')))throw error('原生转换缺少权限')
    if(i.html&&(!m.permissions.includes('ui.webview')||name!=='views'))throw error('自定义页面缺少权限')
    if(name==='mcp'&&(!m.permissions.includes('mcp')||!i.command||mcpName(m.id,i.id!).length>84||i.inputSchema?.type!=='object'||JSON.stringify(i.inputSchema).includes('"$ref"')))throw error('MCP 工具名称、权限或参数 Schema 无效')

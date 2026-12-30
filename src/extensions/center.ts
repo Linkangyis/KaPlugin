@@ -42,11 +42,13 @@ export function openCenter(open:OpenOutput,initial='installed',paths?:()=>void){
  }
  function ask(title:string,lines:string[],yes:string){
   return new Promise<boolean>(resolve=>{
-   const mask=el('section','kext-review'),done=(value:boolean)=>{mask.remove();resolve(value)}
-   root.closest('dialog')?.addEventListener('cancel',()=>done(false),{once:true})
+   const mask=el('section','kext-review'),dialog=root.closest('dialog')
+   const dismissed=()=>done(false)
+   const done=(value:boolean)=>{dialog?.removeEventListener('close',dismissed);dialog?.removeEventListener('cancel',dismissed);mask.remove();resolve(value)}
+   dialog?.addEventListener('cancel',dismissed,{once:true})
    mask.append(icon(TriangleAlert),el('h2','',title),...lines.map(t=>el('p','',t)),button(yes,()=>done(true),'primary'),button('取消',()=>done(false)))
    root.append(mask)
-   root.closest('dialog')?.addEventListener('close',()=>done(false),{once:true})
+   dialog?.addEventListener('close',dismissed,{once:true})
   })
  }
  const install=async(bytes:ArrayBuffer,dev?:string,expected?:any)=>{
