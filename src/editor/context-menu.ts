@@ -5,6 +5,8 @@ export type ShortcutMenu={title:string;items:(Shortcut|null)[]};
 export interface MenuPoint {target:Element;clientX:number;clientY:number}
 const editable='textarea,select,input:not([type=checkbox]):not([type=range]),[contenteditable=true]';
 
+let extend:((point:MenuPoint,menu:ShortcutMenu)=>void)|undefined
+export function extendContextMenu(fn:NonNullable<typeof extend>){extend=fn}
 export function installContextMenu(resolve:(point:MenuPoint)=>ShortcutMenu|undefined,onError:(error:unknown)=>void,document:Document=globalThis.document){
   const window=document.defaultView!;
   let panel:HTMLElement|undefined,previous:HTMLElement|undefined;
@@ -46,7 +48,7 @@ export function installContextMenu(resolve:(point:MenuPoint)=>ShortcutMenu|undef
     root.focus({preventScroll:true});
   }
   const show=(point:MenuPoint)=>{
-    try{const menu=resolve(point);if(menu)open(menu,point.clientX,point.clientY);}catch(error){onError(error);}
+    try{const menu=resolve(point)??{title:'快捷操作',items:[]};extend?.(point,menu);if(menu.items.length)open(menu,point.clientX,point.clientY);}catch(error){onError(error);}
   };
   document.addEventListener('pointerdown',e=>{
     if(!panel?.contains(e.target as Node))close();

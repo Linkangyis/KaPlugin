@@ -1,0 +1,2476 @@
+{
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "version",
+    "publisher",
+    "engines",
+    "permissions",
+    "contributes"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,30}\\.[a-z][a-z0-9-]{0,30}$"
+    },
+    "publisher": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "main": {
+      "type": "string"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "engines": {
+      "type": "object",
+      "properties": {
+        "kaplugin": {
+          "type": "string"
+        },
+        "api": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kaplugin",
+        "api"
+      ]
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "project.read",
+          "project.write",
+          "selection.write",
+          "ui.contribute",
+          "ui.webview",
+          "canvas.draw",
+          "storage",
+          "mcp",
+          "production.inspect",
+          "production.write",
+          "native.execute",
+          "files.import"
+        ]
+      }
+    },
+    "activationEvents": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "contributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ]
+          }
+        },
+        "menus": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "command",
+              "location"
+            ]
+          }
+        },
+        "keybindings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "command",
+              "key"
+            ]
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "configuration": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "canvas2D": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "viewport3D": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "materials": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "templates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "mechanisms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "stocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "layout": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "validators": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "importers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "exporters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "productionPackage": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "tutorial": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "mcp": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "enablement": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "shortcut": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "location": {
+                "enum": [
+                  "menubar.file",
+                  "menubar.edit",
+                  "menubar.parts",
+                  "menubar.modules",
+                  "menubar.mechanics",
+                  "menubar.resources",
+                  "menubar.view",
+                  "menubar.production",
+                  "menubar.export",
+                  "menubar.extensions",
+                  "menubar.help",
+                  "context.viewport3d",
+                  "context.canvas2d",
+                  "context.parts",
+                  "context.folder",
+                  "context.module",
+                  "context.resources",
+                  "context.project",
+                  "context.timeline",
+                  "context.properties",
+                  "context.mechanics",
+                  "context.production",
+                  "context.texture",
+                  "toolbar.top",
+                  "toolbar.left",
+                  "toolbar.viewport",
+                  "statusBar",
+                  "timeline",
+                  "left",
+                  "right",
+                  "bottom",
+                  "tab",
+                  "dialog"
+                ]
+              },
+              "submenu": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "default": {},
+              "scope": {
+                "type": "string"
+              },
+              "exposed": {
+                "type": "boolean"
+              },
+              "readOnly": {
+                "type": "boolean"
+              },
+              "html": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "native": {
+                "type": "boolean"
+              },
+              "pack": {
+                "type": "boolean"
+              },
+              "pageSize": {
+                "type": "boolean"
+              },
+              "enabledByDefault": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "command",
+              "inputSchema"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

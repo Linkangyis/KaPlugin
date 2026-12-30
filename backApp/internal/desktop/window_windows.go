@@ -21,6 +21,7 @@ import (
 
 // Options contains the native window and child-process settings.
 type Options struct {
+	SafeMode                       bool
 	Debug                          bool
 	StaticDir, DataDir, Executable string
 	ProfileDir                     string
@@ -371,7 +372,11 @@ func Run(ctx context.Context, options Options, baseURL string, setFocusHandler f
 		case <-done:
 		}
 	}()
-	window.Navigate(strings.TrimRight(baseURL, "/") + "/index.html?host=1")
+	address := strings.TrimRight(baseURL, "/") + "/index.html?host=1"
+	if options.SafeMode {
+		address += "&safe=1"
+	}
+	window.Navigate(address)
 	// CREATE_NO_WINDOW suppresses a helper console only. Explicitly show the
 	// GUI as well, so startup flags inherited from a launcher cannot hide it.
 	nativeShowWindow.Call(hwnd, 1 /* SW_SHOWNORMAL */)

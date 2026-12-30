@@ -1,6 +1,6 @@
 # KaPlugin Editor MCP 工具目录
 
-共 257 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
+共 265 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。
 
 ## kap_scene_query
 
@@ -414,6 +414,78 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
             "friction",
             "densityKgM3"
           ]
+        },
+        "extensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "requiredChecks": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "recipes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "command": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "parameters": {
+                    "type": "object"
+                  },
+                  "partIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "fingerprint": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "provider",
+                  "version",
+                  "command",
+                  "parameters",
+                  "partIds",
+                  "fingerprint"
+                ]
+              },
+              "minItems": 0
+            }
+          },
+          "required": []
         }
       },
       "required": []
@@ -4701,6 +4773,78 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
             "generatedModules",
             "migrationWarnings"
           ]
+        },
+        "extensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "requiredChecks": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "recipes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "command": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "parameters": {
+                    "type": "object"
+                  },
+                  "partIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "fingerprint": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "provider",
+                  "version",
+                  "command",
+                  "parameters",
+                  "partIds",
+                  "fingerprint"
+                ]
+              },
+              "minItems": 0
+            }
+          },
+          "required": []
         }
       },
       "required": [
@@ -18778,6 +18922,200 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 }
 ```
 
+## kap_export_formats
+
+实时查询可用的导出格式、扩展来源及缺项，生产或单板导出前先调用。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "sheet",
+        "production",
+        "project",
+        "image",
+        "media",
+        "all"
+      ]
+    },
+    "includeUnavailable": {
+      "type": "boolean"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+## kap_import_formats
+
+查询可用导入格式。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "sheet",
+        "production",
+        "project",
+        "image",
+        "media",
+        "all"
+      ]
+    },
+    "includeUnavailable": {
+      "type": "boolean"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+## kap_extension_list
+
+列出本机扩展、启用及运行状态。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+## kap_extension_get
+
+按 ID 查看扩展详情、贡献点和权限。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_extension_commands
+
+列出允许 AI 调用的扩展命令。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+## kap_extension_tools
+
+列出扩展 MCP 工具及参数。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+## kap_extension_invoke
+
+按清单调用已授权公开命令，修改时传 expectedRevision。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "args": {
+      "type": "object"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "id",
+    "command"
+  ],
+  "additionalProperties": false
+}
+```
+
+## kap_extension_diagnostics
+
+查询扩展运行指标和最近错误。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
 ## kap_diagnostics_read
 
 读取本机持久诊断日志的最近记录及日志目录；无需工程。由原生服务处理，即使编辑器页面掉线也能读取。仅含脱敏操作/错误/运行指标；默认100条，最大300条。
@@ -20165,7 +20503,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_export_production
 
-导出完整生产ZIP。多板材按stock标识分文件夹，每组独立正反PDF、BOM、工艺和校准条；各sheets/NNN内有CUT.svg/CUT.dxf/CUT.ai（AI5兼容矢量）/CUT.cdr（CorelDRAW兼容CDRX，32位CMX/CCX交换格式，非现代原生CDR）和全尺寸print-front.tif/print-back.tif（RGB无损，与PDF同像素/DPI/背翻/出血）。CDR仅含实际CUT刀线，无文字或套准标记，保留真实板幅和刀缝补偿；完全离线，无需外部转换软件。顶层提供板材索引、完整工程与说明书；存在error拒绝导出。
+导出按板材分组的生产 ZIP。调用 kap_export_formats 查询刀线能力，requiredFormats 指定必须包含的刀线格式。默认生成所有可用默认格式，缺项在 manifest.cutting.missing 列出。
 
 ```json
 {
@@ -20194,6 +20532,14 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     },
     "includeTutorial": {
       "type": "boolean"
+    },
+    "requiredFormats": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]{0,15}$"
+      },
+      "uniqueItems": true
     }
   },
   "required": [
@@ -20244,7 +20590,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_export_sheet
 
-按全局板号（从0开始）导出生产切割SVG、DXF、AI或CDR。真实毫米板幅，激光模式自动补偿刀缝；AI/CDR只含CUT刀线，无旁注编号和套准标记。CDR通过内置TS转换器输出RIFF/CDRX（32位CMX/CCX交换格式），供CorelDRAW兼容打开，不是现代原生CDR；format:cdr，outputPath以.cdr结尾。无需外部软件。
+按全局板号导出单板刀线，先查询 kap_export_formats(scope=sheet)，默认 svg。
 
 ```json
 {
@@ -20269,12 +20615,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
     },
     "format": {
       "type": "string",
-      "enum": [
-        "svg",
-        "dxf",
-        "ai",
-        "cdr"
-      ]
+      "pattern": "^[a-z][a-z0-9]{0,15}$"
     }
   },
   "required": [

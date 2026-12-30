@@ -41,6 +41,7 @@ type SessionInfo struct {
 	LogDir          string `json:"logDir"`
 }
 type Host struct {
+	extensions  extState
 	paths       *pathSettings
 	pathWrite   sync.Mutex
 	workspaceMu sync.RWMutex
@@ -274,6 +275,10 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, Failure("UNAUTHORIZED", "本机认证失败"))
 		return
 	}
+	if strings.HasPrefix(r.URL.Path, "/__kap/extensions/") {
+		h.extensionHTTP(w, r)
+		return
+	}
 	if r.URL.Path == "/__kap/paths" {
 		h.pathsHTTP(w, r)
 		return
@@ -369,7 +374,11 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 400, err)
 			return
 		}
-		if err := h.catalog.Validate(request.Name, request.Arguments); err != nil {
+		catalog := h.catalog
+		if strings.HasPrefix(request.Name, "kap_ext_") {
+			catalog = h.extensions.current()
+		}
+		if err := catalog.Validate(request.Name, request.Arguments); err != nil {
 			h.record("warn", "mcp", "validation_failed", err.Error(), map[string]any{"toolName": request.Name})
 			writeJSON(w, 200, CallResult{Error: AsError(err)})
 			return

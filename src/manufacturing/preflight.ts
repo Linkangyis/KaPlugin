@@ -50,7 +50,17 @@ export async function decodeBuiltInPrintMaterials(readiness:ReadinessReport,onPr
  }
  return {issues,results};
 }
+import {registry} from '../extensions/registry'
 export async function inspectProduction(project:Project,onProgress:(text:string)=>void=()=>{},extraDiagnostics:Diagnostic[]=[],signal?:AbortSignal):Promise<ProductionReport>{
+ registry.leases++
+ try{
+ await registry.emit('onWillPreflight',{revision:project.revision},project,undefined,signal)
+ const report=await inspectSnapshot(project,onProgress,extraDiagnostics,signal)
+ await registry.emit('onDidPreflight',{valid:report.valid,checks:report.checks,diagnostics:report.diagnostics},project,undefined,signal)
+ return report
+ }finally{registry.leases--}
+}
+async function inspectSnapshot(project:Project,onProgress:(text:string)=>void,extraDiagnostics:Diagnostic[],signal?:AbortSignal):Promise<ProductionReport>{
  const observer=onProgress;onProgress=text=>{signal?.throwIfAborted();observer(text);};signal?.throwIfAborted();
  const started=performance.now(),report:ProductionReport={projectId:project.id,revision:project.revision,valid:false,checks:[],diagnostics:[],assembly:null,readiness:null,imageDecoding:[],builtInMaterialDecoding:[],physics:null,elapsedMs:0};
  const domain=validateProject(project).filter(d=>d.code!=='JOINT_ALIGNMENT');report.checks.push({id:'domain',name:'工程数据与轮廓',status:grade(domain)});report.diagnostics.push(...domain);
@@ -63,6 +73,7 @@ export async function inspectProduction(project:Project,onProgress:(text:string)
  const readyIssues=[...readiness.diagnostics,...decoded.issues,...builtIn.issues];report.checks.push({id:'manufacturing',name:'工艺、板材、刀线与拼板',status:grade([...manufacturing,...extraDiagnostics])},{id:'readiness',name:'编号、装配覆盖与印刷质量',status:grade(readyIssues)});report.diagnostics.push(...manufacturing,...extraDiagnostics,...readyIssues);
  report.assembly=await checkAssembly(project,onProgress);const a=report.assembly;report.diagnostics.push(...a.diagnostics);
  report.checks.push({id:'solids',name:'全部片件实体穿模',status:a.solids?.status==='passed'?'passed':a.solids?'failed':'skipped',detail:a.solids?solidInspectionSummary(a.solids):'未完成'},{id:'connections',name:'真实连接与孔槽匹配',status:a.connections?grade(a.connections.diagnostics):'skipped',detail:a.connections?`${a.connections.validJoints.length} 个有效连接 / ${a.connections.connectedComponents.length} 个连通组件`:'未完成'},{id:'paths',name:'装配顺序与连续装入路径',status:a.paths?.status==='passed'?'passed':a.paths?.status==='skipped'||!a.paths?'skipped':'failed',detail:a.paths?.scope});
+ if(!report.diagnostics.some(d=>d.severity==='error'))await registry.emit('onWillPhysics',{revision:project.revision},project,undefined,signal)
  if(project.mechanics?.mechanisms.length){
   if(report.diagnostics.some(d=>d.severity==='error'))report.physicsSkippedReason='先修复结构、制造或装配错误，再进行机构受载检查；仍核验并保留可完成的机构构造与运动范围。';
   report.mechanismPhysics=await checkMechanismProduction(project,onProgress,signal,{skipPhysicsReason:report.physicsSkippedReason});report.diagnostics.push(...report.mechanismPhysics.diagnostics);
@@ -71,5 +82,8 @@ export async function inspectProduction(project:Project,onProgress:(text:string)
  else if(report.diagnostics.some(d=>d.severity==='error')){report.physicsSkippedReason='先修复结构、制造或装配错误，再进行重力检查；未用胶接掩盖穿模。';report.checks.push({id:'physics',name:'重力稳定性',status:'skipped',detail:report.physicsSkippedReason});}
  else{report.physics=await checkPhysics(project,{signal,onProgress:p=>onProgress(p.message)});report.diagnostics.push(...report.physics.diagnostics);report.checks.push({id:'physics',name:'重力稳定性',status:report.physics.passed?'passed':'failed'});}
  signal?.throwIfAborted();
+ if(report.physics||report.mechanismPhysics)await registry.emit('onDidPhysics',{physics:report.physics,mechanismPhysics:report.mechanismPhysics},project,undefined,signal)
+ const extra=await registry.checks(project,signal)
+ report.checks.push(...extra.checks);report.diagnostics.push(...extra.diagnostics)
  report.diagnostics=unique(report.diagnostics);report.valid=!report.diagnostics.some(d=>d.severity==='error')&&(!!report.physics?.passed||report.mechanismPhysics?.status==='passed');report.elapsedMs=performance.now()-started;return report;
 }

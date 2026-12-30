@@ -1,0 +1,14 @@
+{
+  "name": "@kaplugin/sdk",
+  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "extension.schema.json",
+    "README.md"
+  ]
+}

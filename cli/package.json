@@ -1,0 +1,18 @@
+{
+  "name": "@kaplugin/cli",
+  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "kap-ext": "./kap-ext.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "jszip": "3.10.1",
+    "ajv": "8.17.1",
+    "semver": "7.7.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

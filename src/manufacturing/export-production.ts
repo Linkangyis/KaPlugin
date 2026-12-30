@@ -10,11 +10,12 @@ import { getManufacturing, getPrintLabels, box, placementPoint, offsetArtworkPro
 import type { PrintLabel } from './print-labels';
 import {sheetAI} from './illustrator';
 import {TiffRgbTileWriter} from '../io/tiff';
-import {sheetCDR,CDR_FORMAT} from './coreldraw';
+import {sheetOutput,planFormats,extraFiles} from './path-export';
+import {registry} from '../extensions/registry';
 import { getBoardStock, getPartManufacturing, getPartStockId, getSheetManufacturing, getSheetStockId, getStockManufacturing } from './stocks';
 import {mechanismProductionDocuments} from '../io/mechanism-production-documents';
 
-export interface ProductionOptions { includeTutorial?: boolean; signal?:AbortSignal }
+export interface ProductionOptions { includeTutorial?: boolean; signal?:AbortSignal;requiredFormats?:string[] }
 export type PrintSide = 'front' | 'back';
 export type FlipAxis = 'x' | 'y';
 const TILE_PIXELS = 2048;
@@ -215,7 +216,7 @@ const stockFolder = (project: Project, stockId: string | null) => productionUses
 const stockFile = (project: Project, stockId: string | null, name: string) => [stockFolder(project, stockId), name].filter(Boolean).join('/');
 const calibrationPath = (project: Project, stockId: string | null) => stockFile(project, stockId, 'calibration.svg');
 /** Per-page source of truth: mixed-size PDF pages and corresponding CUT files use this same order. */
-export function productionSheetManifest(project: Project) {
+export function productionSheetManifest(project: Project,formats=planFormats()) {
   const layout = project.layout;
   if (!layout) return [];
   return Array.from({length: layout.sheetCount}, (_, sheet) => {
@@ -232,10 +233,10 @@ export function productionSheetManifest(project: Project) {
       settings, placements: layout.placements.filter(item => item.sheet === sheet),
       directory: stockFile(project, stockId, `sheets/${String(sheet + 1).padStart(3, '0')}`), calibration: calibrationPath(project, stockId),
       cutAI:stockFile(project,stockId,`sheets/${String(sheet+1).padStart(3,'0')}/CUT.ai`),
-      cutCDR:stockFile(project,stockId,`sheets/${String(sheet+1).padStart(3,'0')}/CUT.cdr`),
+      ...Object.fromEntries(formats.extras.map(({item})=>['cut'+item.id!.toUpperCase(),stockFile(project,stockId,`sheets/${String(sheet+1).padStart(3,'0')}/CUT.${item.id}`)])),
       frontTIFF:stockFile(project,stockId,`sheets/${String(sheet+1).padStart(3,'0')}/print-front.tif`),backTIFF:stockFile(project,stockId,`sheets/${String(sheet+1).padStart(3,'0')}/print-back.tif`),
       rasterPixels:{width:Math.ceil(settings.sheetWidth/25.4*settings.printDpi),height:Math.ceil(settings.sheetHeight/25.4*settings.printDpi)},
-      formats:{cutAI:'Adobe Illustrator 5 compatible PostScript; CUT paths only',printTIFF:'RGB 8-bit; lossless; physical page resolution',cdr:CDR_FORMAT},
+      formats:{cutAI:'Adobe Illustrator 5 compatible PostScript; CUT paths only',printTIFF:'RGB 8-bit; lossless; physical page resolution',...Object.fromEntries(formats.used.filter(v=>v.info).map(v=>[v.id,v.info]))},
       frontPDF: stockFile(project, stockId, 'print-front.pdf'), backPDF: stockFile(project, stockId, 'print-back.pdf')
     };
   });
@@ -266,10 +267,10 @@ export function stockBOM(project: Project) {
     ...productionStockUsage(project).map(stock => [stock.stockId, stock.stockName, stock.materialName, stock.materialThickness, stock.process, stock.sheetWidth, stock.sheetHeight, stock.sheetCount, stock.partCount, stock.partAreaMm2.toFixed(2), stock.purchasedAreaMm2.toFixed(2), stock.sheetNumbers.join(' / '), stock.folder || '.', stock.frontPDF, stock.backPDF])
   ].map(row => row.map(csv).join(',')).join('\r\n');
 }
-export function productionReadme(project: Project) {
+export function productionReadme(project: Project,formats=planFormats()) {
   const grouped = productionUsesStockFolders(project), stocks = productionStockUsage(project);
   const guide = stocks.map(stock => `板材「${stock.stockName}」${stock.stockId ? `（ID: ${stock.stockId}）` : '（默认板材）'}：${stock.materialName} ${stock.materialThickness} mm；${stock.sheetWidth} × ${stock.sheetHeight} mm；${stock.sheetCount} 板 / ${stock.partCount} 片。\n文件夹：${stock.folder || '根目录'}；正面 ${stock.frontPDF}；背面 ${stock.backPDF}；PDF 页 1–${stock.sheetCount} 顺序对应全局板号 ${stock.sheetNumbers.join('、')}。\n工艺：${stock.process === 'laser' ? `激光，刀缝 ${stock.settings.kerf} mm，外轮廓外扩/孔内缩 ${stock.settings.kerf / 2} mm` : '模切，刀缝补偿 0 mm'}；印刷 ${stock.settings.printDpi} dpi，出血 ${stock.settings.bleed} mm；${stock.settings.partLabels !== false ? `旁注字号 ${stock.settings.labelFontSizeMm ?? 2.5} mm` : '不印旁注编号'}；${stock.settings.duplexFlip === 'long-edge' ? '沿长边' : '沿短边'}翻纸，背面${duplexAxis(stock.settings) === 'x' ? '左右' : '上下'}翻面；校准条 ${stock.calibration}。`).join('\n\n');
-  return `${project.name} — 生产文件\n\n${guide}\n\n${grouped ? '每种板材已放入独立文件夹，含各自的正反面PDF、刀线、预览图、BOM、参数及校准条。根目录不另生成混合板材PDF。' : '本工程仅使用默认板材，生产文件保留在根目录。'}stock-index.json / stock-index.csv 按板材 ID 列出名称、厚度、工艺、文件夹与页数；stock-BOM.csv 汇总用量。\n每组 print-front.pdf / print-back.pdf 正反面页序一一对应，页面为该板材的真实毫米尺寸。按100%实际大小打印，关闭“适应纸张”；使用该板材的dpi、出血、套准与翻纸方式。文件已处理背面方向，不要在打印驱动中再次镜像。正式印刷不含红色刀线。\n零件编号印于外侧留白，与说明书及 BOM 同码，不覆盖图案或出血。print-labels.json 记录逐片正反面毫米位置、板材 ID 与背翻轴；旁注不是刀线，也不写入单件贴图。\n\n各组 sheets/NNN/CUT.svg、CUT.dxf、CUT.ai、CUT.cdr 的 NNN 是全工程板号，可由 manifest.json 的 sheets 查到该组PDF localPage。仅将 CUT 图层用于切割；SVG 的 REGISTRATION 图层是套准标记。DXF为毫米、Y向上；SVG/印刷为左上原点、Y向下。CUT.ai 为 Adobe Illustrator 5 兼容 PostScript 可编辑矢量文件，1:1板幅、0.01mm红色闭合CUT刀线，不含旁注、套准线或板框。激光模式已补偿刀缝，不要再次补偿。\n每板 print-front.tif / print-back.tif 是与正式PDF使用同一生产像素的RGB 8位无损TIFF，包含该板材DPI、真实物理板幅、出血、旁注与套准；背面已经翻面，不要再次镜像。TIF按块无损压缩，无需外部转换程序。print-*-preview.png 仍是缩略检查图，不能代替正式PDF/TIF。\nCUT.cdr 由内置 ccx-writer-ts 转换器离线生成，为 CorelDRAW 兼容的 RIFF/CDRX（32位 CMX/CCX 交换格式），不是现代原生 CDR 文档。包含真实板幅、0.01mm红色闭合CUT刀线与已补偿孔洞，不含文字、套准标记或印刷图案。无需安装转换软件；激光软件只使用CUT层并按100%尺寸导入，不要再次补偿刀缝。\n各组 calibration.svg 仅适用于所属板材，不能混用；校准文件说明了是否需要施加激光刀缝补偿。\nproject.kaproj 是可重开工程；project.json 含完整工程和排版。builtin-materials.json 记录扫描材质的来源、许可与文件摘要；materials/polyhaven/ 保存原始图与许可，粗糙度仅用于三维显示；法线默认只用于三维，明确开启印刷明暗后才烘焙进PDF/TIF。\nBOM.csv 区分每片的实体板材与外观材质；stock-BOM.csv 是板材用量。manufacturing.json / manifest.json 的顶层 settingsScope 指明默认参数，生产以每组制造参数及 sheets 记录为准。physics-report.json 与 production-checks.json 保存本次预检；manifest.json 记录文件摘要。\n\n每种板材的首板均需按100%打印并实测尺寸、套准和试插配合后再批量复制。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`;
+  return `${project.name} — 生产文件\n\n${guide}\n\n${grouped ? '每种板材已放入独立文件夹，含各自的正反面PDF、刀线、预览图、BOM、参数及校准条。根目录不另生成混合板材PDF。' : '本工程仅使用默认板材，生产文件保留在根目录。'}stock-index.json / stock-index.csv 按板材 ID 列出名称、厚度、工艺、文件夹与页数；stock-BOM.csv 汇总用量。\n每组 print-front.pdf / print-back.pdf 正反面页序一一对应，页面为该板材的真实毫米尺寸。按100%实际大小打印，关闭“适应纸张”；使用该板材的dpi、出血、套准与翻纸方式。文件已处理背面方向，不要在打印驱动中再次镜像。正式印刷不含红色刀线。\n零件编号印于外侧留白，与说明书及 BOM 同码，不覆盖图案或出血。print-labels.json 记录逐片正反面毫米位置、板材 ID 与背翻轴；旁注不是刀线，也不写入单件贴图。\n\n各组 sheets/NNN/${formats.used.map(v=>'CUT.'+v.id).join('、')} 的 NNN 是全工程板号，可由 manifest.json 的 sheets 查到该组PDF localPage。仅将 CUT 图层用于切割；SVG 的 REGISTRATION 图层是套准标记。DXF为毫米、Y向上；SVG/印刷为左上原点、Y向下。CUT.ai 为 Adobe Illustrator 5 兼容 PostScript 可编辑矢量文件，1:1板幅、0.01mm红色闭合CUT刀线，不含旁注、套准线或板框。激光模式已补偿刀缝，不要再次补偿。\n每板 print-front.tif / print-back.tif 是与正式PDF使用同一生产像素的RGB 8位无损TIFF，包含该板材DPI、真实物理板幅、出血、旁注与套准；背面已经翻面，不要再次镜像。TIF按块无损压缩，无需外部转换程序。print-*-preview.png 仍是缩略检查图，不能代替正式PDF/TIF。\n${formats.extras.map(v=>v.item.title+' · '+v.ext.id+' '+v.ext.manifest.version).join('、')}\n${formats.missing.length?'未生成格式 '+formats.missing.map(v=>v.id+' ('+v.reason+')').join('、'):''}\n各组 calibration.svg 仅适用于所属板材，不能混用；校准文件说明了是否需要施加激光刀缝补偿。\nproject.kaproj 是可重开工程；project.json 含完整工程和排版。builtin-materials.json 记录扫描材质的来源、许可与文件摘要；materials/polyhaven/ 保存原始图与许可，粗糙度仅用于三维显示；法线默认只用于三维，明确开启印刷明暗后才烘焙进PDF/TIF。\nBOM.csv 区分每片的实体板材与外观材质；stock-BOM.csv 是板材用量。manufacturing.json / manifest.json 的顶层 settingsScope 指明默认参数，生产以每组制造参数及 sheets 记录为准。physics-report.json 与 production-checks.json 保存本次预检；manifest.json 记录文件摘要。\n\n每种板材的首板均需按100%打印并实测尺寸、套准和试插配合后再批量复制。本导出为RGB印刷文件；承印方若要求CMYK/专色/ICC，应按其印前流程处理。\n`;
 }
 /** Text label locations must use the flip and typography of their own sheet. */
 export function productionPrintLabels(project: Project, labels: PrintLabel[]) {
@@ -291,6 +292,9 @@ export function productionPrintLabels(project: Project, labels: PrintLabel[]) {
 export async function exportProduction(source: Project, options: ProductionOptions = {}, onProgress: (text: string, ratio?: number) => void = () => {}): Promise<{ blob: Blob; manifest: Record<string, unknown>; diagnostics: Diagnostic[] }> {
   const observer=onProgress;onProgress=(message,ratio)=>{options.signal?.throwIfAborted();observer(message,ratio);};options.signal?.throwIfAborted();
   const project=structuredClone(source);
+  const formats=planFormats(options.requiredFormats)
+  registry.leases++
+  try{
   onProgress('准备生产资源包'); await yieldTask();
   const preflight=await inspectProduction(project,message=>onProgress(message),memoryDiagnostics(project),options.signal),diagnostics=preflight.diagnostics;
   if(!preflight.valid)throw new EditorError(preflight.physics&&!preflight.physics.passed?'PHYSICS_FAILED':'PRODUCTION_PREFLIGHT_FAILED','完整生产预检未通过，未生成生产包',{preflight,physics:preflight.physics,diagnostics});
@@ -300,8 +304,9 @@ export async function exportProduction(source: Project, options: ProductionOptio
   const settings = getManufacturing(project), zip = new JSZip(), files: { path: string; bytes: number; sha256: string }[] = [];
   const labelPlan = getPrintLabels(project, layout);
   if (labelPlan.diagnostics.some(item => item.severity === 'error')) throw new EditorError('PRODUCTION_PREFLIGHT_FAILED', '零件旁注编号无法安全放置，未生成生产包', { diagnostics: labelPlan.diagnostics });
-  const printLabels = productionPrintLabels(project, labelPlan.labels), sheets = productionSheetManifest(project), stocks = productionStockUsage(project), grouped = productionUsesStockFolders(project);
+  const printLabels = productionPrintLabels(project, labelPlan.labels), sheets = productionSheetManifest(project,formats), stocks = productionStockUsage(project), grouped = productionUsesStockFolders(project);
   const addFile = async (path: string, content: Blob | string | Uint8Array) => {
+    if(files.some(v=>v.path.toLowerCase()===path.toLowerCase()))throw new EditorError('DUPLICATE_FILE','生产文件名冲突 '+path)
     const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content instanceof Blob ? new Uint8Array(await content.arrayBuffer()) : content;
     const hash = await crypto.subtle.digest('SHA-256', bytes as BufferSource); const sha256 = [...new Uint8Array(hash)].map(n => n.toString(16).padStart(2, '0')).join('');
     zip.file(path, bytes); files.push({ path, bytes: bytes.byteLength, sha256 });
@@ -335,8 +340,11 @@ export async function exportProduction(source: Project, options: ProductionOptio
     const prefix = sheets[sheet].directory;
     await addFile(`${prefix}/CUT.svg`, sheetSVG(project, layout, sheet)); await addFile(`${prefix}/CUT.dxf`, sheetDXF(project, layout, sheet));
     await addFile(`${prefix}/CUT.ai`,sheetAI(project,layout,sheet));
-    onProgress(`转换 CDR 刀线 ${sheet+1}/${layout.sheetCount}`,sheet/layout.sheetCount);await yieldTask();
-    await addFile(`${prefix}/CUT.cdr`,await sheetCDR(project,layout,sheet));
+    for(const {item} of formats.extras){
+      onProgress('转换 '+item.id+' 刀线 '+(sheet+1)+'/'+layout.sheetCount,sheet/layout.sheetCount)
+      await addFile(prefix+'/CUT.'+item.id,await sheetOutput(project,layout,sheet,item.id!,options.signal))
+    }
+    await extraFiles(project,'sheet',prefix+'/',{sheet,stockId:sheets[sheet].stockId},addFile,options.signal)
     onProgress(`生成切割文件 ${sheet + 1}/${layout.sheetCount}`, (sheet + 1) / layout.sheetCount); await yieldTask();
   }
   for (const stock of stocks) {
@@ -346,25 +354,28 @@ export async function exportProduction(source: Project, options: ProductionOptio
       await addFile(stock.bom, bom({...project, parts: project.parts.filter(part => getPartStockId(part) === stock.stockId)}));
       await addFile(stock.manufacturing, JSON.stringify({stockId: stock.stockId, stockName: stock.stockName, ...stock.settings, settings: stock.settings, sheets: stockSheets, partIds: stock.partIds}, null, 2));
     }
+    await extraFiles(project,'stock',stock.folder?stock.folder+'/':'',{stockId:stock.stockId},addFile,options.signal)
     await addFile(stock.calibration, calibrationSVG(project, stock.stockId));
     // Each physical stock owns its own PDFs; never allocate a second combined
     // document or leave operators guessing which material a page is intended for.
     await addFile(stock.frontPDF, await renderPrintPDF(project, labelPlan.labels, 'front', indices, addFile, (message, ratio) => onProgress(`${stock.stockName} · ${message}`, ratio)));
     await addFile(stock.backPDF, await renderPrintPDF(project, labelPlan.labels, 'back', indices, addFile, (message, ratio) => onProgress(`${stock.stockName} · ${message}`, ratio)));
   }
+  await extraFiles(project,'project','',{},addFile,options.signal)
   if (options.includeTutorial !== false) {
+    await extraFiles(project,'tutorial','tutorial/',{steps:project.steps},addFile,options.signal)
     const tutorial = await generateTutorial(project, {}, (progress, message) => onProgress(`装配教程 · ${message || '生成中'}`, progress));
     await addFile('tutorial/assembly.html', tutorial.html); await addFile('tutorial/assembly.pdf', tutorial.pdf);
   }
   onProgress('生成生产资源包清单'); await yieldTask();
   const axis = duplexAxis(settings);
-  await addFile('README.txt', productionReadme(project));
+  await addFile('README.txt', productionReadme(project,formats));
   const manifest: Record<string, unknown> = {
     format: 'kaplugin-production', version: 1, createdAt: new Date().toISOString(), projectId: project.id, projectRevision: project.revision,
     units: 'mm', process: new Set(stocks.map(stock => stock.process)).size > 1 ? 'mixed' : stocks[0]?.process ?? settings.process, settings, settingsScope: 'default-stock', stocks, sheets, layout, sheetCount: layout.sheetCount, partCount: project.parts.length,productionChecks:preflight.checks,
     physics:mechanismPhysics?{engine:'Board contact dynamics',mode:'free-ground',status:mechanismPhysics.status,sourceDigest:mechanismPhysics.sourceDigest,sourcePartIds:mechanismPhysics.sourcePartIds,scope:mechanismPhysics.scope,mechanisms:mechanismPhysics.checks.map(item=>({mechanismId:item.mechanismId,requiredInputTurns:item.requiredInputTurns,status:item.physics?.status,materialStrength:item.physics?.materialStrength,constructionReport:`${mechanismDirectory(item.mechanismId)}/construction-report.json`,physicsReport:`${mechanismDirectory(item.mechanismId)}/loaded-physics-report.json`})),report:'physics-report.json'}:{engine:physics!.engine,engineVersion:physics!.engineVersion,status:physics!.status,settings:physics!.settings,rigidBodyCount:physics!.rigidBodyCount,gluedAssemblies:physics!.assemblies.length,support:physics!.support,maxDisplacementMm:physics!.maxDisplacementMm,maxDropMm:physics!.maxDropMm,maxRotationDeg:physics!.maxRotationDeg,report:'physics-report.json'},
     printing: { settingsScope: 'default-stock; use sheets for page parameters', perSheet: true, widthMm: settings.sheetWidth, heightMm: settings.sheetHeight, dpi: settings.printDpi, colorSpace: 'RGB', tiff:{perSheet:true,bitsPerSample:8,lossless:true,compression:'Deflate when available',dpiMetadata:'actual pixel count divided by physical sheet size'}, origin: 'top-left', yAxis: 'down', duplexFlip: settings.duplexFlip, backFlipAxis: axis, backArtworkOrientation: 'physical-negative-Z-outward-view', clipping: 'outer+bleed, holes-bleed', containsCutLines: false, partLabels: { enabled: printLabels.enabled, fontSizeMm: printLabels.fontSizeMm, placement: printLabels.placement, textOrientation: printLabels.textOrientation, count: printLabels.labels.length, report: 'print-labels.json' }, registrationMarks: settings.registrationMarks, registrationPointsMm: settings.registrationMarks ? markPositions(settings) : [], tilePixels: TILE_PIXELS, tileOverlapPixels: TILE_OVERLAP_PIXELS, previewIsProduction: false },
-    cutting: { formats:['svg','dxf','ai','cdr'], aiFormat:'Adobe Illustrator 5 compatible PostScript', cdr:CDR_FORMAT, nativeCDR:false, settingsScope: 'default-stock; use sheets for cutting parameters', perSheet: true, units: 'mm', cutLayer: 'CUT', kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0, outerDirection: 'outward', holeDirection: 'inward' },
+    cutting: { formats:formats.used.map(v=>v.id),providers:formats.used,missing:formats.missing,aiFormat:'Adobe Illustrator 5 compatible PostScript',...Object.fromEntries(formats.used.filter(v=>v.info).map(v=>[v.id,v.info])), settingsScope: 'default-stock; use sheets for cutting parameters', perSheet: true, units: 'mm', cutLayer: 'CUT', kerfMm: settings.process === 'laser' ? settings.kerf : 0, profileOffsetMm: settings.process === 'laser' ? settings.kerf / 2 : 0, outerDirection: 'outward', holeDirection: 'inward' },
     diagnostics, files
   };
   zip.file('manifest.json', JSON.stringify(manifest, null, 2)); onProgress('封装生产 ZIP 0%', 0); await yieldTask();
@@ -372,4 +383,5 @@ export async function exportProduction(source: Project, options: ProductionOptio
   const blob = await zipBlob(zip, metadata => { const percent = Math.floor(metadata.percent); if (percent !== previousPercent) { previousPercent = percent; onProgress(`封装生产 ZIP ${percent}%`, metadata.percent / 100); } });
   onProgress('封装生产 ZIP 100%', 1);
   return { blob, manifest, diagnostics };
+  }finally{registry.leases--}
 }

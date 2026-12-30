@@ -4,6 +4,7 @@ package desktop
 
 import (
 	"errors"
+	"kaplugineditor/internal/filestore"
 	"path/filepath"
 	"strings"
 )
@@ -19,6 +20,9 @@ func validateSaveName(name string) error {
 	}
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".zip", ".json", ".png", ".jpg", ".jpeg", ".webp", ".kaproj", ".svg", ".glb", ".csv", ".html", ".pdf", ".dxf", ".ai", ".cdr", ".tif", ".tiff", ".mp4":
+		return nil
+	}
+	if filestore.ExtensionFormat(name) {
 		return nil
 	}
 	return errors.New("不支持的导出类型")

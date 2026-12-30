@@ -16,7 +16,8 @@ for(const name of ['physics-contact-fix.md','physics-contact-validation.json','p
 for(const name of ['production-art-files.md','production-art-files-validation.json','idle-memory.md','idle-memory-validation.json','normal-maps.md','multiple-stocks.md','image-export.md','diagnostic-logs.md','large-geometry-validation.md','webview-crash-diagnostics.json','real-materials.md','battlefield-materials.md','video-export.md','video-native-acceptance.json','user-guide.md','production-workflow.md','mcp-workflow.md','mcp-tool-index.md','desktop.md','production-exports.md','export-save-acceptance.json','production-preflight.md','production-preflight-acceptance.json','physics-check.md','physics-compound-validation.json','physics-production-audit.md','physics-production-audit.json','core-api.md','render-api.md','reference-integrity.json','acceptance-report.md']){try{await fs.copyFile(path.join(root,'docs',name),path.join(destination,'docs',name));}catch(e){if(e.code!=='ENOENT')throw e;}}
 try{await fs.copyFile(path.join(root,'README.md'),path.join(destination,'README.md'));}catch(e){if(e.code!=='ENOENT')throw e;}
 await fs.cp(path.join(root,'examples'),path.join(destination,'examples'),{recursive:true,force:true});
-for(const name of ['LICENSE','LICENSING.md','CHANGELOG.md','docs/README.md','docs/getting-started.md','docs/development.md','docs/mcp.md','docs/images','docs/releases','docs/mixed-stock-house.kaproj','docs/gear-prototype-calibration.md','assets/branding/sizes/icon-128.png']){
+execFileSync(process.execPath,['scripts/package-examples.mjs',path.join(destination,'examples','packages')],{cwd:root,windowsHide:true});
+for(const name of ['sdk','cli','docs/extensions','LICENSE','LICENSING.md','CHANGELOG.md','docs/README.md','docs/getting-started.md','docs/development.md','docs/mcp.md','docs/images','docs/releases','docs/mixed-stock-house.kaproj','docs/gear-prototype-calibration.md','assets/branding/sizes/icon-128.png']){
   await fs.cp(path.join(root,name),path.join(destination,name),{recursive:true,force:true});
 }
 const lock=JSON.parse(await fs.readFile(path.join(root,'package-lock.json'),'utf8')),notices=[];
@@ -31,8 +32,7 @@ for(const [relative,info]of Object.entries(lock.packages||{})){
 }
 await fs.writeFile(path.join(destination,'THIRD_PARTY_NOTICES.md'),'# Third-party front-end dependencies\n\n'+notices.map(n=>`- ${n.name} ${n.version} — ${n.license}${n.files.length?'; '+n.files.join(', '):''}`).join('\n')+'\n\nPoly Haven texture assets — CC0-1.0. Original asset maps are bundled offline; source authors, URLs and checksums are in static/materials/polyhaven/sources.json, with license details in static/materials/polyhaven/LICENSE.txt. No endorsement by Poly Haven is implied.\n\nNative dependency notices are in licenses/.\n');
 const catalog=JSON.parse(await fs.readFile(path.join(destination,'static','tool-catalog.json'),'utf8'));
-await fs.cp(path.join(root,'src/vendor/ccx-writer'),path.join(destination,'licenses/frontend/ccx-writer-ts'),{recursive:true,force:true});
-await fs.appendFile(path.join(destination,'THIRD_PARTY_NOTICES.md'),'\nccx-writer-ts 0.2.0 — AGPL-3.0-or-later, derived from UniConvertor / Ihor E. Novikov and SharkFoto. Original and browser-adapted source, LICENSE, NOTICE and provenance are in licenses/frontend/ccx-writer-ts/. Original editor code: MIT. The application integrating this converter is distributed under AGPL-3.0-or-later. See LICENSING.md. Application build source is included in source/KaPluginEditor-source.zip.\n');
+await fs.appendFile(path.join(destination,'THIRD_PARTY_NOTICES.md'),'\nOptional extensions are distributed separately. See LICENSING.md.\n');
 const sourceBundle=await packageSource(root,destination);
 const command=portable?String.raw`C:\KaPluginEditor\KaPluginEditor.exe`:path.join(destination,'KaPluginEditor.exe');
 await fs.writeFile(path.join(destination,'mcp-config.toml'),`[mcp_servers.kaplugin_editor]\ncommand = '${command}'\nargs = ['--mcp']\n`);

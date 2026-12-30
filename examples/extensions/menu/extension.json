@@ -1,0 +1,62 @@
+{
+  "id": "examples.menu",
+  "name": "菜单与工具窗",
+  "version": "1.0.0",
+  "license": "MIT",
+  "publisher": "KaPlugin",
+  "engines": {
+    "kaplugin": "^0.2.0",
+    "api": "^1.0.0"
+  },
+  "main": "dist/extension.js",
+  "activationEvents": [
+    "onCommand:open"
+  ],
+  "permissions": [
+    "ui.contribute",
+    "ui.webview",
+    "storage"
+  ],
+  "contributes": {
+    "menus": [
+      {
+        "command": "open",
+        "location": "menubar.parts",
+        "submenu": [
+          "示例工具",
+          "工作区"
+        ]
+      },
+      {
+        "command": "open",
+        "location": "context.viewport3d"
+      },
+      {
+        "command": "open",
+        "location": "statusBar",
+        "id": "count",
+        "title": "扩展示例"
+      }
+    ],
+    "views": [
+      {
+        "id": "welcome",
+        "title": "扩展示例",
+        "location": "dialog",
+        "html": "view.html"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "open",
+        "key": "Ctrl+Alt+K"
+      }
+    ],
+    "commands": [
+      {
+        "id": "open",
+        "title": "菜单与工具窗"
+      }
+    ]
+  }
+}

@@ -44,6 +44,9 @@ func id() string {
 }
 func Mime(name string) (string, error) {
 	m := mimeTypes[strings.ToLower(filepath.Ext(name))]
+	if m == "" && ExtensionFormat(name) {
+		return "application/octet-stream", nil
+	}
 	if m == "" {
 		return "", fail("UNSUPPORTED_FILE", "不支持该文件类型")
 	}

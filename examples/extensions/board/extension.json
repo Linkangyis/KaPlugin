@@ -1,0 +1,53 @@
+{
+  "id": "examples.board",
+  "name": "参数化底板",
+  "version": "1.0.0",
+  "license": "MIT",
+  "publisher": "KaPlugin",
+  "engines": {
+    "kaplugin": "^0.2.0",
+    "api": "^1.0.0"
+  },
+  "main": "dist/extension.js",
+  "activationEvents": [
+    "onCommand:build"
+  ],
+  "permissions": [
+    "ui.contribute",
+    "project.read",
+    "project.write"
+  ],
+  "contributes": {
+    "menus": [
+      {
+        "command": "build",
+        "location": "menubar.parts",
+        "when": "project.active",
+        "after": "connect-pair"
+      },
+      {
+        "command": "build",
+        "location": "context.parts"
+      },
+      {
+        "command": "build",
+        "location": "toolbar.top",
+        "icon": "box"
+      }
+    ],
+    "configuration": [
+      {
+        "id": "width",
+        "type": "number",
+        "title": "板宽 mm",
+        "default": 120
+      }
+    ],
+    "commands": [
+      {
+        "id": "build",
+        "title": "参数化底板"
+      }
+    ]
+  }
+}

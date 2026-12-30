@@ -73,7 +73,9 @@ document.querySelector('.right-tabs [data-right="production"]')!.insertAdjacentH
 document.querySelector('.left-panel .panel-tabs')!.insertAdjacentHTML('beforeend','<button data-left="mechanics">轴系</button>');
 document.querySelector('.viewport-bottom')!.insertAdjacentHTML('beforeend','<label title="青：分度；紫：基圆；橙：齿顶；灰：齿根；绿：轴线；粉：中心距与名义啮合区"><input type="checkbox" id="show-mechanism-guides">机构辅助</label><button data-action="mechanism-graph">传动图</button>');
 document.querySelector('.viewport-bottom')!.insertAdjacentHTML('afterbegin','<button data-action="mechanism-reset" id="mechanism-reset" hidden>退出运转预览</button>');
-const menus=installMenus(document.querySelector<HTMLElement>('.menu-bar')!);
+import {workbench} from './extensions/workbench'
+import {registry as extensions} from './extensions/registry'
+let menus=installMenus(document.querySelector<HTMLElement>('.menu-bar')!);
 installFloatingDialog($('form-dialog') as HTMLDialogElement);
 setWindowState();installEditorIcons();
 window.addEventListener('kap-host-window-state',event=>setWindowState((event as CustomEvent).detail));
@@ -154,7 +156,20 @@ function execute(name:string,args:Record<string,any>={},source='ui',guard?:()=>b
     ioBusy=service.isExternal(name);if(ioBusy){playbackClock?.reset();$('action-status').textContent='正在处理…';}
     const beforeRevision=state.projects.find(p=>p.id===captured.projectId)?.revision;
     if(name==='kap_edit_stage')$('action-status').textContent='正在制作 · '+captured.label;
+    const eventName=({kap_project_save:'SaveProject',kap_project_close:'CloseProject',kap_project_import_data:'OpenProject',kap_project_create:'OpenProject',kap_load_example:'OpenProject',kap_physics_check:'Physics'} as Record<string,string>)[name]||(name.startsWith('kap_export_')&&!name.endsWith('_status')&&!name.endsWith('_cancel')?'Export':'')
+    const event={command:name,projectId:captured.projectId,revision:beforeRevision}
+    const observe=extensions.installed.size>0&&logged&&!name.startsWith('kap_ext')&&!name.startsWith('kap_export_formats')
+    if(observe){
+      await extensions.emit('onWillCommand',event)
+      if(eventName&&eventName!=='Export')await extensions.emit('onWill'+eventName,event)
+    }
     const result=await service.execute(name,captured),current=project();
+    if(observe){
+      const change={...event,projectId:result?.projectId||captured.projectId,revision:result?.revision}
+      void extensions.emit('onDidCommand',change)
+      if(eventName&&eventName!=='Export')void extensions.emit('onDid'+eventName,eventName==='Physics'?{...change,physics:result.physics}:change)
+      if(/mechanism|gear|shaft/.test(name))void extensions.emit('onDidChangeMechanism',change)
+    }
     if(name==='kap_project_close'&&typeof captured.projectId==='string'){invalidateMechanismRuntimeCache(captured.projectId);folderTree.forget(captured.projectId);}
     const changed=typeof result?.revision==='number'&&result.revision!==beforeRevision;
     if(source==='mcp'&&!service.catalog.find(tool=>tool.name===name)?.annotations?.readOnlyHint&&current&&current.id===result?.projectId&&(changed||name==='kap_project_activate')){
@@ -305,7 +320,7 @@ function renderProperties(){textureCleanup?.();textureCleanup=null;const p=proje
   if(rightTab==='texture'){html='<div id="texture-panel-host"></div>'; }
   if(rightTab==='material'){const m=p.materials.find(m=>m.id===(inspectedMaterial||part?.materialId))||p.materials[0];html=`<div id="material-library-host"></div><h3>正反面与切边</h3><select id="material-inspect">${p.materials.map(x=>`<option value="${x.id}" ${x.id===m?.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`+(m?`<form data-form="material" data-id="${m.id}"><div class="form-grid">${field('材质名称','name',m.name,'text')}${select('纹理类型','type',m.type,[['paper','纯色卡纸'],['wood','木纹'],['brick','砖墙'],['plaster','灰泥'],['stone','铺石'],['roof','屋架'],['tile','屋瓦'],['image','印刷图片']])}${field('正面基色','color',m.color,'color')}${field('背面纸色','backColor',m.backColor,'color')}${field('切边颜色','edgeColor',m.edgeColor,'color')}${field('正面粗糙度','roughness',m.roughness)}${field('正面金属度','metalness',m.metalness??0)}${field('背面粗糙度','backRoughness',m.backRoughness??m.roughness)}${field('背面金属度','backMetalness',m.backMetalness??m.metalness??0)}${select('正面印刷图','textureAssetId',m.textureAssetId||'',[['','无'],...p.assets.map(a=>[a.id,a.name] as [string,string])])}${select('背面印刷图','backTextureAssetId',m.backTextureAssetId||'',[['','无'],...p.assets.map(a=>[a.id,a.name] as [string,string])])}${field('UV X 倍率','u',m.textureScale[0])}${field('UV Y 倍率','v',m.textureScale[1])}${field('UV 旋转 °','textureRotation',m.textureRotation)}</div><div class="form-actions"><button class="primary" type="submit">应用材质</button><button type="button" data-action="assign-material" data-id="${m.id}">赋予所选</button><button type="button" data-action="import-image">导入图片</button><button type="button" data-action="delete-material" data-id="${m.id}">删除材质</button></div></form>`:'');}
   if(rightTab==='step'){const s=p.steps.find(s=>s.id===state.playback.stepId)||p.steps[0];html=`<h3>装配步骤 <button data-action="add-step">＋</button></h3>`+(s?`<form data-form="step" data-id="${s.id}"><div class="form-grid">${field('步骤名称','name',s.name,'text')}${field('时长 s','duration',s.duration)}${vector('装入前偏移方向','d',s.direction)}${field('移开距离 mm','distance',s.distance)}${select('教程镜头','cameraId',s.cameraId||'',[['','自动镜头'],...p.cameras.map(c=>[c.id,c.name] as [string,string])])}${textarea('装配说明','notes',s.notes)}</div><h4>本步新增零件</h4><div class="check-list">${p.parts.map(part=>`<label><input type="checkbox" name="parts" value="${part.id}" ${s.partIds.includes(part.id)?'checked':''}>${esc(part.code)} ${esc(part.name)}</label>`).join('')}</div><div class="form-actions"><button class="primary" type="submit">应用步骤</button><button type="button" data-action="delete-step" data-id="${s.id}">删除步骤</button></div></form>`:'<div class="empty-panel">将模块或零件组织成装配顺序</div>');}
-  if(rightTab==='production'){const stockId=selectedStock(p),m=getStockManufacturing(p,stockId);html=`<h3>生产板材</h3>${stockManagerHTML(p,stockId,state.selection.length)}<h4>当前板材的制造参数</h4><form data-form="production" data-stock-id="${esc(stockId??'')}"><div class="form-grid">${select('工艺','process',m.process,[['die-cut','印刷裱板 + 模切'],['laser','印刷板材 / 木板 + 激光']])}${field('板材名称','materialName',m.materialName,'text')}${field('实测板厚 mm','materialThickness',m.materialThickness)}${field('配合间隙 mm','fitClearance',m.fitClearance)}${field('板材宽 mm','sheetWidth',m.sheetWidth)}${field('板材高 mm','sheetHeight',m.sheetHeight)}${field('安全边距 mm','margin',m.margin)}${field('零件间距 mm','spacing',m.spacing)}${field('印刷出血 mm','bleed',m.bleed)}${field('激光刀缝 mm','kerf',m.kerf)}${field('最小特征 mm','minFeature',m.minFeature)}${field('最小桥宽 mm','minBridge',m.minBridge)}${field('印刷 DPI','printDpi',m.printDpi)}${field('旁注编号字号 mm','labelFontSizeMm',m.labelFontSizeMm??2.5)}${select('双面翻转','duplexFlip',m.duplexFlip,[['long-edge','长边翻转'],['short-edge','短边翻转']])}</div><div class="checkbox-row"><label><input name="registrationMarks" type="checkbox" ${m.registrationMarks?'checked':''}>套准标记</label><label><input name="allowRotation" type="checkbox" ${m.allowRotation?'checked':''}>允许旋转拼板</label><label><input name="partLabels" type="checkbox" ${m.partLabels!==false?'checked':''}>印刷旁注编号</label></div><p class="inline-note">编号印在零件旁的留白处，与说明书一致。正反面均标注，不覆盖图案；自动拼板会预留编号空间。</p><button class="primary" type="submit">应用板材参数并同步板厚</button></form><h4>工厂文件</h4><div class="form-actions"><button data-action="pack">自动拼板</button><button data-action="layout-preview">查看拼板</button><button data-action="layout-edit">调整位置</button><button data-action="preflight">生产前检查</button><button data-action="calibration">试插条</button><button data-action="export-sheet">导出单板刀线…</button></div><p class="inline-note">${p.layout?`${p.layout.sheetCount} 张板材 / ${p.layout.placements.length} 个零件`:'尚未拼板'}。按板材 ID 分目录输出正反 PDF；每板附 AI/CDR/SVG/DXF 刀线及正反 TIFF，另有 BOM，另附整套说明书。</p><button class="primary full" data-action="production-export">导出整套生产 ZIP</button>${physicsSettingsHTML(p)}`;}
+  if(rightTab==='production'){const stockId=selectedStock(p),m=getStockManufacturing(p,stockId);html=`<h3>生产板材</h3>${stockManagerHTML(p,stockId,state.selection.length)}<h4>当前板材的制造参数</h4><form data-form="production" data-stock-id="${esc(stockId??'')}"><div class="form-grid">${select('工艺','process',m.process,[['die-cut','印刷裱板 + 模切'],['laser','印刷板材 / 木板 + 激光']])}${field('板材名称','materialName',m.materialName,'text')}${field('实测板厚 mm','materialThickness',m.materialThickness)}${field('配合间隙 mm','fitClearance',m.fitClearance)}${field('板材宽 mm','sheetWidth',m.sheetWidth)}${field('板材高 mm','sheetHeight',m.sheetHeight)}${field('安全边距 mm','margin',m.margin)}${field('零件间距 mm','spacing',m.spacing)}${field('印刷出血 mm','bleed',m.bleed)}${field('激光刀缝 mm','kerf',m.kerf)}${field('最小特征 mm','minFeature',m.minFeature)}${field('最小桥宽 mm','minBridge',m.minBridge)}${field('印刷 DPI','printDpi',m.printDpi)}${field('旁注编号字号 mm','labelFontSizeMm',m.labelFontSizeMm??2.5)}${select('双面翻转','duplexFlip',m.duplexFlip,[['long-edge','长边翻转'],['short-edge','短边翻转']])}</div><div class="checkbox-row"><label><input name="registrationMarks" type="checkbox" ${m.registrationMarks?'checked':''}>套准标记</label><label><input name="allowRotation" type="checkbox" ${m.allowRotation?'checked':''}>允许旋转拼板</label><label><input name="partLabels" type="checkbox" ${m.partLabels!==false?'checked':''}>印刷旁注编号</label></div><p class="inline-note">编号印在零件旁的留白处，与说明书一致。正反面均标注，不覆盖图案；自动拼板会预留编号空间。</p><button class="primary" type="submit">应用板材参数并同步板厚</button></form><h4>工厂文件</h4><div class="form-actions"><button data-action="pack">自动拼板</button><button data-action="layout-preview">查看拼板</button><button data-action="layout-edit">调整位置</button><button data-action="preflight">生产前检查</button><button data-action="calibration">试插条</button><button data-action="export-sheet">导出单板刀线…</button></div><p class="inline-note">${p.layout?`${p.layout.sheetCount} 张板材 / ${p.layout.placements.length} 个零件`:'尚未拼板'}。按板材 ID 分目录输出正反 PDF；每板附 ${extensions.formats(false,'sheet').map(v=>esc(v.id.toUpperCase())).join('/')} 刀线及正反 TIFF，另有 BOM，另附整套说明书。</p><button class="primary full" data-action="production-export">导出整套生产 ZIP</button>${physicsSettingsHTML(p)}`;}
   if(rightTab==='project')html=`<h3>工程设置</h3><form data-form="project"><div class="form-grid">${field('工程名称','name',p.name,'text')}${field('默认板厚 mm','defaultThickness',p.settings.defaultThickness)}${field('默认间隙 mm','clearance',p.settings.clearance)}${field('网格步长 mm','gridSize',p.settings.gridSize)}${field('背景颜色','background',p.settings.background,'color')}</div><div class="form-actions"><button class="primary" type="submit">应用设置</button><button type="button" data-action="validate">校验工程</button></div></form><p class="inline-note">工程 ID ${esc(p.id)}<br>版本 ${p.revision}<br>${p.parts.length} 零件 / ${p.modules.length} 模块 / ${p.steps.length} 步骤<br>默认参数仅影响随后创建的零件。</p><div class="form-actions"><button data-action="save">保存工程包</button><button data-action="save-json">导出 JSON</button></div>`;
   $('properties').innerHTML=html;if(rightTab==='texture'){textureCleanup=mountTexturePanel($('texture-panel-host'),{project:p,part,execute:(name,args)=>run(name,args),showPreview:(title,html)=>showOutput(title,html,820,'preview')});}
   if(rightTab==='material')textureCleanup=mountMaterialLibrary($('material-library-host'),{project:p,partIds:state.selection,side:'both',execute:(name,args)=>{if(name==='kap_material_preset_apply')inspectedMaterial='';return run(name,args);}});
@@ -376,6 +391,7 @@ async function closeProject(projectId:string){
   if(confirmed)pendingAskCancel?.();
 }
 async function action(name:string,id?:string){const p=project(),part=selected();menus.closeAll();
+  if(name.startsWith('ext-')||name.startsWith('ext:')){await extUI.invoke(name);return}
   if(name==='app-paths'){openPathSettings();return;}
   if(pendingAskCancel&&desktopPanelsEnabled()&&!['diagnostic-logs','local-tools','help','mechanism-graph'].includes(name)){
     if(focusPanel('form')||focusPanel('small-form')||focusPanel('video'))return;
@@ -401,7 +417,7 @@ async function action(name:string,id?:string){const p=project(),part=selected();
   if(['open','import-svg','import-image'].includes(name)){const input=$('file-input') as HTMLInputElement;input.accept=name==='open'?'.kaproj,.zip,.json':name==='import-svg'?'.svg':'image/png,image/jpeg,image/webp';input.dataset.kind=name;input.value='';await pickInput(input,name==='open'?'project':name==='import-svg'?'svg':'image',()=>input.dataset.kind===name&&(name==='open'||(p?.id===project()?.id&&part?.id===selected()?.id)));return;}
   if(name==='example'||name==='validated-example'){await execute('kap_load_example',name==='validated-example'?{preset:'validated-house'}:{});viewport.fit();if(name==='example')toast('旧结构参考未通过当前完整预检，请先检查后修改');return;}
   if(name==='local-tools'){if(focusPanel('tools'))return;localToolsPanel?.dispose();localToolsPanel=createLocalToolsPanel({state:localToolsState(),onPaths:openPathSettings,onCopyConfig:text=>(panelDocument('tools')?.defaultView??window).navigator.clipboard.writeText(text),onReconnect:async()=>{if(!desktopBridge)throw new Error('请打开桌面客户端');await desktopBridge.reconnect();}});showOutput('本地工具连接与配置',localToolsPanel.element,LOCAL_TOOLS_DIALOG_WIDTH,'tools');return;}
-  if(name==='help'){if(focusPanel('help'))return;const host=nativeHost();showOutput('操作说明与 MCP',`<div class="help-copy"><h2>KaPlugin Editor · 卡纸玩具生产编辑器</h2><p>从卡纸轮廓开始，建立模块与插接关系，再做印刷拼板和装配步骤。</p><ol><li>创建矩形、圆形或多边形；二维刀模视图可直接拖动顶点。</li><li>设计板厚与插接公差，成对生成插舌和承接槽。</li><li>分配印刷材质，配置模切或激光工艺，自动拼板。</li><li>通过生产前检查后，按板材分别导出 AI/CDR/SVG/DXF 刀线、TIFF/PDF 印刷、BOM 和教程。</li></ol><h3>本次交付与使用入口</h3><p>文件 → 样例：打开板件小屋、齿轮滑块及扩展机构。生产 → 检查：集中检查工程、装配、稳定性和机构。导出整套生产包时先选择保存路径，进度显示在右下角。</p><p>齿轮、齿条、内齿、行星、凸轮和连杆支持板件设计与理想运转预览。机构受载为实验功能，部分类型及完整工作周期仍在验证；未完成或失败的检查不会作为生产通过。当前无实物强度或耐久通过结论。</p><p>应用内计算没有固定时长截止；长任务可查看进度并主动取消。MCP 使用后台任务和 status/cancel 跟踪。</p><h3>快捷键</h3><p>Q 选择，W 移动，E 旋转，R 缩放，F 聚焦，Ctrl+D 复制，Delete 删除；Ctrl+Z/Shift+Z 撤销/重做，Ctrl+S 保存。</p><h3>MCP 本地连接</h3><p>${host?'已连接本机容器，MCP 可控制当前工程。':'在桌面客户端中启用本机文件与 MCP。浏览器版支持下载工程和导出。'}</p><pre>${esc(localToolsConfiguration(localToolsState()))}</pre><p>先打开编辑器。AI 使用稳定 ID 操作，共用同一命令和撤销记录。支持 ${service.catalog.length} 个工具。</p><h3>开源许可与源码</h3><p>KaPlugin Editor 自有代码使用 MIT。内置的 ccx-writer-ts 和集成它的应用按 AGPL-3.0-or-later 分发。解压目录的 LICENSING.md 说明许可范围，source/KaPluginEditor-source.zip 提供对应源码。</p></div>`,770,'help');return;}
+  if(name==='help'){if(focusPanel('help'))return;const host=nativeHost();showOutput('操作说明与 MCP',`<div class="help-copy"><h2>KaPlugin Editor · 卡纸玩具生产编辑器</h2><p>从卡纸轮廓开始，建立模块与插接关系，再做印刷拼板和装配步骤。</p><ol><li>创建矩形、圆形或多边形；二维刀模视图可直接拖动顶点。</li><li>设计板厚与插接公差，成对生成插舌和承接槽。</li><li>分配印刷材质，配置模切或激光工艺，自动拼板。</li><li>通过生产前检查后，按板材分别导出 已启用格式的刀线、TIFF/PDF 印刷、BOM 和教程。</li></ol><h3>本次交付与使用入口</h3><p>文件 → 样例：打开板件小屋、齿轮滑块及扩展机构。生产 → 检查：集中检查工程、装配、稳定性和机构。导出整套生产包时先选择保存路径，进度显示在右下角。</p><p>齿轮、齿条、内齿、行星、凸轮和连杆支持板件设计与理想运转预览。机构受载为实验功能，部分类型及完整工作周期仍在验证；未完成或失败的检查不会作为生产通过。当前无实物强度或耐久通过结论。</p><p>应用内计算没有固定时长截止；长任务可查看进度并主动取消。MCP 使用后台任务和 status/cancel 跟踪。</p><h3>快捷键</h3><p>Q 选择，W 移动，E 旋转，R 缩放，F 聚焦，Ctrl+D 复制，Delete 删除；Ctrl+Z/Shift+Z 撤销/重做，Ctrl+S 保存。</p><h3>MCP 本地连接</h3><p>${host?'已连接本机容器，MCP 可控制当前工程。':'在桌面客户端中启用本机文件与 MCP。浏览器版支持下载工程和导出。'}</p><pre>${esc(localToolsConfiguration(localToolsState()))}</pre><p>先打开编辑器。AI 使用稳定 ID 操作，共用同一命令和撤销记录。支持 ${service.catalog.length} 个工具。</p><h3>开源许可与源码</h3><p>KaPlugin Editor 自有代码使用 MIT。CDR 转换器由独立扩展提供，采用 AGPL-3.0-or-later。解压目录的 LICENSING.md 说明许可范围，source/KaPluginEditor-source.zip 提供对应源码。</p></div>`,770,'help');return;}
   if(!p){toast('请先新建工程');return;}
   if(name==='mechanism-load-check'||name==='physics-check'&&p.mechanics?.mechanisms.length){
     if(propertyDraft())await submitProperties(propertyDraft()!);const target=engine.getProject(p.id),mechanisms=target.mechanics?.mechanisms??[];if(!mechanisms.length)throw new Error('请先建立机构成员');mechanismPlayback?.pause();
@@ -480,7 +496,9 @@ async function action(name:string,id?:string){const p=project(),part=selected();
       const current=engine.getProject(p.id),target={projectId:p.id};
       if(!current.layout)await run('kap_layout_pack',target);else if(current.layout.sourceRevision!==current.revision)await run('kap_layout_set',{...target,placements:current.layout.placements,sheetCount:current.layout.sheetCount,...(current.layout.sheetStockIds?{sheetStockIds:current.layout.sheetStockIds}:{})});
       const saved=await run('kap_export_production',{...target,...(outputPath?{outputPath,overwrite:true}:{})});
-      toast(saved.path?'生产包已保存：'+saved.path:'整套生产资料已导出');
+      const missing=saved.manifest?.cutting?.missing?.map((v:any)=>v.id.toUpperCase()).join('、')
+      toast((saved.path?'生产包已保存：'+saved.path:'整套生产资料已导出')+(missing?' · 未生成 '+missing+'，请在扩展中心启用':''))
+
     }finally{productionExportPending=false;}
     return;
   }
@@ -494,10 +512,11 @@ async function action(name:string,id?:string){const p=project(),part=selected();
         const m=getSheetManufacturing(current,layout,sheet),stockId=getSheetStockId(layout,sheet)??'default';
         return [String(sheet),`板 ${sheet+1} · ${m.materialName} · ID ${stockId} · ${m.sheetWidth} × ${m.sheetHeight} mm`];
       });
-      const f=await ask('导出单板刀线','<div class="form-grid">'+select('生产板号 / 板材','sheet','0',sheets)+select('文件格式','format','cdr',[['svg','SVG 刀线'],['dxf','DXF 刀线'],['ai','AI 兼容矢量'],['cdr','CDR · CorelDRAW 兼容（CMX/CCX）']])+'</div><p class="inline-note">按所选板材的真实尺寸导出，激光刀缝补偿与生产包一致。AI / CDR 仅含切割路径，不含印刷图案和套准标记。CDR 使用内置 CMX/CCX 兼容写出器，可由 CorelDRAW 打开。</p>');
+      const formats=extensions.formats(false,'sheet')
+      const f=await ask('导出单板刀线','<div class="form-grid">'+select('生产板号 / 板材','sheet','0',sheets)+select('文件格式','format',formats.find(v=>v.id===id)?.id||(formats.some(v=>v.id==='cdr')?'cdr':'svg'),formats.map(v=>[v.id,v.label||v.id.toUpperCase()+' 刀线']))+'</div><p class="inline-note">按真实板幅导出，激光刀线已包含刀缝补偿。可在扩展中心安装其他输出格式。</p>');
       if(!f)return;
       const sheet=Number(f.sheet),format=String(f.format);
-      if(!Number.isInteger(sheet)||sheet<0||sheet>=layout.sheetCount||!['svg','dxf','ai','cdr'].includes(format))throw new Error('请选择有效的板号和刀线格式。');
+      if(!Number.isInteger(sheet)||sheet<0||sheet>=layout.sheetCount||!formats.some(v=>v.id===format))throw new Error('请选择有效的板号和刀线格式。');
       let outputPath:string|undefined;
       if(nativeHost()){
         if(!window.kapHostChooseSave)throw Object.assign(new Error('保存路径对话框不可用，请重新打开桌面客户端。'),{code:'SAVE_DIALOG_UNAVAILABLE'});
@@ -622,9 +641,10 @@ playbackClock=createPlaybackClock({
   onError:error=>toast(error instanceof Error?error.message:String(error))
 });
 document.addEventListener('visibilitychange',()=>{playbackClock?.reset();mechanismPlayback?.suspendClock();});
-window.addEventListener('pagehide',()=>{closeNativePanels();playbackClock?.reset();mechanismTimeline?.dispose();mechanismGraph?.dispose();mechanismPlayback?.dispose();mechanicsPanel?.dispose();g2MechanicsPanel?.dispose();service.dispose();});
+window.addEventListener('pagehide',()=>{for(const e of extensions.installed.values())e.kill();closeNativePanels();playbackClock?.reset();mechanismTimeline?.dispose();mechanismGraph?.dispose();mechanismPlayback?.dispose();mechanicsPanel?.dispose();g2MechanicsPanel?.dispose();service.dispose();});
 engine.subscribe(render,{transient:false});
 engine.subscribeTransient(renderTransient);
+const extUI=workbench({engine,viewport,open:showOutput,state:()=>state,notify:toast,paths:openPathSettings,menus:api=>{menus=api},busy:operationBusy,action})
 async function initialize(){
  window.__KAP_STARTUP__?.step('正在恢复工作区…');
  let host=null,recovered=false;
@@ -633,6 +653,7 @@ async function initialize(){
  if(!engine.state.projects.length){const created=await engine.execute('kap_project_create',{name:'未命名玩具'});await engine.execute('kap_view_set',{projectId:created.id,changes:{mode:'3d',labels:false}});}
  window.__KAP_STARTUP__?.step('正在准备三维画布…');
  restoreReady=true;render(engine.state);
+ try{await extUI.start()}catch(e){reportError(e);extUI.refresh()}
  try{if(host){const bridge=new DesktopBridge(execute,(text,busy)=>{$('connection-status').textContent=text;bridgeDetail=text;bridgeConnection=busy?'busy':text.includes('断开')?'offline':text.includes('连接中')?'connecting':'ready';localToolsPanel?.update(localToolsState());document.documentElement.classList.toggle('ai-busy',!!busy);});desktopBridge=bridge;await bridge.start();}}catch(e:any){toast(e.message);$('connection-status').textContent='本地工具 · 连接失败';}
  viewport.fit();await viewport.whenReady();window.__KAP_STARTUP__?.ready();
  if(applicationPaths()?.offline)openPathSettings();
@@ -645,7 +666,7 @@ if(window.kapHostWindowCommand){
   bindWindowDrag(caption,action=>{void window.kapHostWindowCommand?.(action);});
   void window.kapHostWindowCommand('ready').then(state=>setWindowState(state as {maximized?:boolean},caption)).catch(reportError);
 }
-(window as any).kapEditor={engine,execute,get state(){return engine.state;},get catalog(){return service.catalog;},viewport,flat,service,get mechanismPlayback(){return mechanismPlayback;},get mechanismTimeline(){return mechanismTimeline;}};
+(window as any).kapEditor={engine,execute,get state(){return engine.state;},get catalog(){return [...service.catalog,...extensions.dynamicTools()];},viewport,flat,service,get mechanismPlayback(){return mechanismPlayback;},get mechanismTimeline(){return mechanismTimeline;}};
 window.addEventListener('unhandledrejection',event=>{event.preventDefault();toast(event.reason?.message||String(event.reason));});
 void initialize().catch(error=>{window.__KAP_STARTUP__?.fail(error.message||'初始化失败');toast(error.message);});
 

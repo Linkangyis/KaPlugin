@@ -8,19 +8,22 @@ import (
 // Empty overrides inherit the default export directory. Both automatic
 // output and the system Save dialog use the same file classification.
 type Paths struct {
-	Executable string `json:"executable"`
-	Export     string `json:"export"`
-	Project    string `json:"project"`
-	Import     string `json:"import"`
-	Production string `json:"production"`
-	Drawing    string `json:"drawing"`
-	Document   string `json:"document"`
-	Image      string `json:"image"`
-	Video      string `json:"video"`
-	Model      string `json:"model"`
-	Logs       string `json:"logs"`
-	Workspace  string `json:"workspace"`
-	Profile    string `json:"profile"`
+	Extensions     string `json:"extensions"`
+	ExtensionCache string `json:"extensionCache"`
+	ExtensionDev   string `json:"extensionDev"`
+	Executable     string `json:"executable"`
+	Export         string `json:"export"`
+	Project        string `json:"project"`
+	Import         string `json:"import"`
+	Production     string `json:"production"`
+	Drawing        string `json:"drawing"`
+	Document       string `json:"document"`
+	Image          string `json:"image"`
+	Video          string `json:"video"`
+	Model          string `json:"model"`
+	Logs           string `json:"logs"`
+	Workspace      string `json:"workspace"`
+	Profile        string `json:"profile"`
 }
 
 func (p Paths) Output(name string) string {
@@ -47,6 +50,9 @@ func (p Paths) Output(name string) string {
 		dir = p.Video
 	case ".glb":
 		dir = p.Model
+	}
+	if dir == "" && ExtensionFormat(name) {
+		dir = p.Drawing
 	}
 	if dir == "" {
 		return p.Export

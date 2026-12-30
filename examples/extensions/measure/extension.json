@@ -1,0 +1,35 @@
+{
+  "id": "examples.measure",
+  "name": "三维测距",
+  "version": "1.0.0",
+  "license": "MIT",
+  "publisher": "KaPlugin",
+  "engines": {
+    "kaplugin": "^0.2.0",
+    "api": "^1.0.0"
+  },
+  "main": "dist/extension.js",
+  "activationEvents": [
+    "onCommand:measure"
+  ],
+  "permissions": [
+    "canvas.draw",
+    "ui.contribute"
+  ],
+  "contributes": {
+    "viewport3D": [
+      {
+        "id": "distance",
+        "title": "测量两点距离",
+        "command": "measure",
+        "icon": "ruler"
+      }
+    ],
+    "commands": [
+      {
+        "id": "measure",
+        "title": "三维测距"
+      }
+    ]
+  }
+}

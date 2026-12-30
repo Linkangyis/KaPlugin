@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { jsPDF } from 'jspdf';
+import {registry} from '../extensions/registry';
 import type { AssemblyStep, Material, Module, Part, Project } from '../core/types';
 import { RenderAssembly } from '../render/scene';
 import { SnapshotRenderer, nextRenderTask, type SnapshotOptions, validateSnapshotSize } from '../render/snapshot';
@@ -170,6 +171,21 @@ export async function generateTutorial(project: Project, options: TutorialOption
           if (y > 1750) { sheet = page('装配说明补充', project, pages.length + 1, dpi); pages.push(sheet); ctx = context(sheet); y = 320; }
           wrapped(ctx, note.title + (index ? '（续）' : ''), 96, y, 1590, 30, 2, '#34442f'); y += 60;
           y += wrapped(ctx, chunks[index], 96, y, 1590, 27) + 65;
+        }
+      }
+    }
+    for(const {item,ext} of registry.entries('tutorial')){
+      if(item.type!=='page')continue
+      const supplements=await registry.run(ext,item.command!,{steps:project.steps},{project,readonly:true,signal:options.signal})
+      if(!Array.isArray(supplements))throw new Error(ext.id+' 教程扩展需返回页面数组')
+      for(const spec of supplements){
+        const sheet=page(String(spec.title||item.title||'补充说明'),project,pages.length+1,dpi)
+        pages.push(sheet)
+        const ctx=context(sheet)
+        let y=325
+        for(const row of spec.lines||[]){
+          if(y>2280)throw new Error(ext.id+' 补充说明超过页面范围，请拆分页')
+          y+=wrapped(ctx,String(row),96,y,1590,28)+45
         }
       }
     }

@@ -1,0 +1,229 @@
+import {createElement,Blocks,Download,Package,Settings,RefreshCw,Search,FileUp,ChevronRight,TriangleAlert} from 'lucide'
+import {hostRequest,nativeHost} from '../bridge/desktop'
+import {binaryRequest,endpoint,setState,sha,type PackageData} from './packages'
+import {registry as reg,type Installed} from './registry'
+import {keyOf,type Item} from './api'
+import './center.css'
+export function el<K extends keyof HTMLElementTagNameMap>(tag:K,cls='',text=''){
+ const node=document.createElement(tag)
+ if(cls)node.className=cls
+ node.textContent=text;return node
+}
+export const icon=(shape:Parameters<typeof createElement>[0])=>{const svg=createElement(shape);svg.setAttribute('width','16');svg.setAttribute('height','16');return svg}
+export function button(label:string,fn:()=>unknown,cls='',shape?:Parameters<typeof createElement>[0]){
+ const b=el('button',cls,label);b.type='button'
+ if(shape)b.prepend(icon(shape))
+ b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();Promise.resolve().then(fn).catch(e=>reg.ui?.apply(null as any,{kind:'message',payload:e.message}))}
+ return b
+}
+export function pick(accept:string,fn:(file:File)=>Promise<void>,doc:Document=document){
+ const input=doc.createElement('input');input.type='file';input.accept=accept
+ input.onchange=()=>{const file=input.files?.[0];if(file)void fn(file).catch(e=>reg.ui?.apply(null as any,{kind:'message',payload:e.message}))}
+ input.click()
+}
+export type OpenOutput=(title:string,content:HTMLElement,width:number,kind:'extensions'|'ext-view'|'palette')=>void
+export function openCenter(open:OpenOutput,initial='installed',paths?:()=>void){
+ const root=el('div','kext-center'),side=el('aside','kext-side'),detail=el('section','kext-detail'),list=el('div','kext-list'),foot=el('div','kext-feedback'),search=el('input'),filter=el('select')
+ let tab=initial,selected='',page='介绍',result=''
+ const nav=el('div','kext-nav'),header=el('div','kext-header')
+ const notify=(text:string)=>{result=text;foot.textContent=text}
+ const run=async(action:()=>unknown)=>{try{await action();render()}catch(e:any){notify(e.message)}}
+ let candidate=''
+ const allow=async(pkg:PackageData)=>{
+  candidate=pkg.manifest.id
+  const {manifest:m,binary,signer}=pkg
+  return ask('安装 '+m.name+'  '+m.version,[
+   m.publisher+' · '+m.id+' · '+(m.license||'许可未声明'),
+   '申请能力  '+m.permissions.join(' / '),
+   signer?'签名有效，请与发布者核对指纹  '+signer:'未签名。请先核实离线包的来源。',
+   'SHA-256  '+pkg.digest,
+   binary?'此扩展将运行独立 EXE，具有当前 Windows 用户的系统访问权限。仅安装可信程序。':'脚本在隔离环境内运行。'
+  ],'授权并安装')
+ }
+ function ask(title:string,lines:string[],yes:string){
+  return new Promise<boolean>(resolve=>{
+   const mask=el('section','kext-review'),done=(value:boolean)=>{mask.remove();resolve(value)}
+   root.closest('dialog')?.addEventListener('cancel',()=>done(false),{once:true})
+   mask.append(icon(TriangleAlert),el('h2','',title),...lines.map(t=>el('p','',t)),button(yes,()=>done(true),'primary'),button('取消',()=>done(false)))
+   root.append(mask)
+   root.closest('dialog')?.addEventListener('close',()=>done(false),{once:true})
+  })
+ }
+ const install=async(bytes:ArrayBuffer,dev?:string,expected?:any)=>{
+  await reg.install(bytes,allow,dev,expected)
+  if(reg.installed.size){tab='installed';selected=candidate||expected?.id||'';page='介绍'}
+  notify('')
+ }
+ const local=()=>pick('.kaext',async file=>{notify('正在验证 '+file.name);await run(()=>file.arrayBuffer().then(bytes=>install(new Uint8Array(bytes).slice().buffer)))},root.ownerDocument)
+ const remote=async(url:string)=>{
+  if(!url.startsWith('https://')&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url))throw Error('仅支持 HTTPS 或本机测试源')
+  const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'follow'})
+  if(!r.ok)throw Error('无法读取扩展源 HTTP '+r.status)
+  return r
+ }
+ const refresh=async()=>{
+  notify('正在更新扩展目录…')
+  const items:any[]=[],errors:string[]=[]
+  for(const url of reg.sources)try{
+   const data=await (await remote(url)).json()
+   if(!Array.isArray(data.extensions))throw Error('目录需要 extensions 数组')
+   for(const m of data.extensions){
+    if([m.id,m.name,m.version,m.url,m.sha256,m.signer].some(s=>typeof s!=='string'||!s))throw Error('目录缺少标识、下载地址或发布者指纹')
+    items.push({...m,source:url})
+   }
+  }catch(e){errors.push(url+' '+String(e))}
+  if(items.length||!errors.length){reg.market=items;await setState('market',items)}
+  notify('读取 '+items.length+' 项  '+errors.join('  '))
+ }
+ const download=async(m:any)=>{
+  notify('正在下载 '+m.name)
+  const data=await (await remote(new URL(m.url,m.source).href)).arrayBuffer()
+  if(await sha(data)!==m.sha256)throw Error('下载内容与目录摘要不符')
+  await install(data,undefined,m)
+ }
+ header.append(button('从文件安装',local,'',FileUp),button('刷新',()=>run(refresh),'',RefreshCw))
+ search.placeholder='搜索扩展名称、发布者或 ID'
+ const bar=el('div','kext-search');bar.append(icon(Search),search)
+ search.oninput=()=>{selected='';render()}
+ filter.onchange=()=>{selected='';render()}
+ for(const [v,t] of [['','全部类别'],['exporters','生产与导出'],['materials','材质'],['mechanisms','机构'],['validators','生产检查'],['commands','命令与建模'],['views','视图与工具']]){
+  const o=el('option','',t);o.value=v;filter.append(o)
+ }
+ side.append(header,bar,nav,filter,list)
+ root.append(side,detail,foot)
+ function actions(e:Installed){
+  const row=el('div','kext-actions')
+  const manage=(t:Parameters<typeof reg.manage>[1])=>run(()=>reg.manage(e.id,t))
+  const newer=reg.market.find(m=>m.id===e.id&&m.version!==e.manifest.version)
+  if(newer)row.append(button('安装 '+newer.version,()=>run(()=>download(newer)),'primary',Download))
+  row.append(button(e.info.enabled?'禁用':'启用',()=>manage(e.info.enabled?'disable':'enable'),e.info.enabled?'':'primary'),button('重新加载',()=>manage('restart')))
+  if(e.info.previous)row.append(button('回退 '+e.info.previous.manifest.version,async()=>{if(await ask('切换到历史版本',e.info.previous!.grants,'确认回退'))await manage('rollback')}))
+  if(e.worker)row.append(button('强制停止',()=>{e.kill();e.failure='已手动停止';return run(()=>reg.refresh())}))
+  row.append(button('卸载',async()=>{if(await ask('卸载 '+e.manifest.name,['工程板件和配置会保留。'],'卸载'))await manage('remove')}))
+  return row
+ }
+ function preferences(){
+  detail.append(el('h2','','扩展源与开发'),el('p','','每行填写一个 GitHub 原始目录或 HTTPS 索引地址。浏览在线目录时才联网。'))
+  const urls=el('textarea');urls.rows=5;urls.value=reg.sources.join('\n')
+  const save=button('保存目录' ,()=>run(async()=>{reg.sources=urls.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);await setState('sources',reg.sources);notify('已保存，点击刷新读取目录') }),'primary')
+  detail.append(urls,save,button('应用路径',()=>paths?.(),'',Settings))
+  const p=reg.engine?.activeProject
+  if(p?.extensions?.requiredChecks?.length){
+   detail.append(el('h3','','当前工程的必检项'))
+   for(const id of p.extensions.requiredChecks)detail.append(button('取消必检 · '+id,async()=>{
+    if(!await ask('取消必检',[id,'此操作会修改工程，审核后再保存。'],'确认'))return
+    await run(()=>reg.engine!.execute('kap_project_update',{projectId:p.id,expectedRevision:p.revision,changes:{extensions:{...p.extensions,requiredChecks:p.extensions!.requiredChecks!.filter(v=>v!==id)}}}))
+   }))
+  }
+  detail.append(el('h3','','开发模式'),el('p','','把打包后的 .kaext 放入扩展开发目录，然后载入。脚本内容改变时自动重新加载。新增权限必须重新确认。'))
+  if(nativeHost())detail.append(button('扫描开发目录',async()=>{
+   const entries=await hostRequest(endpoint+'dev-list')
+   if(!Object.keys(entries).length)notify('开发目录中未发现 .kaext')
+   const tools=el('div');for(const key of Object.keys(entries))tools.append(button(key,()=>run(async()=>install(await binaryRequest('dev?key='+encodeURIComponent(key)),key))))
+   detail.append(tools)
+  }))
+  detail.append(el('h3','','安全模式'),el('p','',reg.safe?'当前已禁用所有扩展。':'启用后本次会话暂停所有第三方扩展。'))
+  detail.append(button(reg.safe?'退出安全模式':'进入安全模式',()=>run(async()=>{
+   if(reg.leases)throw Error('生产任务正在运行')
+   reg.safe=!reg.safe
+   if(reg.safe)for(const e of reg.installed.values())e.kill()
+   await reg.refresh()
+  })))
+ }
+ function render(){
+  if(root.querySelector('.kext-review'))return
+  list.replaceChildren();nav.replaceChildren();detail.replaceChildren()
+  for(const [key,title] of [['installed','已安装'],['market','浏览'],['settings','设置']]){
+   nav.append(button(title,()=>{tab=key;page='介绍';selected='';render()},tab===key?'active':''))
+  }
+  if(tab==='settings'){preferences();return}
+  const items=tab==='market'?reg.market:[...reg.installed.values()].map(e=>e.manifest)
+  const rows=items.filter(m=>[m.id,m.name,m.publisher].join(' ').toLowerCase().includes(search.value.toLowerCase())&&(!filter.value||m.contributes?.[filter.value]||m.categories?.includes(filter.value)))
+  if(!rows.some(m=>m.id===selected))selected=rows[0]?.id||''
+  for(const m of rows){
+   const e=reg.installed.get(m.id)
+   const b=button('',()=>{selected=m.id;page='介绍';render()},'kext-row '+(selected===m.id?'selected':''))
+   const body=el('div');body.append(el('strong','',m.name),el('small','',m.publisher+' · '+m.version))
+   b.append(icon(Package),body,icon(ChevronRight));list.append(b)
+   if(selected!==m.id)continue
+   const title=el('div','kext-title'),meta=el('div')
+   meta.append(el('h2','',m.name),el('small','',m.id+'  ·  v'+m.version+'  ·  '+(m.license||'许可未声明')))
+   title.append(icon(Blocks),meta)
+   if(e&&tab==='installed')title.append(el('span','kext-state'+(reg.reason(e)?' off':''),reg.reason(e)?'已停用':e.worker?'运行中':'已启用'))
+   detail.append(title)
+   if(tab==='market'){detail.append(el('p','',m.description||''),el('p','',m.source),button('下载并检查',()=>run(()=>download(m)),'primary',Download));continue}
+   if(!e)continue
+   detail.append(actions(e))
+   const tabs=el('div','kext-tabs')
+   for(const label of ['介绍','功能','权限','设置','版本','日志'])tabs.append(button(label,()=>{page=label;render()},label===page?'active':''))
+   detail.append(tabs)
+   if(page==='介绍'){
+    const blocked=reg.reason(e)
+    const notes:Record<string,string>={mcp:'统计当前工程的板件总数，支持按最小厚度筛选。AI 可调用此工具读取统计结果。',board:'按毫米生成可编辑的矩形底板。可在设置中调整宽度，板件和配方会随工程保存。',check:'检查薄于 2 mm 的板件。可在功能页将它设为当前工程的必检项。',measure:'在三维装配中依次点取两个表面位置，查看毫米距离。按 Esc 退出。',draw:'在二维刀模中拖动绘制矩形，自动对齐毫米网格。按 Esc 退出。',menu:'打开独立工具窗，通过消息通道更新状态栏。'}
+    detail.append(el('p','kext-description',m.description||notes[m.id.startsWith('examples.')?m.id.split('.')[1]:'']||'此扩展已注册下列功能。'))
+    if(blocked)detail.append(el('p','kext-warning','暂不可用 · '+blocked))
+    const items=(e.manifest.contributes.commands||[]).filter(i=>!(e.manifest.contributes.canvas2D||[]).concat(e.manifest.contributes.viewport3D||[]).some(v=>v.command===i.id))
+    if(items.length)detail.append(el('h3','','可用命令'))
+    for(const i of items){
+     const row=el('div','kext-command'),info=el('div')
+     info.append(el('strong','',i.title!),el('small','',i.id!))
+     const result=el('pre','kext-result')
+     const go=button('运行',async()=>{try{
+       const value=await reg.run(e,i.id!)
+       result.textContent=value==null?'已执行':JSON.stringify(value,null,2)
+       result.hidden=false
+     }catch(err){notify(String(err))}},'primary')
+     go.disabled=!!blocked;result.hidden=true
+     row.append(info,go);detail.append(row,result)
+    }
+    const caps=Object.entries(e.manifest.contributes).filter(([k,v])=>v.length&&k!=='commands')
+    if(caps.length){
+     detail.append(el('h3','','扩展能力'))
+     const names:Record<string,string>={mcp:'MCP 工具',menus:'菜单与工具栏',keybindings:'快捷键',views:'视图',validators:'生产检查',productionPackage:'生产包附加文件',exporters:'导出格式',configuration:'配置',canvas2D:'二维画布',viewport3D:'三维装配'}
+     for(const [k,v] of caps){const row=el('div','kext-cap');row.append(el('span','',names[k]||k),el('span','',v.map(a=>a.title||a.location||a.key||a.id).join('、')));detail.append(row)}
+    }
+    const project=reg.engine?.activeProject
+    if(project)for(const recipe of project.extensions?.recipes||[])if(recipe.provider===e.id){
+     const editor=el('textarea');editor.rows=3;editor.value=JSON.stringify(recipe.parameters,null,2)
+     detail.append(el('h3','','配方 · '+recipe.command+' · '+recipe.partIds.length+' 片'),editor,button('预览差异并重新生成',()=>run(()=>reg.run(e,recipe.command,JSON.parse(editor.value),{recipeId:recipe.id}))))
+    }
+   }else if(page==='设置'){
+    const props=e.manifest.contributes.configuration||[]
+    for(const cfg of props){
+     const input=el('input');input.value=String(e.info.settings[cfg.id!]??'');input.type=cfg.type==='number'?'number':cfg.type==='boolean'?'checkbox':'text';input.checked=!!e.info.settings[cfg.id!]
+     input.onchange=()=>void run(async()=>{e.info.settings[cfg.id!]=cfg.type==='number'?Number(input.value):cfg.type==='boolean'?input.checked:input.value;await reg.refresh();await reg.emit('onDidChangeConfiguration',{key:cfg.id},undefined,e)})
+     detail.append(el('h3','',cfg.title||cfg.id),input)
+    }
+    if(!props.length)detail.append(el('p','','该扩展没有配置项。'))
+   }else if(page==='权限'){
+    detail.append(el('p','','发布者指纹  '+(e.info.signer||'未签名')),el('p','',e.info.grants.join('  ·  ')),el('p','','禁用会立即停止授权能力。更新增加权限会重新请求确认。'))
+   }else if(page==='版本')detail.append(el('p','','当前版本  '+m.version),el('p','','可回退版本  '+(e.info.previous?.manifest.version||'无')),el('p','','SHA-256  '+e.info.digest))
+   else if(page==='日志')detail.append(el('p','',e.calls+' 次执行 · 最近 '+e.lastMS.toFixed(1)+' ms · 当前任务 '+e.running),el('pre','',e.logs.map(l=>l.time+' '+l.message).join('\n')||'暂无日志'),button('刷新日志',render))
+   else for(const [key,values] of Object.entries(e.manifest.contributes)){
+    detail.append(el('h3','',key))
+    for(const item of values){detail.append(el('p','',item.title||item.command||item.id))
+     if(key==='validators')requiredControl(e,item)
+    }
+   }
+  }
+  if(!rows.length){
+   const empty=el('div','kext-empty')
+   empty.append(icon(Blocks),el('h2','',search.value?'没有匹配项':tab==='installed'?'安装第一个扩展':'浏览扩展目录'),el('p','',tab==='installed'?'从本地 .kaext 文件安装，或在「浏览」中选择在线扩展。':'点击刷新读取配置的目录。离线安装无需连接网络。'),button(tab==='market'?'刷新目录':'从文件安装',tab==='market'?()=>run(refresh):local,'primary',Download))
+   detail.append(empty)
+  }
+  foot.textContent=result||'扩展 API 1.0  ·  '+reg.installed.size+' 个已安装  ·  '+(reg.safe?'安全模式':nativeHost()?'Windows 桌面':'浏览器')
+ }
+ function requiredControl(e:Installed,item:Item){
+  const p=reg.engine?.activeProject;if(!p)return
+  const id=keyOf(e.id,item.id!),checks=new Set(p.extensions?.requiredChecks)
+  const field=el('label'),input=el('input');input.type='checkbox';input.checked=checks.has(id)
+  input.onchange=()=>void run(async()=>{
+   if(input.checked)checks.add(id);else checks.delete(id)
+   await reg.engine!.execute('kap_project_update',{projectId:p.id,expectedRevision:p.revision,changes:{extensions:{...p.extensions,requiredChecks:[...checks]}}})
+  })
+  field.append(input,' 设为当前工程必检');detail.append(field)
+ }
+ render();open('扩展中心',root,940,'extensions')
+ if(initial==='install'){tab='installed';render();local()}
+ return {root,render}
+}

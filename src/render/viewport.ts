@@ -231,6 +231,16 @@ export class EditorViewport {
     const objects=[...this.assembly.parts.values()].filter(r=>r.group.visible).map(r=>r.mesh);
     return this.pointerRay(event).intersectObjects(objects,false)[0]?.object.userData.partId;
   }
+  extensionRay(event:Pick<MouseEvent,'clientX'|'clientY'>){
+    const ray=this.pointerRay(event)
+    const meshes=[...(this.assembly?.parts.values()??[])].filter(v=>v.group.visible).map(v=>v.mesh)
+    const hit=ray.intersectObjects(meshes,false)[0]
+    return {origin:ray.ray.origin.toArray(),direction:ray.ray.direction.toArray(),point:hit?.point.toArray(),partId:hit?.object.userData.partId}
+  }
+  extensionProject(point:number[]){
+    const rect=this.renderer.domElement.getBoundingClientRect(),p=new THREE.Vector3().fromArray(point).project(this.camera)
+    return [(p.x+1)*rect.width/2,(1-p.y)*rect.height/2,p.z]
+  }
   private pointerRay(event:Pick<MouseEvent,'clientX'|'clientY'>){const rect=this.renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1),this.camera);return ray;}
   private beginInputDrag(event:PointerEvent){
     if(event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||this.inputDrag||!this.currentMechanism||!this.callbacks.onMechanismInput||!this.assembly||!this.project?.mechanics||this.view.mode==='2d')return;

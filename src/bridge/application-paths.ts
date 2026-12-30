@@ -1,6 +1,6 @@
 import {hostRequest,nativeHost,readNativeFile} from './desktop';
 
-export type PathKey='executable'|'export'|'project'|'import'|'production'|'drawing'|'document'|'image'|'video'|'model'|'workspace'|'profile'|'logs';
+export type PathKey='executable'|'export'|'project'|'import'|'production'|'drawing'|'document'|'image'|'video'|'model'|'workspace'|'profile'|'logs'|'extensions'|'extensionCache'|'extensionDev';
 export type Paths=Record<PathKey,string>;
 export interface PathSettings {
   revision:number;

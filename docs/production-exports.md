@@ -14,7 +14,7 @@ stocks/stock-<标识>/                  自定义板材，目录名以索引为�
     print-front.pdf / print-back.pdf  仅包含当前板材的页面
     calibration.svg                    试插校准条
     sheets/NNN/                       NNN 为全工程板号，可从 002 或更大编号开始
-        CUT.svg / CUT.dxf / CUT.ai / CUT.cdr
+        CUT.svg / CUT.dxf / CUT.ai / CUT.cdr（需扩展）
         print-front.tif / print-back.tif
         print-front-preview.png / print-back-preview.png
 tutorial/assembly.pdf                 全套装配说明书
@@ -69,7 +69,7 @@ calibration.svg                  试插校准条
 sheets/001/CUT.svg               该板的实际切割路径与独立套准层
 sheets/001/CUT.dxf               同一排版，毫米DXF
 sheets/001/CUT.ai                Illustrator 兼容刀线
-sheets/001/CUT.cdr               CorelDRAW 兼容交换文件
+sheets/001/CUT.cdr               CorelDRAW 兼容交换文件，需扩展
 sheets/001/print-front.tif        正面印刷
 sheets/001/print-back.tif         背面印刷
 sheets/001/print-front-preview.png
@@ -141,4 +141,4 @@ ZIP 压缩结果按约 1 MiB 的块转存为 Blob，最后组合为输出文件�
 
 
 
-每板目录含 AI 和兼容 CDR 刀线、正反 TIFF 印刷文件。`kap_export_sheet` 支持 `ai` 和 `cdr`，详见[生产文件格式](production-art-files.md)和[CDR 交换格式](cdr-export.md)。
+每板目录含 AI 和按扩展启用情况生成的兼容 CDR 刀线、正反 TIFF 印刷文件。`kap_export_sheet` 支持 `ai` 和 `cdr`，详见[生产文件格式](production-art-files.md)和[CDR 交换格式](cdr-export.md)。

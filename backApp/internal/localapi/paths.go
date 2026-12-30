@@ -58,6 +58,15 @@ func (s *pathSettings) output(name string) string {
 	return s.active.Output(name)
 }
 func resolvePaths(defaults, p filestore.Paths) filestore.Paths {
+	if p.Extensions == "" {
+		p.Extensions = defaults.Extensions
+	}
+	if p.ExtensionCache == "" {
+		p.ExtensionCache = defaults.ExtensionCache
+	}
+	if p.ExtensionDev == "" {
+		p.ExtensionDev = defaults.ExtensionDev
+	}
 	if p.Export == "" {
 		p.Export = defaults.Export
 	}
@@ -121,7 +130,7 @@ func newPaths(dir, static string) (*pathSettings, error) {
 		return nil, err
 	}
 	p := &pathSettings{db: db, dir: dir, static: static, database: databaseName,
-		defaults: filestore.Paths{Executable: exe, Export: filepath.Join(dir, "exports"), Workspace: dir, Profile: filepath.Join(dir, "profile"), Logs: filepath.Join(dir, "logs")}}
+		defaults: filestore.Paths{Extensions: filepath.Join(dir, "extensions"), ExtensionCache: filepath.Join(dir, "extension-cache"), ExtensionDev: filepath.Join(dir, "extension-dev"), Executable: exe, Export: filepath.Join(dir, "exports"), Workspace: dir, Profile: filepath.Join(dir, "profile"), Logs: filepath.Join(dir, "logs")}}
 	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS app_paths(id INTEGER PRIMARY KEY CHECK(id=1),revision INTEGER NOT NULL,overrides TEXT NOT NULL,workspace_file TEXT NOT NULL)"); err != nil {
 		db.Close()
 		return nil, err
@@ -191,6 +200,7 @@ func pathFields(p *filestore.Paths) []field {
 		{"export", "默认导出", &p.Export}, {"project", "工程文件", &p.Project},
 		{"production", "生产资源包", &p.Production}, {"drawing", "刀线与单板", &p.Drawing},
 		{"document", "说明书与清单", &p.Document}, {"image", "预览图片", &p.Image}, {"video", "视频", &p.Video},
+		{"extensions", "扩展目录", &p.Extensions}, {"extensionCache", "扩展缓存", &p.ExtensionCache}, {"extensionDev", "扩展开发", &p.ExtensionDev},
 		{"model", "三维模型", &p.Model}, {"logs", "诊断日志", &p.Logs}, {"workspace", "自动恢复", &p.Workspace}, {"profile", "WebView2 数据", &p.Profile},
 	}
 }

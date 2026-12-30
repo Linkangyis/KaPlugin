@@ -31,6 +31,11 @@ func LoadCatalog(staticDir string) (*Catalog, error) {
 	if err != nil {
 		return nil, err
 	}
+	return parseCatalog(data, false)
+}
+
+func parseCatalog(data []byte, dynamic bool) (*Catalog, error) {
+	var err error
 	var entries []*mcp.Tool
 	if err = json.Unmarshal(data, &entries); err != nil {
 		var wrapper struct {
@@ -41,13 +46,16 @@ func LoadCatalog(staticDir string) (*Catalog, error) {
 		}
 		entries = wrapper.Tools
 	}
-	if len(entries) == 0 || len(entries) > 512 {
+	if !dynamic && (len(entries) == 0 || len(entries) > 512) {
 		return nil, fmt.Errorf("工具目录为空或超过512项")
 	}
 	hash := sha256.Sum256(data)
 	c := &Catalog{Tools: entries, Schemas: map[string]*jsonschema.Resolved{}, Hash: hex.EncodeToString(hash[:])}
 	pattern := regexp.MustCompile(`^kap_[a-z0-9_]{1,80}$`)
 	for _, tool := range entries {
+		if dynamic && (tool == nil || !regexp.MustCompile("^kap_ext_[a-z0-9_]+$").MatchString(tool.Name)) {
+			return nil, fmt.Errorf("扩展工具命名无效")
+		}
 		if tool == nil || !pattern.MatchString(tool.Name) || c.Schemas[tool.Name] != nil {
 			return nil, fmt.Errorf("工具名称无效或重复")
 		}

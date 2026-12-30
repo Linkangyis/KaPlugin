@@ -1,3 +1,4 @@
+import {registry as extensionRegistry} from '../extensions/registry'
 import type {EditorEngine} from '../core/engine';
 import {EditorError,type Project,type ToolDefinition} from '../core/types';
 import {beginExportProgress} from './export-progress';
@@ -10,6 +11,7 @@ export interface ManufacturingArguments {
   expectedRevision?:number;
   background?:boolean;
   includeTutorial?:boolean;
+  requiredFormats?:string[];
   outputPath?:string;
   overwrite?:boolean;
 }
@@ -47,7 +49,7 @@ const schema=(properties:Record<string,unknown>,required:string[]=['projectId'])
 /** Replace/extend the EXISTING start-tool schemas; these are not extra tools. */
 export const MANUFACTURING_JOB_START_SCHEMAS:Record<ManufacturingStartTool,Record<string,unknown>>={
   kap_production_preflight:schema({projectId:id,expectedRevision:revision,...MANUFACTURING_BACKGROUND_PROPERTIES}),
-  kap_export_production:schema({projectId:id,expectedRevision:revision,...MANUFACTURING_BACKGROUND_PROPERTIES,...MANUFACTURING_EXPORT_FILE_PROPERTIES,includeTutorial:bool})
+  kap_export_production:schema({projectId:id,expectedRevision:revision,...MANUFACTURING_BACKGROUND_PROPERTIES,...MANUFACTURING_EXPORT_FILE_PROPERTIES,includeTutorial:bool,requiredFormats:{type:'array',items:{type:'string',pattern:'^[a-z][a-z0-9]{0,15}$'},uniqueItems:true}})
 };
 const controlTool=(name:string,description:string,readOnly:boolean,includeResult=false):ToolDefinition=>({name,description,
   inputSchema:schema({projectId:id,jobId:id,expectedRevision:{...revision,description:'匹配任务捕获的sourceRevision；当前工程改变时仍可查询旧任务并读取stale。'},...(includeResult?{includeResult:bool}:{})}),
@@ -79,7 +81,7 @@ function normalizeError(error:unknown):ManufacturingJobError {
 }
 function validateArguments(name:string,input:Record<string,unknown>):void {
   if(!input||typeof input!=='object'||Array.isArray(input))throw new EditorError('INVALID_ARGUMENT','任务参数必须是对象');
-  const allowed=new Set(['projectId','expectedRevision',...(startNames.has(name)?['background',...(name==='kap_export_production'?['includeTutorial','outputPath','overwrite']:[])]:['jobId',...(name.endsWith('_status')?['includeResult']:[])])]);
+  const allowed=new Set(['projectId','expectedRevision',...(startNames.has(name)?['background',...(name==='kap_export_production'?['includeTutorial','outputPath','overwrite','requiredFormats']:[])]:['jobId',...(name.endsWith('_status')?['includeResult']:[])])]);
   if(Object.keys(input).some(key=>!allowed.has(key)))throw new EditorError('INVALID_ARGUMENT','任务参数包含未声明字段');
   if(typeof input.projectId!=='string'||!input.projectId.trim())throw new EditorError('INVALID_ARGUMENT','必须指定真实projectId');
   if(input.expectedRevision!==undefined&&(!Number.isSafeInteger(input.expectedRevision)||(input.expectedRevision as number)<0))throw new EditorError('INVALID_ARGUMENT','expectedRevision必须是非负安全整数');
@@ -140,6 +142,7 @@ export function createManufacturingJobService<Result extends ManufacturingSource
     const controller=new AbortController(),job:Job<Result>={jobId:crypto.randomUUID(),operation,projectId:project.id,revision:project.revision,status:'running',progress:0,message:'准备'+title(operation)+'…',startedAt:performance.now(),controller,cancelRequested:false,writeStarted:false};
     // Reserve the slot before notifying progress subscribers, which may reenter.
     jobs.set(job.jobId,job);
+    extensionRegistry.leases++
     const task=beginExportProgress(project,title(operation),{cancellable:true,initialMessage:job.message,cancelLabel:'取消任务',cancelMessage:'正在取消'+title(operation)+'…'});job.task=task;
     const sharedCancel=()=>cancel(job);task.signal.addEventListener('abort',sharedCancel,{once:true});if(task.signal.aborted)cancel(job);
     const onProgress=(message:string,ratio?:number)=>{
@@ -172,6 +175,7 @@ export function createManufacturingJobService<Result extends ManufacturingSource
         job.error=controller.signal.aborted?{code:'MANUFACTURING_JOB_CANCELLED',message:title(operation)+'已取消'}:normalizeError(error);
         job.message=job.error.message;
       }finally{
+        extensionRegistry.leases--
         job.endedAt=performance.now();job.endSequence=++endSequence;task.signal.removeEventListener('abort',sharedCancel);task.finish();job.task=undefined;job.controller=undefined;trim();
       }
     })();

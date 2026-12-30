@@ -1,0 +1,37 @@
+{
+  "id": "examples.draw",
+  "name": "二维网格绘制",
+  "version": "1.0.0",
+  "license": "MIT",
+  "publisher": "KaPlugin",
+  "engines": {
+    "kaplugin": "^0.2.0",
+    "api": "^1.0.0"
+  },
+  "main": "dist/extension.js",
+  "activationEvents": [
+    "onCommand:draw"
+  ],
+  "permissions": [
+    "ui.contribute",
+    "canvas.draw",
+    "project.read",
+    "project.write"
+  ],
+  "contributes": {
+    "canvas2D": [
+      {
+        "id": "drawing",
+        "command": "draw",
+        "icon": "pen",
+        "title": "网格矩形"
+      }
+    ],
+    "commands": [
+      {
+        "id": "draw",
+        "title": "二维网格绘制"
+      }
+    ]
+  }
+}

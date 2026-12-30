@@ -9,7 +9,7 @@ import {startBrowserTestServer} from '../test/render-browser-harness';
 import {bom, zipProject} from '../src/io/project';
 import {sheetSVG, sheetDXF} from '../src/manufacturing/model';
 import {sheetAI} from '../src/manufacturing/illustrator';
-import {sheetCDR, sheetCorelSVG} from '../src/manufacturing/coreldraw';
+import {sheetPathSVG} from '../src/manufacturing/path-export';
 import {generateSpurGear} from '../src/mechanics/gear-profile';
 import {inspectRotatingProfiles} from '../src/mechanics/continuous-rotation';
 import {compileGearTrain, sampleGearTrain, sliderCrankRange} from '../src/mechanics/kinematics';
@@ -25,14 +25,12 @@ const sheets = [];
 for (let sheet = 0; sheet < project.layout!.sheetCount; sheet++) {
   const folder = path.join(directory, 'stocks', 'g0-wood-3mm', 'sheets', String(sheet + 1).padStart(3, '0'));
   await fs.mkdir(folder, {recursive: true});
-  const svg = sheetCorelSVG(project, project.layout!, sheet), cdr = await sheetCDR(project, project.layout!, sheet);
-  await fs.writeFile(path.join(folder, 'CUT.svg'), svg); await fs.writeFile(path.join(folder, 'CUT.cdr'), cdr);
+  const svg=sheetPathSVG(project,project.layout!,sheet);
+  await fs.writeFile(path.join(folder, 'CUT.svg'), svg);
   await fs.writeFile(path.join(folder, 'CUT.ai'), sheetAI(project, project.layout!, sheet));
   await fs.writeFile(path.join(folder, 'CUT.dxf'), sheetDXF(project, project.layout!, sheet));
   await fs.writeFile(path.join(folder, 'layout-preview.svg'), sheetSVG(project, project.layout!, sheet, true));
-  const result = spawnSync(process.execPath, ['test/helpers/corel-cut-audit.mjs', path.join(folder, 'CUT.svg'), path.join(folder, 'CUT.cdr'), path.join(folder, 'cut-audit.json'), '--require-preserved'], {encoding: 'utf8', windowsHide: true});
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  sheets.push({stockId: 'g0-wood-3mm', sheet: sheet + 1, relativeDirectory: path.relative(directory, folder), cdrIndependentAudit: 'passed'});
+  sheets.push({stockId: 'g0-wood-3mm', sheet: sheet + 1, relativeDirectory: path.relative(directory, folder), cutSource:'svg'});
 }
 const fullCycles = [];
 for (const drivenTeeth of [40, 60]) {

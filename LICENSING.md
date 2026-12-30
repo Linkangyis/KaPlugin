@@ -1,25 +1,17 @@
 # KaPlugin Editor 许可说明
 
-[项目首页](README.md) · [MIT 正文](LICENSE) · [AGPL 正文](https://github.com/Linkangyis/KaPlugin/blob/v0.1.2/src/vendor/ccx-writer/LICENSE)
+## 当前编辑器
 
-## 哪些文件可以按 MIT 使用？
+KaPlugin Editor 自有代码、扩展 SDK、CLI 和自有文档按 [MIT](LICENSE) 授权。请保留版权和许可声明。第三方库、系统组件和素材适用各自的许可。主程序包附带 `THIRD_PARTY_NOTICES.md`、`THIRD-PARTY-NOTICES.txt`、`licenses/` 和构建源码 `source/KaPluginEditor-source.zip`。Poly Haven 扫描材质使用 CC0-1.0，明细见 `static/materials/polyhaven/sources.json`。
 
-KaPlugin Editor 自有源代码和文档按 [MIT](LICENSE) 授权。使用这些文件时请保留版权和许可声明。根目录的 `LICENSE` 与 `package.json` 标识这一部分的许可。单独标注的文件、引入的组件及素材适用各自的许可。
+## 独立扩展
 
-| 内容 | 许可与来源 |
-| --- | --- |
-| 编辑器自有的 TypeScript、Go、构建脚本和文档 | MIT，详见 [LICENSE](LICENSE) |
-| `src/vendor/ccx-writer/`（含原始代码和浏览器适配版）、`test/helpers/corel-cut-audit.mjs` | AGPL-3.0-or-later。保留 [ccx-writer-ts 来源声明](https://github.com/Linkangyis/KaPlugin/blob/v0.1.2/src/vendor/ccx-writer/NOTICE) 及 UniConvertor、Ihor E. Novikov 等原作者的声明 |
-| `backApp/vendor-webview2/` | 随附的 Microsoft WebView2 SDK 与 Loader 许可 |
-| `public/materials/polyhaven/` | CC0-1.0，详见[材质来源清单](https://github.com/Linkangyis/KaPlugin/blob/v0.1.2/public/materials/polyhaven/sources.json) |
-| 其他前端和桌面依赖 | 各组件原有许可，便携版见 `THIRD_PARTY_NOTICES.md` 和 `licenses/` |
+v0.2.0 起，编辑器不再内联、默认下载或随主程序分发 ccx-writer-ts。编辑器提供标准 SVG 刀线和通用文件转换接口。独立安装的 CorelDRAW Exporter 1.0 包含独立程序、AGPL-3.0-or-later 许可、NOTICE、构建源码及依赖声明。请勿移除这些声明。其他扩展按各自清单和随附条款使用。
 
-## 发布、修改或重新打包
+若要改变组合或分发方式，请按具体构建审查许可范围。[AGPL 正文](https://spdx.org/licenses/AGPL-3.0-or-later.html)第 5、6 条说明作品组合与提供源码的条件，文件名或进程边界本身不能决定授权范围。
 
-当前版本在应用内直接调用 ccx-writer-ts 生成 CDR 刀线。**集成该转换器的应用整体按 AGPL-3.0-or-later 分发**。单独复用自有代码仍可使用 MIT 授权。再分发集成版时请保留相关声明，并向接收者提供所分发版本对应的源码和构建脚本。修改后通过网络提供服务的情形见 [GNU AGPL 第 13 条](https://www.gnu.org/licenses/agpl-3.0.html#section13)，组合作品和源码分发见[第 5、6 条](https://www.gnu.org/licenses/agpl-3.0.html#section5)。
+## 历史版本
 
-在 Windows 便携包中可以直接找到以下文件。
+[公开 v0.1.2 的许可记录](https://github.com/Linkangyis/KaPlugin/blob/v0.1.2/LICENSING.md)继续适用于当时集成转换器的版本。旧版的许可声明、随附源码和历史标签保持原样。
 
-- `source/KaPluginEditor-source.zip` 包含本次构建所用的源文件、构建脚本、依赖锁文件和文档。重建步骤见[开发与发布](docs/development.md)。
-- `licenses/frontend/ccx-writer-ts/` 包含转换器的 `LICENSE`、`NOTICE`、原始与适配源码及来源校验清单。
-- `frontend-manifest.json` 与 `runtime-manifest.json` 记录构建版本和文件摘要。
+[开发文档](docs/extensions/README.md) · [重建编辑器](docs/development.md) · [CDR 扩展](docs/cdr-export.md)

@@ -1,8 +1,8 @@
 import './menus.css';
 
-interface MenuCommand { label: string; action?: string; shortcut?: string; children?: MenuItem[] }
-type MenuItem = MenuCommand | 'separator';
-interface MenuDefinition { id: string; label: string; items: MenuItem[] }
+export interface MenuCommand { disabled?:boolean; label: string; action?: string; shortcut?: string; children?: MenuItem[] }
+export type MenuItem = MenuCommand | 'separator';
+export interface MenuDefinition { id: string; label: string; items: MenuItem[] }
 export interface MenuController { closeAll(): void; dispose(): void }
 const command = (action: string, label: string, shortcut = ''): MenuCommand => ({ action, label, shortcut });
 const exportItems: MenuItem[] = [
@@ -22,6 +22,7 @@ const definitions: MenuDefinition[] = [
   { id: 'view', label: '视图', items: [command('view-3d', '三维装配'), command('view-2d', '二维刀模'), command('view-split', '二维 / 三维并排'), 'separator', {label:'坐标模式',children:[command('space-world','世界坐标'),command('space-local','局部坐标')]}, command('show-transform','显示 / 隐藏变换控件'), 'separator', command('fit', '聚焦所选', 'F'), command('camera-save', '保存当前镜头…'), command('toggle-timeline','显示 / 隐藏时间轴')] },
     { id: 'production', label: '生产', items: [command('stock-manage', '板材管理'), command('production-panel', '工艺与板材参数'), command('pack', '自动拼板'), {label:'检查',children:[command('preflight','生产前完整检查'),'separator',command('validate','工程数据检查'),command('assembly-check','结构与装配检查'),command('physics-check','物理稳定性检查'),'separator',command('mechanism-check','机构构造与连接检查'),command('mechanism-cycle-check','机构完整周期与有限行程检查'),command('mechanism-load-check','机构受载与稳定性检查（实验）…')]}, 'separator', command('production-export', '导出整套生产包…'), command('calibration', '导出试插校准条…')] },
   { id: 'export', label: '导出', items: exportItems },
+  { id:'extensions',label:'扩展',items:[command('ext-center','扩展中心…','Ctrl+Shift+X'),command('ext-palette','命令面板…','Ctrl+Shift+P'),command('ext-install','从文件安装…'),command('ext-import','通过扩展导入…'),command('ext-safe','安全模式…')] },
   { id: 'help', label: '帮助', items: [command('help', '操作说明'),command('local-tools','本地工具连接与配置…'),command('diagnostic-logs','诊断日志…')] }
 ];
 const installed = new WeakMap<HTMLElement, MenuController>();
@@ -30,7 +31,7 @@ let instanceCounter = 0;
 /** Only installs the menu UI. Leaf clicks keep their real data-action bubbling
  * to the editor's existing document handler; no domain operation is duplicated.
  */
-export function installMenus(nav: HTMLElement): MenuController {
+export function installMenus(nav: HTMLElement,extend?:(items:MenuDefinition[])=>void): MenuController {
   installed.get(nav)?.dispose();
   nav.querySelectorAll(':scope > .menu-entry').forEach(entry => entry.remove());
   const instance = ++instanceCounter, controller = new AbortController(), signal = controller.signal;
@@ -48,6 +49,7 @@ export function installMenus(nav: HTMLElement): MenuController {
       if (item === 'separator') { const divider = document.createElement('div'); divider.className = 'kap-menu-separator'; divider.setAttribute('role', 'separator'); panel.append(divider); continue; }
       const button = document.createElement('button'); button.type = 'button'; button.className = 'kap-menu-item'; button.tabIndex = -1; button.setAttribute('role', 'menuitem');
       const label = document.createElement('span'); label.className = 'kap-menu-label'; label.textContent = item.label; button.append(label);
+      button.disabled=!!item.disabled;
       if (item.action) button.dataset.action = item.action;
       if (item.shortcut) { const shortcut = document.createElement('kbd'); shortcut.textContent = item.shortcut; button.append(shortcut); }
       if (item.children) {
@@ -58,7 +60,8 @@ export function installMenus(nav: HTMLElement): MenuController {
     }
     return panel;
   }
-  for (const definition of definitions) {
+  const view=structuredClone(definitions);extend?.(view)
+  for (const definition of view) {
     const entry = document.createElement('div'); entry.className = 'kap-menu-entry'; entry.setAttribute('role', 'none');
     const button = document.createElement('button'); button.type = 'button'; button.className = 'kap-menu-trigger'; button.dataset.kapMenu = definition.id; button.textContent = definition.label; button.setAttribute('role', 'menuitem'); button.tabIndex = topButtons.length ? -1 : 0;
     topButtons.push(button); entry.append(button, makePanel(definition.items, button, 0)); root.append(entry);

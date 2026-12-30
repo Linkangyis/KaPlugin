@@ -103,6 +103,10 @@ export interface Project {
   physics?: PhysicsSettings;
   /** Omission preserves legacy projects; runtime motion never writes into this data. */
   mechanics?: MechanicsData;
+  extensions?: {
+    requiredChecks?: string[];
+    recipes?: {id:string;provider:string;version:string;command:string;parameters:Record<string,unknown>;partIds:string[];fingerprint:string}[];
+  };
 }
 export interface ViewState {
   mode: '3d' | '2d' | 'split'; tool: 'select' | 'translate' | 'rotate' | 'scale';

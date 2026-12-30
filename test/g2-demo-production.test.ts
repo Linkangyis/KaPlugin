@@ -16,7 +16,7 @@ import {inspectSolidIntersections} from '../src/manufacturing/solid-inspection';
 import {inspectProduction} from '../src/manufacturing/preflight';
 import {packSheets,productionPreflight,sheetSVG,sheetDXF,offsetProfile,placementPoint} from '../src/manufacturing/model';
 import {sheetAI} from '../src/manufacturing/illustrator';
-import {sheetCDR,sheetCorelSVG} from '../src/manufacturing/coreldraw';
+import {sheetPathSVG} from '../src/manufacturing/path-export';
 import {getSheetStockId} from '../src/manufacturing/stocks';
 
 const kinds:G2DemoKind[]=['internal','rack','planetary','fourbar','cam'];
@@ -62,13 +62,13 @@ for(const kind of kinds.filter(kind=>kind===isolatedKind))test(`${kind} design s
   const directory=join(process.cwd(),'tmp','g2-design-production',kind,'node-evidence');await mkdir(directory,{recursive:true});
   for(let sheet=0;sheet<layout.sheetCount;sheet++){
     const placements=layout.placements.filter(placement=>placement.sheet===sheet),stockId=getSheetStockId(layout,sheet),parts=placements.map(placement=>project.parts.find(part=>part.id===placement.partId)!);
-    assert.ok(parts.every(part=>part.stockId===stockId));const rings=parts.reduce((sum,part)=>sum+offsetProfile(part,.06).length,0),svg=sheetSVG(project,layout,sheet),ai=sheetAI(project,layout,sheet),dxf=sheetDXF(project,layout,sheet),cdr=await sheetCDR(project,layout,sheet),prefix=join(directory,`sheet-${sheet+1}`);
+    assert.ok(parts.every(part=>part.stockId===stockId));const rings=parts.reduce((sum,part)=>sum+offsetProfile(part,.06).length,0),svg=sheetSVG(project,layout,sheet),ai=sheetAI(project,layout,sheet),dxf=sheetDXF(project,layout,sheet),prefix=join(directory,`sheet-${sheet+1}`);
     assert.equal((svg.match(/data-part-id=/g)||[]).length,placements.length);assert.equal((ai.match(/^s$/gm)||[]).length,rings);assert.equal((dxf.match(/LWPOLYLINE/g)||[]).length,rings);assert.match(dxf,/\$INSUNITS\r\n70\r\n4/);assert.match(ai,/%%KaPluginSheetMM: 600 450/);
     const expected=placements.flatMap(placement=>offsetProfile(project.parts.find(part=>part.id===placement.partId)!, .06).map(ring=>ring.map(point=>{const [x,y]=placementPoint(project.parts.find(part=>part.id===placement.partId)!,placement,point);return[x,450-y];})));
     for(const decoded of [aiRings(ai),dxfRings(dxf)]){assert.equal(decoded.length,expected.length);for(let ring=0;ring<expected.length;ring++){assert.equal(decoded[ring].length,expected[ring].length);for(let vertex=0;vertex<expected[ring].length;vertex++)for(let axis=0;axis<2;axis++)assert.ok(Math.abs(decoded[ring][vertex][axis]-expected[ring][vertex][axis])<=.000051);}}
     for(const part of parts){assert.ok(svg.includes(part.id));assert.ok(ai.includes(part.id));}
-    await writeFile(prefix+'.svg',sheetCorelSVG(project,layout,sheet));await writeFile(prefix+'.ai',ai);await writeFile(prefix+'.dxf',dxf);await writeFile(prefix+'.cdr',cdr);
-    const audit=spawnSync(process.execPath,['test/helpers/corel-cut-audit.mjs',prefix+'.svg',prefix+'.cdr',prefix+'.cdr-audit.json','--require-preserved'],{encoding:'utf8',windowsHide:true});assert.equal(audit.status,0,audit.stdout+audit.stderr);assert.ok(JSON.parse(await readFile(prefix+'.cdr-audit.json','utf8')));
+    await writeFile(prefix+'.svg',sheetPathSVG(project,layout,sheet));await writeFile(prefix+'.ai',ai);await writeFile(prefix+'.dxf',dxf);
+    assert.match(sheetPathSVG(project,layout,sheet),/inkscape:label="CUT"/);
   }
   const csv=bom(project);for(const part of project.parts)assert.ok(csv.includes(part.code));assert.match(csv,/桦木/);
   await writeFile(join(directory,'BOM.csv'),csv);await writeFile(join(directory,'design.html'),g2DemoDocumentationHTML(project,result.documentation));await writeFile(join(directory,'design.json'),JSON.stringify(result.documentation,null,2));

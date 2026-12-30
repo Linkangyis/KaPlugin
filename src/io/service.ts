@@ -1,4 +1,5 @@
 import Ajv from 'ajv';
+import {registry,tools as extTools} from '../extensions/registry';
 import type {EditorEngine} from '../core/engine';
 import {DOMAIN_TOOLS} from '../core/schema';
 import {EditorError, type Project, type CameraPreset} from '../core/types';
@@ -35,8 +36,10 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
  const ioNames=new Set(IO_TOOLS.map(t=>t.name)),manufacturingNames=new Set(MANUFACTURING_TOOLS.map(t=>t.name));
  const manufacturingJobs=createManufacturingJobService<Record<string,unknown>&{projectId:string;revision:number}>(engine,async(project,operation,args,signal,onProgress,control)=>{
    if(operation==='preflight')return {...await inspectProduction(project,onProgress,[],signal)};
-   const output=await exportProduction(project,{includeTutorial:args.includeTutorial!==false,signal},onProgress);signal.throwIfAborted();
+   await registry.emit('onWillExport',{command:'kap_export_production',revision:project.revision},project,undefined,signal)
+   const output=await exportProduction(project,{includeTutorial:args.includeTutorial!==false,signal,requiredFormats:args.requiredFormats},onProgress);signal.throwIfAborted();
    control.beginWrite();const saved=await writeOutput(output.blob,safeName(project.name)+'-production.zip',args);
+   void registry.emit('onDidExport',{command:'kap_export_production',revision:project.revision,cutting:output.manifest.cutting},project)
    return {...saved,projectId:project.id,revision:project.revision,manifest:output.manifest,diagnostics:output.diagnostics};
  },{progress:hooks.progress});
  const manufacturingJobNames=new Set(['kap_production_preflight','kap_export_production',...MANUFACTURING_JOB_TOOLS.map(tool=>tool.name)]);
@@ -54,13 +57,19 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
  }
  async function importImage(file:File,projectId:string,name?:string){if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new EditorError('INVALID_ASSET','只支持 PNG/JPEG/WebP 印刷图像');if(file.size>32*1024*1024)throw new EditorError('FILE_TOO_LARGE','图像超过32 MB');const dataUrl=await fileDataUrl(file);await new Promise<void>((resolve,reject)=>{const image=new Image();image.onload=()=>resolve();image.onerror=()=>reject(new EditorError('INVALID_ASSET','图像文件无法解码'));image.src=dataUrl;});return engine.execute('kap_asset_create',{projectId,name:name||file.name,mime:file.type,dataUrl});}
  async function importSvgFile(file:File,projectId:string,scale=1,thickness?:number){const p=engine.getProject(projectId),profiles=importSVG(await file.text());const commands=profiles.map(profile=>({name:'kap_part_create',args:{shape:'polygon',name:profile.name,outline:profile.outline.map(v=>v.map(x=>x*scale)),holes:profile.holes.map(h=>h.map(v=>v.map(x=>x*scale))),thickness:thickness||p.settings.defaultThickness}}));return engine.execute('kap_batch',{projectId,commands});}
- async function openFile(file:File,options:{replace?:boolean;projectId?:string}={}){if(file.name.toLowerCase().endsWith('.svg'))return importSvgFile(file,options.projectId||active().id);if(file.type.startsWith('image/'))return importImage(file,options.projectId||active().id);const project=await decodeProject(file,file.name);const result=await engine.execute('kap_project_import_data',{project,replace:options.replace===true});engine.markSaved(result.projectId,result.revision);return result;}
+ async function openFile(file:File,options:{replace?:boolean;projectId?:string}={}){if(file.name.toLowerCase().endsWith('.svg'))return importSvgFile(file,options.projectId||active().id);if(file.type.startsWith('image/'))return importImage(file,options.projectId||active().id);const format=file.name.split('.').pop()?.toLowerCase()
+ const importer=registry.entries('importers').find(v=>v.item.id===format)
+ if(importer)return registry.run(importer.ext,importer.item.command!,{name:file.name,text:await file.text()})
+ await registry.emit('onWillOpenProject',{fileName:file.name})
+ const project=await decodeProject(file,file.name);const result=await engine.execute('kap_project_import_data',{project,replace:options.replace===true});engine.markSaved(result.projectId,result.revision);void registry.emit('onDidOpenProject',{projectId:result.projectId,revision:result.revision});return result;}
  async function executeCommand(name:string,args:Record<string,any>={},progress:(message:string,ratio?:number)=>void=hooks.progress,signal?:AbortSignal,disableCancel?:()=>void,videoContext?:{project:Project;camera?:CameraPreset}){
    const saveOutput=(blob:Blob,filename:string,options:{outputPath?:string;overwrite?:boolean;category?:'project'}={})=>{signal?.throwIfAborted();progress(nativeHost()?'正在写入文件，请稍候…':'正在交给浏览器下载…');return writeOutput(blob,filename,options);};
    // UI-only preview flag is removed before validating the public protocol schema.
    const preview=Boolean(args.preview);const clean={...args};delete clean.preview;
-   if(name==='kap_get_capabilities')return {schemaVersion:1,units:'mm',rotation:'XYZ degrees',tools:catalog,productionProcesses:['die-cut','laser'],workflow:{start:'kap_scene_query',build:'kap_edit_stage：每次提交一个有意义的层或模块，等回执后继续；同阶段新对象可通过 as 与 {$ref:别名} 引用。',edit:'kap_module_transform 可整体移动旋转一个模块；小修改用原有 part/profile 工具。',inspect:'kap_view_focus 调整用户当前镜头；kap_preview_image 明确请求图片；结构未完成时无需运行整套生产门禁。',import:'kap_project_import_data 用于载入完整工程，不是默认建模方式。'}};
+   if(name==='kap_get_capabilities')return {schemaVersion:1,units:'mm',rotation:'XYZ degrees',tools:[...catalog,...registry.dynamicTools()],productionProcesses:['die-cut','laser'],workflow:{start:'kap_scene_query',build:'kap_edit_stage：每次提交一个有意义的层或模块，等回执后继续；同阶段新对象可通过 as 与 {$ref:别名} 引用。',edit:'kap_module_transform 可整体移动旋转一个模块；小修改用原有 part/profile 工具。',inspect:'kap_view_focus 调整用户当前镜头；kap_preview_image 明确请求图片；结构未完成时无需运行整套生产门禁。',import:'kap_project_import_data 用于载入完整工程，不是默认建模方式。'}};
+   if(name.startsWith('kap_ext_'))return registry.query(name,clean)
    const validate=validators.get(name);if(!validate)throw new EditorError('UNKNOWN_TOOL',`不存在工具 ${name}`);if(!validate(clean))throw new EditorError('INVALID_ARGUMENT',ajv.errorsText(validate.errors,{separator:'; '}));args=clean;
+   if(extTools.some(v=>v.name===name))return registry.query(name,clean)
    if(mechanismCheckNames.has(name))return mechanismChecks.execute(name,args);
    if(mechanismPhysicsNames.has(name))return mechanismPhysics.execute(name,args);
    if(manufacturingJobNames.has(name))return manufacturingJobs.execute(name,args);
@@ -127,6 +136,14 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
    throw new EditorError('UNKNOWN_TOOL',name);
  }
  async function execute(name:string,args:Record<string,any>={}){
+   if(!registry.installed.size||!name.startsWith('kap_export_')||name.endsWith('_status')||name.endsWith('_cancel')||['kap_export_video','kap_export_production','kap_export_formats'].includes(name))return handle(name,args)
+   const project=engine.getProject(args.projectId)
+   await registry.emit('onWillExport',{command:name,revision:project.revision},project)
+   const result=await handle(name,args)
+   void registry.emit('onDidExport',{command:name,revision:project.revision},project)
+   return result
+ }
+ async function handle(name:string,args:Record<string,any>={}){
    if(manufacturingJobNames.has(name))return executeCommand(name,args);
    const titles:Record<string,string>={kap_project_save:args.format==='json'?'导出工程 JSON':'导出工程资源包',kap_export_production:'导出生产资源包',kap_export_tutorial:'导出装配说明书',kap_export_image:'导出图片',kap_preview_image:'渲染预览图',kap_export_video:'导出装配视频',kap_export_glb:'导出三维模型',kap_export_cut_svg:'导出刀线',kap_export_bom:'导出物料清单',kap_export_sheet:'导出生产刀线',kap_export_calibration:'导出试插校准条'};
    if(!titles[name])return executeCommand(name,args);
@@ -146,7 +163,9 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
      const work=(async()=>{
        try{
          await new Promise<void>(resolve=>setTimeout(resolve,0));task.signal.throwIfAborted();
+         await registry.emit('onWillExport',{command:name,revision:project.revision},project,undefined,task.signal)
          const result=await executeCommand(name,args,(message,ratio)=>{job.message=message;job.progress=ratio;task.update(message,ratio);hooks.progress(message);},task.signal,()=>{job.status='writing';task.disableCancel();},{project,camera});
+         void registry.emit('onDidExport',{command:name,revision:project.revision},project)
          job.status='completed';job.message='视频已保存';job.progress=1;job.result=result;return result;
        }catch(error:any){
          const failure=task.signal.aborted?new EditorError('VIDEO_CANCELLED','视频导出已取消'):error;

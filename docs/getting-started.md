@@ -6,6 +6,8 @@
 
 ## 安装与升级
 
+本地验收版使用 v0.2.0 压缩包和同名校验文件。下面下载链接指向此前公开的 v0.1.2。使用本地版时请把命令中的版本号替换为 v0.2.0。启用可选 CDR 见[扩展安装说明](cdr-export.md)。
+
 1. 从 [v0.1.2 下载页](https://github.com/Linkangyis/KaPlugin/releases/tag/v0.1.2) 的 **Assets** 下载 `KaPluginEditor-v0.1.2-windows-x64.zip`。同名的 `.sha256` 文件用于核对下载，GitHub 的 **Source code** 供开发者构建。
 2. 升级前先把正在编辑的工程保存为 `.kaproj`，退出旧版。将整个 ZIP 解压到新目录，保留 `static`、`WebView2Loader.dll` 和其他配套文件。
 3. 在解压目录运行 **KaPluginEditor.exe**，确认底栏显示 **v0.1.2**。若提示缺少 WebView2，请安装 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
@@ -58,7 +60,7 @@ $expected = ((Get-Content -LiteralPath "$file.sha256" -Raw) -split '\s+')[0]
 | --- | --- |
 | 找到每种板材的目录 | 先看 `stock-index.csv`，再进入 `stocks/default/` 和对应的 `stocks/stock-…/` |
 | 核对正反印刷 | 板材目录的 `print-front.pdf`、`print-back.pdf`。同一组内页码一一对应，按实际大小打印 |
-| 核对某块板的刀线 | 板材目录的 `sheets/NNN/`。选择设备支持的 `CUT.svg`、`CUT.dxf`、`CUT.ai` 或 [兼容 CDR](cdr-export.md) 其中一种。激光刀线已经补偿刀缝 |
+| 核对某块板的刀线 | 板材目录的 `sheets/NNN/`。选择设备支持的 `CUT.svg`、`CUT.dxf`、`CUT.ai` 或安装插件后使用 [兼容 CDR](cdr-export.md) 其中一种。激光刀线已经补偿刀缝 |
 | 获取逐板印刷图 | 与刀线同目录的 `print-front.tif`、`print-back.tif`。带 `preview` 的 PNG 仅供查看 |
 | 核对编号与安装顺序 | 根目录的 `BOM.csv`、`tutorial/assembly.pdf`、`tutorial/assembly.html`。印刷旁注位于裁掉的留白区，取件时先对照编号 |
 | 修改设计再生产 | 保存根目录的 `project.kaproj`，重新打开后再修改、检查和导出 |

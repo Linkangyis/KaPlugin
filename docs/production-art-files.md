@@ -1,11 +1,11 @@
 # 每板 AI / CDR 刀线与 TIFF 印刷
 
-每块板的目录包含四种切割路径、正反面 TIFF 和预览图。生成这些文件无需安装 Illustrator、CorelDRAW、Python 或外部转换器。MCP 的 `kap_export_production` 与桌面版的 **导出 → 整套生产包…** 使用同一套输出逻辑。
+每块板含 SVG、DXF、AI、正反面 TIFF 与预览图。安装[独立 CDR 扩展](cdr-export.md)后自动添加兼容 CDR。MCP 的 `kap_export_production` 与桌面版的 **导出 → 整套生产包…** 使用同一套输出逻辑。
 
 ```text
 stocks/<板材标识>/sheets/001/
   CUT.ai
-  CUT.cdr
+  CUT.cdr（需独立扩展）
   CUT.svg
   CUT.dxf
   print-front.tif
@@ -46,11 +46,11 @@ TIFF 采用 2048 像素分块与浏览器原生 Deflate 无损压缩，不建立
 
 ## CorelDRAW 兼容 CDR
 
-现已内置用户提供的 ccx-writer-ts 0.2.0。每板新增 `CUT.cdr`，支持界面单板导出及 MCP `kap_export_sheet format:"cdr"`，无需外部转换软件。
+安装独立的 CorelDRAW Exporter 后，每板新增 `CUT.cdr`，支持界面单板导出及 MCP `kap_export_sheet format:"cdr"`。
 
 输出为 CorelDRAW 兼容 RIFF/CDRX（32 位 CMX/CCX 交换格式），不是现代原生 CDR 文档。每板独立写入实际纸张尺寸与已补偿的闭合 CUT 刀线，无填充、编号或套准标记。转换失败会拒绝交付，不能将其他格式改名代替。
 
-`manifest.json` 和 `stock-index.json` 的逐板记录包含 `cutCDR` 路径及 `formats.cdr` 的容器、编码、转换器版本和 `native:false` 语义；兼容输出 `supported:true`。[完整说明及验证](cdr-export.md)。
+`manifest.json` 和 `stock-index.json` 的逐板记录在启用该格式时包含 `cutCDR` 路径及 `formats.cdr` 的容器、编码、转换器版本和 `native:false` 语义；兼容输出 `supported:true`。[完整说明及验证](cdr-export.md)。
 
 ## 验证
 

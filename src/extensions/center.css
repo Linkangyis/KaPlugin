@@ -1,0 +1,49 @@
+.kext-center{display:grid;grid-template-columns:clamp(248px,29%,340px) minmax(0,1fr);grid-template-rows:minmax(300px,1fr) auto;height:100%;color:#e0e4e7;background:#252628;font:13px/1.65 "Microsoft YaHei UI",sans-serif;position:relative;border:0;overflow:hidden}
+.kext-side,.kext-detail{min-width:0;min-height:0}
+.kext-center button,.kext-palette button,.kext-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.kext-side{border-right:1px solid #494a4d;background:#2b2c2f;display:flex;flex-direction:column;padding:14px 12px 0;gap:12px}
+.kext-header,.kext-nav,.kext-tabs,.kext-title,.kext-actions,.kext-search{display:flex;align-items:center;gap:7px}
+.kext-header>strong{flex:1}.kext-header>svg,.kext-title svg,.kext-row>svg:first-child,.kext-empty svg{color:#67c4f3}
+.kext-header button{padding:4px 6px;font-size:11px}.kext-search{background:#222327;border:1px solid #505358;padding-left:9px;border-radius:3px}.kext-search:focus-within{border-color:#57b7ed}
+.kext-search input{background:transparent;border:0;outline:none!important;flex:1;min-width:0}
+.kext-nav,.kext-tabs{border-bottom:1px solid #494b50;gap:0}.kext-nav button,.kext-tabs button{background:transparent;border:0;border-radius:0;padding:7px 12px;border-bottom:2px solid transparent}
+.kext-nav button.active,.kext-tabs button.active{border-color:#54bcf2;color:#84d5ff;background:#31373b}
+.kext-list{overflow:auto;margin:0 -12px}
+.kext-list button.kext-row{width:100%;height:67px;border:0;border-radius:0;padding:9px 13px;gap:13px;background:none;text-align:left;justify-content:start}
+.kext-list button.kext-row:hover{background:#36393e}.kext-list button.kext-row.selected{background:#32434e;box-shadow:inset 2px 0 #58bde9}
+.kext-row div{flex:1;min-width:0}.kext-row strong,.kext-row small{display:block;text-overflow:ellipsis;overflow:hidden}.kext-row small{color:#a9bbca;margin-top:5px}.kext-row svg:first-child{width:23px;height:23px}
+.kext-detail{padding:24px 27px;overflow:auto}.kext-detail p,.kext-review p{overflow-wrap:anywhere;color:#bfc4ca;line-height:1.85;margin:9px 0 16px}
+.kext-detail h3{margin:22px 0 6px;font-size:14px}.kext-detail h2,.kext-review h2{margin:0;font-size:19px;line-height:1.5}
+.kext-title{gap:12px}.kext-title svg,.kext-empty>svg{width:36px;height:36px}
+.kext-actions{flex-wrap:wrap;margin:16px 0 22px}.kext-detail textarea{width:100%;resize:vertical}.kext-detail pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.kext-empty{display:grid;place-items:center;align-content:center;text-align:center;height:100%;gap:10px;padding:20px}.kext-feedback{grid-column:span 2;padding:7px 12px;color:#afc2cf;border-top:1px solid #42454b;overflow-wrap:anywhere;max-height:72px;overflow:auto;font-size:11px}
+.kext-review{position:absolute;inset:0 0 0 32%;padding:32px;background:#282a2e;overflow:auto;z-index:5}.kext-review svg{color:#ffb352;margin-bottom:12px}.kext-review button,.kext-detail>button{margin:8px 7px 0 0}
+.kext-center .primary{background:#175f83;border-color:#4792b4;color:white}.kext-center .primary:hover{background:#23749c}
+.kext-palette{display:flex;flex-direction:column;gap:6px;min-height:155px}.kext-palette button{justify-content:space-between;padding:8px 10px;text-align:left;border:0;background:transparent}
+.kext-palette button:focus,.kext-palette button:hover{background:#344b57}.kext-palette input{padding:10px}
+.kext-dock{position:absolute;inset:35px 0 0;z-index:6;overflow:auto;background:#28292b;padding:10px}.kext-view{height:100%;display:flex;gap:8px;flex-direction:column;min-height:100px}
+.kext-view iframe{display:block;width:100%;border:0;min-height:130px;flex:1;background:#26282b}
+.kext-view>header{display:flex;align-items:center;justify-content:space-between;color:#bad7ec}.kext-view pre{white-space:pre-wrap;overflow-wrap:anywhere}.kext-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+.kext-btn{flex:none}.kext-btn.enabled-tool{box-shadow:inset 0 -2px #4dbcff}
+.kext-center button:disabled{opacity:.48}.kext-btn svg{pointer-events:none}
+@media(max-width:660px){.kext-center{grid-template-columns:210px 1fr}.kext-header svg{display:none}.kext-detail{padding:12px}.kext-nav button,.kext-tabs button{padding-inline:6px}.kext-tabs{overflow:auto}.kext-review{inset:0}}
+
+/* The host supplies the title bar and outer frame. */
+#output-dialog.floating-dialog[data-panel-kind="extensions"] #output-body,
+dialog.floating-dialog[data-panel-kind="extensions"] #output-body{display:flex;flex-direction:column;padding:0;overflow:hidden;height:100%;flex:1 1 0;min-height:0}
+html:not(.kap-panel-window) #output-dialog.floating-dialog[data-panel-kind="extensions"][open]{height:min(720px,86vh)}
+.kext-center{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr) auto}
+.kext-header{justify-content:space-between}.kext-header>button:first-child{flex:1}
+.kext-header button{height:29px;font-size:12px}.kext-detail{padding:25px 28px}
+.kext-title small,.kext-command small{display:block;color:#adb3ba;line-height:1.6;font-size:12px;margin-top:5px}
+.kext-title>div{min-width:0;overflow-wrap:anywhere}
+.kext-title>svg{flex-shrink:0}.kext-state{display:flex;align-items:center;gap:7px;white-space:nowrap;margin-left:auto;color:#aed4bd;font-size:12px}
+.kext-state:before{content:"";height:7px;width:7px;border-radius:100%;background:#82c498}
+.kext-state.off{color:#aaa}.kext-state.off:before{background:#999}
+.kext-actions{margin:18px 0}.kext-detail .kext-description{margin-top:18px;max-width:65ch}
+.kext-list{flex:1}.kext-command,.kext-cap{display:flex;align-items:center;gap:15px;justify-content:space-between;border-bottom:1px solid #383c40;padding:10px 0}
+.kext-cap span:last-child{font-size:12px;color:#abc1d0;text-align:right;overflow-wrap:anywhere}.kext-cap span:first-child{flex-shrink:0}
+.kext-command .primary{padding:5px 17px}.kext-feedback{padding:6px 14px;background:#262728;line-height:18px;color:#a9adb4}
+.kext-warning{color:#ebbd6d!important}.kext-review{left:clamp(248px,29%,340px);right:0}
+@media(max-width:660px){.kext-center{grid-template-columns:205px minmax(0,1fr)}.kext-detail{padding:16px}.kext-tabs{flex-wrap:wrap}.kext-title>svg{display:none}.kext-review{left:0}.kext-actions button{padding:4px 6px}.kext-title{flex-wrap:wrap}}
+@media(max-width:470px){.kext-center{grid-template-columns:minmax(0,1fr);grid-template-rows:200px minmax(0,1fr) auto}.kext-side{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:8px}.kext-list{grid-column:span 2;margin:0}.kext-list button.kext-row{height:46px}.kext-feedback{grid-column:1}}

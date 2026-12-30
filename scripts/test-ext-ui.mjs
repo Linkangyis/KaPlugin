@@ -1,0 +1,122 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+import {preview} from 'vite'
+import path from 'node:path'
+import fs from 'node:fs/promises'
+const server=await preview({configFile:false,preview:{port:0,host:'127.0.0.1',strictPort:false}})
+const browser=await chromium.launch({channel:'msedge',headless:true})
+const page=await browser.newPage({viewport:{width:1520,height:960}})
+const errors=[]
+page.on('pageerror',e=>{errors.push(e.message);console.error('browser',e.message.slice(0,220))})
+page.on('console',msg=>{if(msg.type()==='error')console.error('console',msg.text().slice(0,200))})
+page.setDefaultTimeout(8500)
+const run=(name,args={})=>page.evaluate(([name,args])=>window.kapEditor.execute(name,args),[name,args])
+const center=()=>page.locator('.kext-center:visible')
+const open=async()=>{
+ if(!await center().count())await page.locator('#ext-center').click()
+ await center().waitFor()
+}
+const close=async()=>{if(await center().count())await page.locator('#output-close:visible').click()}
+const install=async id=>{
+ await open()
+ const choose=page.waitForEvent('filechooser')
+ await center().locator('.kext-header').getByRole('button',{name:'从文件安装'}).click()
+ await (await choose).setFiles(path.resolve('tmp/examples/examples.'+id+'.kaext'))
+ await center().getByText('授权并安装',{exact:true}).click()
+ await page.waitForFunction(async id=>(await window.kapEditor.execute('kap_extension_list',{})).extensions.some(e=>e.id==='examples.'+id),id)
+ console.log('installed',id)
+}
+try{
+ await fs.mkdir('tmp/proof',{recursive:true})
+ await page.goto(server.resolvedUrls.local[0])
+ await page.locator('#ext-center').waitFor()
+ const p=await page.evaluate(()=>window.kapEditor.engine.activeProjectId)
+ assert.equal((await run('kap_export_formats',{scope:'sheet',includeUnavailable:true})).formats.find(f=>f.id==='cdr').available,false)
+ for(const id of ['board','mcp','draw','measure','check','menu'])await install(id)
+ await center().locator('.kext-row').filter({hasText:'AI 板件统计'}).click()
+ await center().screenshot({path:'tmp/proof/extensions.png'})
+ await close()
+ await page.locator('[data-kap-menu=parts]').click()
+ await page.locator('.kap-menu-item:visible').filter({hasText:'参数化底板'}).click()
+ await page.waitForFunction(()=>window.kapEditor.engine.activeProject.parts.length===1)
+ const result=await run('kap_ext_examples_mcp_count',{minThickness:2})
+ assert.equal(result.count,1)
+ assert.equal(await page.evaluate(()=>window.kapEditor.engine.activeProject.extensions.recipes[0].partIds.length),1)
+ await run('kap_history_undo',{projectId:p})
+ assert.equal((await run('kap_extension_invoke',{id:'examples.mcp',command:'count'})).count,0)
+ await run('kap_history_redo',{projectId:p})
+ console.log('board, recipe, dynamic tools, undo and redo OK')
+ const getProject=()=>page.evaluate(()=>window.kapEditor.engine.activeProject)
+ const pid=(await getProject()).parts[0].id
+ page.on('dialog',d=>d.accept())
+ await open()
+ await center().locator('.kext-row').filter({hasText:'参数化底板'}).click()
+ await center().locator('.kext-detail textarea').fill('{"width":86}')
+ await center().getByText('预览差异并重新生成').click()
+ await page.waitForFunction(()=>window.kapEditor.engine.activeProject.parts[0].outline.some(([x])=>Math.abs(x)===43))
+ assert.equal((await getProject()).parts[0].id,pid)
+ await center().locator('.kext-row').filter({hasText:'最小板厚检查'}).click()
+ await center().getByText('功能',{exact:true}).click()
+ await center().locator('input[type=checkbox]').check()
+ await page.waitForFunction(()=>window.kapEditor.engine.activeProject.extensions.requiredChecks?.length===1)
+ await center().getByRole('button',{name:'禁用',exact:true}).click()
+ await center().getByRole('button',{name:'启用',exact:true}).waitFor()
+ await close()
+ const check=await run('kap_production_preflight',{projectId:p})
+ assert.equal(check.valid,false);assert.ok(check.diagnostics.some(d=>d.code==='REQUIRED_EXTENSION_MISSING'))
+ console.log('stable IDs and missing mandatory check OK')
+ await page.locator('#mode-2d').click()
+ await page.locator('button[title="网格矩形"]').click()
+ const canvas=await page.locator('#flat-viewport').boundingBox()
+ const x=canvas.x+canvas.width*.35,y=canvas.y+canvas.height*.4
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+92,y+64,{steps:4});await page.mouse.up()
+ await page.waitForFunction(()=>window.kapEditor.engine.activeProject.parts.length===2)
+ await page.keyboard.press('Escape')
+ await page.locator('#mode-3d').click()
+ await page.evaluate(async()=>{window.kapEditor.viewport.fit();await window.kapEditor.viewport.whenReady()})
+ await page.locator('button[title="测量两点距离"]').click()
+ const point=await page.evaluate(()=>{
+   const v=window.kapEditor.viewport,r=document.querySelector('#viewport').getBoundingClientRect()
+   for(let i=10;i<80;i+=5)for(let j=20;j<80;j+=5){
+     const ev={clientX:r.left+r.width*i/100,clientY:r.top+r.height*j/100}
+     if(v.partAt(ev)&&v.partAt({...ev,clientX:ev.clientX+28}))return ev
+   }
+ })
+ assert.ok(point)
+ await page.mouse.click(point.clientX,point.clientY)
+ await page.locator('#viewport .kext-overlay circle').waitFor({state:'attached'})
+ await page.mouse.click(point.clientX+28,point.clientY)
+ await page.locator('#viewport .kext-overlay text').waitFor({state:'attached'})
+ await page.keyboard.press('Escape')
+ console.log('3D measurement, ray picking and overlays OK')
+ console.log('2D tool created a real board')
+
+ await page.keyboard.press('Control+Shift+p')
+ await page.locator('.kext-palette input').fill('AI 板件')
+ await page.keyboard.press('Escape')
+ await page.keyboard.press('Control+Alt+k')
+ const iframe=page.frameLocator('.kext-view iframe')
+ await iframe.locator('button').click()
+ await iframe.getByText('点击次数 1').waitFor()
+ console.log('webview IPC OK')
+ await page.locator('#output-close:visible').click()
+ await page.reload()
+ await page.locator('#ext-center').waitFor()
+ assert.equal((await run('kap_extension_list')).extensions.length,6)
+ await open()
+ await center().locator('.kext-row').filter({hasText:'AI 板件统计'}).click()
+ await center().getByRole('button',{name:'禁用',exact:true}).click()
+ await center().getByRole('button',{name:'启用',exact:true}).waitFor()
+ assert.equal((await run('kap_extension_tools')).tools.length,0)
+ await center().getByRole('button',{name:'卸载',exact:true}).click()
+ await center().locator('.kext-review button.primary').click()
+ await page.waitForFunction(async()=>(await window.kapEditor.execute('kap_extension_list',{})).extensions.length===5)
+ assert.deepEqual(errors,[])
+ console.log('persistence, disable, uninstall OK')
+} catch(e){
+ await page.screenshot({path:'tmp/proof/failure.png'})
+ console.error('failure',String(e).slice(0,350))
+ console.error((await page.locator('#toast').textContent().catch(()=>''))?.slice(0,210))
+ console.error(JSON.stringify(await run('kap_extension_diagnostics').catch(()=>null)).slice(-900))
+ process.exitCode=1
+}finally{await browser.close(); server.httpServer.closeAllConnections();server.httpServer.close()}

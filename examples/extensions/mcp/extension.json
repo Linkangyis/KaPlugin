@@ -1,0 +1,48 @@
+{
+  "id": "examples.mcp",
+  "name": "AI 板件统计",
+  "version": "1.0.0",
+  "license": "MIT",
+  "publisher": "KaPlugin",
+  "engines": {
+    "kaplugin": "^0.2.0",
+    "api": "^1.0.0"
+  },
+  "main": "dist/extension.js",
+  "activationEvents": [
+    "onCommand:count"
+  ],
+  "permissions": [
+    "mcp",
+    "project.read"
+  ],
+  "contributes": {
+    "mcp": [
+      {
+        "id": "count",
+        "title": "统计板件",
+        "command": "count",
+        "description": "按板厚下限统计当前工程板件",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "minThickness": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "readOnly": true
+      }
+    ],
+    "commands": [
+      {
+        "id": "count",
+        "title": "AI 板件统计",
+        "exposed": true,
+        "readOnly": true
+      }
+    ]
+  }
+}

@@ -4,7 +4,7 @@ import {bindWindowDrag,setWindowState} from './window-controls';
 import icon from '../../assets/branding/kaplugin-icon.ico?url';
 import './native-panels.css';
 
-export type PanelKind='paths'|'tools'|'help'|'diagnostics'|'graph'|'report'|'layout'|'preview'|'tutorial'|'image'|'form'|'small-form'|'video'|'mechanics'|'confirm';
+export type PanelKind='extensions'|'ext-view'|'palette'|'paths'|'tools'|'help'|'diagnostics'|'graph'|'report'|'layout'|'preview'|'tutorial'|'image'|'form'|'small-form'|'video'|'mechanics'|'confirm';
 type Bounds={x:number;y:number;width:number;height:number};
 type Placement=Partial<Bounds>&{title?:string;restore?:boolean;message?:boolean};
 type PanelEvent={id:string;event:'state'|'close'|'failed';state:{maximized:boolean;minimized:boolean};bounds?:Bounds};

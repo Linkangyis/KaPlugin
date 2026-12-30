@@ -20,6 +20,9 @@ const outputs:Entry[]=[
   ['model','三维模型','三维模型 GLB。']
 ];
 const storage:Entry[]=[
+  ['extensions','扩展安装','本地扩展包目录。切换后重启，原目录的包保留。'],
+  ['extensionCache','扩展缓存','独立转换程序的临时文件。'],
+  ['extensionDev','扩展开发','开发模式扫描该目录中的 .kaext 文件。'],
   ['workspace','自动恢复','应用后复制恢复数据和窗口布局，保留旧数据库。'],
   ['logs','诊断日志','新日志写入此目录，旧日志保留在原处。'],
   ['profile','WebView2 数据','下次启动使用该目录。已有缓存留在原处。']

@@ -110,8 +110,8 @@ async function verifyStaticDelivery(){
   const cuts=Object.keys(zip.files).filter(name=>name.endsWith('/CUT.svg'));assert.ok(cuts.length>=2);const folders=new Set(),cutPartIds=[];
   for(const name of cuts){assert.ok(name.startsWith('stocks/'));const folder=name.split('/').slice(0,2).join('/'),cut=await zip.file(name).async('string');folders.add(folder);const ids=[...cut.matchAll(/data-part-id="([^"]+)"/g)].map(match=>match[1]);assert.ok(ids.length);
     for(const id of ids){const part=project.parts.find(part=>part.id===id);assert.ok(part);assert.equal(folder==='stocks/default',!part.stockId);if(part.stockId)assert.equal(part.stockId,stockId);cutPartIds.push(id);}
-    for(const extension of ['ai','cdr','dxf'])assert.ok(zip.file(name.replace(/svg$/,extension)));
-    const cdr=await zip.file(name.replace(/svg$/,'cdr')).async('nodebuffer');assert.equal(cdr.toString('ascii',0,4),'RIFF');
+    for(const extension of ['ai','dxf'])assert.ok(zip.file(name.replace(/svg$/,extension)));
+    const caps=await tool('kap_export_formats',{scope:'sheet',includeUnavailable:true});assert.equal(caps.formats.find(f=>f.id==='cdr').available,false);assert.equal(zip.file(name.replace(/svg$/,'cdr')),null);
     for(const side of ['front','back']){const tif=await zip.file(name.replace('CUT.svg','print-'+side+'.tif')).async('nodebuffer');assert.equal(tif.toString('ascii',0,2),'II');assert.equal(tif.readUInt16LE(2),42);}
   }
   assert.equal(folders.size,2);assert.deepEqual(cutPartIds.sort(),project.parts.map(part=>part.id).sort());

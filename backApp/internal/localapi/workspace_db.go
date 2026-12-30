@@ -210,7 +210,7 @@ type panelBounds struct {
 
 func (b panelBounds) valid() bool {
 	switch b.Kind {
-	case "paths", "tools", "diagnostics", "help", "report", "graph", "tutorial", "layout", "preview", "form", "small-form", "image", "video", "mechanics", "confirm":
+	case "extensions", "ext-view", "palette", "paths", "tools", "diagnostics", "help", "report", "graph", "tutorial", "layout", "preview", "form", "small-form", "image", "video", "mechanics", "confirm":
 	default:
 		return false
 	}

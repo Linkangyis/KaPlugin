@@ -56,6 +56,7 @@ export class EditorEngine {
   private queue:Promise<unknown>=Promise.resolve();
   constructor(initial?:WorkspaceState){this.workspace=clone(initial??createWorkspace());assertValidWorkspace(this.workspace);}
   get state():WorkspaceState{return clone(this.workspace);}
+  get selectionIds(){return [...this.workspace.selection]}
   get activeProjectId():string|null{return this.workspace.activeProjectId;}
   get playback():PlaybackState{return {...this.workspace.playback};}
   hasProject(id:string):boolean{return this.workspace.projects.some(project=>project.id===id);}
@@ -86,6 +87,10 @@ export class EditorEngine {
   private cleanTransient(project:Project){if(this.workspace.activeProjectId!==project.id)return;this.workspace.selection=this.workspace.selection.filter(id=>project.parts.some(p=>p.id===id));if(this.workspace.view.cameraId&&!project.cameras.some(c=>c.id===this.workspace.view.cameraId))this.workspace.view.cameraId=null;if(this.workspace.playback.stepId&&!project.steps.some(s=>s.id===this.workspace.playback.stepId))this.workspace.playback={playing:false,time:0,stepId:null};}
   private install(project:Project){const index=this.workspace.projects.findIndex(p=>p.id===project.id);if(index<0)this.workspace.projects.push(project);else this.workspace.projects[index]=project;this.cleanTransient(project);}
   private commit(before:Project,draft:Project,label:string){
+    if(draft.extensions?.recipes){
+      const live=new Set(draft.parts.map(p=>p.id))
+      for(const recipe of draft.extensions.recipes)recipe.partIds=recipe.partIds.filter(id=>live.has(id))
+    }
     assertValidProject(draft);draft.revision=before.revision+1;draft.updatedAt=new Date().toISOString();this.install(draft);
     // Installed projects are immutable internally: edits/history restoration start
     // from a detached clone, and all public reads/results are detached as well.

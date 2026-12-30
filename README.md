@@ -10,7 +10,7 @@
 
 [![Windows CI](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml)
 [![下载 Windows 版](https://img.shields.io/github/v/release/Linkangyis/KaPlugin?label=Windows%20x64&color=1676BD)](https://github.com/Linkangyis/KaPlugin/releases/latest)
-[![MCP](https://img.shields.io/badge/MCP-257%20tools-287A61)](docs/mcp.md)
+[![MCP](https://img.shields.io/badge/MCP-265%2B%20tools-287A61)](docs/mcp.md)
 [![自有代码 MIT](https://img.shields.io/badge/editor%20source-MIT-617188)](LICENSING.md)
 
 [下载 Windows 便携版](https://github.com/Linkangyis/KaPlugin/releases/latest)　·　[跟做第一套玩具](docs/getting-started.md)　·　[文档目录](docs/README.md)　·　[更新记录](CHANGELOG.md)　·　[许可范围](LICENSING.md)
@@ -23,9 +23,13 @@
 
 ## 下载与上手
 
+**v0.2.0 本地验收版**　按 Ctrl+Shift+X 打开扩展中心。使用插件增加工作台命令、画布工具、生产检查、格式和 MCP 工具。[开发者指南](docs/extensions/README.md) · [安装 CDR](docs/cdr-export.md)
+
+![扩展中心和插件详情](docs/images/extensions.png)
+
 **[v0.1.2 更新](docs/releases/v0.1.2.md)**　修复 Windows 原生标题栏重复显示的问题。工具窗会留在编辑器上方，退出与删除确认窗的标题栏只保留关闭按钮。
 
-1. 从 [Releases](https://github.com/Linkangyis/KaPlugin/releases/latest) 下载 `KaPluginEditor-v0.1.2-windows-x64.zip`，完整解压后运行 **KaPluginEditor.exe**。Windows 10 / 11 x64 需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。[校验文件和升级旧版 →](docs/getting-started.md#安装与升级)
+1. 本地 v0.2.0 请使用交付的便携包。公开版从 [Releases](https://github.com/Linkangyis/KaPlugin/releases/latest) 下载 `KaPluginEditor-v0.1.2-windows-x64.zip`，完整解压后运行 **KaPluginEditor.exe**。Windows 10 / 11 x64 需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。[校验文件和升级旧版 →](docs/getting-started.md#安装与升级)
 2. 按 **Ctrl+O** 打开随包提供的 `docs/mixed-stock-house.kaproj`，按 **Ctrl+Shift+S** 另存一份。在底部播放装配步骤，切到 **二维刀模** 查看墙板的门窗开孔。
 3. 选 **生产 → 自动拼板**，再运行 **生产 → 检查 → 生产前完整检查**。通过后选 **导出 → 整套生产包…**，在保存窗口指定 ZIP 路径。
 
@@ -57,7 +61,7 @@
 | 试装 | 记录胶接和插接关系，检查干涉、装入顺序、悬空与掉落 | [生产前检查](docs/production-preflight.md) |
 | 做表面 | 正反面分别叠图，材质可平铺，法线可预览或烘焙明暗 | [材质库](docs/real-materials.md) · [法线](docs/normal-maps.md) |
 | 做运动 | 齿轮组、齿条、内齿、行星、凸轮、四杆，轴系树和传动关系图 | [机构与打样](docs/gear-prototype-calibration.md) |
-| 交付工厂 | 按板材拼板，输出正反 PDF/TIFF、SVG/DXF/AI/兼容 CDR、BOM 和校准条 | [多板材](docs/multiple-stocks.md) · [CDR](docs/cdr-export.md) |
+| 交付工厂 | 按板材拼板，输出正反 PDF/TIFF、SVG/DXF/AI、可选的兼容 CDR、BOM 和校准条 | [多板材](docs/multiple-stocks.md) · [CDR](docs/cdr-export.md) |
 | 说明与展示 | 装配教程、PNG/JPEG/WebP、GLB、MP4 | [图片](docs/image-export.md) · [视频](docs/video-export.md) |
 
 **制作前请核对**　激光刀线已补偿刀缝。按实际大小打印首板，检查尺寸、套准和试插间隙。机构受载默认正反每向各 1 秒，可在生产参数中切换到完整输入周期。实物强度和耐久需要另行打样。
@@ -81,4 +85,4 @@ npm run dev
 
 ## 许可证
 
-KaPlugin Editor 自有代码和文档使用 [MIT](LICENSE)。CDR 转换器 ccx-writer-ts 保留 AGPL-3.0-or-later，**集成该转换器的便携应用按 AGPL-3.0-or-later 分发**。对应源码附在 `source/KaPluginEditor-source.zip`。Poly Haven 扫描材质使用 CC0。各组件的授权、来源和文件位置见[许可说明](LICENSING.md)。
+KaPlugin Editor 自有代码和文档使用 [MIT](LICENSE)。从 v0.2.0 起，CDR 转换程序由独立扩展提供，保留 AGPL-3.0-or-later。编辑器和扩展分别构建，分别附带许可与对应源码。详情见[许可说明](LICENSING.md)。

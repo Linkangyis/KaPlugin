@@ -1,0 +1,46 @@
+{
+  "id": "examples.check",
+  "name": "最小板厚检查",
+  "version": "1.0.0",
+  "license": "MIT",
+  "publisher": "KaPlugin",
+  "engines": {
+    "kaplugin": "^0.2.0",
+    "api": "^1.0.0"
+  },
+  "main": "dist/extension.js",
+  "activationEvents": [
+    "onCommand:inspect"
+  ],
+  "permissions": [
+    "project.read",
+    "production.inspect",
+    "production.write"
+  ],
+  "contributes": {
+    "validators": [
+      {
+        "id": "minThickness",
+        "title": "片件厚度至少 2 mm",
+        "command": "inspect"
+      }
+    ],
+    "productionPackage": [
+      {
+        "id": "inventory",
+        "command": "inventory",
+        "scope": "project"
+      }
+    ],
+    "commands": [
+      {
+        "id": "inspect",
+        "title": "最小板厚检查"
+      },
+      {
+        "id": "inventory",
+        "title": "生成片件清单"
+      }
+    ]
+  }
+}

@@ -50,7 +50,9 @@ node scripts/delivery-native-smoke.mjs tmp/portable/KaPluginEditor
 
 ### 许可与对应源码
 
-根目录 `LICENSE` 适用于编辑器自有部分。分发包含 ccx-writer-ts 的集成应用时，遵循[许可说明](../LICENSING.md)。`scripts/package-source.mjs` 收集构建所需源码、脚本和锁文件。`scripts/verify-portable.mjs` 会逐字节核对便携目录与内附源码包的许可文件和转换器声明。打包请使用干净的检出目录，避免把本机测试材料带入源码包。
+根目录 LICENSE 适用于自有代码。基础版独立构建，无需任何扩展。内附源码包和便携目录校验基础许可证并排除转换器。旧版授权记录见[许可说明](../LICENSING.md)。
+
+运行 `npm run ext:docs`、`npm run ext:examples`、`npm run build` 和 `npm run test:extensions` 校验 SDK 和示例。独立扩展测试需要设置 KA_CDR_PACKAGE 指向自己核对并信任的本地包，并将 KA_CDR_SHA256 设为独立核对的 64 位十六进制摘要，再用 `node scripts/test-ext-native.mjs --executable tmp/portable/KaPluginEditor/KaPluginEditor.exe` 启动隔离测试。该命令会在测试工作区自动同意包权限，仅供受信任的开发者夹具使用。
 
 ## 自动化
 

@@ -34,11 +34,18 @@ jobs:
         run: |
           npm run catalog
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git diff --exit-code -- public/tool-catalog.json docs/mcp-tool-index.md
+          npm run ext:docs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git diff --exit-code -- public/tool-catalog.json docs/mcp-tool-index.md docs/extensions/api.md cli/extension.schema.json sdk/extension.schema.json cli/sdk.js
       - name: Test model, production output and browser integration
         run: npm run test:ci
       - name: Typecheck and bundle offline frontend
         run: npm run build
+      - name: Exercise extension packages in Edge
+        run: |
+          npm run ext:examples
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run test:extensions
       - name: Set up MinGW-w64
         id: msys
         uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0

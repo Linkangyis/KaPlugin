@@ -36,7 +36,7 @@ npm run package:windows
 
 ```js
 window.__KAP_HOST__ = {
-  protocolVersion: 1, appName: 'KaPluginEditor', appVersion: '0.1.2',
+  protocolVersion: 1, appName: 'KaPluginEditor', appVersion: '0.2.0',
   instanceId, baseUrl, token, pid, mode, catalogHash, exportDir
 };
 ```

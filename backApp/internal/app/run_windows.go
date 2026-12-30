@@ -19,14 +19,15 @@ import (
 )
 
 type Options struct {
-	MCP, Serve, Debug, Version     bool
-	StaticDir, DataDir, Executable string
+	MCP, Serve, Debug, Version, SafeMode bool
+	StaticDir, DataDir, Executable       string
 }
 
 func Parse(args []string, executable string) (Options, error) {
 	options := Options{Executable: executable}
 	flags := flag.NewFlagSet("KaPluginEditor", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
+	flags.BoolVar(&options.SafeMode, "safe-mode", false, "禁用扩展启动")
 	flags.BoolVar(&options.MCP, "mcp", false, "STDIO MCP代理，不启动窗口")
 	flags.BoolVar(&options.Serve, "serve", false, "只启动本机服务")
 	flags.BoolVar(&options.Debug, "debug", false, "启用开发者工具")
@@ -76,7 +77,7 @@ func Run() error {
 	if options.MCP {
 		return mcpserver.Run(ctx, mcpserver.Options{StaticDir: options.StaticDir, DataDir: options.DataDir})
 	}
-	windowOptions := desktop.Options{Debug: options.Debug, StaticDir: options.StaticDir, DataDir: options.DataDir, Executable: options.Executable}
+	windowOptions := desktop.Options{SafeMode: options.SafeMode, Debug: options.Debug, StaticDir: options.StaticDir, DataDir: options.DataDir, Executable: options.Executable}
 	if info, ok := localapi.Discover(ctx, options.DataDir); ok {
 		if options.Serve {
 			return fmt.Errorf("同一数据目录已有本机服务：%s", info.BaseURL)
