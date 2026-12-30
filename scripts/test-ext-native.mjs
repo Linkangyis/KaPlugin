@@ -273,6 +273,32 @@ try {
   for(const ext of ['svg','ai','dxf','cdr'])assert.ok(paths.some(v=>v.endsWith('/CUT.'+ext)))
   assert.ok(production.file('tutorial/assembly.pdf')&&production.file('tutorial/assembly.html'))
   await tool('kap_project_save',{projectId:pid,format:'kaproj',outputPath:path.join(runDir,'five.kaproj')})
+  // Separate disposable project, so the saved five-tab production sample stays intact.
+  const second=await tool('kap_load_example',{preset:'projection'})
+  const sid=second.projectId
+  const [wall,host]=(await tool('kap_project_get',{projectId:sid})).project.parts
+  const outline=[wall.outline[0],[-47,0],[-47,-6],[-33,-6],[-33,0],[32,0],[32,-6],[44,-6],[44,0],...wall.outline.slice(1)]
+  await tool('kap_profile_set',{projectId:sid,partId:wall.id,outline})
+  const rows=await tool('kap_tab_detect',{projectId:sid,partA:wall.id})
+  const group=rows.edges.find(edge=>edge.label==='下边')
+  assert.equal(group.tabIds.length,2)
+  const trial=await tool('kap_projection_preview',{projectId:sid,partA:wall.id,partB:host.id,tabIds:group.tabIds,placement:{point:[0,0]}})
+  assert.deepEqual(trial.selectedTabIds,group.tabIds)
+  assert.ok(trial.fits&&trial.cuttable)
+  await tool('kap_selection_set',{projectId:sid,partIds:[wall.id,host.id]})
+  const pick=await openPanel(s,'.tool-rail [data-action="projection"]','投影开孔')
+  await pick.locator('[data-do="apply"]:enabled').waitFor()
+  await pick.locator('.pj-edge-labels').getByRole('button',{name:'下边',exact:true}).click()
+  await pick.locator('[data-do="apply"]:enabled').waitFor()
+  assert.equal(await pick.locator('[name="tabEdge"] option:checked').textContent(),'下边 · 2 舌')
+  assert.equal(await pick.locator('tbody input:checked').count(),2)
+  await pick.screenshot({path:path.join(runDir,'projection-bottom.png')})
+  await finish(pick,'[data-do="apply"]:enabled')
+  const changed=(await tool('kap_project_get',{projectId:sid})).project
+  assert.equal(changed.parts[1].holes.length,2)
+  assert.deepEqual(changed.parts[0].position,wall.position)
+  assert.deepEqual(changed.parts[0].rotation,wall.rotation)
+  check('Native source edge switching matches MCP and cuts just the two bottom tongues')
   await tool('kap_project_activate',{projectId})
   check('Native projection panel and real MCP preview, five joints, assembly and four cutting formats')
  }

@@ -8,7 +8,7 @@ import {registry as ext,type Entry} from '../extensions/registry'
 import {condition} from '../extensions/api'
 import {describePose} from './section'
 import {projectionTask} from './compute'
-import {boundsOf,manualTabs} from './features'
+import {boundsOf,manualTabs,tabEdges,sameRing,type TabEdge} from './features'
 import {drawing,type Mark} from './drawing'
 import {projectionScene} from './scene'
 import {status,states,resolveFeatures} from './links'
@@ -47,7 +47,7 @@ function template(){
  <div class="pj-columns">
   <section class="pj-view"><div class="pj-row"><b title="左键旋转，右键平移，双击承接板可选面和落点">三维试装</b><small data-role="angle"></small><div class="pj-fill"></div>
    <button data-do="front">正视</button><button data-do="side">侧视</button><button data-do="fit">复位</button></div>
-   <div class="pj-space"><small>左键旋转 · 右键平移 · 双击承接面定位</small></div>
+   <div class="pj-space"><small data-role="sceneHint">左键旋转 · 右键平移 · 双击承接面定位</small></div>
    <div class="pj-row pj-slider"><button data-do="play">▷ 试插</button><input name="travel" aria-label="装入进度" type="range" min="0" max="1" step=".005" value="1"><small data-role="progress">100%</small>
    <label>透明<input name="opacity" type="range" min="0" max="1" step=".01" value=".52"></label></div>
   </section>
@@ -63,14 +63,15 @@ function template(){
  </div>
  <section class="pj-options">
   <div class="pj-row pj-wrap">
+   <label class="pj-source-edge" title="按 A 板二维刀模的方向识别，切换插舌边会重新试装"><strong>A 插舌边</strong><select name="tabEdge" aria-label="A 插舌边"></select></label>
    <select name="mode" aria-label="定位方式"><option value="current">当前装配位置</option><option value="manual">手动试装定位</option><option value="saved">保存的定位</option></select>
-   <label>承接面<select name="face"><option value="front">正面 +Z</option><option value="back">背面 −Z</option></select></label>
+   <label title="B 板的正反面，切换后进入手动试装"><strong>B 承接面</strong><select name="face"><option value="front">正面 +Z</option><option value="back">背面 −Z</option></select></label>
    ${field('inclination','倾角 °')}<div class="pj-presets">${[90,60,45,30].map(n=>'<button data-degree="'+n+'">'+n+'°</button>').join('')}</div>
-   ${field('rotation','平面旋转 °')}<label><input type="checkbox" name="reverse">反向倾斜</label>
+   ${field('rotation','平面旋转 °')}<button data-do="quarter" title="绕 B 板法线转动整组插舌，保持板间倾角不变">转 90°</button><label><input type="checkbox" name="reverse">反向倾斜</label>
    <span data-slot="source"></span>
   </div>
   <div class="pj-row pj-wrap">
-   ${field('x','X mm',.1)}${field('y','Y mm',.1)}
+   ${field('x','X mm',.1)}${field('y','Y mm',.1)}<button data-do="center" title="将插舌组的落点移到 B 板包围框中心">居中</button>
    <select name="snap" aria-label="吸附"><option value="snap">吸附边、孔、中心及网格</option><option value="free">自由落点</option></select>
    ${field('clearance','总间隙 mm',.01)}<button data-do="stock">跟随板材</button>
    <label><input name="edge" type="checkbox">允许开边槽</label><label><input name="relief" type="checkbox">沿装入方向让位</label>
@@ -79,7 +80,7 @@ function template(){
  </section>
  <div class="pj-list"><div class="pj-row"><strong data-role="summary">插舌</strong><button data-do="all">全选</button><button data-do="none">清空</button>
  <span data-slot="results"></span><div class="pj-fill"></div><small data-role="material"></small></div>
- <div class="pj-table"><table><thead><tr><th>使用</th><th>舌宽</th><th>舌深</th><th>板厚</th><th>中心距</th><th>净间距</th><th title="沿舌根方向的板宽，两侧到板边的距离">板宽 · 两端余量</th><th>根部 X / Y</th><th>投影结果 · mm</th></tr></thead><tbody></tbody></table></div></div>
+ <div class="pj-table"><table><thead><tr><th>使用</th><th>A 插舌边</th><th>舌宽</th><th>舌深</th><th>板厚</th><th>中心距</th><th>净间距</th><th title="沿舌根方向的板宽，两侧到板边的距离">板宽 · 两端余量</th><th>根部 X / Y</th><th>投影结果 · mm</th></tr></thead><tbody></tbody></table></div></div>
  <div class="pj-note" role="status"></div>
  <div class="pj-row pj-footer">
   <label><input type="checkbox" name="linked" checked>保留关联</label>
@@ -110,7 +111,10 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  let source=false,picking=false,follow=true,dead=false,stale=false,busy=false,pending=false,selectionChanged=false
  let plan:Plan|undefined,overlay:Mark[]=[],worker:AbortController|undefined,generation=0
  let frame=0,timer=0,scene:ReturnType<typeof projectionScene>|undefined
- let detecting=false
+ let detecting=false,edges:TabEdge[]=[],linkedRoots:Root[]|undefined,canSuggestTrial=false
+ const rootInput=()=>linkedRoots??roots
+ const edgeFor=(id:string)=>edges.find(e=>e.tabIds.includes(id))
+ const selectedEdge=()=>edges.find(edge=>chosen.size>0&&[...chosen].every(id=>edge.tabIds.includes(id)))
  const link=()=>p.projections?.find(l=>l.id===value('link'))
  const mm=(n:string)=>{const v=Number(value(n));if(!Number.isFinite(v)||!value(n).trim())throw Error('请填写有效的毫米数或角度。');return v}
  const fill=(n:string,v:number)=>input(n).value=String(num(v))
@@ -122,7 +126,7 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  }
  const placement=()=>({point:[mm('x'),mm('y')] as Vec2,face:value('face') as 'front'|'back',inclination:mm('inclination'),rotation:mm('rotation'),reverse:check('reverse')})
  const params=():ProjectionRequest=>({partA:a.id,partB:b.id,...(link()?{projectionId:link()!.id,useCurrent:value('mode')==='current'}:{}),
-  ...(roots.length?{roots}:{}),...(selectionChanged?{tabIds:[...chosen]}:{}),...(value('mode')==='manual'?{placement:placement()}:{}),
+  ...(rootInput().length?{roots:rootInput()}:{}),...(selectionChanged?{tabIds:[...chosen]}:{}),...(value('mode')==='manual'?{placement:placement()}:{}),
   ...(!follow?{clearance:mm('clearance')}:link()&&!link()!.stockFit?{stockFit:true}:{}),edge:check('edge'),relief:check('relief')})
  function stop(){
   cancelAnimationFrame(frame);frame=0;btn('play').textContent='▷ 试插'
@@ -132,7 +136,7 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  }
  function draw(){
   if(!a||!b)return
-  field('hint').textContent=source?(picking?(start?'选择根部另一端 · Esc 取消':'按顺序点选根部两端 · 自动吸附轮廓'):'点选或框选插舌 · 右键平移 · 滚轮缩放'):'点击设置 B 中面落点 · 右键平移 · 滚轮缩放'
+  field('hint').textContent=source?(picking?(start?'选择根部另一端 · Esc 取消':'按顺序点选根部两端 · 自动吸附轮廓'):edges.length>1?'点其他边的插舌切换整边 · 同边点选增减':'点选或框选插舌 · 右键平移 · 滚轮缩放'):'点击设置 B 中面落点 · 右键平移 · 滚轮缩放'
   btn('source').classList.toggle('active',source);btn('target').classList.toggle('active',!source)
   btn('roots').classList.toggle('active',picking)
   dialog.toggleAttribute('data-picking-root',picking)
@@ -149,6 +153,14 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
    const box=slot?.cuts[0]?boundsOf(slot.cuts[0]):undefined
    const row=[f.width,f.depth,f.thickness,f.pitch,f.gap]
    tr.innerHTML='<td><label><input type="checkbox" data-tab="'+clean(f.id)+'" '+(chosen.has(f.id)?'checked':'')+'>'+String(i+1).padStart(2,'0')+'</label></td>'+row.map(x=>'<td>'+(x===undefined?'—':num(x))+'</td>').join('')+'<td>'+num(f.boardSpan)+' · '+f.edgeDistances.map(num).join(' / ')+'</td><td>'+f.center.map(num).join(' / ')+'</td><td></td>'
+   const cell=tr.insertCell(1)
+   const edge=edgeFor(f.id)
+   if(edge){
+    const pick=dialog.ownerDocument.createElement('button')
+    pick.dataset.pickEdge=edge.tabIds[0];pick.textContent=edge.label
+    pick.title='只用'+edge.label+'的 '+edge.tabIds.length+' 枚插舌试装'
+    pick.classList.toggle('active',chosen.has(f.id));cell.append(pick)
+   }
    const last=tr.lastElementChild!
    last.textContent=code?code.message:box?'包围框 '+num(box.maxX-box.minX)+' × '+num(box.maxY-box.minY):'—'
    if(code)last.classList.add('pj-error')
@@ -157,7 +169,21 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  }
  function ui(){
   const l=link(),disabled=busy||stale||pending||detecting||!!start
-  for(const k of ['face','rotation','inclination','reverse','x','y','snap'])input(k).disabled=value('mode')!=='manual'
+  const currentEdge=selectedEdge()
+  const edgeId=currentEdge?.tabIds[0]??''
+  const partial=!!currentEdge&&currentEdge.tabIds.length!==chosen.size
+  const label=partial?currentEdge!.label+' · 已选 '+chosen.size:!features.length?'手选根部':!chosen.size?'请选择插舌边':'多边 · 自选'
+  const list=edges.map(e=>[e.tabIds[0],e.label+' · '+e.tabIds.length+' 舌'] as [string,string])
+  if(!edgeId||partial)list.unshift(['',label])
+  options('tabEdge',list)
+  input('tabEdge').value=partial?'':edgeId
+  btn('all').textContent=edges.length>1?'全选本边':'全选'
+  btn('all').disabled=edges.length>1&&!currentEdge
+  if(!edgeId||partial)q<HTMLOptionElement>('[name=tabEdge] option').disabled=true
+  input('tabEdge').disabled=busy||stale||detecting||!edges.length
+  input('face').disabled=busy||stale||detecting
+  field('sceneHint').textContent=edges.length>1?'边名按 A 刀模 · 点选整边 · 拖动旋转 · 双击 B 定位':'左键旋转 · 右键平移 · 双击承接面定位'
+  for(const k of ['rotation','inclination','reverse','x','y','snap'])input(k).disabled=value('mode')!=='manual'
   q<HTMLOptionElement>('[value="saved"]').disabled=!l
   for(const k of ['a','b'])input(k).disabled=!!l
   for(const key of ['reuse','swap'])btn(key).disabled=!!l
@@ -177,20 +203,40 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
   btn('stock').classList.toggle('active',follow)
  }
  function emitSelection(){
-  emit('onDidChangeProjectionSelection',{tabIds:[...chosen]})
+  emit('onDidChangeProjectionSelection',{tabIds:[...chosen],edge:selectedEdge()})
  }
- function toggle(id:string){
-  if(chosen.has(id))chosen.delete(id);else chosen.add(id)
+ function choose(ids:string[],trial=false){
+  if(dead||busy||stale||detecting)return
+  const before=selectedEdge()
+  chosen=new Set(ids)
+  picking=false;start=undefined
+  const after=selectedEdge()
+  if(trial||after&&after!==before&&edges.length>1)input('mode').value='manual'
+  if(trial)input('travel').value='1'
+  canSuggestTrial=false
   selectionChanged=true;emitSelection();schedule()
+ }
+ function pickEdge(id:string){
+  const edge=edgeFor(id)
+  if(edge)choose(edge.tabIds,true)
+ }
+ function toggle(id:string,wholeEdge=false){
+  const edge=edgeFor(id)
+  if(!edge)return
+  if(!chosen.has(id)&&chosen.size>0&&selectedEdge()!==edge){
+   choose(wholeEdge?edge.tabIds:[id],true);return
+  }
+  choose(chosen.has(id)?[...chosen].filter(x=>x!==id):[...chosen,id])
  }
  const map=drawing(dialog.querySelector<SVGSVGElement>('.pj-map')!, (pt,end)=>{
   if(stale||busy||detecting)return
   if(source){
    if(end){
-    chosen=new Set(features.filter(f=>f.outline.some(([x,y])=>x>=Math.min(pt[0],end[0])&&x<=Math.max(pt[0],end[0])&&y>=Math.min(pt[1],end[1])&&y<=Math.max(pt[1],end[1]))).map(f=>f.id))
-    selectionChanged=true;emitSelection();schedule();return
+    choose(features.filter(f=>f.outline.some(([x,y])=>x>=Math.min(pt[0],end[0])&&x<=Math.max(pt[0],end[0])&&y>=Math.min(pt[1],end[1])&&y<=Math.max(pt[1],end[1]))).map(f=>f.id))
+    return
    }
-   if(!picking||!start){picking=true;start=pt;draw();ui();return}
+   if(!picking&&features.length)return
+   if(!start){picking=true;start=pt;draw();ui();return}
    let pair:Root=[start,pt]
    try{
     try{manualTabs(a,[pair])}catch{pair=[pt,start];manualTabs(a,[pair])}
@@ -199,16 +245,15 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
   }else{
    placePoint(pt)
   }
- },id=>{if(!picking&&!detecting)toggle(id)})
- async function detect(ids?:string[],lost=false){
+ },id=>{if(!picking&&!detecting)toggle(id,true)})
+ async function detect(ids?:string[],lost=false,prior?:Feature[]){
   if(stale||dead||busy)return
   const epoch=++generation
   worker?.abort();clearTimeout(timer);stop()
   const signal=(worker=new AbortController()).signal
-  detecting=true;pending=false;plan=undefined;features=[];chosen.clear();overlay=[]
+  detecting=true;pending=false;plan=undefined;features=[];edges=[];linkedRoots=undefined;chosen.clear();overlay=[]
   ui();table();draw()
   try{
-   if(lost){message('来源变化，请重新指定根部或选择自动识别。',true);return}
    const args={partA:a.id,...(roots.length?{roots}:{}),projectId:p.id}
    validateToolArguments('kap_tab_detect',args)
    await ext.emit('onWillDetectTabs',{args},p)
@@ -216,15 +261,29 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
    const result=await projectionTask(p,'kap_tab_detect',args,signal)
    if(dead||epoch!==generation)return
    features=result.features
-   chosen=new Set(ids??features.map(f=>f.id))
-   selectionChanged=!!ids
+   // Updates resolve only their old roots unless an explicit root list is supplied.
+   // Keep the original root IDs first and append other detected edges to the picker.
+   if(link()&&!roots.length&&!ids?.some(id=>id.startsWith('tab-'))){
+    const saved=prior??[]
+    features=[...saved,...features.filter(f=>!saved.some(g=>sameRing(f.outline,g.outline)))]
+     .map((f,i)=>({...f,id:'root-'+(i+1)}))
+    linkedRoots=features.map(f=>f.root)
+    if(prior)ids??=saved.map(f=>f.id)
+   }
+   edges=tabEdges(features)
    if(!features.length){source=true;picking=true}
-   else if(!link()&&!ids&&!roots.length&&value('mode')==='current'&&Math.abs(partNormal(a).dot(partNormal(b)))>1-1e-8){
+   else if(!link()&&!ids&&value('mode')==='current'&&Math.abs(partNormal(a).dot(partNormal(b)))>1-1e-8){
     input('mode').value='manual'
    }
-   emit('onDidDetectTabs',{args,result})
+   if(lost&&!ids){ids=[];picking=!features.length}
+   canSuggestTrial=!ids&&!link()&&!roots.length&&value('mode')==='current'
+   if(!ids&&edges.length>1&&value('mode')!=='current')ids=edges[0].tabIds
+   chosen=new Set(ids??features.map(f=>f.id))
+   selectionChanged=!!ids
+   emit('onDidDetectTabs',{args:{...args,...(linkedRoots?.length?{roots:linkedRoots}:{})},result:{...result,features,edges}})
    detecting=false
    schedule()
+   if(lost&&!ids?.length)message('来源变化，请重新选择 A 插舌边或手选根部。',true)
   }catch(e:any){
    if(dead||epoch!==generation)return
    error(e);emit('onDidFailProjection',{message:e.message})
@@ -257,9 +316,9 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
   b=p.parts.find(v=>v.id===(l?.partB||request.partB||ids[1])&&v!==a)??p.parts.find(v=>v!==a)!
   input('a').value=a.id;input('b').value=b.id
   roots=request.roots??[]
-  let lost=false
+  let lost=false,prior:Feature[]|undefined
   if(l&&!roots.length){
-   try{roots=resolveFeatures(a,l).map(f=>f.root)}
+   try{prior=resolveFeatures(a,l)}
    catch{source=true;picking=true;lost=true}
   }
   input('mode').value=request.placement?'manual':l&&!request.useCurrent?'saved':'current'
@@ -272,7 +331,7 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
   input('linked').checked=true;input('connect').checked=!!l?.jointIds.length;input('move').checked=false
   input('travel').value='1'
   opts.highlight([a.id,b.id]);emit('onDidPickProjectionPart')
-  void detect(request.tabIds,lost)
+  void detect(request.tabIds,lost,prior)
   mountContributions()
  }
  function stock(clearance?:number){
@@ -307,7 +366,15 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
      fill('x',inferred.point[0]);fill('y',inferred.point[1])
     }
    }
-   if(!selectionChanged&&result.cuttable)chosen=new Set(result.slots.map(s=>s.feature.id))
+   if(!selectionChanged){
+    chosen=new Set(result.selectedTabIds)
+    if(canSuggestTrial&&edges.length>1&&!selectedEdge()&&!result.slots.length&&value('mode')==='current'){
+     pickEdge(edges[0].tabIds[0]);return
+    }
+    canSuggestTrial=false
+    // Freeze the actual intersecting group when adjusting the pose or committing.
+    if(chosen.size!==features.length){selectionChanged=true;emitSelection()}
+   }
    const extras:string[]=[],marks3d:{points:Vec3[];color?:string}[]=[]
    for(const entry of ext.entries('projectionProviders').filter(v=>['validate','overlay'].includes(v.item.type!))){
     try{
@@ -326,13 +393,14 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
    emit('onDidPreviewProjection',{args,result})
    providerNotes=extras
    showSummary(result,extras)
-   scene?.refresh(a,b,result,marks3d);move();table();draw();mountContributions()
+   scene?.refresh(a,b,result,marks3d,edges);move();table();draw();mountContributions()
   }catch(e:any){if(id===generation&&!dead&&!signal.aborted){error(e);emit('onDidFailProjection',{message:e.message});scene?.refresh(a,b)}}
   finally{if(id===generation&&!dead){pending=false;ui()}}
  }
  let providerNotes:string[]=[]
  function showSummary(result:Plan,extras:string[]){
    const texts=[...new Set(result.problems.map(v=>v.message)),...extras]
+   if(result.problems.some(v=>v.code==='PROJECTION_EDGE'))texts.push('可尝试居中或平面旋转 90°。')
    if(b.locked)texts.unshift('承接板已锁定。')
    if(check('connect')&&!result.placed&&!check('move'))texts.unshift('建立连接前请选择同步摆放或使用当前已对齐位置。')
    if(result.blockedAt!==undefined)texts.push('首次干涉在试插进度 '+Math.round(result.blockedAt*100)+'%。')
@@ -427,6 +495,7 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  dialog.addEventListener('click',e=>{
   const t=(e.target as Element).closest('button')
   if(!t)return
+  if(t.dataset.pickEdge){pickEdge(t.dataset.pickEdge);return}
   if(t.dataset.degree){input('mode').value='manual';fill('inclination',Number(t.dataset.degree));schedule();return}
   switch(t.dataset.do){
    case 'cancel':close();break
@@ -435,12 +504,22 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
    case 'swap':load({partA:b.id,partB:a.id});break
    case 'reuse':load();break
    case 'reload':load({projectionId:link()?.id,partA:a.id,partB:b.id});break
+   case 'center':{
+    const r=partBounds(b)
+    placePoint([r.x+r.width/2,r.y+r.height/2]);break
+   }
+   case 'quarter':{
+    const angle=(Number(value('rotation'))+90)%360
+    fill('rotation',angle>180?angle-360:angle< -180?angle+360:angle)
+    input('mode').value='manual';schedule();break
+   }
    case 'stock':stock();schedule();break
    case 'source':case 'target':source=t.dataset.do==='source';picking=false;start=undefined;draw();ui();break
    case 'reset2':map.fit();break
    case 'roots':source=true;picking=!picking;start=undefined;draw();ui();break
    case 'auto':roots=[];selectionChanged=false;picking=false;start=undefined;detect();break
-   case 'all':case 'none':chosen=new Set(t.dataset.do==='all'?features.map(f=>f.id):[]);selectionChanged=true;emitSelection();schedule();break
+   case 'all':choose((selectedEdge()??edges[0])?.tabIds??[]);break
+   case 'none':choose([]);break
    case 'play':{
     if(frame){stop();break}
     const begin=performance.now();btn('play').textContent='Ⅱ 暂停'
@@ -456,6 +535,21 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  })
  dialog.addEventListener('input',e=>{
   const t=e.target as HTMLInputElement
+  if(t.name==='tabEdge'){pickEdge(t.value);return}
+  if(t.name==='face')input('mode').value='manual'
+  if(t.name==='mode')canSuggestTrial=false
+  if(t.name==='mode'&&t.value==='current'&&!link()&&!roots.length&&edges.length>1){
+   selectionChanged=false;chosen=new Set(features.map(f=>f.id))
+  }
+  if(t.name==='mode'&&t.value==='saved'&&link()){
+   if(!linkedRoots){load({projectionId:link()!.id});return}
+   try{
+    const prior=resolveFeatures(a,link()!)
+    chosen=new Set(features.filter(f=>prior.some(g=>sameRing(f.outline,g.outline))).map(f=>f.id))
+    if(chosen.size!==prior.length){load({projectionId:link()!.id});return}
+    selectionChanged=true;emitSelection()
+   }catch{load({projectionId:link()!.id});return}
+  }
   if(t.name==='travel'){stop();move();return}
   if(t.name==='opacity'){scene?.opacity(1-Number(t.value));return}
   if(t.name==='link'){load({projectionId:t.value});return}
@@ -480,6 +574,6 @@ export function openProjection(opts:Options,initial:ProjectionRequest={}){
  active={close,focus(){if(!focusPanel('projection'))dialog.focus()},change(id){if(!busy)load({projectionId:id})}}
  showFloatingDialog(dialog)
  opts.attach(dialog.ownerDocument)
- try{scene=projectionScene(q('.pj-space'),placePoint)}catch{q('.pj-space').textContent='当前环境无法显示三维视图，可继续使用右侧二维刀模。'}
+ try{scene=projectionScene(q('.pj-space'),placePoint,pickEdge)}catch{q('.pj-space').textContent='当前环境无法显示三维视图，可继续使用右侧二维刀模。'}
  load(initial);if(!dead)emit('onDidOpenProjection')
 }

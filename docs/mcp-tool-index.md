@@ -10343,7 +10343,7 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
 
 ## kap_tab_detect
 
-识别板件局部 XY 外轮廓中的插舌，返回可选 ID、宽、深、板厚、中心距及间距。异形舌可给出有向根部两端。
+识别板件局部 XY 外轮廓中的插舌，返回每条插舌边 edges（局部方向、名称及 tabIds）以及各舌的宽、深、板厚、中心距和间距。异形舌可给出有向根部两端。
 
 ```json
 {
@@ -10436,7 +10436,8 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
         "maxLength": 256
       },
       "minItems": 0,
-      "uniqueItems": true
+      "uniqueItems": true,
+      "description": "取本次 tab_detect 返回的某条插舌边 edges[i].tabIds，或其中部分 ID。切换 A 板插舌边时用 placement 试装，face 仅指定 B 的正面或背面。"
     },
     "placement": {
       "type": "object",
@@ -10559,7 +10560,8 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
         "maxLength": 256
       },
       "minItems": 0,
-      "uniqueItems": true
+      "uniqueItems": true,
+      "description": "取本次 tab_detect 返回的某条插舌边 edges[i].tabIds，或其中部分 ID。切换 A 板插舌边时用 placement 试装，face 仅指定 B 的正面或背面。"
     },
     "placement": {
       "type": "object",
@@ -10684,7 +10686,8 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
         "maxLength": 256
       },
       "minItems": 0,
-      "uniqueItems": true
+      "uniqueItems": true,
+      "description": "取本次 tab_detect 返回的某条插舌边 edges[i].tabIds，或其中部分 ID。切换 A 板插舌边时用 placement 试装，face 仅指定 B 的正面或背面。"
     },
     "placement": {
       "type": "object",
@@ -10880,7 +10883,8 @@ AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米�
         "maxLength": 256
       },
       "minItems": 0,
-      "uniqueItems": true
+      "uniqueItems": true,
+      "description": "取本次 tab_detect 返回的某条插舌边 edges[i].tabIds，或其中部分 ID。切换 A 板插舌边时用 placement 试装，face 仅指定 B 的正面或背面。"
     },
     "placement": {
       "type": "object",

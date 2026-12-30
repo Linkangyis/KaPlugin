@@ -32,6 +32,6 @@ export interface TabSection {
 }
 export interface Plan {
  partA:string;partB:string; pose:Pose;relative:Pose;placed:boolean;clearance:number
- slots:TabSection[]; features:Feature[]; problems:Problem[]; before:Profile; after:Profile; oldCuts:Ring[]
+ slots:TabSection[]; features:Feature[]; selectedTabIds:string[]; problems:Problem[]; before:Profile; after:Profile; oldCuts:Ring[]
  cuttable:boolean; fits:boolean; distance:number; blockedAt?:number; overlap?:number; offset:Vec3
 }

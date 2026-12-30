@@ -146,11 +146,11 @@ tool('settings_update','更新毫米工程设置。',{changes:objectSchema(setti
 
 const projectionPair={partA:idSchema,partB:idSchema}
 const projectionQuery={...projectionPair,projectionId:idSchema}
-const projectionInputs={...projectionPair,roots:{...arr(projectionRoot,1),description:'A 局部毫米根部端点对，按外轮廓逆时针顺序沿舌尖行进。'},tabIds:ids,
+const projectionInputs={...projectionPair,roots:{...arr(projectionRoot,1),description:'A 局部毫米根部端点对，按外轮廓逆时针顺序沿舌尖行进。'},tabIds:{...ids,description:'取本次 tab_detect 返回的某条插舌边 edges[i].tabIds，或其中部分 ID。切换 A 板插舌边时用 placement 试装，face 仅指定 B 的正面或背面。'},
  placement:objectSchema({point:vec2,face:choices('front','back'),inclination:{type:'number',exclusiveMinimum:0,maximum:90},rotation:num,reverse:bool},['point']),
  clearance:nonnegative,stockFit:bool,edge:bool,relief:bool}
 const projectionWrite={...projectionInputs,moveSource:bool,connect:bool,linked:bool,referenceOnly:bool}
-tool('tab_detect','识别板件局部 XY 外轮廓中的插舌，返回可选 ID、宽、深、板厚、中心距及间距。异形舌可给出有向根部两端。',{partA:idSchema,roots:projectionInputs.roots},['partA'],true)
+tool('tab_detect','识别板件局部 XY 外轮廓中的插舌，返回每条插舌边 edges（局部方向、名称及 tabIds）以及各舌的宽、深、板厚、中心距和间距。异形舌可给出有向根部两端。',{partA:idSchema,roots:projectionInputs.roots},['partA'],true)
 tool('projection_preview','只读。A 插舌沿 B 法向投影为全厚度直切孔，返回入口、出口、截面、包络、装入扫掠及问题。默认当前姿态。placement.point 为 B 局部中面毫米坐标，inclination 为板间角，rotation 为根部边在 B 内的方向角。edge 允许开边，relief 沿插入方向让位。',{...projectionInputs,projectionId:idSchema,useCurrent:bool,section:{type:'number',minimum:0,maximum:1}},[],true)
 tool('projection_apply','按最新几何重新计算后原子开孔，默认只切 B、保留关联。moveSource 同步摆放 A，connect 在已对齐并验证配合时建立连接，referenceOnly 只留参考。需先预览核对。',projectionWrite,['partA','partB','expectedRevision'])
 tool('projection_update','先用 projection_preview 指定 projectionId 查看差异，按关联重算并替换原投影孔。useCurrent 跟随当前姿态，默认使用保存的相对定位。手工冲突拒绝覆盖。',{...projectionWrite,projectionId:idSchema,useCurrent:bool},['projectionId','expectedRevision'])

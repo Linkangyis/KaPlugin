@@ -6,7 +6,7 @@ import {getPartManufacturing} from '../manufacturing/stocks'
 import {ringDistance,offsetProfile} from '../manufacturing/model'
 import {inspectSolidPair,sweepSolidPair} from '../manufacturing/solid-inspection'
 import {aligned,insertionOffset,positionTabs,relativePose,sectionFor,shoulderProblem,worldPose} from './section'
-import {boundsOf,detectTabs,dot,EPS,fail,manualTabs,sameRing,dist} from './features'
+import {boundsOf,detectTabs,dot,EPS,fail,manualTabs,sameRing,dist,tabEdges} from './features'
 import {boards,resolveFeatures,restored,status,stockKey,verifyLink} from './links'
 import type {Plan,Profile,ProjectionLink,ProjectionRequest,Problem,Ring,TabSection} from './types'
 
@@ -25,7 +25,10 @@ export function preparePlan(p:Project,args:ProjectionRequest){
  if(args.stockFit&&args.clearance!==undefined)fail('CLEARANCE','跟随板材和指定间隙不能同时启用。')
  const clearance=args.clearance??(link&&!link.stockFit&&!args.stockFit?link.clearance:m.fitClearance)
  if(!Number.isFinite(clearance)||clearance<0)fail('CLEARANCE','请输入非负总间隙。')
- const features=args.roots?.length?manualTabs(a,args.roots):link?resolveFeatures(a,link):detectTabs(a)
+ // Saved root IDs describe the previously linked subset. Fresh tab IDs refer to
+ // the current board outline, including edges outside that saved subset.
+ const useSaved=link&&!args.tabIds?.some(id=>id.startsWith('tab-'))
+ const features=args.roots?.length?manualTabs(a,args.roots):useSaved?resolveFeatures(a,link):detectTabs(a)
  if(!features.length)fail('NO_TAB','未自动识别到插舌。请点选根部两端，或交换 A 和 B。')
  let chosen=features
  if(args.tabIds){
@@ -79,7 +82,7 @@ export function preparePlan(p:Project,args:ProjectionRequest){
   issue('EDGE_CONFLICT','此板已有开边关联，请在同一组中更新或先解除已有开边关联。')
  if(!slots.length&&!problems.length)issue('EMPTY','没有有效投影。')
  try{offsetProfile({...b,...after},m.process==='laser'?m.kerf/2:0)}catch(e:any){issue(e.code||'KERF',e.message)}
- const plan:Plan={partA:a.id,partB:b.id,features,pose,relative,placed,clearance,slots,problems,before,after,
+ const plan:Plan={partA:a.id,partB:b.id,features,selectedTabIds:chosen.map(f=>f.id),pose,relative,placed,clearance,slots,problems,before,after,
   cuttable:!problems.some(e=>e.level==='cut'),fits:false,oldCuts:link?.cuts??[],distance:0,offset:[0,0,0]}
  if(plan.cuttable){
   if(clearance>1+EPS)issue('LOOSE','总间隙超过 1 mm，只能作让位孔，不能确认插接定位。','fit')
@@ -110,7 +113,8 @@ export function queryProjection(p:Project,name:string,args:ProjectionRequest){
  if(name==='kap_tab_detect'){
   const a=p.parts.find(x=>x.id===args.partA)
   if(!a)fail('NOT_FOUND','请选择插舌板。')
-  return {partA:a.id,features:args.roots?.length?manualTabs(a,args.roots):detectTabs(a)}
+  const features=args.roots?.length?manualTabs(a,args.roots):detectTabs(a)
+  return {partA:a.id,features,edges:tabEdges(features)}
  }
  if(name==='kap_projection_list'||name==='kap_projection_check'&&(args.projectionId||!(args.partA&&args.partB))){
   const items=(p.projections??[]).filter(l=>(!args.projectionId||l.id===args.projectionId)&&(!args.partA||l.partA===args.partA)&&(!args.partB||l.partB===args.partB)).map(l=>{
@@ -143,7 +147,7 @@ export function applyProjection(p:Project,name:string,args:ProjectionRequest,pre
  const keep=args.linked!==false
  if(link&&!keep)fail('REFERENCE','解除关联请使用 kap_projection_detach。')
  if(reference&&(!keep||connect||args.moveSource||link&&!link.referenceOnly))fail('REFERENCE','仅保留参考时不能改动板件或现有连接。')
- if(!reference&&!plan.cuttable||reference&&(!plan.slots.length||plan.slots.length!==(args.tabIds?.length??plan.features.length)))fail('INVALID',plan.problems.find(q=>q.level==='cut')?.message??'没有可用孔位。',plan.problems)
+ if(!reference&&!plan.cuttable||reference&&(!plan.slots.length||plan.slots.length!==plan.selectedTabIds.length))fail('INVALID',plan.problems.find(q=>q.level==='cut')?.message??'没有可用孔位。',plan.problems)
  if(args.moveSource&&a.locked)fail('LOCKED','插舌板已锁定，不能同步摆放。')
  if(connect&&(!keep||!plan.fits||!plan.placed&&!args.moveSource))fail('FIT','需保留关联，实际对齐并通过贯穿、接触与装入检查后才能建连接。',plan.problems)
  if(!reference){

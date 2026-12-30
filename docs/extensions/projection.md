@@ -92,8 +92,8 @@ export default defineExtension({
 | --- | --- |
 | onDidOpenProjection、onDidCloseProjection | 窗口打开与释放，含工程、版本及两片 ID |
 | onDidPickProjectionPart、onDidPickProjectionRoot | 选板或手动选定根部后，根部携带 root |
-| onDidChangeProjectionPose、onDidChangeProjectionSection、onDidChangeProjectionSelection | 试装参数、剖切比例和选中舌的 ID |
-| onWillDetectTabs、onDidDetectTabs | 识别输入 args，完成后附带 result.features |
+| onDidChangeProjectionPose、onDidChangeProjectionSection、onDidChangeProjectionSelection | 试装参数、剖切比例和选中舌的 tabIds。选中同一边时，选择事件还附带 edge，代表整组 |
+| onWillDetectTabs、onDidDetectTabs | 识别输入 args，完成后附带 result.features 和按 A 板刀模分组的 result.edges |
 | onWillPreviewProjection、onDidPreviewProjection | 输入参数与预览结果。连续输入会取消旧计算，已丢弃的结果不再回调 |
 | onWillApplyProjection、onWillUpdateProjection、onWillDetachProjection | 写入前 args，开孔和更新还提供复算的 plan |
 | onDidApplyProjection、onDidUpdateProjection、onDidDetachProjection | 成功结果 result、revision，包含变更的关联和板件 ID |
@@ -109,6 +109,20 @@ export default defineExtension({
 {"name":"kap_tab_detect","arguments":{"projectId":"P","partA":"A"}}
 {"name":"kap_projection_preview","arguments":{"projectId":"P","partA":"A","partB":"B","placement":{"point":[0,0],"face":"front","inclination":45,"rotation":0},"section":0.5}}
 {"name":"kap_projection_apply","arguments":{"projectId":"P","expectedRevision":0,"partA":"A","partB":"B","placement":{"point":[0,0],"face":"front","inclination":45,"rotation":0},"moveSource":true,"connect":true}}
+```
+
+**按边选择插舌**　`kap_tab_detect` 和 `ctx.projection.detect` 返回 `edges`。每组给出 `label`（刀模方向）、`direction`（A 局部向外单位向量）和 `tabIds`。相互平行但不共线的台阶分开编号。切换边时，给预览及写入命令传入同一组 `tabIds` 和试装 `placement`。B 的入口由 `placement.face` 决定。已关联的孔位也能用新的自动识别 ID 换边。若按手选根部检测，提交相同的 `roots` 及对应的 ID。轮廓修改后重新识别。
+
+```ts
+const {edges} = ctx.projection.detect({partA})
+const bottom = edges.find(e => e.label === '下边')
+if (bottom) {
+  const trial = ctx.projection.preview({
+    partA, partB, tabIds: bottom.tabIds,
+    placement: {point: [0, 0], face: 'front', inclination: 90}
+  })
+  ctx.log.info(JSON.stringify({selected: trial.selectedTabIds, issues: trial.problems}))
+}
 ```
 
 - **识别与预览**　不指定 placement 则按真实位置。指定 roots 可选择异形舌。tabIds 只在本次轮廓版本内使用。section 从入口 0 到出口 1，和整板的固定正背面坐标分开。cuts 是最终孔轮廓，sweep 是沿插入方向的让位范围。切割条件 cuttable、双板配合 fits 和实际是否已在位 placed 含义不同。

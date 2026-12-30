@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {EditorEngine} from '../src/core/engine'
 import {projectionExample} from '../src/projection/example'
-import {detectTabs,manualTabs,boundsOf} from '../src/projection/features'
+import {detectTabs,manualTabs,boundsOf,tabEdges} from '../src/projection/features'
 import {status,verifyLink} from '../src/projection/links'
 import {preparePlan} from '../src/projection/plan'
 import {materialSection} from '../src/projection/section'
@@ -57,6 +57,48 @@ test('five unequal tabs, dry run, closed slots, assembly, cut layers, roundtrip 
  assert.deepEqual(current().parts,p.parts);assert.equal(current().projections,undefined)
  await exec('history_redo')
  assert.deepEqual(current().projections,after.projections)
+})
+
+test('two roof edges and a bottom row retain separate identities across rotation, references, switching, and undo',async()=>{
+ const p=projectionExample(),[a,b]=p.parts
+ // Symmetric gable with two tongues on the bottom and one on each pitched side.
+ a.outline=[[-40,0],[-32,0],[-32,-5],[-19,-5],[-19,0],[20,0],[20,-5],[30,-5],[30,0],[40,0],
+  [40,40],[30,50],[34,54],[24,64],[20,60],[0,80],[-20,60],[-24,64],[-34,54],[-30,50],[-40,40]]
+ a.position=[0,0,0];b.position=[0,-1,0]
+ const {pair,exec,write,current}=await create(p)
+ const found=await exec('tab_detect',{partA:pair.partA})
+ assert.deepEqual(found.edges.map((v:any)=>[v.label,v.tabIds.length]),[['下边',2],['右上斜边',1],['左上斜边',1]])
+ const [bottom,right,left]=found.edges
+ const live=await exec('projection_preview',pair)
+ assert.deepEqual(live.selectedTabIds,bottom.tabIds)
+ assert.ok(live.fits)
+ await write('projection_apply',{...pair,referenceOnly:true})
+ await exec('history_undo')
+ for(const edge of [right,left,bottom]){
+  const args={...pair,tabIds:edge.tabIds,placement:{point:[0,0],rotation:180,face:'back'}}
+  const preview=await exec('projection_preview',args)
+  assert.ok(preview.fits,JSON.stringify(preview.problems))
+  assert.equal(preview.slots.length,edge.tabIds.length)
+  assert.deepEqual(preview.selectedTabIds,edge.tabIds)
+ }
+ const {id}=await write('projection_apply',{...pair,tabIds:right.tabIds,placement:{point:[0,0]}})
+ const edited={projectionId:id,tabIds:bottom.tabIds,placement:{point:[0,0],face:'front'}}
+ assert.equal((await exec('projection_preview',edited)).after.holes.length,2)
+ await write('projection_update',edited)
+ assert.deepEqual(current().parts[0],a)
+ assert.equal(current().parts[1].holes.length,2)
+ assert.ok(current().projections![0].roots.every(r=>r.every(v=>v[1]===0)))
+ await exec('history_undo')
+ assert.equal(current().parts[1].holes.length,1)
+ await assert.rejects(write('projection_update',{...edited,tabIds:['tab-unknown']}))
+ assert.equal(current().parts[1].holes.length,1)
+})
+test('parallel shoulders at different elevations stay distinct, including manual roots',()=>{
+ const [a]=projectionExample().parts
+ a.outline=[[-30,0],[30,0],[30,20],[22,20],[22,24],[12,24],[12,20],[0,20],[0,32],[-10,32],[-10,36],[-20,36],[-20,32],[-30,32]]
+ const edges=tabEdges(manualTabs(a,[[[22,20],[12,20]],[[-10,32],[-20,32]]]))
+ assert.deepEqual(edges.map(e=>e.label),['上边 1','上边 2'])
+ assert.deepEqual(tabEdges(detectTabs(a)).map(e=>e.label),edges.map(e=>e.label))
 })
 
 test('insufficient depth is cuttable but cannot create a joint, locked input can be measured',async()=>{

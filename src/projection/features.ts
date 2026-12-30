@@ -81,6 +81,31 @@ export function detectTabs(p:Part):Feature[]{
  }
  return spaceFeatures(found)
 }
+/** A tab edge is a directed shoulder line, in the source board's own XY plane.
+ * Equal directions on different steps of a profile are separate choices. */
+export interface TabEdge {label:string;direction:Vec2;tabIds:string[]}
+export function tabEdges(features:Feature[]):TabEdge[]{
+ const rows:{first:Feature;edge:TabEdge}[]=[]
+ for(const f of features){
+  const row=rows.find(({first})=>dot(first.direction,f.direction)>1-1e-7&&
+   f.root.every(v=>Math.abs(dot(minus(v,first.center),first.direction))<.001))
+  if(row){row.edge.tabIds.push(f.id);continue}
+  const [x,y]=f.direction
+  const horizontal=x>0?'右':'左',vertical=y>0?'上':'下'
+  const label=Math.abs(x)<.0005?vertical+'边':Math.abs(y)<.0005?horizontal+'边':horizontal+vertical+'斜边'
+  rows.push({first:f,edge:{label,direction:f.direction,tabIds:[f.id]}})
+ }
+ const counts=new Map<string,number>()
+ for(const {edge} of rows)counts.set(edge.label,(counts.get(edge.label)??0)+1)
+ const serial=new Map<string,number>()
+ return rows.map(({edge})=>{
+  if(counts.get(edge.label)===1)return edge
+  const n=(serial.get(edge.label)??0)+1
+  serial.set(edge.label,n)
+  return {...edge,label:edge.label+' '+n}
+ })
+}
+
 export function manualTabs(p:Part,roots:Root[]){
  const part={...p,...normalizeProfile(p)}
  return spaceFeatures(roots.map((root,i)=>featureAt(part,root,'root-'+(i+1))))

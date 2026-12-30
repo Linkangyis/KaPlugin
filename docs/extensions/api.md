@@ -144,6 +144,7 @@ export type XY=[number,number]
 export type XYZ=[number,number,number]
 export type TabRoot=[XY,XY]
 export interface TabFeature {id:string;center:XY;root:TabRoot;outline:XY[];holes:XY[][];direction:XY;width:number;depth:number;thickness:number;boardSpan:number;edgeDistances:XY;pitch?:number;gap?:number}
+export interface TabEdge {label:string;direction:XY;tabIds:string[]}
 export interface ProjectionOptions {
  partA?:string;partB?:string;projectionId?:string;roots?:TabRoot[];tabIds?:string[]
  placement?:{point:XY;face?:'front'|'back';inclination?:number;rotation?:number;reverse?:boolean}
@@ -151,7 +152,7 @@ export interface ProjectionOptions {
 }
 export interface ProjectionWrite extends ProjectionOptions { moveSource?:boolean;connect?:boolean;linked?:boolean;referenceOnly?:boolean }
 export interface ProjectionPreview {
- partA:string;partB:string;features:TabFeature[];placed:boolean;fits:boolean;cuttable:boolean;clearance:number
+ partA:string;partB:string;features:TabFeature[];selectedTabIds:string[];placed:boolean;fits:boolean;cuttable:boolean;clearance:number
  pose:{position:XYZ;rotation:XYZ};relative:{position:XYZ;rotation:XYZ};offset:XYZ;distance:number
  slots:{feature:TabFeature;entry:XY[][];middle:XY[][];exit:XY[][];envelope:XY[][];sweep:XY[][];slice:XY[][];cuts:XY[][];angle:number;through:boolean;face:'front'|'back';insertion:XYZ;anchorA:XYZ;anchorB:XYZ}[]
  problems:{message:string;code:string;level:'cut'|'fit'|'warning';tabId?:string}[]
@@ -160,7 +161,7 @@ export interface ProjectionPreview {
 export interface ProjectionSummary {id:string;partA:string;partB:string;state:string;cuts:number;clearance:number;jointIds:string[];referenceOnly:boolean;fits?:boolean;problem?:string}
 export interface ProjectionList {items:ProjectionSummary[];count:number}
 export interface ProjectionContext {
- detect(args:{partA:string;roots?:TabRoot[]}):{partA:string;features:TabFeature[]}
+ detect(args:{partA:string;roots?:TabRoot[]}):{partA:string;features:TabFeature[];edges:TabEdge[]}
  preview(args:ProjectionOptions&{section?:number}):ProjectionPreview
  check(args?:ProjectionOptions):ProjectionList|ProjectionPreview
  list(args?:Pick<ProjectionOptions,'partA'|'partB'|'projectionId'>):ProjectionList
