@@ -7,6 +7,7 @@ export interface PlaybackClockSample {
 
 interface PlaybackClockOptions {
   read(): PlaybackClockSample | null;
+  speed?:()=>number;
   commit(sample: PlaybackClockSample & { playing: boolean }, current: () => boolean): Promise<unknown>;
   onError?(error: unknown): void;
   requestFrame?: typeof requestAnimationFrame;
@@ -36,7 +37,7 @@ export function createPlaybackClock(options: PlaybackClockOptions) {
       anchor = { ...sample, wallTime }; generation++;
     }
     if (pending) return;
-    const time = Math.min(sample.duration, anchor.time + Math.max(0, wallTime - anchor.wallTime) / 1000);
+    const time = Math.min(sample.duration, anchor.time + Math.max(0, wallTime - anchor.wallTime) * (options.speed?.()??1) / 1000);
     if (time <= sample.time && time < sample.duration) return;
     const epoch = generation;
     const current = () => {

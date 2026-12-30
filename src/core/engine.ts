@@ -50,10 +50,35 @@ function compactCommandResult(result:Args,index:number,name:string,alias?:string
 export class EditorEngine {
   private workspace:WorkspaceState;
   private listeners=new Map<(state:WorkspaceState)=>void,boolean>();
+  private revisionListeners=new Set<()=>void>()
+  subscribeRevision(fn:()=>void){this.revisionListeners.add(fn);return ()=>{this.revisionListeners.delete(fn)}}
   private transientListeners=new Set<(change:TransientChange)=>void>();
   private histories=new Map<string,History>();
   private savedRevisions=new Map<string,number>();
   private queue:Promise<unknown>=Promise.resolve();
+  private undoLimit=100
+  setUndoLimit(n:number){if(Number.isInteger(n)&&n>0)this.undoLimit=n}
+  /** Optional blank-project initializer. Sample factories and imports keep their own design parameters. */
+  createBlank(name:string|undefined,initialize:(project:Project)=>void,firstView?:Partial<ViewState>){
+    const run=this.queue.then(()=>{
+      validateToolArguments('kap_project_create',name===undefined?{}:{name})
+      const project=createProject(name)
+      initialize(project)
+      assertValidProject(project)
+      if(firstView&&!this.workspace.activeProjectId){
+        const view={...this.workspace.view,...firstView,cameraId:null}
+        assertValidWorkspace({...this.workspace,view})
+        this.workspace.view=view
+      }
+      return this.activateBlank(project)
+    })
+    this.queue=run.then(()=>undefined,()=>undefined)
+    return run
+  }
+  private activateBlank(project:Project){
+    this.workspace.projects.push(project);this.workspace.activeProjectId=project.id;this.resetTransient();this.emit()
+    return this.result(project,{id:project.id,project})
+  }
   constructor(initial?:WorkspaceState){this.workspace=clone(initial??createWorkspace());assertValidWorkspace(this.workspace);}
   get state():WorkspaceState{return clone(this.workspace);}
   get selectionIds(){return [...this.workspace.selection]}
@@ -81,6 +106,7 @@ export class EditorEngine {
   private expected(project:Project,args:Args){if(args.expectedRevision!==undefined&&args.expectedRevision!==project.revision)throw new EditorError('REVISION_CONFLICT','工程已发生变化，请重新读取后再修改',{expectedRevision:args.expectedRevision,actualRevision:project.revision});}
   private emit(change?:TransientChange){
     for(const [fn,includeTransient] of this.listeners){if(change&&!includeTransient)continue;try{fn(this.state);}catch(error){console.error('EditorEngine subscriber failed',error);}}
+    if(!change)for(const fn of this.revisionListeners){try{fn()}catch(e){console.error('Revision subscriber failed',e)}}
     if(change)for(const fn of this.transientListeners){try{fn(clone(change));}catch(error){console.error('EditorEngine transient subscriber failed',error);}}
   }
   private resetTransient(){this.workspace.selection=[];this.workspace.view.cameraId=null;this.workspace.playback={playing:false,time:0,stepId:null};}
@@ -97,7 +123,7 @@ export class EditorEngine {
     // Adjacent entries can therefore share their committed project instead of
     // retaining two extra object graphs for every operation.
     const history=this.history(draft.id);history.undo.push({label,before,after:draft,time:draft.updatedAt});
-    if(history.undo.length>100)history.undo.shift();history.redo=[];this.emit();
+    if(history.undo.length>this.undoLimit)history.undo.splice(0,history.undo.length-this.undoLimit);history.redo=[];this.emit();
   }
   private result(project:Project,result:Args={}){return clone({...result,projectId:project.id,revision:project.revision});}
   private async run(name:string,args:Args):Promise<any>{
@@ -107,7 +133,7 @@ export class EditorEngine {
     if(name==='kap_material_preset_list'){const presets=filterMaterialPresets(MATERIAL_PRESETS,args.category,args.search);return{presets:clone(presets),categories:[...new Set(MATERIAL_PRESETS.map(preset=>preset.category))],count:presets.length,total:MATERIAL_PRESETS.length};}
     if(name==='kap_project_list')return{projects:this.workspace.projects.map(p=>({id:p.id,name:p.name,revision:p.revision,partCount:p.parts.length,dirty:this.isDirty(p.id)})),activeProjectId:this.workspace.activeProjectId};
     if(name==='kap_project_create'){
-      const project=createProject(args.name);this.workspace.projects.push(project);this.workspace.activeProjectId=project.id;this.resetTransient();this.emit();return this.result(project,{id:project.id,project});
+      return this.activateBlank(createProject(args.name));
     }
     if(name==='kap_project_import_data')return this.importProject(args);
     const current=this.project(args.projectId);this.expected(current,args);

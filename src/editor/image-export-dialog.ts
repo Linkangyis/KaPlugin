@@ -2,13 +2,14 @@ import type {Project,PlaybackState,CameraPreset} from '../core/types';
 import {planImage,type ImageRequest,type ImageContext} from '../io/image-plan';
 import {installFloatingDialog,showFloatingDialog} from './floating-dialogs';
 import './image-export-dialog.css';
+import type {Values} from './preferences'
 
 const esc=(value:unknown)=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]!));
 const field=(label:string,name:string,value:unknown,type='number',attributes='')=>`<label class="field"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${attributes}></label>`;
 const select=(label:string,name:string,value:string,options:[string,string][])=>`<label class="field"><span>${label}</span><select name="${name}">${options.map(([id,title])=>`<option value="${esc(id)}"${id===value?' selected':''}>${esc(title)}</option>`).join('')}</select></label>`;
 
 /** Owns its floating dialog and preview URL; closing cannot write files or change the project. */
-export interface ImageExportDialogOptions {project:Project;selection:string[];viewportSize:{width:number;height:number};currentTime:number;playback:PlaybackState;camera:CameraPreset;
+export interface ImageExportDialogOptions {defaults?:Values;project:Project;selection:string[];viewportSize:{width:number;height:number};currentTime:number;playback:PlaybackState;camera:CameraPreset;
   currentMechanism?:ImageContext['currentMechanism'];preview:(request:ImageRequest)=>Promise<{_mcpImage:{data:string;mimeType:string}}>}
 export function showImageExportDialog(options:ImageExportDialogOptions){
   const {project,selection}=options,duration=project.steps.reduce((sum,step)=>sum+step.duration,0);
@@ -37,6 +38,15 @@ export function showImageExportDialog(options:ImageExportDialogOptions){
     if(mechanical)input('time').removeAttribute('max');else input('time').setAttribute('max',String(duration));
     input('time').disabled=pose.value!=='time';input('time').closest('.field')!.classList.toggle('field-disabled',pose.value!=='time');input('time').closest('.field')!.querySelector('span')!.textContent=mechanical?'机构时间 / 秒':'装配时间 / 秒';
   };
+  const defaults=options.defaults
+  if(defaults){
+    for(const key of ['format','quality','width','height','background'])input(key).value=String(defaults['image.'+key])
+    input('cameraId').value=String(defaults['image.camera'])
+    for(const key of ['transparent','labels'])(input(key) as HTMLInputElement).checked=!!defaults['image.'+key]
+    const size=input('width').value+'x'+input('height').value
+    const resolution=input('resolution') as HTMLSelectElement
+    resolution.value=[...resolution.options].some(o=>o.value===size)?size:'custom'
+  }
   sync();
   form.addEventListener('input',event=>{settingsVersion++;const name=(event.target as HTMLInputElement).name;if(name==='width'||name==='height')input('resolution').value='custom';});
   form.addEventListener('change',event=>{settingsVersion++;if((event.target as HTMLSelectElement).name==='resolution'){const resolution=input('resolution').value,size=resolution==='viewport'?[options.viewportSize.width,options.viewportSize.height]:resolution.split('x').map(Number);if(resolution!=='custom'){input('width').value=String(Math.max(16,Math.min(4096,Math.round(size[0]))));input('height').value=String(Math.max(16,Math.min(4096,Math.round(size[1]))));}}sync();if(url||previewing)message.textContent='设置已更改，请重新预览以确认构图。';});

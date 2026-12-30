@@ -1,0 +1,111 @@
+@import './settings-shell.css';
+
+.application-settings{height:min(800px,88vh);min-height:min(350px,80vh);color:#e3e3e3}
+.kap-panel-window body .application-settings[open]{overflow:hidden}
+.application-settings [hidden]{display:none!important}
+.application-settings button{display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.application-settings .settings-search-row{flex:none;padding:14px 18px 4px;background:#303030}
+.application-settings .settings-search{display:flex;align-items:center;padding:0 5px 0 10px;gap:8px;border:1px solid #515151;background:#222;border-radius:3px;color:#aeb6bc;height:34px}
+.application-settings .settings-search:focus-within{border-color:#55aed7;box-shadow:0 0 0 1px #55aed720;color:#8cd7ff}
+.application-settings .settings-search input{min-width:0;flex:1;border:none;background:transparent;outline:none;box-shadow:none;padding:5px 0;color:#efefef}
+.application-settings .settings-search input::placeholder{color:#999}
+.application-settings .setting-icon{flex:none;display:grid;place-items:center;height:26px;width:26px;color:#abb3b9;background:none;border:1px solid transparent;padding:0}
+.application-settings .setting-icon:hover{color:white;background:#414141}
+.application-settings .setting-icon.active{color:#8fd4f7;background:#314552;border-color:#405965}
+.application-settings .global-scope{min-height:44px;gap:20px;flex:none}
+.application-settings .global-scope>button{align-self:stretch}
+.application-settings .scope-target{text-overflow:ellipsis;overflow:hidden;white-space:nowrap;min-width:0}
+.application-settings .setting-backup{margin-left:auto;display:flex;gap:8px}
+.application-settings .setting-backup button{font-size:11px;padding:4px 9px}
+.application-settings .global-stock{margin-left:auto;padding:3px 6px;font:12px/18px "Segoe UI","Microsoft YaHei",sans-serif;max-width:36%}
+.application-settings .global-layout{grid-template-columns:208px minmax(0,1fr);min-height:0;flex:1}
+.application-settings .global-tree{padding:12px 8px;position:relative;scrollbar-width:thin}
+.application-settings .global-tree button{justify-content:flex-start;padding:6px 8px 6px 22px;line-height:18px;gap:8px;margin-bottom:1px;color:#c0c3c5}
+.application-settings .global-tree button.active{background:#314552;color:#eaf6fb;border-color:#405965}
+.application-settings .global-tree button.active svg{color:#88c9ee}
+.application-settings .global-tree button svg{width:14px;height:14px;color:#a8b0b5}
+.application-settings .global-tree .settings-branch,.application-settings .global-tree button[data-section=common]{padding-left:8px;color:#e1e3e4}
+.application-settings .global-tree .settings-branch{font-weight:600;margin-top:4px}
+.application-settings .settings-branch[aria-expanded=true] svg{transform:rotate(90deg)}
+.application-settings .setting-count{margin-left:auto;color:#93cdec}
+.application-settings :is(.global-content,.global-tree){scrollbar-width:thin;scrollbar-color:#555 #252525}
+.application-settings .global-content{min-width:0;padding:20px 28px 26px;scrollbar-gutter:stable}
+.application-settings .setting-heading{display:flex;align-items:baseline;gap:14px;margin:0 0 10px;flex-wrap:wrap}
+.application-settings .setting-heading h2{margin:0;color:#f0f0f0;font-size:19px;font-weight:600;line-height:28px}
+.application-settings .setting-heading span,.application-settings .setting-unit,.application-settings .setting-help{color:#aeb5bb;font-size:11px;line-height:18px}
+.application-settings .setting-row{position:relative;padding:12px 14px 14px;margin:0 -14px;border-radius:3px;min-width:0}
+.application-settings .setting-row:hover,.application-settings .setting-row:focus-within{background:#303030}
+.application-settings .setting-row.modified::before{content:"";position:absolute;left:1px;top:17px;bottom:15px;width:2px;background:#5183a2}
+.application-settings .setting-row.pending::before{background:#cd974e}
+.application-settings .setting-name{display:flex;align-items:center;min-height:21px;gap:8px}
+.application-settings .setting-name input[type=checkbox]:disabled{cursor:default}
+.application-settings .setting-row .setting-controls input[type=color]{cursor:pointer}
+.application-settings .setting-name label{display:inline;font-size:12px;line-height:18px;font-weight:600;color:#e9e9e9;margin:0;overflow-wrap:anywhere}
+.application-settings .setting-prefix{color:#b4b9bd;font-weight:400}
+.application-settings .setting-name input[type=checkbox]{accent-color:var(--cyan);width:14px;height:14px;margin:0;flex:none}
+.application-settings .setting-name input[type=checkbox]+label{cursor:pointer}
+.application-settings .setting-help{margin-top:3px;overflow-wrap:anywhere}
+.application-settings .setting-flag .setting-help{margin-left:22px}
+.application-settings .setting-row:focus-within .setting-name label{color:#93d5fa}
+.application-settings .global-content .path-readout code{display:block;user-select:text;white-space:normal;overflow-wrap:anywhere}
+.application-settings .setting-modified,.application-settings .setting-default-tag{font-size:10px;font-weight:400;color:#93c9e7}
+.application-settings .setting-default-tag{margin-left:9px;color:#aab3ba}
+.application-settings .setting-modified{visibility:hidden}
+.application-settings .modified .setting-modified{visibility:visible}
+.application-settings .setting-reset{margin-left:auto;height:21px;width:23px}
+.application-settings .setting-reset:disabled{visibility:hidden}
+.application-settings .setting-controls{display:flex;gap:8px;align-items:center;margin-top:8px}
+.application-settings .setting-controls .settings-input{width:min(315px,100%);min-width:0}
+.application-settings .setting-controls select.settings-input{font-family:inherit}
+.application-settings .setting-controls input[type=number]{width:min(190px,80%)}
+.application-settings .setting-controls input[type=color]{height:32px;width:64px;padding:3px 5px}
+.application-settings .setting-wide .settings-input{width:100%;flex:1}
+.application-settings .setting-wide textarea{resize:vertical}
+.application-settings .setting-controls .setting-icon{border:1px solid #555;background:#383838;width:32px;height:32px}
+.application-settings .setting-controls .setting-icon:hover{background:#494949}
+.application-settings .setting-controls [aria-invalid=true]{border-color:#da8d6e}
+.application-settings .setting-disabled .setting-name label{color:#909395}
+.application-settings .global-tree button[data-section=common].active{color:#eaf6fb}
+.application-settings .global-content .setting-controls select{background-color:#383838;border-color:#565656}
+.application-settings .global-content .setting-controls select:focus{border-color:#55aed7}
+.application-settings .setting-action,.application-settings .setting-hotkey{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.application-settings .setting-action button{flex:none}
+.application-settings .settings-callout{color:#ddb886;margin:5px 0 12px}
+.application-settings .setting-hotkey{padding:10px 0;border-bottom:1px solid #3b3b3b}
+.application-settings kbd{background:#333;border:1px solid #555;border-radius:3px;padding:3px 7px;color:#cfd3d8}
+.application-settings .setting-empty{display:flex;flex-direction:column;align-items:center;padding:40px 10px}
+.application-settings .setting-empty svg{height:25px;width:25px;color:#7cbce0;margin-bottom:12px}
+.application-settings>footer [role=status]{min-width:0}
+.application-settings>footer button{flex:none}
+.application-settings [data-current]{user-select:text}
+:root[data-row-density=compact] .tree-row[data-part]{min-height:61px;padding-block:5px}
+:root[data-row-density=relaxed] .tree-row[data-part]{min-height:93px;padding-block:14px}
+:root.hide-editor-tips .options-bar .option-hint{visibility:hidden}
+:root[data-workspace-font] .editor-app :is(.panel-scroll,.tree-row,.tree-row strong,.tree-row b,.field,.field input,.field select,.form-actions button,.panel-tabs button,.left-actions input,.left-foot button,.right-panel p,.module-row,.material-row){font-size:var(--workspace-font)}
+:root[data-workspace-font] .editor-app :is(.tree-row small,.right-panel .inline-note,.field>span){font-size:calc(var(--workspace-font) - 1px)}
+#flat-viewport .flat-hint[hidden]{display:none}
+@media(max-width:750px){
+ .application-settings .global-layout{grid-template-columns:164px minmax(0,1fr)}
+ .application-settings .global-content{padding:16px 18px}
+ .application-settings .global-scope{gap:12px}
+ .application-settings .scope-target{display:none}
+ .application-settings .global-tree button{padding-left:15px}
+}
+@media(max-width:570px){
+ .application-settings .global-layout{display:flex}
+ .application-settings .global-tree{padding:5px 8px}
+ .application-settings .global-tree .settings-branch{display:none}
+ .application-settings .global-tree button{padding:5px 8px;flex:none}
+ .application-settings .global-content{flex:1;min-height:0}
+ .application-settings .global-scope{padding:0 10px}
+ .application-settings .global-scope>button svg,.application-settings .setting-backup svg{display:none}
+ .application-settings .setting-backup{gap:5px}
+ .application-settings .setting-backup button{padding:4px 5px}
+ .application-settings .settings-search-row{padding:10px 10px 3px}
+ .application-settings>footer{padding:8px 10px}
+ .application-settings>footer button{padding:5px 9px}
+ .application-settings .setting-heading span{display:none}
+ .application-settings .setting-heading h2{font-size:16px}
+ .application-settings .setting-name{flex-wrap:wrap}
+ .application-settings .setting-modified{display:none}
+}

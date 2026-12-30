@@ -5,6 +5,7 @@
 | 你想完成的工作 | 从这里开始 |
 | --- | --- |
 | 安装或开发扩展 | [扩展中心](extensions/README.md) · [API 参考](extensions/api.md) · [生产和 MCP](extensions/production.md) |
+| 调整编辑器和工程参数 | [全局设置、用户备份与路径](user-guide.md#全局设置) |
 | 第一次制作 | [安装与小屋教程](getting-started.md) · [示例工程](../examples/README.md) |
 | 从空白工程画一套零件 | [两板观测台](production-workflow.md) · [操作与快捷键](user-guide.md) |
 | 配置不同厚度、工艺和印刷 | [多板材](multiple-stocks.md) · [真实材质](real-materials.md) · [法线贴图](normal-maps.md) |

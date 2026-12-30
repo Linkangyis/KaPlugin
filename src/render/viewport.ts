@@ -164,11 +164,20 @@ export class EditorViewport {
     this.assembly?.update(this.view, this.playback); this.assembly?.select(this.selection);
     this.stage.grid.visible = this.view.grid && this.view.mode !== '2d'; this.stage.floor.visible = this.view.mode !== '2d'; this.attachTransform(); this.updateLabels();
   }
+  private rotationSnapDegrees=5
+  configure(options:{rotate:number;pan:number;zoom:number;damping:boolean;angle:number;gizmo:number;pixelRatio:number}){
+    this.controls.rotateSpeed=options.rotate;this.controls.zoomSpeed=options.zoom;this.controls.panSpeed=options.pan
+    this.controls.enableDamping=options.damping;this.rotationSnapDegrees=options.angle
+    this.transform.setSize(options.gizmo)
+    const ratio=Math.min(window.devicePixelRatio||1,options.pixelRatio)
+    if(this.renderer.getPixelRatio()!==ratio)this.renderer.setPixelRatio(ratio)
+    this.attachTransform();this.resize();this.invalidate()
+  }
   private attachTransform() {
     const record = this.selection.length === 1 ? this.assembly?.parts.get(this.selection[0]) : null;
     if (!record || record.part.locked || this.mechanismPreview || this.view.showTransform === false || this.view.tool === 'select' || this.view.mode === '2d' || this.view.explosion > 0 || this.playback.playing || this.playback.stepId || this.playback.time > 0 || !record.group.visible) { this.transform.detach(); return; }
     this.transform.setMode(this.view.tool); this.transform.setSpace(this.view.space); this.transform.attach(record.group);
-    this.transform.setTranslationSnap(this.project?.settings.snap ? this.project.settings.gridSize : null); this.transform.setRotationSnap(this.project?.settings.snap ? Math.PI / 36 : null);
+    this.transform.setTranslationSnap(this.project?.settings.snap ? this.project.settings.gridSize : null); this.transform.setRotationSnap(this.project?.settings.snap ? this.rotationSnapDegrees*Math.PI / 180 : null);
   }
   setCamera(preset: CameraPreset) {
     this.lastCameraId = preset.id; this.lastCameraName = preset.name; this.camera = createCamera(preset, Math.max(1, this.host.clientWidth) / Math.max(1, this.host.clientHeight));

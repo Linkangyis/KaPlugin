@@ -15,7 +15,7 @@ import {registry} from '../extensions/registry';
 import { getBoardStock, getPartManufacturing, getPartStockId, getSheetManufacturing, getSheetStockId, getStockManufacturing } from './stocks';
 import {mechanismProductionDocuments} from '../io/mechanism-production-documents';
 
-export interface ProductionOptions { includeTutorial?: boolean; signal?:AbortSignal;requiredFormats?:string[] }
+export interface ProductionOptions { includeTutorial?: boolean; signal?:AbortSignal;requiredFormats?:string[];guide?:{dpi?:number;includeModules?:boolean} }
 export type PrintSide = 'front' | 'back';
 export type FlipAxis = 'x' | 'y';
 const TILE_PIXELS = 2048;
@@ -364,7 +364,7 @@ export async function exportProduction(source: Project, options: ProductionOptio
   await extraFiles(project,'project','',{},addFile,options.signal)
   if (options.includeTutorial !== false) {
     await extraFiles(project,'tutorial','tutorial/',{steps:project.steps},addFile,options.signal)
-    const tutorial = await generateTutorial(project, {}, (progress, message) => onProgress(`装配教程 · ${message || '生成中'}`, progress));
+    const tutorial = await generateTutorial(project, {...options.guide,signal:options.signal}, (progress, message) => onProgress(`装配教程 · ${message || '生成中'}`, progress));
     await addFile('tutorial/assembly.html', tutorial.html); await addFile('tutorial/assembly.pdf', tutorial.pdf);
   }
   onProgress('生成生产资源包清单'); await yieldTask();

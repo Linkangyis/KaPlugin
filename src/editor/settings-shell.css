@@ -41,4 +41,4 @@
 .settings-shell .settings-tabs>button.active{color:#efefef;border-bottom-color:var(--cyan)}
 .settings-shell .settings-tabs>button.active svg{color:#88c9ee}
 .settings-shell button:disabled{cursor:default}
-.settings-shell .settings-input:disabled{opacity:.55}
+.settings-shell .settings-input:disabled{opacity:.55;cursor:default}

@@ -356,6 +356,9 @@ try{
   assert.equal(await reopened.locator('[data-role=exports]').textContent(),exportsDir);
   await second.page.locator('[data-kap-menu=file]').click();
   const paths=await openPanel(second,'[data-action=app-paths]:visible','应用配置');
+  await paths.locator('.settings-search input').fill('stock.materialThickness')
+  await paths.locator('[name="stock.materialThickness"]').waitFor()
+  await paths.locator('.settings-search input').fill('')
   await paths.locator('[data-category="3"]').click();
   assert.equal(await paths.locator('[data-current=profile]').textContent(),profileDir);
   assert.equal(path.dirname(await paths.locator('[data-current=db]').textContent()),recoveryDir);

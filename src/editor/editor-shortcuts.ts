@@ -7,6 +7,7 @@ import type {createFolderTree} from './folder-tree';
 import {installContextMenu,type MenuPoint,type Shortcut,type ShortcutMenu} from './context-menu';
 
 interface Options{
+  focusShortcut?:()=>string;
   state:()=>WorkspaceState;
   project:()=>Project|null;
   busy:()=>boolean;
@@ -179,7 +180,7 @@ export function installEditorShortcuts(o:Options){
         .map(partId=>({name:'kap_part_update',args:{partId,changes:{[key]:value}}}))});
       const parent=index.owner.get(part.id);
       return menu(single?part.code+' · '+part.name:'已选 '+chosen.length+' 个零件',
-        item('聚焦所选',()=>focus(chosen),false,'F'),item('在层级中显示',()=>selected(()=>reveal(parent??null,'[data-part="'+CSS.escape(part.id)+'"]'))),
+        item('聚焦所选',()=>focus(chosen),false,o.focusShortcut?.()||'F'),item('在层级中显示',()=>selected(()=>reveal(parent??null,'[data-part="'+CSS.escape(part.id)+'"]'))),
         item('重命名零件…',()=>rename(p,'part',part.id,part.name),!single||locked,'F2'),
         item('编辑二维刀模',()=>selected(async()=>{await action('view-2d');o.setTab('profile');}),!single),
         item('编辑贴图',()=>selected(()=>o.setTab('texture')),!single),null,
@@ -318,7 +319,7 @@ export function installEditorShortcuts(o:Options){
         null,cmd('导出图片…','export-png',!p.parts.length),cmd('导出视频…','export-video',!p.parts.length),timeline());
     }
     if(at('.canvas-pair,.center-panel'))return menu('画布快捷操作',
-      selectAll,clear,null,cmd('聚焦当前选择','fit',!ids.length,'F'),item('重置视角',async()=>{await run('kap_view_set',{changes:{cameraId:null}});viewport.fit();},!p.parts.length),play,
+      selectAll,clear,null,cmd('聚焦当前选择','fit',!ids.length,o.focusShortcut?.()||'F'),item('重置视角',async()=>{await run('kap_view_set',{changes:{cameraId:null}});viewport.fit();},!p.parts.length),play,
       viewItem('显示 / 隐藏参考网格',{grid:!view.grid}),cmd('显示 / 隐藏变换控件','show-transform'),viewItem('世界坐标',{space:'world'},view.space==='world'),viewItem('局部坐标',{space:'local'},view.space==='local'),
       null,timeline(),null,cmd('从选择创建装配步骤…','add-step',!ids.length),groupItem(ids),newFolder,null,
       cmd('导入 SVG 轮廓…','import-svg'),cmd('导入工程包…','open',false,'Ctrl+O'));

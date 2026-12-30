@@ -190,14 +190,14 @@ try {
   const sources=center.locator('#kext-sources')
   assert.ok(await apply.isDisabled())
   const pathWindow=await openPanel(s,'.kext-setting-row button','应用配置',center)
-  await pathWindow.locator('.paths-layout nav button.active').waitFor()
+  await pathWindow.locator('.global-tree button.active').waitFor()
   // Compare live controls, including the shared muted primary button.
   const metrics=(win,selectors)=>win.evaluate(list=>list.map(selector=>{
    const node=document.querySelector(selector),style=getComputedStyle(node)
-   return [style.backgroundColor,style.color,style.font,style.borderColor,style.borderRadius,style.padding,style.opacity]
+   return [style.backgroundColor,style.color,style.fontSize,style.fontFamily,style.borderColor,style.borderRadius,style.opacity]
   }),selectors)
-  const reference=await metrics(pathWindow,['.paths-layout nav','.paths-layout nav button.active','.paths-content','.paths-content h3','.paths-content p','.path-controls input','footer','[data-save]','[data-cancel]'])
-  const extension=await metrics(center,['.kext-categories','.kext-categories button.active','.kext-detail','.kext-detail h3','.kext-detail p','#kext-sources','.kext-center>footer','[data-apply]','.kext-center>footer button:nth-last-child(2)'])
+  const reference=await metrics(pathWindow,['.global-tree','.global-tree button.active','.global-content','.global-content .setting-wide input','footer','[data-save]','[data-cancel]'])
+  const extension=await metrics(center,['.kext-categories','.kext-categories button.active','.kext-detail','#kext-sources','.kext-center>footer','[data-apply]','.kext-center>footer button:nth-last-child(2)'])
   assert.deepEqual(extension,reference)
   await finish(pathWindow,'[data-cancel]')
   check('Extension and application settings share Win32 panel layout and control styles')

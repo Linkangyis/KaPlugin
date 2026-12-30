@@ -2,11 +2,12 @@ import {chooseNativeSave,hostRequest,nativeHost,writeOutput} from '../bridge/des
 import {flushDiagnosticLogs,getDiagnosticEvents,type ClientLogEvent} from '../diagnostics/client-log';
 import './diagnostic-panel.css';
 
-export function createDiagnosticPanel(){
+export function createDiagnosticPanel(initialFilter='all'){
   const panel=document.createElement('section');panel.className='diagnostic-panel';
   panel.innerHTML='<p class="diagnostic-directory"></p><div class="diagnostic-actions"><button data-log-refresh>刷新</button><select data-log-level aria-label="日志级别"><option value="all">全部级别</option><option value="error">错误</option><option value="warn">警告与错误</option></select><button data-log-export>导出日志 ZIP…</button><span role="status"></span></div><div class="diagnostic-rows" role="log" aria-label="诊断日志"></div>';
   let entries:ClientLogEvent[]=[],busy=false;
   const status=panel.querySelector<HTMLElement>('[role=status]')!,rows=panel.querySelector<HTMLElement>('.diagnostic-rows')!,directory=panel.querySelector<HTMLElement>('.diagnostic-directory')!,level=panel.querySelector<HTMLSelectElement>('select')!;
+  level.value=initialFilter
   const show=()=>{
     const filtered=entries.filter(entry=>level.value==='all'||level.value==='error'&&entry.level==='error'||level.value==='warn'&&['warn','error'].includes(entry.level));
     rows.replaceChildren();for(const entry of [...filtered].reverse()){

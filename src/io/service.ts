@@ -1,4 +1,5 @@
 import Ajv from 'ajv';
+import {pref,guideOptions,seedBlankProject,startupView} from '../editor/preferences'
 import {registry,tools as extTools} from '../extensions/registry';
 import type {EditorEngine} from '../core/engine';
 import {DOMAIN_TOOLS} from '../core/schema';
@@ -37,7 +38,7 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
  const manufacturingJobs=createManufacturingJobService<Record<string,unknown>&{projectId:string;revision:number}>(engine,async(project,operation,args,signal,onProgress,control)=>{
    if(operation==='preflight')return {...await inspectProduction(project,onProgress,[],signal)};
    await registry.emit('onWillExport',{command:'kap_export_production',revision:project.revision},project,undefined,signal)
-   const output=await exportProduction(project,{includeTutorial:args.includeTutorial!==false,signal,requiredFormats:args.requiredFormats},onProgress);signal.throwIfAborted();
+   const output=await exportProduction(project,{includeTutorial:args.includeTutorial??!!pref('output.tutorial'),signal,requiredFormats:args.requiredFormats??(pref('output.cdr')?['cdr']:[]),guide:guideOptions()},onProgress);signal.throwIfAborted();
    control.beginWrite();const saved=await writeOutput(output.blob,safeName(project.name)+'-production.zip',args);
    void registry.emit('onDidExport',{command:'kap_export_production',revision:project.revision,cutting:output.manifest.cutting},project)
    return {...saved,projectId:project.id,revision:project.revision,manifest:output.manifest,diagnostics:output.diagnostics};
@@ -97,6 +98,7 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
      await getViewport().presentChanges(ids,true);return {projectId:project.id,revision:project.revision,partIds:ids||project.parts.filter(part=>part.visible).map(part=>part.id),presentation:{status:'presented',documentVisible:document.visibilityState==='visible'}};
    }
    if(manufacturingNames.has(name))return manufacturingExecute(engine,name,args,progress);
+   if(name==='kap_project_create')return engine.createBlank(args.name,seedBlankProject,startupView())
    if(!ioNames.has(name))return engine.execute(name,args);
    if(name==='kap_load_example'){
      if(args.preset==='gear-slider')return createGearMechanismDemo(engine,progress);
@@ -132,7 +134,7 @@ export function createToolService(engine:EditorEngine,getViewport:()=>EditorView
      if(isPreview){const dataUrl=await fileDataUrl(blob);return {...plan.metadata,mimeType:'image/png',bytes:blob.size,_mcpImage:{mimeType:'image/png',data:dataUrl.split(',')[1]}};}
      return {...await saveOutput(blob,prefix+'.'+plan.extension,args),...plan.metadata,mimeType:blob.type,bytes:blob.size};
    }
-   if(name==='kap_export_tutorial'){progress('正在生成装配图解…');const output=await generateTutorial(p,{},(ratio,message)=>progress(message||`图解 ${Math.round(ratio*100)}%`,ratio));if(preview)hooks.tutorialReady(output.html);return saveOutput(args.format==='html'?new Blob([output.html],{type:'text/html;charset=utf-8'}):output.pdf,prefix+'-assembly.'+(args.format||'pdf'),args);}
+   if(name==='kap_export_tutorial'){progress('正在生成装配图解…');const output=await generateTutorial(p,guideOptions(),(ratio,message)=>progress(message||`图解 ${Math.round(ratio*100)}%`,ratio));if(preview)hooks.tutorialReady(output.html);return saveOutput(args.format==='html'?new Blob([output.html],{type:'text/html;charset=utf-8'}):output.pdf,prefix+'-assembly.'+(args.format||'pdf'),args);}
    throw new EditorError('UNKNOWN_TOOL',name);
  }
  async function execute(name:string,args:Record<string,any>={}){

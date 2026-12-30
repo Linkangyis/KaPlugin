@@ -39,7 +39,8 @@ import {EditorViewport} from './render/viewport';
 import {FlatEditor} from './editor/flat-editor';
 import {initializeHost,nativeHost,DesktopBridge,chooseNativeSave,hostRequest} from './bridge/desktop';
 import {applicationPaths,loadPaths,pickInput} from './bridge/application-paths';
-import {showPathSettings} from './editor/path-settings';
+import {showSettings} from './editor/settings-window'
+import {defaults,initPreferences,keyBindings,preferences,pref,seedBlankProject,section,startupView,type Values} from './editor/preferences'
 import {safeName} from './io/project';
 import {createToolService} from './io/service';
 import {showImageExportDialog} from './editor/image-export-dialog';
@@ -61,7 +62,7 @@ document.querySelector('#app')!.innerHTML=`<div class="editor-app">
 <nav class="menu-bar"><span class="app-mark">K</span><div class="window-drag"></div><span id="menu-project">卡纸结构编辑器</span><div class="native-controls" hidden><button data-window="minimize" aria-label="最小化">─</button><button data-window="maximize" aria-label="最大化">□</button><button data-window="close" aria-label="关闭">×</button></div><div class="panel-resize-top"></div></nav>
 <header class="document-bar"><img class="brand-mark" src="${appIcon}" width="26" height="26" alt="" draggable="false"><b>KaPlugin Editor</b><div class="document-tabs" id="project-tabs"></div><span class="document-status" id="dirty-status">就绪</span><button data-action="undo">撤销</button><button data-action="redo">重做</button><button data-action="save">保存工程包</button><button class="primary" data-action="production-export">导出生产包</button></header>
 <div class="options-bar"><span id="tool-label">选择工具</span><span class="divider"></span><button data-tool="select" class="active">选择 Q</button><button data-tool="translate">移动 W</button><button data-tool="rotate">旋转 E</button><button data-tool="scale">缩放 R</button><span class="divider"></span><label class="option-check"><input type="checkbox" id="auto-select" checked> 自动选择</label><label class="option-check"><input type="checkbox" id="show-transform" checked> 显示变换控件</label><span class="options-label">坐标</span><button class="option-chip" data-space="world">世界</button><button class="option-chip" data-space="local">局部</button><label class="option-check snap-option"><input type="checkbox" id="snap-toggle" checked> 吸附</label><span class="option-hint">左键拖动旋转 · 右键平移 · 滚轮缩放 · Shift 多选 · F 聚焦</span><button data-action="fit">聚焦</button></div>
-<div class="workspace"><aside class="tool-rail"><button data-tool="select" title="选择">↖</button><button data-tool="translate" title="移动">✥</button><button data-tool="rotate" title="旋转">↻</button><button data-tool="scale" title="缩放">↗</button><hr><button data-action="add-rectangle" title="矩形卡纸">▭</button><button data-action="draw-polygon" title="绘制多边形">⬡</button><button data-action="add-hole" title="孔洞">◉</button><button data-action="connect-pair" title="成对插接">⊞</button><hr><button data-action="pack" title="生产拼板">▦</button><button data-action="help" class="rail-help" title="帮助">?</button></aside>
+<div class="workspace"><aside class="tool-rail"><button data-tool="select" title="选择">↖</button><button data-tool="translate" title="移动">✥</button><button data-tool="rotate" title="旋转">↻</button><button data-tool="scale" title="缩放">↗</button><hr><button data-action="add-rectangle" title="矩形卡纸">▭</button><button data-action="draw-polygon" title="绘制多边形">⬡</button><button data-action="add-hole" title="孔洞">◉</button><button data-action="connect-pair" title="成对插接">⊞</button><hr><button data-action="pack" title="生产拼板">▦</button><button data-action="global-settings" class="rail-help" title="应用配置 (Ctrl+,)" aria-label="应用配置"></button><button data-action="help" title="帮助">?</button></aside>
 <aside class="left-panel"><div class="panel-tabs"><button data-left="parts" class="active">层级</button><button data-left="modules">模块</button><button data-left="assets">资源</button></div><div class="left-actions"><input id="part-search" placeholder="搜索名称 / 编号"><div class="folder-tools" id="folder-tools"><button data-fold-all hidden type="button"></button><button data-new-folder data-action="folder-create" title="新建文件夹 (Ctrl+Shift+N)" aria-label="新建文件夹"></button><span class="folder-root-hint" data-folder-root>移到根目录</span></div><button data-action="add-rectangle" title="新建零件">＋</button></div><div id="left-content" class="panel-scroll"></div><div class="left-foot"><span id="part-total">0 零件</span><button data-action="import-svg">导入轮廓</button></div></aside>
 <div class="dock-resizer" id="left-resizer" role="separator" aria-label="调整左面板"></div><section class="center-panel"><div class="viewport-header"><span id="active-title">未命名工程</span><div><button data-action="view-3d" class="active" id="mode-3d">三维装配</button><button data-action="view-2d" id="mode-2d">二维刀模</button><button data-action="view-split" id="mode-split">并排</button></div></div><div class="canvas-pair"><div id="viewport"></div><div id="flat-viewport" hidden></div><div class="empty-overlay" id="empty-overlay"><div class="empty-symbol">⌑</div><h2>从一片卡纸，做成一套玩具</h2><p>创建轮廓、设计插接、印刷拼版，输出整套生产资料。</p><div><button class="primary" data-action="add-rectangle">新建卡纸零件</button></div><small>从“文件 → 样例”开始体验 · 支持模切与激光切割</small></div></div><div class="viewport-bottom"><select id="material-mode"><option value="printed">印刷效果</option><option value="paper">卡纸白模</option><option value="modules">模块分色</option></select><label><input type="checkbox" id="show-grid" checked>网格</label><label><input type="checkbox" id="show-labels">编号</label><div class="explode-control"><span>爆炸</span><input type="range" id="explosion" min="0" max="1" step=".01" value="0"><output id="explosion-value">0%</output></div><select id="camera-select"><option value="">全局镜头</option></select><button data-action="camera-save">＋镜头</button></div></section>
 <div class="dock-resizer" id="right-resizer" role="separator" aria-label="调整右面板"></div><aside class="right-panel"><div class="panel-tabs right-tabs">${[['part','属性'],['profile','轮廓'],['module','模块'],['joint','连接'],['texture','贴图'],['material','材质'],['step','步骤'],['production','生产'],['project','工程']].map(([id,label])=>`<button data-right="${id}" class="${id==='part'?'active':''}">${label}</button>`).join('')}</div><div class="panel-scroll" id="properties"></div></aside></div>
@@ -98,7 +99,7 @@ let scrubUpdates:ReturnType<typeof latestFrameUpdate<ScrubSample>>|undefined;
 function cancelScrub(){scrubEpoch++;scrubIntent=undefined;scrubUpdates?.cancel();playbackClock?.reset();}
 mountTaskProgress();
 let lastPreflight:PreflightView|null=null;
-const toast=(message:string)=>{$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout((window as any).toastTimer);(window as any).toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),4500);};
+const toast=(message:string)=>{$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout((window as any).toastTimer);(window as any).toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),Number(pref('ui.toast'))*1000);};
 const project=()=>state.projects.find(p=>p.id===state.activeProjectId)||null;const selected=()=>project()?.parts.find(p=>p.id===state.selection[0])||null;
 const viewport=new EditorViewport($('viewport'),{onMechanismInputStart:()=>mechanismPlayback?.pause(),onMechanismInput:angle=>{const controller=mechanismPlayback;if(!controller)return angle;const previous=controller.state.inputAngleDeltaRad;if(hasMechanicsDraft()||ioBusy||closePending)return previous;const range=controller.state.inputWorkingRangeRad;try{controller.seekAngle(range?Math.max(range[0],Math.min(range[1],angle)):angle);return controller.state.inputAngleDeltaRad;}catch(error){toast(error instanceof Error?error.message:String(error));return previous;}},onSelect:ids=>{const p=project();void run('kap_selection_set',{partIds:ids}).then(()=>{
     if(!p||project()?.id!==p.id||!ids.length||leftTab!=='parts')return;
@@ -114,6 +115,7 @@ const reportError=(error:unknown)=>toast(error instanceof Error?error.message:St
 const interactionBlocked=()=>closePending||operationBusy()||hasMechanicsDraft()||!!pendingAskCancel||buildingMechanismDemo;
 const folderTree=createFolderTree($('left-content'),$('folder-tools'),{project,selection:()=>state.selection,refresh:renderLeft,busy:interactionBlocked,run,error:reportError});
 const shortcuts=installEditorShortcuts({
+  focusShortcut:()=>String(pref('keys.fit')).toUpperCase(),
   project,state:()=>state,busy:interactionBlocked,draft:propertyDraft,tab:()=>leftTab,right:()=>rightTab,setTab,
   showParts:()=>{leftTab='parts';($('part-search') as HTMLInputElement).value='';renderLeft();},
   closeMenus:()=>menus.closeAll(),run,action,closeProject,save:saveUI,ask,field,select,error:reportError,tree:folderTree,flat,viewport
@@ -273,14 +275,60 @@ function showOutput(title:string,content:string|HTMLElement,width=1050,kind:Pane
 }
 function closePreview(){outputs.get(desktopPanelsEnabled()?'preview':'report')?.close();}
 function localToolsState(){const host=nativeHost();return {mode:host?'desktop' as const:'browser' as const,connection:bridgeConnection,detail:bridgeDetail,toolCount:service.catalog.length,executablePath:applicationPaths()?.effective.executable||host?.executablePath,dataDir:applicationPaths()?.customRoot?applicationPaths()?.dataDir:undefined,exportDir:host?.exportDir};}
-function openPathSettings(){
-  if(!nativeHost()||!window.kapHostChoosePaths){toast('应用路径仅在已更新的桌面客户端中可配置');return;}
-  showPathSettings(()=>{
+async function applyPreferences(previous?:Values){
+  const data=preferences(),changed=(key:string)=>!previous||data[key]!==previous[key]
+  const root=document.documentElement
+  root.toggleAttribute('data-workspace-font',data['ui.font']!==12)
+  root.style.setProperty('--workspace-font',data['ui.font']+'px')
+  root.dataset.rowDensity=String(data['ui.density'])
+  root.classList.toggle('hide-editor-tips',!data['ui.tips'])
+  for(const [key,css]of [['ui.left','--left-width'],['ui.right','--right-width'],['ui.timeline','--timeline-height']]){
+    if(previous?changed(key):data[key]!==defaults[key]){
+      if(data[key]===defaults[key])root.style.removeProperty(css)
+      else root.style.setProperty(css,data[key]+'px')
+    }
+  }
+  if(changed('timeline.mechanismRate')||changed('timeline.mechanismStep'))mechanismTimeline?.setDefaults(Number(data['timeline.mechanismStep']),Number(data['timeline.mechanismRate']))
+  if(changed('timeline.visible'))document.querySelector('.editor-app')!.classList.toggle('hide-timeline',!data['timeline.visible'])
+  for(const [id,label] of keyBindings){
+    const key=String(data['keys.'+id]).toUpperCase()
+    const tool=document.querySelector<HTMLElement>('.options-bar [data-tool="'+id+'"]')
+    if(tool)tool.textContent=label.replace('工具','')+' '+key
+    const rail=document.querySelector<HTMLElement>('.tool-rail [data-tool="'+id+'"]')
+    if(rail)rail.title=label+' ('+key+')'
+  }
+  document.querySelectorAll<HTMLElement>('.kap-menubar-items [data-action=fit] kbd').forEach(k=>k.textContent=String(data['keys.fit']).toUpperCase())
+  const hint=document.querySelector<HTMLElement>('.option-hint')
+  if(hint)hint.textContent='左键拖动旋转 · 右键平移 · 滚轮缩放 · Shift 多选 · '+String(data['keys.fit']).toUpperCase()+' 聚焦'
+  engine.setUndoLimit(Number(data['file.undo']))
+  viewport.configure(section(data,'orbit'))
+  flat.configure(section(data,'flat'))
+  if(previous){
+    const changes=Object.fromEntries(Object.entries(startupView()).filter(([key])=>changed('view.'+key)))
+    const viewChanged=Object.keys(changes).length>0
+    if(viewChanged&&project())await execute('kap_view_set',{projectId:project()!.id,changes})
+    // View commands are transient. Save an explicit preference change once, never on each orbit or scrub.
+    if(viewChanged||changed('file.recovery')||changed('file.delay')){
+      clearTimeout((window as any).persistTimer)
+      if(data['file.recovery'])await flushRecovery()
+    }
+    playbackClock?.reset()
+  }
+}
+function openPathSettings(){openGlobalSettings('paths')}
+function openGlobalSettings(initial='common'){
+  showSettings({initial,project,changed:applyPreferences,action,
+   observe:fn=>engine.subscribeRevision(fn),
+   commit:async(projectId,expectedRevision,commands)=>{
+    if(interactionBlocked())throw Error('请先结束当前操作')
+    if(propertyDraft())throw Error('请先应用右侧属性面板未提交的内容，再重新读取工程设置。')
+    await execute('kap_batch',{projectId,expectedRevision,commands})
+   },pathsUpdated:()=>{
     localToolsPanel?.update(localToolsState());
     panelDocument('diagnostics')?.querySelector<HTMLButtonElement>('[data-log-refresh]')?.click();
     const sample=panelDocument('help')?.querySelector('pre');
     if(sample)sample.textContent=localToolsConfiguration(localToolsState());
-  });
+  }});
 }
 $('show-mechanism-guides').onchange=e=>{void run('kap_view_set',{changes:{mechanismGuides:(e.target as HTMLInputElement).checked}});};
 
@@ -296,7 +344,7 @@ function render(next:WorkspaceState,persist=true){state=next;const p=project();m
   panelElements('[data-production-report-project]').forEach(el=>{const stale=el.querySelector<HTMLElement>('.preflight-stale');if(stale)stale.hidden=!!p&&el.dataset.productionReportProject===p.id&&Number(el.dataset.productionReportRevision)===p.revision;});
   panelElements('[data-mechanism-report-project]').forEach(el=>{const stale=el.querySelector<HTMLElement>('.mechanics-stale');if(stale)stale.hidden=!!p&&el.dataset.mechanismReportProject===p.id&&Number(el.dataset.revision)===p.revision;});
   playbackClock?.sync();
-  if(restoreReady&&persist&&recoveryWritable){clearTimeout((window as any).persistTimer);(window as any).persistTimer=setTimeout(()=>{void flushRecovery().catch(()=>{$('action-status').textContent='自动恢复保存失败，请手动保存工程';});},800);}
+  if(restoreReady&&persist&&recoveryWritable&&pref('file.recovery')){clearTimeout((window as any).persistTimer);(window as any).persistTimer=setTimeout(()=>{void flushRecovery().catch(()=>{$('action-status').textContent='自动恢复保存失败，请手动保存工程';});},Number(pref('file.delay')));}
 }
 function renderLeft(){const p=project(),query=($('part-search') as HTMLInputElement).value.toLowerCase();document.querySelectorAll('[data-left]').forEach(b=>b.classList.toggle('active',(b as HTMLElement).dataset.left===leftTab));
   $('folder-tools').hidden=leftTab!=='parts'||!p;
@@ -392,7 +440,7 @@ async function closeProject(projectId:string){
 }
 async function action(name:string,id?:string){const p=project(),part=selected();menus.closeAll();
   if(name.startsWith('ext-')||name.startsWith('ext:')){await extUI.invoke(name);return}
-  if(name==='app-paths'){openPathSettings();return;}
+  if(name==='app-paths'||name==='global-settings'){openGlobalSettings();return;}
   if(pendingAskCancel&&desktopPanelsEnabled()&&!['diagnostic-logs','local-tools','help','mechanism-graph'].includes(name)){
     if(focusPanel('form')||focusPanel('small-form')||focusPanel('video'))return;
   }
@@ -412,7 +460,7 @@ async function action(name:string,id?:string){const p=project(),part=selected();
   if(name==='g2-mechanics-panel'||name.startsWith('new-g2-')){setTab('g2-mechanics');if(rightTab==='g2-mechanics'&&name.startsWith('new-g2-'))g2MechanicsPanel?.open(name.slice(7) as G2MechanicsKind);return;}
   if(name.startsWith('g2-demo-')){if(operationBusy()||hasMechanicsDraft())throw new Error('请先完成当前操作');ioBusy=true;buildingMechanismDemo=true;mechanismPlayback?.reset();try{await createG2MechanismDemo(engine,name.slice(8) as G2DemoKind,message=>{$('action-status').textContent=message;});setTab('mechanics');viewport.fit();toast('真实板件与装配路径已建立；运转与生产仍须专用检查');}finally{ioBusy=false;buildingMechanismDemo=false;mechanismPlayback?.sync();}return;}
   if(name==='gear-demo'){if(operationBusy()||hasMechanicsDraft())throw new Error('请先完成当前操作');ioBusy=true;buildingMechanismDemo=true;mechanismPlayback?.reset();try{await createGearMechanismDemo(engine,message=>{$('action-status').textContent=message;});setTab('mechanics');viewport.fit();toast('已建立全板件样件；请完成运动和生产检查后打样');}finally{ioBusy=false;buildingMechanismDemo=false;mechanismPlayback?.sync();}return;}
-  if(name==='diagnostic-logs'){if(!focusPanel('diagnostics'))showOutput('诊断日志',createDiagnosticPanel(),940,'diagnostics');return;}
+  if(name==='diagnostic-logs'){if(!focusPanel('diagnostics'))showOutput('诊断日志',createDiagnosticPanel(String(pref('logs.filter'))),940,'diagnostics');return;}
   if(name==='new'){const f=await ask('新建卡纸玩具工程',field('工程名称','name','未命名玩具','text'));if(f)await execute('kap_project_create',{name:f.name});return;}
   if(['open','import-svg','import-image'].includes(name)){const input=$('file-input') as HTMLInputElement;input.accept=name==='open'?'.kaproj,.zip,.json':name==='import-svg'?'.svg':'image/png,image/jpeg,image/webp';input.dataset.kind=name;input.value='';await pickInput(input,name==='open'?'project':name==='import-svg'?'svg':'image',()=>input.dataset.kind===name&&(name==='open'||(p?.id===project()?.id&&part?.id===selected()?.id)));return;}
   if(name==='example'||name==='validated-example'){await execute('kap_load_example',name==='validated-example'?{preset:'validated-house'}:{});viewport.fit();if(name==='example')toast('旧结构参考未通过当前完整预检，请先检查后修改');return;}
@@ -449,8 +497,8 @@ async function action(name:string,id?:string){const p=project(),part=selected();
   if(name==='delete-asset'){await run('kap_asset_delete',{assetId:id});closePreview();return;}
   if(name==='add-joint'||name==='connect-pair'){if(p.parts.length<2){toast('至少需要两个零件');return;}const f=await ask(name==='connect-pair'?'生成成对插舌与承接槽':'创建连接',`<div class="form-grid">${select('插舌零件 A','partA',state.selection[0]||p.parts[0].id,p.parts.map(x=>[x.id,x.code+' '+x.name]))}${select('承接零件 B','partB',state.selection[1]||p.parts[1].id,p.parts.map(x=>[x.id,x.code+' '+x.name]))}${field('名称','name','插接连接','text')}${field('插舌宽 mm','width',9)}${field('插舌深 mm','depth',4)}${field('间隙 mm','clearance',getManufacturing(p).fitClearance)}${field('A 边缘中心 X','x',0)}${field('A 边缘中心 Y','y',0)}${field('向外方向角 °','angle',-90)}</div><p class="inline-note">先将两片放在装配位置，使 A 边缘位于 B 板面。方向角在 A 的本地 XY 平面中。成对生成会检查穿过承接板并一次性修改两片。</p>`);if(f){if(name==='connect-pair')await run('kap_connector_create',{partA:f.partA,partB:f.partB,name:f.name,edgeCenter:[+f.x,+f.y],width:+f.width,depth:+f.depth,angle:+f.angle,clearance:+f.clearance});else await run('kap_joint_create',{name:f.name,type:'tab-slot',partA:f.partA,partB:f.partB,anchorA:[+f.x,+f.y,0],anchorB:[0,0,0],clearance:+f.clearance});setTab('joint');}return;}
   if(name==='align-joint'){await run('kap_joint_align',{jointId:id,movingPart:'B'});return;}if(name==='delete-joint'){await run('kap_joint_delete',{jointId:id});return;}if(name==='check-joint'){const result=await run('kap_joint_check',{jointId:id});showOutput('连接检查',`<pre>${esc(JSON.stringify(result,null,2))}</pre>`);return;}
-  if(name==='add-step'){const f=await ask('新增装配步骤',field('步骤名称','name','装入零件','text')+field('时长 s','duration',2));if(f){const r=await run('kap_step_create',{name:f.name,partIds:state.selection,direction:[0,1,0],distance:60,duration:+f.duration});await run('kap_playback_set',{changes:{stepId:r.id,time:p.steps.reduce((t,s)=>t+s.duration,0),playing:false}});setTab('step');}return;}
-  if(name==='steps-from-modules'){if(!p.modules.length){toast('请先建立模块');return;}await run('kap_batch',{commands:p.modules.map(m=>({name:'kap_step_create',args:{name:m.name,partIds:m.partIds,notes:m.notes,duration:2,direction:[0,1,0],distance:60}}))});return;}
+  if(name==='add-step'){const f=await ask('新增装配步骤',field('步骤名称','name','装入零件','text')+field('时长 s','duration',pref('timeline.duration')));if(f){const r=await run('kap_step_create',{name:f.name,partIds:state.selection,direction:[0,1,0],distance:Number(pref('timeline.distance')),duration:+f.duration});await run('kap_playback_set',{changes:{stepId:r.id,time:p.steps.reduce((t,s)=>t+s.duration,0),playing:false}});setTab('step');}return;}
+  if(name==='steps-from-modules'){if(!p.modules.length){toast('请先建立模块');return;}await run('kap_batch',{commands:p.modules.map(m=>({name:'kap_step_create',args:{name:m.name,partIds:m.partIds,notes:m.notes,duration:Number(pref('timeline.duration')),direction:[0,1,0],distance:Number(pref('timeline.distance'))}}))});return;}
   if(name==='delete-step'){await run('kap_step_delete',{stepId:id});return;}
   if(name==='assemble'){await run('kap_playback_set',{changes:{playing:false,stepId:null,time:0}});await run('kap_view_set',{changes:{explosion:0}});return;}
   if(name==='play'){await scrubUpdates!.flush();if(project()?.id!==p.id)return;if(!p.steps.length){toast('先添加装配步骤');return;}const total=p.steps.reduce((t,s)=>t+s.duration,0);await run('kap_playback_set',{changes:{playing:!state.playback.playing,stepId:null,time:state.playback.time>=total?0:state.playback.time}});return;}
@@ -552,7 +600,7 @@ async function action(name:string,id?:string){const p=project(),part=selected();
     imageExportPending=true;playbackClock?.reset();mechanismPlayback?.suspendClock();
     try{
       const current=engine.getProject(p.id),host=$('viewport');
-      const request=await showImageExportDialog({project:current,selection:[...state.selection],viewportSize:{width:host.clientWidth,height:host.clientHeight},currentTime:state.playback.time,currentMechanism:viewport.getMechanismPreview()??undefined,playback:{...state.playback},camera:viewport.getCamera(),preview:args=>run('kap_preview_image',{projectId:current.id,...args})});
+      const request=await showImageExportDialog({defaults:preferences(),project:current,selection:[...state.selection],viewportSize:{width:host.clientWidth,height:host.clientHeight},currentTime:state.playback.time,currentMechanism:viewport.getMechanismPreview()??undefined,playback:{...state.playback},camera:viewport.getCamera(),preview:args=>run('kap_preview_image',{projectId:current.id,...args})});
       if(!request)return;
       const extension=request.format==='jpeg'?'jpg':request.format||'png';let outputPath:string|undefined;
       if(nativeHost()){
@@ -572,9 +620,11 @@ async function action(name:string,id?:string){const p=project(),part=selected();
     try{
       const current=engine.getProject(p.id),duration=current.steps.reduce((sum,step)=>sum+step.duration,0),mechanisms=current.mechanics?.mechanisms??[],currentPreview=viewport.getMechanismPreview();let selectedDuration=duration,selectedMinimum=0,rangePending=false,rangeEpoch=0;
       const contents:Array<[string,string]>=[...(duration?[["assembly","装配步骤视频"] as [string,string]]:[]),...mechanisms.map(m=>['mechanism:'+m.id,'机构运转 · '+m.name] as [string,string])],initialContent=currentPreview?'mechanism:'+currentPreview.mechanismId:contents[0][0];
-      const fields='<div class="form-grid">'+select('视频内容','content',initialContent,contents)+select('画面尺寸','resolution','1280x720',[['1280x720','720p · 1280 × 720'],['1920x1080','1080p · 1920 × 1080'],['custom','自定义尺寸']])+select('帧率','fps','30',[['30','30 帧 / 秒'],['60','60 帧 / 秒']])+field('宽度 / px','width',1280,'number','min="256" max="3840" disabled')+field('高度 / px','height',720,'number','min="256" max="2160" disabled')+field('视频码率 / Mbps','bitrateMbps',12,'number','min="1" max="50"')+select('镜头','cameraId','',[['','自动全景'],['current','当前视角'],...current.cameras.map(camera=>[camera.id,camera.name] as [string,string])])+field('开始时间 / 秒','startTime',0,'number',`min="0" max="${duration}"`)+field('结束时间 / 秒','endTime',duration,'number',`min="0" max="${duration}"`)+'</div><p class="inline-note">按固定帧率逐帧渲染为 MP4，导出速度不影响视频帧率。镜头会覆盖装配运动范围；自定义宽高须为偶数。可在右下角查看进度或取消。</p>';
+      const sizeKey=pref('video.width')+'x'+pref('video.height')
+      const fields='<div class="form-grid">'+select('视频内容','content',initialContent,contents)+select('画面尺寸','resolution',['1280x720','1920x1080'].includes(sizeKey)?sizeKey:'custom',[['1280x720','720p · 1280 × 720'],['1920x1080','1080p · 1920 × 1080'],['custom','自定义尺寸']])+select('帧率','fps',String(pref('video.fps')),[['30','30 帧 / 秒'],['60','60 帧 / 秒']])+field('宽度 / px','width',pref('video.width'),'number','min="256" max="3840" disabled')+field('高度 / px','height',pref('video.height'),'number','min="256" max="2160" disabled')+field('视频码率 / Mbps','bitrateMbps',pref('video.bitrate'),'number','min="1" max="50"')+select('镜头','cameraId','',[['','自动全景'],['current','当前视角'],...current.cameras.map(camera=>[camera.id,camera.name] as [string,string])])+field('开始时间 / 秒','startTime',0,'number',`min="0" max="${duration}"`)+field('结束时间 / 秒','endTime',duration,'number',`min="0" max="${duration}"`)+'</div><p class="inline-note">按固定帧率逐帧渲染为 MP4，导出速度不影响视频帧率。镜头会覆盖装配运动范围；自定义宽高须为偶数。可在右下角查看进度或取消。</p>';
       const answer=ask(mechanisms.length?'导出视频 MP4':'导出装配视频 MP4',fields),resolution=$('dialog-fields').querySelector<HTMLSelectElement>('[name="resolution"]')!;
       resolution.addEventListener('change',()=>{const custom=resolution.value==='custom',size=resolution.value.split('x');for(const [index,key]of ['width','height'].entries()){const input=$('dialog-fields').querySelector<HTMLInputElement>(`[name="${key}"]`)!;input.disabled=!custom;if(!custom)input.value=size[index];}});
+      resolution.dispatchEvent(new Event('change'))
       const content=$('dialog-fields').querySelector<HTMLSelectElement>('[name="content"]')!,begin=$('dialog-fields').querySelector<HTMLInputElement>('[name="startTime"]')!,end=$('dialog-fields').querySelector<HTMLInputElement>('[name="endTime"]')!,submit=$('dialog-form').querySelector<HTMLButtonElement>('[type="submit"]')!;
       const updateRange=async()=>{const token=++rangeEpoch;rangePending=true;submit.disabled=true;begin.value='0';end.value='';try{let range:[number,number]=[0,duration];if(content.value.startsWith('mechanism:')){const id=content.value.slice(10),runtime=await prepareIsolatedMechanismRuntime(current,id);try{range=mechanismVideoDefaultRange(current,id,runtime.sample(0));}finally{runtime.dispose();}}if(token!==rangeEpoch||!($('form-dialog') as HTMLDialogElement).open)return;selectedMinimum=range[0];selectedDuration=range[1];begin.min=end.min=String(range[0]);begin.max=end.max=String(range[1]);begin.value=String(range[0]);end.value=String(range[1]);rangePending=false;submit.disabled=false;}catch(error:any){if(token===rangeEpoch){rangePending=false;submit.disabled=true;toast(error.message||String(error));}}};
       content.addEventListener('change',()=>{void updateRange();});void updateRange();
@@ -598,7 +648,7 @@ async function action(name:string,id?:string){const p=project(),part=selected();
     }finally{videoExportPending=false;playbackClock?.reset();mechanismPlayback?.suspendClock();}
     return;
   }
-  if(name==='tutorial'){await run('kap_export_tutorial',{format:'pdf',preview:true});return;}
+  if(name==='tutorial'){await run('kap_export_tutorial',{format:pref('output.guide'),preview:true});return;}
   const outputTools:Record<string,string>={'export-svg':'kap_export_cut_svg','export-bom':'kap_export_bom','export-glb':'kap_export_glb'};if(outputTools[name]){await run(outputTools[name]);toast('导出完成');}
 }
 
@@ -632,10 +682,11 @@ resizeDock('left-resizer','--left-width',1,180,430);resizeDock('right-resizer','
 async function applyPaperImage(file:File,side:'front'|'back'='front'){const p=project(),part=selected();if(!p||!part)throw new Error('请先选择一张纸片');await applyTextureFileToPart(p.id,part.id,file,side,(name,args)=>run(name,args));setTab('texture');toast('图片已应用到 '+part.code+' '+(side==='front'?'正面':'背面'));}
 ($('file-input') as HTMLInputElement).onchange=async e=>{const input=e.target as HTMLInputElement,files=[...(input.files||[])];if(input.dataset.kind==='import-image'&&selected()&&files.length===1){try{await applyPaperImage(files[0]);}catch(error:any){toast(error.message);}return;}for(const file of files){try{await service.openFile(file);if(file.type.startsWith('image/')){leftTab='assets';renderLeft();toast('图片已加入印刷资源');}else viewport.fit();}catch(error:any){toast(error.message);}}};
 document.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault();});document.addEventListener('drop',e=>{if(!e.dataTransfer?.files.length)return;e.preventDefault();const files=[...e.dataTransfer.files],onCanvas=(e.target as Element).closest('.canvas-pair');if(onCanvas&&selected()&&files.every(file=>file.type.startsWith('image/')||/\.(png|jpe?g|webp)$/i.test(file.name))){const side=document.querySelector<HTMLElement>('[data-texture-panel]')?.dataset.textureSide==='back'?'back':'front';const target=project()!,paper=selected()!;void applyTextureFilesAsLayers(target.id,paper.id,files,side,(name,args)=>run(name,args)).then(()=>{setTab('texture');toast(`已添加 ${files.length} 个独立图片图层`);}).catch(error=>toast(error.message));return;}for(const file of files)void service.openFile(file).then(()=>{if(file.type.startsWith('image/')){leftTab='assets';renderLeft();}else viewport.fit();}).catch(err=>toast(err.message));});
-document.addEventListener('keydown',e=>{const target=e.target as Element,ctrl=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();if(e.defaultPrevented||document.querySelector('.kap-context-menu'))return;if(ctrl&&e.shiftKey&&key==='n'){e.preventDefault();if(target.closest('input,textarea,select,dialog[open]'))return;void action('folder-create').catch(reportError);return;}const fileActions:Record<string,string>={',':'app-paths',s:e.shiftKey?'save-as':'save',o:'open',n:'new',w:'close-project'};if(ctrl&&fileActions[key]){e.preventDefault();if(closePending||target.closest('dialog[open]'))return;void action(fileActions[key]).catch(err=>toast(err.message));return;}if(closePending||target.closest('input,textarea,select,dialog[open]'))return;let a='';if(ctrl&&key==='g')a='folder-group';else if(e.key==='F2')a='rename-part';else if(e.key==='Escape')a='clear-selection';else if(ctrl&&key==='d')a='duplicate';else if(ctrl&&key==='z')a=e.shiftKey?'redo':'undo';else if(ctrl&&key==='a')a='select-all';else if(e.key==='Delete')a='delete';else if(key==='f')a='fit';else if(e.code==='Space')a='play';if(a){e.preventDefault();void action(a).catch(err=>toast(err.message));}const tools:Record<string,string>={q:'select',w:'translate',e:'rotate',r:'scale'};if(!ctrl&&tools[key])void run('kap_view_set',{changes:{tool:tools[key]}});});
+document.addEventListener('keydown',e=>{const target=e.target as Element,ctrl=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();if(e.defaultPrevented||document.querySelector('.kap-context-menu'))return;if(ctrl&&e.shiftKey&&key==='n'){e.preventDefault();if(target.closest('input,textarea,select,dialog[open]'))return;void action('folder-create').catch(reportError);return;}const fileActions:Record<string,string>={',':'app-paths',s:e.shiftKey?'save-as':'save',o:'open',n:'new',w:'close-project'};if(ctrl&&fileActions[key]){e.preventDefault();if(closePending||target.closest('dialog[open]'))return;void action(fileActions[key]).catch(err=>toast(err.message));return;}if(closePending||target.closest('input,textarea,select,dialog[open]'))return;let a='';if(ctrl&&key==='g')a='folder-group';else if(e.key==='F2')a='rename-part';else if(e.key==='Escape')a='clear-selection';else if(ctrl&&key==='d')a='duplicate';else if(ctrl&&key==='z')a=e.shiftKey?'redo':'undo';else if(ctrl&&key==='a')a='select-all';else if(e.key==='Delete')a='delete';else if(!ctrl&&!e.altKey&&key===pref('keys.fit'))a='fit';else if(e.code==='Space')a='play';if(a){e.preventDefault();void action(a).catch(err=>toast(err.message));}const tool=keyBindings.find(([id])=>id!=='fit'&&pref('keys.'+id)===key);if(!ctrl&&!e.altKey&&tool)void run('kap_view_set',{changes:{tool:tool[0]}});});
 document.addEventListener('input',event=>{const form=(event.target as HTMLElement).closest<HTMLFormElement>('#properties form[data-form]');if(form)form.dataset.dirty='true';});
 document.querySelector('#project-tabs')!.addEventListener('auxclick',event=>{if((event as MouseEvent).button!==1)return;const tab=(event.target as HTMLElement).closest<HTMLElement>('[data-project]');if(tab){event.preventDefault();void closeProject(tab.dataset.project!).catch(error=>toast(error.message));}});
 playbackClock=createPlaybackClock({
+  speed:()=>Number(pref('timeline.speed')),
   read:()=>{const p=project();return p&&state.playback.playing&&mechanismTimeline?.mode!=='mechanism'&&!scrubIntent&&!ioBusy&&!activeExportCount&&!videoExportPending&&!imageExportPending&&!closePending&&document.visibilityState==='visible'?{key:`${p.id}:${p.revision}:${scrubEpoch}`,time:state.playback.time,duration:p.steps.reduce((sum,step)=>sum+step.duration,0)}:null;},
   commit:(sample,current)=>{const p=project()!;return execute('kap_playback_set',{projectId:p.id,expectedRevision:p.revision,changes:{time:sample.time,playing:sample.playing,stepId:null}},'clock',current);},
   onError:error=>toast(error instanceof Error?error.message:String(error))
@@ -644,19 +695,21 @@ document.addEventListener('visibilitychange',()=>{playbackClock?.reset();mechani
 window.addEventListener('pagehide',()=>{for(const e of extensions.installed.values())e.kill();closeNativePanels();playbackClock?.reset();mechanismTimeline?.dispose();mechanismGraph?.dispose();mechanismPlayback?.dispose();mechanicsPanel?.dispose();g2MechanicsPanel?.dispose();service.dispose();});
 engine.subscribe(render,{transient:false});
 engine.subscribeTransient(renderTransient);
-const extUI=workbench({engine,viewport,open:showOutput,state:()=>state,notify:toast,paths:openPathSettings,menus:api=>{menus=api},busy:operationBusy,action})
+const extUI=workbench({engine,viewport,open:showOutput,state:()=>state,notify:toast,paths:openPathSettings,menus:api=>{menus=api;const key=document.querySelector<HTMLElement>('.kap-menubar-items [data-action=fit] kbd');if(key)key.textContent=String(pref('keys.fit')).toUpperCase()},busy:operationBusy,action})
 async function initialize(){
  window.__KAP_STARTUP__?.step('正在恢复工作区…');
  let host=null,recovered=false;
  try{host=await initializeHost();if(host){await initializeNativePanels();if(window.kapHostChoosePaths){try{const paths=await loadPaths();if(paths.warning)toast(paths.warning);}catch(error){toast('无法读取应用路径配置');}}const recovery=await hostRequest('/__kap/recovery');if(recovery.snapshot?.workspace){engine.hydrate(recovery.snapshot.workspace);for(const marker of recovery.snapshot.savedProjects||[])if(engine.state.projects.some(p=>p.id===marker.id&&p.revision===marker.revision))engine.markSaved(marker.id,marker.revision);savedPaths.clear();for(const [id,path]of recovery.snapshot.filePaths||[])if(typeof id==='string'&&typeof path==='string')savedPaths.set(id,path);recovered=true;}}}catch(e:any){recoveryWritable=false;toast('自动恢复未载入，原数据已保留：'+e.message);logDiagnostic({level:'error',category:'recovery',event:'hydrate-rejected',message:e.message});}
  if(!recovered&&!host)try{const stored=localStorage.getItem('kap-editor-workspace-v1');if(stored)engine.hydrate(JSON.parse(stored));}catch{recoveryWritable=false;toast('恢复数据暂不能读取，原数据已保留；当前工作请手动保存工程文件');}
- if(!engine.state.projects.length){const created=await engine.execute('kap_project_create',{name:'未命名玩具'});await engine.execute('kap_view_set',{projectId:created.id,changes:{mode:'3d',labels:false}});}
+ try{await initPreferences()}catch(e){toast('用户偏好暂时无法读取，使用默认值')}
+ await applyPreferences()
+ if(!engine.activeProjectId)await engine.createBlank('未命名玩具',seedBlankProject,startupView())
  window.__KAP_STARTUP__?.step('正在准备三维画布…');
  restoreReady=true;render(engine.state);
  try{await extUI.start()}catch(e){reportError(e);extUI.refresh()}
  try{if(host){const bridge=new DesktopBridge(execute,(text,busy)=>{$('connection-status').textContent=text;bridgeDetail=text;bridgeConnection=busy?'busy':text.includes('断开')?'offline':text.includes('连接中')?'connecting':'ready';localToolsPanel?.update(localToolsState());document.documentElement.classList.toggle('ai-busy',!!busy);});desktopBridge=bridge;await bridge.start();}}catch(e:any){toast(e.message);$('connection-status').textContent='本地工具 · 连接失败';}
  viewport.fit();await viewport.whenReady();window.__KAP_STARTUP__?.ready();
- if(applicationPaths()?.offline)openPathSettings();
+ if(applicationPaths()?.offline)openGlobalSettings('data');
 }
 window.addEventListener('kap-host-close-request',async()=>{await window.kapHostCloseHandled?.();if(closePending&&focusPanel('confirm'))return;if(closePending||operationBusy()){toast('请等待当前操作完成后退出');return;}const dirty=state.projects.filter(p=>engine.isDirty(p.id)),draft=propertyDraft(),hasWindowDraft=!!pendingAskCancel||!!hasMechanicsDraft();const approve=async()=>{pendingAskCancel?.();cancelMechanicsDraft();if(restoreReady)await flushRecovery();await flushNativePanels();await Promise.race([flushDiagnosticLogs(),new Promise(resolve=>setTimeout(resolve,300))]);closeNativePanels();await window.kapHostCloseApproved?.();};if(!dirty.length&&!draft&&!hasWindowDraft){await approve();return;}await confirmSave({title:'退出编辑器',message:hasWindowDraft?'编辑窗口还有未完成的输入。请继续编辑并确认，或不保存文件并退出；已有工程恢复数据会保留。':dirty.length+' 个工程尚未保存到文件。保存全部会同时应用当前属性输入；不保存文件仍会保留已应用的自动恢复工作区。',saveLabel:'保存全部并退出',discardLabel:'不保存文件并退出',saveEnabled:!hasWindowDraft,onPending:setClosePending,save:async progress=>{if(draft)await submitProperties(draft);for(const p of state.projects.filter(p=>engine.isDirty(p.id))){progress('正在保存 '+p.name+'…');if(!await saveUI(p.id))return false;}if(state.projects.some(p=>engine.isDirty(p.id)))throw new Error('仍有未保存的工程，请继续编辑后再保存');await approve();return true;},discard:approve});});
 if(window.kapHostWindowCommand){

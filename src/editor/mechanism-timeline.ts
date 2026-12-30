@@ -14,6 +14,7 @@ export interface MechanismTimelineOptions {
   onError?(error:unknown):void;
 }
 export interface MechanismTimeline {
+  setDefaults(step:number,rate:number):void;
   refresh():void;
   update(state:MechanismPlaybackState):void;
   setMode(mode:MechanismTimelineMode):Promise<void>;
@@ -82,7 +83,7 @@ export function mountMechanismTimeline(container:HTMLElement,options:MechanismTi
     slider.value=String(value);element('playhead').style.left=`${Math.max(0,Math.min(1,ratio))*100}%`;
     if(document.activeElement!==timeInput)timeInput.value=isReady?String(next.timeSec):'';
     if(document.activeElement!==angleInput)angleInput.value=isReady?String(degrees(next.inputAngleDeltaRad)):'';
-    if(next.status==='playing'||isReady){rate=next.playbackRate;rateInput.value=String(rate);}
+    if(next.status==='playing'||isReady){rate=next.playbackRate;rateInput.value=[...rateInput.options].find(o=>Number(o.value)===rate)?.value??String(rate);}
     patch(element('cycle'),!isReady?'瞬态理想预览，不写入板件或编辑历史':next.cycleKind==='finite'?`有限工作域 · ${fixed(range[0])} 至 ${fixed(range[1])} s`:next.cycleKind==='drive'?`驱动周期 ${fixed(next.periodSec)} s · 滚轮累计姿态不保证循环复位`:`完整姿态循环 ${fixed(next.periodSec)} s`);
     const atLimit=isReady&&!next.cyclic&&next.status==='paused'&&(Math.abs(next.timeSec-range[0])<1e-9||Math.abs(next.timeSec-range[1])<1e-9);
     patch(element('limit'),atLimit?'已到行程限位 · 播放已停止':'理想运转 · 受载与实物须独立验证');
@@ -152,5 +153,12 @@ export function mountMechanismTimeline(container:HTMLElement,options:MechanismTi
   }),{signal:abort.signal});
   rateInput.addEventListener('change',()=>run(async()=>{rate=Number(rateInput.value);if(!ready())return;const controller=readController(),playing=controller.state.status==='playing';busy=true;controls();try{await controller.start(selected,{playbackRate:rate,expectedRevision:revision});if(!playing)controller.pause();}finally{busy=false;update(controller.state);}}),{signal:abort.signal});
   refresh();
-  return{refresh,update,setMode,get mode(){return mode;},dispose(){if(disposed)return;disposed=true;modeEpoch++;cancelScrub();abort.abort();try{current()?.pause();}catch{/* A stale controller is already stopped by the host. */}rows.clear();container.replaceChildren();container.classList.remove('mechanism-timeline');delete container.dataset.mechanismTimeline;}};
+  return{refresh,update,setMode,setDefaults(step,newRate){
+    stepInput.value=String(step)
+    if(!ready()){
+      rate=newRate
+      const choice=[...rateInput.options].find(o=>Number(o.value)===rate)
+      if(choice)rateInput.value=choice.value
+    }
+  },get mode(){return mode;},dispose(){if(disposed)return;disposed=true;modeEpoch++;cancelScrub();abort.abort();try{current()?.pause();}catch{/* A stale controller is already stopped by the host. */}rows.clear();container.replaceChildren();container.classList.remove('mechanism-timeline');delete container.dataset.mechanismTimeline;}};
 }
