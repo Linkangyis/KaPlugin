@@ -92,6 +92,16 @@ try {
     (await run('kap_export_formats', { scope: 'sheet', includeUnavailable: true })).formats.map((f) => f.id),
     ['svg', 'dxf', 'ai'],
   );
+  const extensionsMenu = page
+    .locator('.kap-menu-entry')
+    .filter({ has: page.locator('[data-kap-menu="extensions"]') });
+  const exampleBranch = extensionsMenu.locator('[data-submenu="示例工具"]');
+  const openMenu = async () => {
+    await extensionsMenu.locator('[data-kap-menu="extensions"]').click();
+    await exampleBranch.hover();
+  };
+  assert.equal(await page.locator('[data-action="ext-import"]').count(), 0);
+  assert.equal(await exampleBranch.count(), 0);
   for (const id of ['board', 'mcp', 'draw', 'measure', 'check', 'menu']) {
     await install(id);
   }
@@ -176,11 +186,24 @@ try {
   await page.keyboard.press('Control+Shift+p');
   await page.locator('.kext-palette input').fill('AI 板件');
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Control+Alt+k');
+  // Menu paths must be present before the extension's first activation.
+  assert.equal(await exampleBranch.count(), 1);
+  await openMenu();
+  await extensionsMenu.getByText('打开工具窗…', { exact: true }).click();
+  assert.equal(await extensionsMenu.locator('.kap-menu-panel:visible').count(), 0);
   const iframe = page.frameLocator('.kext-view iframe');
   await iframe.locator('button').click();
   await iframe.getByText('点击次数 1').waitFor();
-  console.log('webview IPC OK');
+  await openMenu();
+  await extensionsMenu.locator('[data-submenu="计数器"]').hover();
+  await extensionsMenu.getByText('重置计数', { exact: true }).click();
+  await iframe.getByText('点击次数 0').waitFor();
+  assert.equal(await extensionsMenu.locator('.kap-menu-panel:visible').count(), 0);
+  await page.locator('#output-close:visible').click();
+  await page.keyboard.press('Control+Alt+k');
+  await iframe.locator('button').click();
+  await iframe.getByText('点击次数 1').waitFor();
+  console.log('manifest menu levels, message channel and keyboard shortcut OK');
   await page.locator('#output-close:visible').click();
   await page.waitForFunction(
     () =>
@@ -190,7 +213,14 @@ try {
   await page.reload();
   await page.locator('#ext-center').waitFor();
   assert.equal((await run('kap_extension_list')).extensions.length, 6);
+  await exampleBranch.waitFor({ state: 'attached' });
   await open();
+  await center().locator('.kext-row').filter({ hasText: '菜单与工具窗' }).click();
+  await center().getByRole('button', { name: '禁用', exact: true }).click();
+  await exampleBranch.waitFor({ state: 'detached' });
+  await center().getByRole('button', { name: '启用', exact: true }).click();
+  await exampleBranch.waitFor({ state: 'attached' });
+  assert.equal(await exampleBranch.count(), 1);
   await center().locator('.kext-row').filter({ hasText: 'AI 板件统计' }).click();
   await center().getByRole('button', { name: '禁用', exact: true }).click();
   await center().getByRole('button', { name: '启用', exact: true }).waitFor();

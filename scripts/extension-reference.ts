@@ -57,7 +57,18 @@ const schema = {
             type: 'array',
             items: {
               type: 'object',
-              properties: props,
+              properties:
+                n === 'menus'
+                  ? {
+                      ...props,
+                      submenu: {
+                        ...props.submenu,
+                        items: { ...s, pattern: '\\S' },
+                        description:
+                          '按顺序填写父级菜单标题，例如 ["板件工具", "导入"]。顶层位置由 location 指定，末项通过 command 绑定。',
+                      },
+                    }
+                  : props,
               required:
                 n === 'menus'
                   ? ['command', 'location']

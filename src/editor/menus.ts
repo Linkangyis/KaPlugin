@@ -204,7 +204,6 @@ const definitions: MenuDefinition[] = [
       command('ext-center', '扩展中心…', 'Ctrl+Shift+X'),
       command('ext-palette', '命令面板…', 'Ctrl+Shift+P'),
       command('ext-install', '从文件安装…'),
-      command('ext-import', '通过扩展导入…'),
       command('ext-safe', '安全模式…'),
     ],
   },

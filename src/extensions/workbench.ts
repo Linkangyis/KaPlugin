@@ -2,7 +2,7 @@ import { assemblyContext, installEditorEvents, committed } from './editor-events
 import type { FlatEditor } from '../editor/flat-editor';
 import { status as projectionStatus } from '../projection/links';
 import { Blocks, Box, PenTool, Ruler, Shapes, FileOutput, Settings, Plus } from 'lucide';
-import { button, el, openCenter, pick, type OpenOutput } from './center';
+import { button, el, openCenter, type OpenOutput } from './center';
 import { registry as reg, type Entry, type Installed } from './registry';
 import { condition, keyOf, error, type Item } from './api';
 import type { EditorEngine, TransientChange } from '../core/engine';
@@ -115,7 +115,11 @@ export function workbench(opts: Workbench) {
     };
   };
   const bindings = () => reg.entries('keybindings');
-  const chord = (i: Item) => i.shortcut || bindings().find((v) => v.item.command === i.command)?.item.key;
+  const chord = ({ ext, item }: Entry) =>
+    item.shortcut ||
+    bindings().find(
+      (v) => v.ext === ext && v.item.command === item.command && condition(v.item.when, context()),
+    )?.item.key;
   const title = ({ item, ext }: Entry) =>
     item.title ||
     ext.manifest.contributes.commands?.find((c) => c.id === item.command)?.title ||
@@ -445,27 +449,10 @@ export function workbench(opts: Workbench) {
       }
     };
   }
-  function importFile() {
-    const entries = reg.entries('importers');
-    if (!entries.length) {
-      notify('没有可用的导入扩展');
-      return;
-    }
-    pick(entries.map((v) => '.' + v.item.id).join(','), async (file) => {
-      const entry = entries.find((e) => file.name.toLowerCase().endsWith('.' + e.item.id));
-      if (!entry) {
-        throw error('格式不可用');
-      }
-      await runEntry(entry, { name: file.name, text: await file.text() });
-    });
-  }
   const map = new Map<string, () => unknown>();
   function invoke(name: string) {
     if (name === 'ext-palette') {
       return palette();
-    }
-    if (name === 'ext-import') {
-      return importFile();
     }
     if (name.startsWith('ext:')) {
       return map.get(name)?.();
@@ -530,7 +517,7 @@ export function workbench(opts: Workbench) {
     }
     for (const v of reg.entries('menus')) {
       if (condition(v.item.when, context())) {
-        insert(v.item.location!, v.item, title(v), () => runEntry(v), chord(v.item));
+        insert(v.item.location!, v.item, title(v), () => runEntry(v), chord(v));
       }
     }
     for (const [kind, location, submenu] of [
@@ -635,7 +622,7 @@ export function workbench(opts: Workbench) {
       }
       menu.items.push({
         label: [...(i.submenu || []), title(v)].join(' › '),
-        shortcut: chord(i),
+        shortcut: chord(v),
         disabled: !condition(i.enablement, context()),
         action: () =>
           runEntry(v, {

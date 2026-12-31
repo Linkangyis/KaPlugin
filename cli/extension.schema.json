@@ -322,9 +322,11 @@
               "submenu": {
                 "type": "array",
                 "items": {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "\\S"
                 },
-                "maxItems": 8
+                "maxItems": 8,
+                "description": "按顺序填写父级菜单标题，例如 [\"板件工具\", \"导入\"]。顶层位置由 location 指定，末项通过 command 绑定。"
               },
               "inputSchema": {
                 "type": "object"

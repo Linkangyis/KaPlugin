@@ -107,6 +107,56 @@ export default defineExtension({
 
 命令开始时读取当前工程快照。每个回调只允许一次原子编辑。实际提交发生在回调成功返回之后，ID、锁定、版本和引用由编辑器检查。需要多阶段的设计应明确拆成多个命令。新建位置与尺寸以毫米计，旋转采用 XYZ 角度。工程所有写入都应使用快照的 revision。
 
+### 在扩展菜单中添加子菜单
+
+编辑 [extension.json](../../examples/extensions/menu/extension.json)。下面的片段放在 `contributes` 下。多条命令使用相同的父级标题时，编辑器会合并这些分支。停用或卸载扩展会移除它的入口。
+
+```json
+{
+  "commands": [
+    { "id": "open", "title": "打开工具窗…" },
+    { "id": "reset", "title": "重置计数" }
+  ],
+  "menus": [
+    { "location": "menubar.extensions", "submenu": ["示例工具"], "command": "open" },
+    { "location": "menubar.extensions", "submenu": ["示例工具", "计数器"], "command": "reset" }
+  ],
+  "views": [
+    { "id": "welcome", "location": "dialog", "title": "扩展示例", "html": "view.html" }
+  ]
+}
+```
+
+- `location` 选择顶层菜单，`submenu` 按从外到内的顺序填写父级名称，最多八级。省略数组时直接显示命令。末项使用菜单自己的 `title` 或命令标题。
+- 菜单需要 `ui.contribute`。用 `when` 控制显示，用 `enablement` 控制可点击状态。两者都可以写 `"project.active && selection.any"`。快捷键在同一插件的 `contributes.keybindings` 中单独声明。
+- 自绘窗口还需要 `ui.webview`。在 `activate(ctx)` 内调用 `ctx.commands.register('open', () => ctx.window.showView('welcome'))` 绑定点击操作。插件负责 [HTML、CSS 和脚本](../../examples/extensions/menu/view.html)，宿主管理标题栏、移动与关闭。也可指定 `left`、`right`、`bottom` 或 `tab`。见[窗口通信](hooks.md)。
+- `ctx.commands.register` 不添加菜单。菜单结构只从清单加载。用 TypeScript 生成清单时，可用 `satisfies MenuContribution<'open' | 'reset'>[]` 检查菜单数组。
+- 自定义文件格式在 `contributes.importers` 注册，权限为 `files.import`。导入格式不会自动生成菜单。需要手动选文件时，在 `menus` 中声明一个单独的命令，比如 **扩展 → 板件工具 → 导入尺寸…**。插件可在自绘页面中放置文件选择框，也可从命令里选择文件。拖放与菜单可共享同一解析函数。
+
+下例中 `pickBoard` 绑定菜单，`parseBoard` 绑定后缀为 `board` 的导入器。两个命令都要在 `contributes.commands` 声明。写入工程还需 `project.read` 和 `project.write`。
+
+```ts
+ctx.commands.register('pickBoard', async () => {
+  const input = ctx.workbench().document.createElement('input')
+  input.type = 'file'
+  input.accept = '.board'
+  const file = await new Promise<File | undefined>((resolve) => {
+    input.onchange = () => resolve(input.files?.[0])
+    input.oncancel = () => resolve(undefined)
+    input.click()
+  })
+  if (file) await ctx.commands.execute('parseBoard', {name: file.name, text: await file.text()})
+})
+ctx.commands.register('parseBoard', async ({name, text}) => {
+  const {width, height} = JSON.parse(text)
+  if (![width, height].every(n => Number.isFinite(n) && n > 0)) throw Error('宽高须为正数')
+  const {revision} = ctx.projects.active()
+  await ctx.workspace.edit('导入板件', {expectedRevision: revision}, edit => {
+    edit.parts.createRectangle({name, width, height})
+  })
+})
+```
+
 ### 开发模式与调试
 
 ```powershell
@@ -122,7 +172,7 @@ node cli/kap-ext.mjs dev my-board
 | 示例 | 实际入口与验证点 |
 | --- | --- |
 | [投影开孔助手](../../examples/extensions/projection/src/index.ts) | 在五舌练习中提供特征选择、定位预设、标注、右键开孔与动态 MCP 查询 |
-| [菜单与工具窗](../../examples/extensions/menu/src/index.ts) | 零件 → 示例工具 → 工作区，Ctrl+Alt+K，独立页面点击后状态栏更新 |
+| [菜单与工具窗](../../examples/extensions/menu/src/index.ts) | 扩展 → 示例工具 → 打开工具窗…，或按 Ctrl+Alt+K。扩展 → 示例工具 → 计数器 → 重置计数。原有零件菜单和右键入口仍可用 |
 | [参数化底板](../../examples/extensions/board/src/index.ts) | 新建板件、保存配方、恢复编辑、撤销和重做 |
 | [二维绘制](../../examples/extensions/draw/src/index.ts) | 选中已有板件，激活网格工具，拖出矩形，Esc 结束 |
 | [三维测距](../../examples/extensions/measure/src/index.ts) | 选择测距工具，在表面点两次查看毫米距离 |

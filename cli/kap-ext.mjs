@@ -86,6 +86,15 @@ if (cmd === 'create') {
     if (!validator(manifest) || !semver.valid(manifest.version)) {
       throw Error(JSON.stringify(validator.errors) || 'invalid version');
     }
+    const commandIds = new Set((manifest.contributes.commands || []).map((c) => c.id));
+    for (const menu of manifest.contributes.menus ?? []) {
+      if (!manifest.permissions.includes('ui.contribute')) {
+        throw Error('Menu requires ui.contribute');
+      }
+      if (!commandIds.has(menu.command)) {
+        throw Error('Unknown menu command ' + menu.command);
+      }
+    }
     const files = { 'extension.json': Buffer.from(JSON.stringify(manifest, null, 2)) };
     if (manifest.main) {
       if (manifest.main !== 'dist/extension.js') {
@@ -149,10 +158,9 @@ if (cmd === 'create') {
             stdio: 'inherit',
           });
         }
-        const ids = new Set((manifest.contributes.commands || []).map((c) => c.id));
         for (const arr of Object.values(manifest.contributes)) {
           for (const i of arr) {
-            if (i.command && !ids.has(i.command)) {
+            if (i.command && !commandIds.has(i.command)) {
               throw Error('Unknown command ' + i.command);
             }
           }

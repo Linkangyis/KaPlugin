@@ -405,10 +405,10 @@ export function validateManifest(m: Manifest) {
         seen.add(i.id);
       }
       if (
-        i.submenu &&
+        i.submenu !== undefined &&
         (!Array.isArray(i.submenu) ||
           i.submenu.length > 8 ||
-          i.submenu.some((t) => typeof t !== 'string' || !t))
+          i.submenu.some((t) => typeof t !== 'string' || !t.trim()))
       ) {
         throw error('子菜单路径无效');
       }

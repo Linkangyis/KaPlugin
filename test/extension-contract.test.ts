@@ -48,6 +48,25 @@ test('EXT rejects invalid dependencies, permissions and unresolved menu commands
     }),
   );
 });
+test('EXT nested menus are declared up front and resolve to commands in the same manifest', () => {
+  const manifest = (submenu: unknown, command = 'open') => ({
+    ...base,
+    main: 'dist/extension.js',
+    permissions: ['ui.contribute'],
+    contributes: {
+      commands: [{ id: 'open', title: '打开' }],
+      menus: [{ location: 'menubar.extensions', submenu: submenu as string[], command }],
+    },
+  });
+  for (const path of [[], ['板件工具'], ['板件工具', '导入'], Array(8).fill('工具')]) {
+    assert.deepEqual(validateManifest(manifest(path)).contributes.menus![0].submenu, path);
+  }
+  for (const path of [null, '导入', false, [''], ['    '], ['导入', false], Array(9).fill('工具')]) {
+    assert.throws(() => validateManifest(manifest(path)), /子菜单路径无效/);
+  }
+  assert.throws(() => validateManifest(manifest(['导入'], 'missing')), /引用未注册命令/);
+  assert.throws(() => validateManifest({ ...manifest(['导入']), permissions: [] }), /ui.contribute/);
+});
 test('EXT signature pins payload and rejects tampering', async () => {
   const zip = new JSZip();
   const entry = JSON.stringify(base);

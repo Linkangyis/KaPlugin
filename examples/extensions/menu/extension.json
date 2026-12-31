@@ -1,7 +1,7 @@
 {
   "id": "examples.menu",
   "name": "菜单与工具窗",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "publisher": "KaPlugin",
   "engines": {
@@ -10,7 +10,8 @@
   },
   "main": "dist/extension.js",
   "activationEvents": [
-    "onCommand:open"
+    "onCommand:open",
+    "onCommand:reset"
   ],
   "permissions": [
     "ui.contribute",
@@ -19,6 +20,17 @@
   ],
   "contributes": {
     "menus": [
+      {
+        "location": "menubar.extensions",
+        "submenu": ["示例工具"],
+        "title": "打开工具窗…",
+        "command": "open"
+      },
+      {
+        "location": "menubar.extensions",
+        "submenu": ["示例工具", "计数器"],
+        "command": "reset"
+      },
       {
         "command": "open",
         "location": "menubar.parts",
@@ -53,6 +65,10 @@
       }
     ],
     "commands": [
+      {
+        "id": "reset",
+        "title": "重置计数"
+      },
       {
         "id": "open",
         "title": "菜单与工具窗"

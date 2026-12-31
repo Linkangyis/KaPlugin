@@ -235,6 +235,31 @@ export interface Project {
 }
 export type MaybePromise<T> = T | Promise<T>;
 export type Callback = (event: any) => MaybePromise<unknown>;
+/** Entries in extension.json → contributes.menus. Installed and removed with the extension. */
+export interface MenuContribution<Command extends string = string> {
+  location:
+    | `menubar.${'file' | 'edit' | 'parts' | 'modules' | 'mechanics' | 'resources' | 'view' | 'production' | 'export' | 'extensions' | 'help'}`
+    | `context.${'viewport3d' | 'canvas2d' | 'parts' | 'folder' | 'module' | 'resources' | 'project' | 'timeline' | 'properties' | 'mechanics' | 'production' | 'texture' | 'projection'}`
+    | `toolbar.${'top' | 'left' | 'viewport'}`
+    | `projection.${'toolbar' | 'source' | 'target' | 'results' | 'footer'}`
+    | 'timeline'
+    | 'statusBar';
+  /** A command declared in this extension's contributes.commands. */
+  command: Command;
+  /** Parent titles in order, excluding the top-level menu and command. At most eight. */
+  submenu?: readonly string[];
+  title?: string;
+  id?: string;
+  group?: string;
+  order?: number;
+  before?: string;
+  after?: string;
+  when?: string;
+  enablement?: string;
+  checked?: string;
+  icon?: string;
+  shortcut?: string;
+}
 export interface Disposable {
   dispose(): void;
 }
@@ -666,6 +691,7 @@ export interface Context {
   projection: ProjectionContext;
   subscriptions: Set<Disposable>;
   commands: {
+    /** Bind a handler. Menu locations and their hierarchy belong in extension.json. */
     register(id: string, fn: Callback): Disposable;
     execute(id: string, args?: object): MaybePromise<unknown>;
   };
@@ -690,6 +716,7 @@ export interface Context {
   };
   window: {
     message(text: string): void;
+    /** Open an existing contributes.views entry, including a custom HTML dialog. */
     showView(id: string): void;
     postMessage(id: string, value: unknown): void;
     status(id: string, text: string): void;
