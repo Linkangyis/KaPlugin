@@ -405,6 +405,7 @@ try {
   );
   checkPdfPaper(exact, 311.75, 220.5, 1);
   await template.selectOption('example.lifecycle:bad');
+  assert.equal(await right.locator('.guide-template .guide-issue').textContent(), '');
   assert.equal(await paper.isVisible(), false);
   assert.match(await right.locator('[aria-label="固定纸张规格 mm"]').inputValue(), /110 × 83/);
   await template.selectOption('builtin');

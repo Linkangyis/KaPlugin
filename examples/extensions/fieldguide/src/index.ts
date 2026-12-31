@@ -67,8 +67,15 @@ function lines(c: Pen, source: string, width: number, font: number) {
   let row = '';
   for (const ch of source) {
     if (ch === '\n' || c.measureText(row + ch).width > width) {
-      result.push(row);
-      row = '';
+      // Keep closing punctuation with the preceding character on a narrow panel.
+      if (/[，。；：！？、）】》]/u.test(ch) && row.length > 1) {
+        const carry = Array.from(row);
+        row = carry.pop()!;
+        result.push(carry.join(''));
+      } else {
+        result.push(row);
+        row = '';
+      }
     }
     if (ch !== '\n') {
       row += ch;

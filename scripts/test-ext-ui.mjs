@@ -201,6 +201,9 @@ try {
   assert.equal(await extensionsMenu.locator('.kap-menu-panel:visible').count(), 0);
   await page.locator('#output-close:visible').click();
   await page.keyboard.press('Control+Alt+k');
+  // The browser reuses this dialog. Even a late close event from its previous view must not clear it.
+  await page.locator('.kext-view iframe').waitFor({ state: 'attached' });
+  await page.locator('#output-dialog[open]').dispatchEvent('close');
   await iframe.locator('button').click();
   await iframe.getByText('点击次数 1').waitFor();
   console.log('manifest menu levels, message channel and keyboard shortcut OK');

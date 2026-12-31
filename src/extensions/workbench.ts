@@ -369,10 +369,22 @@ export function workbench(opts: Workbench) {
       parent.append(root);
     } else {
       open(item.title || id, root, 740, 'ext-view');
-      root.closest('dialog')?.addEventListener('close', close, { once: true });
+      // A reused output dialog can receive the previous view's queued close after it reopens.
+      const dialog = root.closest('dialog');
+      if (dialog) {
+        const closed = () => {
+          if (dialog.open && dialog.contains(root)) {
+            return;
+          }
+          dialog.removeEventListener('close', closed);
+          close();
+        };
+        dialog.addEventListener('close', closed);
+      }
     }
     docks.set(key, root);
     if (item.html) {
+      const paper = config ? reg.resolveTutorial(config.settings).paper : undefined;
       ext.require('ui.webview');
       const page = (await ext.pkg()).pages[id];
       if (docks.get(key) !== root || !root.isConnected || reg.reason(ext)) {
@@ -424,7 +436,7 @@ export function workbench(opts: Workbench) {
               ...(config
                 ? {
                     tutorial: config.settings,
-                    paper: reg.resolveTutorial(config.settings).paper,
+                    paper,
                     projectId: config.projectId,
                   }
                 : {}),

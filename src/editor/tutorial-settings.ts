@@ -35,10 +35,9 @@ export function tutorialSettings(root: HTMLElement, opts: Options) {
   fixed.readOnly = true;
   fixed.type = 'text';
   fixed.setAttribute('aria-label', '固定纸张规格 mm');
-  grid.append(field('说明书模板', selector), field('纸张规格 mm', paper));
-  const paperField = paper.parentElement!;
+  const paperField = field('纸张规格 mm', paper);
   const fixedField = field('纸张规格 mm', fixed);
-  grid.append(fixedField);
+  grid.append(field('说明书模板', selector), paperField, fixedField);
   const inputs = el('div', 'form-grid guide-params');
   const issue = el('div', 'guide-issue');
   issue.setAttribute('role', 'status');
@@ -97,15 +96,21 @@ export function tutorialSettings(root: HTMLElement, opts: Options) {
       report(e);
     }
   });
-  buttons.append(preview, open, reset, custom, resetValues);
+  const resets = el('div', 'guide-resets');
+  resets.append(resetValues, reset);
+  buttons.append(preview, custom, open, resets);
   root.classList.add('guide-template');
-  root.replaceChildren(el('h3', '', '装配说明书'), grid, inputs, issue, buttons);
+  root.replaceChildren(grid, inputs, issue, buttons);
+  if (!root.closest('.application-settings')) {
+    root.prepend(el('h3', '', '装配说明书'));
+  }
 
   function read() {
     return registry.resolveTutorial(current).settings;
   }
   function validate(clear = true) {
     reset.hidden = isDefaultTutorial(current);
+    resets.hidden = reset.hidden && resetValues.hidden;
     try {
       read();
       if (clear) {

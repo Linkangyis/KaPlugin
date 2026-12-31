@@ -122,7 +122,7 @@ async function cover(book: TutorialBook) {
   const wide = w > h;
   const gap = large ? 42 : 28;
   const end = y + h;
-  const front: Box = { x, y, w: wide ? w * 0.61 : w, h: wide ? h * 0.72 : h * 0.56 };
+  const front: Box = { x, y, w: wide ? w * 0.61 : w, h: wide ? h * 0.82 : h * 0.56 };
   const back: Box = wide
     ? { x: x + front.w + gap, y, w: w - front.w - gap, h: h * 0.36 }
     : { x, y: y + front.h + gap, w: w * 0.52, h: h * 0.29 };
@@ -152,10 +152,12 @@ async function cover(book: TutorialBook) {
   const tip = project.steps.length
     ? '先核对零件和正反面，再按步骤试装。印刷和加工请使用独立生产文件中的尺寸、工艺与补偿设置。'
     : '工程尚未编写装配步骤，本教程按模块顺序生成安装示意。请在编辑器中核对安装方向、距离和说明后发布。';
-  const noteY = wide ? y + front.h + gap : end - h * 0.105;
+  const tipHeight = lines(c, tip, w - 48, size).length * size * 1.45;
+  const noteHeight = Math.min(end - (wide ? y + front.h : back.y + back.h) - gap, tipHeight + size * 2);
+  const noteY = end - noteHeight;
   c.fillStyle = tint;
-  c.fillRect(x, noteY, w, end - noteY);
-  book.wrapText(c, tip, x + 24, noteY + size + 20, w - 48, size, 4, ink);
+  c.fillRect(x, noteY, w, noteHeight);
+  book.wrapText(c, tip, x + 24, noteY + (noteHeight - tipHeight) / 2 + size, w - 48, size, 4, ink);
 }
 export async function drawDefault(book: TutorialBook) {
   const { project, steps, rows } = book;
