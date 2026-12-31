@@ -694,23 +694,7 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
       detail.append(tabs);
       if (page === '介绍') {
         const blocked = reg.reason(e);
-        const notes: Record<string, string> = {
-          mcp: '统计当前工程的板件总数，支持按最小厚度筛选。AI 可调用此工具读取统计结果。',
-          board: '按毫米生成可编辑的矩形底板。可在设置中调整宽度，板件和配方会随工程保存。',
-          check: '检查薄于 2 mm 的板件。可在功能页将它设为当前工程的必检项。',
-          measure: '在三维装配中依次点取两个表面位置，查看毫米距离。按 Esc 退出。',
-          draw: '在二维刀模中拖动绘制矩形，自动对齐毫米网格。按 Esc 退出。',
-          menu: '打开独立工具窗，通过消息通道更新状态栏。',
-        };
-        detail.append(
-          el(
-            'p',
-            'kext-description',
-            m.description ||
-              notes[m.id.startsWith('examples.') ? m.id.split('.')[1] : ''] ||
-              '此扩展已注册下列功能。',
-          ),
-        );
+        detail.append(el('p', 'kext-description', m.description || '此扩展已注册下列功能。'));
         if (blocked) {
           detail.append(el('p', 'kext-warning', '暂不可用 · ' + blocked));
         }

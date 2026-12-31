@@ -4,7 +4,7 @@
 
 ## 注册、注销和上下文
 
-EXT 1.3 在同一套注册接口中提供 102 个事件。声明 `engines.kaplugin: "^0.2.1"` 和 `engines.api: "^1.3.0"`。下例在 `activate(ctx)` 中注册，并允许稍后从清单中声明的命令关闭监听。监听时间轴的扩展可以把 `onDidScrub` 放进 `activationEvents`，申请 `project.read` 以取得上下文。调用 `ctx.hooks.on` 和 `ctx.hooks.register` 效果相同。
+EXT 1.4 提供 107 个事件，包括[说明书生命周期](tutorial-templates.md#生命周期与-mcp)。使用本版新增接口时，声明 `engines.kaplugin: "^0.2.3"` 和 `engines.api: "^1.4.0"`。下例在 `activate(ctx)` 中注册，并允许稍后从清单中声明的命令关闭监听。监听时间轴的扩展可以把 `onDidScrub` 放进 `activationEvents`，申请 `project.read` 以取得上下文。调用 `ctx.hooks.on` 和 `ctx.hooks.register` 效果相同。
 
 ```ts
 const scrub = ctx.hooks.register('onDidScrub', ({ mode, time }) => {

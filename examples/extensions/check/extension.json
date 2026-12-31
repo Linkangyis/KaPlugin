@@ -1,6 +1,7 @@
 {
   "id": "examples.check",
   "name": "最小板厚检查",
+  "description": "检查薄于 2 mm 的板件。可在功能页将它设为当前工程的必检项。",
   "version": "1.0.0",
   "license": "MIT",
   "publisher": "KaPlugin",

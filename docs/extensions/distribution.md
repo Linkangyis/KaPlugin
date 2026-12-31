@@ -6,7 +6,7 @@
 
 `.kaext` 使用 ZIP 容器。根目录包含 extension.json、编译脚本、页面、可选的 signature.json、文档及授权材料。清单 files 提供额外资源的精确相对路径。engines.kaplugin 指定编辑器版本范围，engines.api 指定 SDK 范围。dependencies 使用扩展 ID 与 SemVer 范围，缺失或循环依赖会暂停扩展。升级前核对权限和版本，扩展中心保留前一个安装包供回退。
 
-EXT 1.3 使用应用内 JavaScript。扩展入口推荐 ESM 单文件，保留对旧 CommonJS 包的支持。脚本能访问页面、工程和浏览器 API。只安装可信来源，用户在安装时确认信任。旧脚本升级后需重新确认。清单权限用于 SDK 调用与能力发现。Node.js 模块需要在构建时打包为浏览器兼容代码。
+EXT 1.4 使用应用内 JavaScript。扩展入口推荐 ESM 单文件，保留对旧 CommonJS 包的支持。脚本能访问页面、工程和浏览器 API。只安装可信来源，用户在安装时确认信任。旧脚本升级后需重新确认。清单权限用于 SDK 调用与能力发现。Node.js 模块需要在构建时打包为浏览器兼容代码。
 
 | 权限 | 能力 |
 | --- | --- |
@@ -17,6 +17,8 @@ EXT 1.3 使用应用内 JavaScript。扩展入口推荐 ESM 单文件，保留�
 | production.inspect / production.write | 生产检查与印刷事件元数据 / 生成附加文件和格式 |
 | print.pixels | 将每个印刷图块的完整 RGBA 图案交给扩展。所有读取图块的扩展都需要此权限 |
 | files.import | 解析用户明确选择的导入文件 |
+| files.export | 系统另存为、按类别导出和指定输出路径 |
+| native.run | 按清单运行随包的 Windows EXE，拥有当前系统用户的权限 |
 | mcp | 向 AI 公开明确声明的工具 |
 | storage | 保存扩展私有数据 |
 
@@ -49,7 +51,7 @@ node cli/kap-ext.mjs package my-board tmp/signed-build
 
 ## 自定义转换器
 
-插件通过 [文件提供者](production.md) 自行转换。使用 ctx.resources.read 读取包内资源，后台计算由插件按需启动并管理。新版不再提供原生转换器执行协议。
+插件通过 [文件提供者](production.md) 自行转换。使用 ctx.resources.read 读取包内资源，后台计算由插件按需启动并管理。原生程序使用通用的 [nativeTools 声明与流式接口](native-tools.md)，转换器的调用协议和数据处理均由扩展决定。
 
 ## 保存位置与卸载
 

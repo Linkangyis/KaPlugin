@@ -1,6 +1,7 @@
 {
   "id": "examples.draw",
   "name": "二维网格绘制",
+  "description": "在二维刀模中拖动绘制矩形，自动对齐毫米网格。按 Esc 退出。",
   "version": "1.0.0",
   "license": "MIT",
   "publisher": "KaPlugin",

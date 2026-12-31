@@ -1,6 +1,7 @@
 {
   "id": "examples.board",
   "name": "参数化底板",
+  "description": "按毫米生成可编辑的矩形底板。可在设置中调整宽度，板件和配方会随工程保存。",
   "version": "1.0.0",
   "license": "MIT",
   "publisher": "KaPlugin",

@@ -1,12 +1,18 @@
 # 扩展开发指南 · EXT API 1.4
 
-## 说明书模板
+[快速入门](../../sdk/README.md) · [八个示例](#八个工程示例) · [API 索引](api.md) · [安装与分发](distribution.md)
 
-[随包原生程序与后台任务](native-tools.md) 介绍多程序声明、独立依赖、二进制流、进度与取消、板件表面和系统另存为。
+## 选择接入方式
 
-[说明书模板开发](tutorial-templates.md) 介绍工程选择、清单纸张列表、自定义毫米宽高、模板参数、独立配色窗、真实装配特写和 PDF / HTML 绘制。[纸构手册示例](../../examples/extensions/fieldguide) 可以用发行版内的 CLI 单独打包。
+| 任务 | 从这里开始 |
+| --- | --- |
+| 菜单、视图、快捷键和文件导入 | [清单声明](#在扩展菜单中添加子菜单) · [自定义导入器](#只注册导入格式或提供自己的菜单) |
+| 画布、刀模、时间轴与事件 | [Hook 与上下文](hooks.md) · [几何与投影](projection.md) |
+| 说明书模板、自定义纸张与章节跳转 | [模板与绘图](tutorial-templates.md) · [纸构手册](../../examples/extensions/fieldguide) |
+| 随包 EXE、二进制流、进度、取消、系统另存为 | [原生程序与后台任务](native-tools.md) · [KaPluginStudio](https://github.com/Linkangyis/KaPluginStudio) |
+| 生产检查、印刷输出、刀线与 MCP | [生产扩展与 MCP](production.md) |
 
-## EXT 1.3 · 应用内插件
+## 应用内插件与权限
 
 扩展的入口、命令和 Hook 在编辑器页面内直接执行，能使用 DOM、Three.js 和浏览器接口。**只安装你信任的插件。** 签名用于核对来源，清单权限约束 SDK 调用，不隔离插件代码。升级时曾获授权的旧脚本会先暂停，请核对发布者后重新启用。曾使用旧版转换器或印刷插件的用户请安装 v1.1.0，新版需要 EXT 1.3，并重新选择印厂文件。
 
@@ -19,7 +25,7 @@
 | `ctx.hooks.register(name, fn)` | 监听命令、几何、视图、时间轴和生产事件。返回值有 dispose 方法 | [事件指南](hooks.md) |
 | `ctx.workbench()` | 取得应用文档、视口的 three、scene、renderer、camera 与 invalidate，以及刀模 SVG 和时间轴元素 | [接口类型](api.md) |
 
-两个范例均可通过 `KAPLUGIN_HOME` 指向已解压的发行版，用 Node.js 24 执行 `npm ci`、`npm run build` 独立打包。安装和卸载均不要求修改或重新编译编辑器。
+CMYK 与 CorelDRAW 范例均可通过 `KAPLUGIN_HOME` 指向已解压的发行版，用 Node.js 24 执行 `npm ci`、`npm run build` 独立打包。安装和卸载均不要求修改或重新编译编辑器。
 
 [编辑器首页](../../README.md) · [完整 API 清单](api.md) · [Hook 与工作台](hooks.md) · [生产与 MCP](production.md) · [安装与发布](distribution.md) · [清单 Schema](../../sdk/extension.schema.json)
 
@@ -27,13 +33,13 @@
 
 ## 安装一个可运行的扩展
 
-启动 v0.2.1，按 **Ctrl+Shift+X** 打开扩展中心。点 **从文件安装**，在便携目录的 `examples/packages/` 选择 `examples.board.kaext`。确认来源和权限。打开工程后从 **零件 → 参数化底板** 执行，按 F 聚焦选中的零件。Ctrl+Z 撤销整个建模阶段。
+启动 v0.2.3，按 **Ctrl+Shift+X** 打开扩展中心。点 **从文件安装**，在便携目录的 `examples/packages/` 选择 `examples.board.kaext`。确认来源和权限。打开工程后从 **零件 → 参数化底板** 执行，按 F 聚焦选中的零件。Ctrl+Z 撤销整个建模阶段。
 
 扩展的“设置”可调整下次创建的默认宽度。“介绍”下方可编辑既有配方的 JSON 并重新生成。板件被手动修改后会先询问，片数不匹配时保留原结构。重建支持同片数的普通板件轮廓、孔与厚度，保留位置、ID、材料和现有连接。请重新预检。
 
 ### 管理扩展源
 
-编辑器已预设[官方扩展目录](https://github.com/Linkangyis/KaPluginExtensionRegistry)。需要 [CMYK 印刷导出](../cmyk-export.md) 或 [CorelDRAW Exporter](../cdr-export.md) 时在 **浏览** 页点击 **刷新**。该扩展独立发布，需用户授权。
+编辑器已预设[官方扩展目录](https://github.com/Linkangyis/KaPluginExtensionRegistry)。需要 [CMYK 印刷导出](../cmyk-export.md) 或 [CorelDRAW Exporter](../cdr-export.md) 时在 **浏览** 页点击 **刷新**。[KaPluginStudio](https://github.com/Linkangyis/KaPluginStudio) 也通过独立仓库发布。安装时请确认来源及所需权限。
 
 在 **扩展中心 → 设置**，从左侧选择 **扩展源**。修改地址后点 **应用**，再切换到 **浏览** 刷新目录。开发模式、安全模式和工程必检项都可以从左侧进入。
 
@@ -73,7 +79,7 @@ my-board/
   "version": "1.0.0",
   "publisher": "local",
   "license": "MIT",
-  "engines": {"kaplugin":"^0.2.0","api":"^1.0.0"},
+  "engines": {"kaplugin":"^0.2.3","api":"^1.4.0"},
   "main": "dist/extension.js",
   "permissions": ["project.read","project.write","ui.contribute"],
   "activationEvents": ["onCommand:build"],
@@ -136,6 +142,7 @@ export default defineExtension({
 - `location` 选择顶层菜单，`submenu` 按从外到内的顺序填写父级名称，最多八级。省略数组时直接显示命令。末项使用菜单自己的 `title` 或命令标题。
 - 菜单需要 `ui.contribute`。用 `when` 控制显示，用 `enablement` 控制可点击状态。两者都可以写 `"project.active && selection.any"`。快捷键在同一插件的 `contributes.keybindings` 中单独声明。
 - 自绘窗口还需要 `ui.webview`。在 `activate(ctx)` 内调用 `ctx.commands.register('open', () => ctx.window.showView('welcome'))` 绑定点击操作。插件负责 [HTML、CSS 和脚本](../../examples/extensions/menu/view.html)，宿主管理标题栏、移动与关闭。也可指定 `left`、`right`、`bottom` 或 `tab`。见[窗口通信](hooks.md)。
+- 视图设置 `standalone: true` 时，只通过插件声明的菜单或命令打开。可以用 `width` 和 `height` 指定初始尺寸。
 - `ctx.commands.register` 不添加菜单。菜单结构只从清单加载。用 TypeScript 生成清单时，可用 `satisfies MenuContribution<'open' | 'reset'>[]` 检查菜单数组。
 - 自定义文件格式在 `contributes.importers` 注册，权限为 `files.import`。导入格式不会自动生成菜单。需要手动选文件时，在 `menus` 中声明一个单独的命令，比如 **扩展 → 板件工具 → 导入尺寸…**。插件可在自绘页面中放置文件选择框，也可从命令里选择文件。拖放与菜单可共享同一解析函数。
 
@@ -188,7 +195,13 @@ node cli/kap-ext.mjs dev my-board
 
 `kap-ext install my-board` 只构建一次并放入开发目录。首次安装仍由用户在界面确认。日志页显示执行次数、最近耗时、活跃任务和最近 100 条插件记录。正常响应时可点 **停止扩展**。桌面版也可关闭编辑器后运行 `KaPluginEditor.exe --safe-mode`。
 
-### 八个工程示例
+## 八个工程示例
+
+[官方开发者目录](https://github.com/Linkangyis/KaPluginExtensionRegistry/tree/main/Demo) 提供编译好的签名包。在扩展源列表另起一行加入以下地址，应用后切到「浏览」刷新。演示插件与日常扩展分开维护。
+
+```text
+https://raw.githubusercontent.com/Linkangyis/KaPluginExtensionRegistry/main/Demo/index.json
+```
 
 | 示例 | 实际入口与验证点 |
 | --- | --- |

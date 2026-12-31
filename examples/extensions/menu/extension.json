@@ -1,6 +1,7 @@
 {
   "id": "examples.menu",
   "name": "菜单与工具窗",
+  "description": "打开独立工具窗，通过消息通道更新状态栏。",
   "version": "1.0.1",
   "license": "MIT",
   "publisher": "KaPlugin",

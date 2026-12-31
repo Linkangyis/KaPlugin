@@ -1,5 +1,12 @@
 # 更新记录
 
+## [0.2.3](https://github.com/Linkangyis/KaPlugin/releases/tag/v0.2.3) · 2027-01-01
+
+- 工程支持说明书模板、模板自定义纸张、参数、分页预览和章节跳转。PDF、HTML 与生产包使用一致的成品尺寸。
+- EXT 1.4 增加随包程序、独立任务进度、板件表面与系统另存为。多级菜单、导入入口在清单中声明。修复重复打开扩展工具窗时的空白问题。
+- 新增查询模板和分页预览两个 MCP 工具。增加纸构手册示例，八个示例可以从开发者目录单独安装。
+- [版本说明](docs/releases/v0.2.3.md) · [SDK 快速入门](sdk/README.md) · [独立高清渲染](https://github.com/Linkangyis/KaPluginStudio)
+
 ## [0.2.2](https://github.com/Linkangyis/KaPlugin/releases/tag/v0.2.2) · 2026-12-31
 
 - 统一 MCP 工具目录和事务入口。修复建板后同一阶段调用 `kap_connector_create` 报未知工具的问题。支持试算、提交回执、零件编号引用、连接查询及分步错误建议。

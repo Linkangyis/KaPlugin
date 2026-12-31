@@ -2,7 +2,7 @@
 
 [用户教程](../user-guide.md#投影开孔) · [TypeScript 定义](../../sdk/index.d.ts) · [全部挂载点](api.md) · [示例清单](../../examples/extensions/projection/extension.json) · [示例实现](../../examples/extensions/projection/src/index.ts)
 
-## 用第七个示例上手
+## 用五舌插接示例上手
 
 1. 在 KaPlugin Editor 0.2.1 或更高的兼容版本中，按 **Ctrl+Shift+X → 从文件安装**，打开 `examples/packages/examples.projection.kaext`。只在信任本机示例时同意权限。
 2. 在 **文件 → 样例 → 五舌插接 · 投影开孔** 中试用「同边舌组」「45° 居中」「试插 +0.2 mm」。二维图中显示 T1 至 T5，三维图中显示独立的插入方向线。按钮只改变本次草稿。

@@ -2,6 +2,8 @@
 
 插件可以随包带多个 Windows x64 命令行程序。菜单、界面、输入格式、计算协议、进度和保存行为由插件负责。宿主按已安装包和工具 ID 启动，不接收任意程序路径、shell 脚本或任意工作目录。无需修改编辑器来增加下一种程序。
 
+完整示例见 [KaPluginStudio](https://github.com/Linkangyis/KaPluginStudio)，包括插件自己的 C++ 程序、分块预览与取消。
+
 ## 清单
 
 下面是一个文本处理器的声明片段。还需常规 ID、name、publisher、version、入口 main 和 engines。程序和伴随文件都要写入顶层 files。

@@ -1,6 +1,7 @@
 {
   "id": "examples.measure",
   "name": "三维测距",
+  "description": "在三维装配中依次点取两个表面位置，查看毫米距离。按 Esc 退出。",
   "version": "1.0.0",
   "license": "MIT",
   "publisher": "KaPlugin",

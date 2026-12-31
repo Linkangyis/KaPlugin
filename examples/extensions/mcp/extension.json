@@ -1,6 +1,7 @@
 {
   "id": "examples.mcp",
   "name": "AI 板件统计",
+  "description": "统计当前工程的板件总数，支持按最小厚度筛选。AI 可调用此工具读取统计结果。",
   "version": "1.0.0",
   "license": "MIT",
   "publisher": "KaPlugin",

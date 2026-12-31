@@ -2,13 +2,14 @@
 
 [项目首页](README.md) · [MIT 正文](LICENSE) · [构建指南](docs/development.md) · [安装可选的 CDR 扩展](docs/cdr-export.md)
 
-## v0.2.1 的分发范围
+## v0.2.3 的分发范围
 
 | 交付内容 | 许可 | 源码与声明 |
 | --- | --- | --- |
 | KaPlugin Editor 的自有前端、Windows 主机、构建脚本和文档 | [MIT](LICENSE) | 本仓库与便携包的 `source/KaPluginEditor-source.zip` |
-| 官方扩展 SDK、CLI、七个示例的自有代码 | [MIT](LICENSE) | [sdk](sdk/README.md)、[cli](cli/README.md)、[示例源码](examples/extensions) |
+| 官方扩展 SDK、CLI、八个示例的自有代码 | [MIT](LICENSE) | [sdk](sdk/README.md)、[cli](cli/README.md)、[示例源码](examples/extensions) |
 | 官方扩展目录的自有元数据、脚本和文档 | [MIT](https://github.com/Linkangyis/KaPluginExtensionRegistry/blob/main/LICENSE) | [KaPluginExtensionRegistry](https://github.com/Linkangyis/KaPluginExtensionRegistry) |
+| 独立安装的 KaPluginStudio | [扩展自有代码与 studio.cpp 使用 MIT](https://github.com/Linkangyis/KaPluginStudio/blob/main/LICENSE) | [独立仓库](https://github.com/Linkangyis/KaPluginStudio) · [编译工具链声明](https://github.com/Linkangyis/KaPluginStudio/tree/main/licenses) |
 | 独立安装的 CMYK 印刷导出 | [扩展代码 MIT](https://github.com/Linkangyis/KaPluginCMYK/blob/v1.1.0/LICENSE) | [源码](https://github.com/Linkangyis/KaPluginCMYK/tree/v1.1.0) 与 [FOGRA39L Coated 原始分发条款](https://github.com/Linkangyis/KaPluginCMYK/blob/v1.1.0/profiles/NOTICE.txt) |
 | 独立安装的 CorelDRAW Exporter 及其 ccx-writer-ts 转换器 | [AGPL-3.0-or-later](https://github.com/Linkangyis/KaPluginCorelDRAW/blob/v1.1.0/LICENSE) | [v1.1.0 源码](https://github.com/Linkangyis/KaPluginCorelDRAW/tree/v1.1.0)、[NOTICE](https://github.com/Linkangyis/KaPluginCorelDRAW/blob/v1.1.0/NOTICE) 和扩展包中的 `source.zip` |
 | 材质、依赖、系统组件和其他作者的扩展 | 各自的许可 | 见下文及各扩展的清单、LICENSE 和 NOTICE |

@@ -126,7 +126,13 @@ await fs.writeFile(
   'docs/extensions/api.md',
   '# Extension API ' +
     EXT_API_VERSION +
-    ' 参考\n\n[返回开发指南](README.md) · [清单结构](../../sdk/extension.schema.json)\n\n' +
+    ' 参考\n\n[快速入门](../../sdk/README.md) · [开发指南](README.md) · [清单结构](../../sdk/extension.schema.json) · [类型文件](../../sdk/index.d.ts)\n\n' +
+    '[清单贡献点](#清单贡献点) · [挂载位置](#挂载位置) · [权限](#权限) · [事件](#事件) · [TypeScript 定义](#typescript-定义)\n\n' +
+    '本页由 npm run ext:docs 生成。清单列出可用能力，入口函数在 activate(ctx) 中绑定处理程序。\n\n' +
+    '| 要接入的功能 | 接口与示例 |\n| --- | --- |\n' +
+    '| 操作画布、时间轴、窗口和状态 | [注册和注销 Hook](hooks.md) · [板件几何](projection.md) |\n' +
+    '| 输出说明书或生产文件 | [纸张及图解](tutorial-templates.md) · [印刷和 MCP](production.md) |\n' +
+    '| 调用程序、显示进度和保存文件 | [原生工具](native-tools.md) · [签名和分发](distribution.md) |\n\n' +
     table('清单贡献点', contributions) +
     table('挂载位置', locations) +
     table('权限', permissions) +

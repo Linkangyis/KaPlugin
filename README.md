@@ -14,7 +14,7 @@
 [![278 MCP 工具](https://img.shields.io/badge/MCP-278_tools-287A61)](docs/mcp-tool-index.md)
 [![编辑器代码 MIT](https://img.shields.io/badge/editor-MIT-617188)](LICENSING.md)
 
-**[下载 v0.2.2 · Windows x64](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.2/KaPluginEditor-v0.2.2-windows-x64.zip)**　·　[SHA-256](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.2/KaPluginEditor-v0.2.2-windows-x64.zip.sha256)　·　[上手教程](docs/getting-started.md)　·　[作品集](https://github.com/Linkangyis/KaPluginGallery)　·　[文档](docs/README.md)　·　[更新记录](CHANGELOG.md)
+**[下载 v0.2.3 · Windows x64](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.3/KaPluginEditor-v0.2.3-windows-x64.zip)**　·　[SHA-256](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.3/KaPluginEditor-v0.2.3-windows-x64.zip.sha256)　·　[上手教程](docs/getting-started.md)　·　[作品集](https://github.com/Linkangyis/KaPluginGallery)　·　[文档](docs/README.md)　·　[更新记录](CHANGELOG.md)
 
 </div>
 
@@ -28,26 +28,27 @@
 
 同样用 5 mm 厚的椴木夹板，能拼出怎样的屋顶？在[天坛祈年殿](https://github.com/Linkangyis/KaPluginGallery/blob/main/works/qiniandian/README.md)看 180 片弧椽排成三重圆檐，在[应县木塔](https://github.com/Linkangyis/KaPluginGallery/blob/main/works/yingxian/README.md)看八面坡瓦与翘角如何相接。两册都收录了俯视图、局部特写和按工程步骤生成的装配动图。
 
-## 说明书模板 · 本地开发版 0.2.3
+## v0.2.3 · 从拼装图到成品图
 
-从扩展中心安装 [纸构手册](examples/extensions/fieldguide)，在「工程 → 说明书模板」选择模板支持的纸张、配色、标题和分页。插件可声明任意毫米宽高并分别排版。支持 PDF、离线 HTML 和整套生产包。参见 [开发指南](docs/extensions/tutorial-templates.md)。
+| 工程里的装配说明书 | 独立的高清渲染扩展 |
+| --- | --- |
+| [![纸构手册的方形封面](docs/images/tutorial-square-v023.png)](docs/extensions/tutorial-templates.md) | [![高清渲染窗口中的废墟街角](docs/images/studio-v023.png)](https://github.com/Linkangyis/KaPluginStudio) |
+| **工程 → 装配说明书**。选模板和纸张，确认孔位、步骤、图解后导出 PDF 或 HTML。模板随工程保存，生产包沿用同一版式。[制作说明书](docs/extensions/tutorial-templates.md) | 安装 [KaPluginStudio](https://github.com/Linkangyis/KaPluginStudio) 后，从 **导出 → 高清渲染** 打开窗口。可调整采样、镜头和灯光，逐步预览并保存原图。 |
 
-## v0.2.2 有哪些变化
+**开发扩展**　从[官方 Demo 源](https://github.com/Linkangyis/KaPluginExtensionRegistry/tree/main/Demo)安装八个可运行的示例。EXT 1.4 支持[多级菜单](docs/extensions/README.md#在扩展菜单中添加子菜单)、[自定义纸张](docs/extensions/tutorial-templates.md)和[随包原生工具](docs/extensions/native-tools.md)。[查看版本说明](docs/releases/v0.2.3.md)
 
-**用 AI 逐层搭建**　[四条命令建两块板、孔槽与装配步骤](docs/mcp-workflow.md#同一层创建两块板和接头)。先试算，确认后一次提交。失败会标出命令序号，断线可以按请求标识查回执。
-
-**重力检查**　修复叠放素板换层的错误。仅调整位移、掉落和旋转阈值时，可按原运动记录重新判定，保留首次超限时刻。相同的并发检查共享求解，取消其中一项不会影响其他调用。
+**AI 分层建模**　从[同一层创建两块板和接头](docs/mcp-workflow.md#同一层创建两块板和接头)开始，再用 `kap_tutorial_templates` 查看版式，`kap_preview_tutorial` 检查任意一页。
 
 ## 投影与印刷
 
-**应用内扩展**　EXT 1.3 让插件直接读取画布、刀模和时间轴。请仅安装可信来源的扩展。两款[独立插件范例](docs/extensions/README.md)展示了如何注册刀线和印刷输出。
+**应用内扩展**　EXT 1.4 允许插件直接读取画布、刀模和时间轴。请仅安装可信来源的扩展。[独立插件范例](docs/extensions/README.md)展示了如何注册刀线和印刷输出。
 
 | 从插舌直接得到孔位 | 给印厂一套独立的 CMYK 文件 |
 | --- | --- |
 | [![五舌投影的三维试装、二维孔位与尺寸明细](docs/images/projection-v021.png)](docs/images/projection-v021.png) | [![CMYK 扩展的 ICC、黑点补偿与纯黑设置](docs/images/cmyk-v021.png)](docs/images/cmyk-v021.png) |
 | 在 **零件 → 插舌与开槽** 里选择已有插舌或成对创建。并排查看三维试装与二维刀模，换边、翻面、调整间隙。插舌变化后可预览再更新对应的孔。[查看操作步骤](docs/user-guide.md#插舌与开槽) | 安装可选的 **CMYK 印刷导出** 扩展。原 RGB 文件照常保留，另附双面 CMYK PDF 和逐板 TIFF。内置 FOGRA39L Coated，也能换用印厂 ICC。[查看安装和验收流程](docs/cmyk-export.md) |
 
-[完整版本说明](docs/releases/v0.2.2.md) · [扩展开发指南](docs/extensions/README.md) · [Hook 注册示例](docs/extensions/hooks.md) · [编写印刷扩展](docs/extensions/production.md)
+[完整版本说明](docs/releases/v0.2.3.md) · [扩展开发指南](docs/extensions/README.md) · [Hook 注册示例](docs/extensions/hooks.md) · [编写印刷扩展](docs/extensions/production.md)
 
 ## 第一次做拼装玩具
 
@@ -74,17 +75,18 @@
 
 ## 按需安装扩展
 
-按 **Ctrl+Shift+X → 浏览 → 刷新** 打开[官方目录](https://github.com/Linkangyis/KaPluginExtensionRegistry)。检查发布者、签名与权限后安装，也可以下载 `.kaext` 从文件安装。以下两款均独立发布。
+按 **Ctrl+Shift+X → 浏览 → 刷新** 打开[官方目录](https://github.com/Linkangyis/KaPluginExtensionRegistry)。检查发布者、签名与权限后安装，也可以下载 `.kaext` 从文件安装。以下扩展均独立发布。
 
 | 扩展 | 安装后新增 | 源码与许可 |
 | --- | --- | --- |
+| [KaPluginStudio](https://github.com/Linkangyis/KaPluginStudio) | 导出菜单、实时进度、高清图片和 4 个 MCP 工具 | [MIT · 工具链另附声明](https://github.com/Linkangyis/KaPluginStudio/blob/main/LICENSE) |
 | [CMYK 印刷导出](docs/cmyk-export.md) | 本机 ICC 分色，保留 RGB 并追加 CMYK 稿 | [MIT · 内置配置另有条款](https://github.com/Linkangyis/KaPluginCMYK) |
 | [CorelDRAW Exporter](docs/cdr-export.md) | 由切割路径生成兼容 CDRX 的 `CUT.cdr` | [AGPL-3.0-or-later](https://github.com/Linkangyis/KaPluginCorelDRAW) |
 
 ## 自动化与开发
 
 - **连接 AI**　先启动编辑器，给 MCP 客户端配置 `KaPluginEditor.exe --mcp`。可查询当前工程、分阶段创建模块、获取预览、检查生产条件和查询长任务进度。[配置示例](docs/mcp.md) · [分阶段建模](docs/mcp-workflow.md) · [工具目录](docs/mcp-tool-index.md)
-- **开发扩展**　EXT API 1.4 提供 23 类贡献点、39 个挂载位置与 102 个事件。可从随包的 `examples/packages/` 入手，在画布、刀模、时间轴和导出流程接入自己的工具。[SDK](sdk/README.md) · [API 清单](docs/extensions/api.md) · [开发指南](docs/extensions/README.md)
+- **开发扩展**　EXT API 1.4 提供 23 类贡献点、39 个挂载位置与 107 个事件。可从随包的 `examples/packages/` 入手，在画布、刀模、时间轴和导出流程接入自己的工具。[SDK](sdk/README.md) · [API 清单](docs/extensions/api.md) · [开发指南](docs/extensions/README.md)
 - **运行源码**　前端使用 TypeScript、Three.js 和 Vite，Windows 主机使用 Go 与 WebView2。用 Node.js 24 在仓库根目录运行以下命令。
 
 ```powershell
