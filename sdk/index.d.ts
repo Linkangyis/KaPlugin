@@ -67,6 +67,17 @@ export interface MenuContribution<Command extends string = string> {
   icon?: string;
   shortcut?: string;
 }
+/** Declared in extension.json → contributes.importers. The id is a suffix without a dot. */
+export interface ImporterContribution<Command extends string = string> {
+  id: string;
+  title?: string;
+  command: Command;
+}
+/** UTF-8 file passed to the command selected by the active importer. */
+export interface ImporterInput {
+  name: string;
+  text: string;
+}
 export interface Disposable {
   dispose(): void;
 }

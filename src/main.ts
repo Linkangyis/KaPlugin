@@ -1726,7 +1726,12 @@ async function action(name: string, id?: string) {
     const input = $('file-input') as HTMLInputElement;
     input.accept =
       name === 'open'
-        ? '.kaproj,.zip,.json'
+        ? [
+            '.kaproj',
+            '.zip',
+            '.json',
+            ...extensions.entries('importers').map(({ item }) => '.' + item.id),
+          ].join(',')
         : name === 'import-svg'
           ? '.svg'
           : 'image/png,image/jpeg,image/webp';
@@ -3478,7 +3483,7 @@ async function applyPaperImage(file: File, side: 'front' | 'back' = 'front') {
   for (const file of files) {
     try {
       await service.openFile(file);
-      if (file.type.startsWith('image/')) {
+      if (file.type.startsWith('image/') && !extensions.importerFor(file.name)) {
         leftTab = 'assets';
         renderLeft();
         toast('图片已加入印刷资源');
@@ -3505,7 +3510,11 @@ document.addEventListener('drop', (e) => {
   if (
     onCanvas &&
     selected() &&
-    files.every((file) => file.type.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(file.name))
+    files.every(
+      (file) =>
+        !extensions.importerFor(file.name) &&
+        (file.type.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(file.name)),
+    )
   ) {
     const side =
       document.querySelector<HTMLElement>('[data-texture-panel]')?.dataset.textureSide === 'back'
@@ -3525,7 +3534,7 @@ document.addEventListener('drop', (e) => {
     void service
       .openFile(file)
       .then(() => {
-        if (file.type.startsWith('image/')) {
+        if (file.type.startsWith('image/') && !extensions.importerFor(file.name)) {
           leftTab = 'assets';
           renderLeft();
         } else {

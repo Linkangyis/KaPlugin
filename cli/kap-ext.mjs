@@ -95,6 +95,14 @@ if (cmd === 'create') {
         throw Error('Unknown menu command ' + menu.command);
       }
     }
+    for (const importer of manifest.contributes.importers ?? []) {
+      if (!manifest.permissions.includes('files.import')) {
+        throw Error('Importer requires files.import');
+      }
+      if (!commandIds.has(importer.command)) {
+        throw Error('Unknown importer command ' + importer.command);
+      }
+    }
     const files = { 'extension.json': Buffer.from(JSON.stringify(manifest, null, 2)) };
     if (manifest.main) {
       if (manifest.main !== 'dist/extension.js') {

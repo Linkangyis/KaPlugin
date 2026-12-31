@@ -53,6 +53,7 @@ type UI = {
   workbench?: () => unknown;
   confirm: (text: string) => Promise<boolean>;
 };
+const builtinImports = ['kaproj', 'zip', 'json', 'svg', 'png', 'jpeg', 'jpg', 'webp'];
 export const genericFormats = [
   ...['svg', 'dxf', 'ai'].map((id) => ({ id, scope: ['sheet', 'production'] })),
   ...['pdf', 'tif', 'csv', 'html', 'zip'].map((id) => ({ id, scope: ['production'] })),
@@ -408,6 +409,13 @@ export class Registry {
           a.ext.id.localeCompare(b.ext.id),
       );
   }
+  importerFor(filename: string) {
+    const suffix = /\.([^.]+)$/.exec(filename)?.[1].toLowerCase();
+    if (!suffix || builtinImports.includes(suffix)) {
+      return undefined;
+    }
+    return this.entries('importers').find(({ item }) => item.id === suffix);
+  }
   private checkConflicts(m: RecordInfo['manifest']) {
     for (const kind of ['exporters', 'importers', 'mcp', 'printOutputs'] as const) {
       const occupied = new Set(
@@ -421,7 +429,7 @@ export class Registry {
           kind === 'exporters' ? 'printOutputs' : kind === 'printOutputs' ? 'exporters' : undefined;
         if (
           occupied.has(key) ||
-          genericFormats.some((v) => v.id === key) ||
+          (kind === 'importers' ? builtinImports.includes(key!) : genericFormats.some((v) => v.id === key)) ||
           (other &&
             (m.contributes[other]?.some((v) => v.id === key) ||
               this.entries(other, true).some((v) => v.ext.id !== m.id && v.item.id === key)))
@@ -461,7 +469,10 @@ export class Registry {
     }
     if (nativeHost()) {
       await post('tools', this.dynamicTools());
-      await post('formats', { extensions: this.entries('exporters').map(({ item }) => item.id) });
+      await post('formats', {
+        extensions: this.entries('exporters').map(({ item }) => item.id),
+        importers: this.entries('importers').map(({ item }) => item.id),
+      });
     }
     if (persist) {
       void this.emit('onDidChangeExtensions', { generation: this.generation });
@@ -970,7 +981,7 @@ export class Registry {
   }
   formats(input = false, scope = 'all', includeUnavailable = false) {
     const formats: any[] = input
-      ? ['kaproj', 'zip', 'json', 'svg', 'png', 'jpeg', 'webp'].map((id) => ({ id, scope: ['project'] }))
+      ? builtinImports.map((id) => ({ id, scope: ['project'] }))
       : genericFormats.slice();
     const output: any[] = formats.map((v) => ({ ...v, provider: 'builtin', available: true }));
     for (const { item, ext } of this.entries(input ? 'importers' : 'exporters', true)) {

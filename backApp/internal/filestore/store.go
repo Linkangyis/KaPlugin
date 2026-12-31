@@ -197,7 +197,7 @@ func (s *Store) Import(path string) (Import, error) {
 	if err != nil {
 		return Import{}, err
 	}
-	mime, err := Mime(clean)
+	mime, err := importMime(clean)
 	if err != nil {
 		return Import{}, err
 	}

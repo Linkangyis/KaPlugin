@@ -642,7 +642,10 @@ export const EXT_TOOLS = [
     scope,
     includeUnavailable,
   }),
-  tool('import_formats', '查询可用导入格式。', { scope, includeUnavailable }),
+  tool('import_formats', '查询内置及扩展导入格式。使用 kap_project_open 传入本地文件路径，按后缀分派。', {
+    scope,
+    includeUnavailable,
+  }),
   tool('extension_list', '列出本机扩展、启用及运行状态。'),
   tool('extension_get', '按 ID 查看扩展详情、贡献点和权限。', { id: str }, ['id']),
   tool('extension_commands', '列出允许 AI 调用的扩展命令。', { id: str }),

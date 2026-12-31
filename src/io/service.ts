@@ -193,16 +193,35 @@ export function createToolService(
     return engine.execute('kap_batch', { projectId, expectedRevision, commands });
   }
   async function openFile(file: File, options: { replace?: boolean; projectId?: string } = {}) {
+    const importer = registry.importerFor(file.name);
+    if (importer) {
+      const projectId = options.projectId ?? engine.activeProjectId;
+      const revision = projectId ? engine.getProjectRevision(projectId) : undefined;
+      const text = await file.text();
+      if (projectId !== engine.activeProjectId) {
+        throw new EditorError('PROJECT_NOT_ACTIVE', '导入期间工程已切换，请重新选择文件');
+      }
+      const result = await registry.run(
+        importer.ext,
+        importer.item.command!,
+        { name: file.name, text },
+        { revision },
+      );
+      return (
+        result ?? {
+          imported: true,
+          format: importer.item.id,
+          projectId,
+          revision:
+            projectId && engine.hasProject(projectId) ? engine.getProjectRevision(projectId) : undefined,
+        }
+      );
+    }
     if (file.name.toLowerCase().endsWith('.svg')) {
       return importSvgFile(file, options.projectId || active().id);
     }
     if (file.type.startsWith('image/')) {
       return importImage(file, options.projectId || active().id);
-    }
-    const format = file.name.split('.').pop()?.toLowerCase();
-    const importer = registry.entries('importers').find((v) => v.item.id === format);
-    if (importer) {
-      return registry.run(importer.ext, importer.item.command!, { name: file.name, text: await file.text() });
     }
     await registry.emit('onWillOpenProject', { fileName: file.name });
     const project = await decodeProject(file, file.name);

@@ -80,11 +80,12 @@ func (h *Host) extensionCall(w http.ResponseWriter, r *http.Request) error {
 	if action == "formats" && method == "POST" {
 		var request struct {
 			Extensions []string `json:"extensions"`
+			Importers  []string `json:"importers"`
 		}
 		if err := readJSON(w, r, &request); err != nil {
 			return err
 		}
-		if err := filestore.SetExtensionFormats(request.Extensions); err != nil {
+		if err := filestore.SetExtensionFileFormats(request.Extensions, request.Importers); err != nil {
 			return err
 		}
 		writeJSON(w, 200, true)

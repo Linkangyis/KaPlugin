@@ -133,7 +133,22 @@ export default defineExtension({
 - `ctx.commands.register` 不添加菜单。菜单结构只从清单加载。用 TypeScript 生成清单时，可用 `satisfies MenuContribution<'open' | 'reset'>[]` 检查菜单数组。
 - 自定义文件格式在 `contributes.importers` 注册，权限为 `files.import`。导入格式不会自动生成菜单。需要手动选文件时，在 `menus` 中声明一个单独的命令，比如 **扩展 → 板件工具 → 导入尺寸…**。插件可在自绘页面中放置文件选择框，也可从命令里选择文件。拖放与菜单可共享同一解析函数。
 
-下例中 `pickBoard` 绑定菜单，`parseBoard` 绑定后缀为 `board` 的导入器。两个命令都要在 `contributes.commands` 声明。写入工程还需 `project.read` 和 `project.write`。
+### 只注册导入格式，或提供自己的菜单
+
+在清单的 `contributes` 里声明导入器后，**文件 → 打开工程**、拖放与 MCP 的 `kap_project_open` 就能按文件后缀找到它。导入器不依赖菜单。下例中的 `pickBoard` 和 `menus` 用于额外提供自定义菜单，如不需要可一并省去。只注册导入格式需 `files.import`，添加菜单需要 `ui.contribute`，下例写入工程还需 `project.read` 和 `project.write`。
+
+```json
+{
+  "commands": [
+    {"id":"parseBoard","title":"解析板件"},
+    {"id":"pickBoard","title":"导入尺寸…"}
+  ],
+  "importers": [{"id":"board","command":"parseBoard","title":"板件尺寸"}],
+  "menus": [{"location":"menubar.extensions","submenu":["板件工具"],"command":"pickBoard","when":"project.active"}]
+}
+```
+
+`id` 是不带点的小写文件后缀。默认工程、SVG 和内置图片格式由编辑器处理。导入和导出分别占用各自的后缀，同一种格式可以同时有导入器与导出器。下例读取包含 `{"width":120,"height":80}` 的 UTF-8 文件。
 
 ```ts
 ctx.commands.register('pickBoard', async () => {

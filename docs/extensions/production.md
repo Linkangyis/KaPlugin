@@ -67,7 +67,7 @@ ctx.print.register('press', async event => {
 
 | 贡献点 | 接收 | 返回 |
 | --- | --- | --- |
-| importers | name、text | 拖入文件或调用 `kap_project_open` 时按后缀匹配，解析 UTF-8 文本。需要菜单时由插件[在清单中声明](README.md#在扩展菜单中添加子菜单)，命令负责选文件。 |
+| importers | name、text | 通过「打开工程」、拖放或 `kap_project_open` 按后缀匹配，解析 UTF-8 文本。需要菜单时由插件[在清单中声明](README.md#只注册导入格式或提供自己的菜单)。 |
 | exporters | sheet、svg、width、height、format | UTF-8 文本或 `{base64:"..."}`，不得返回文件路径。格式 ID 对应文件后缀 |
 | validators | id 和只读工程快照 | 空数组表示通过，问题数组每项有 message 和可选 partId |
 | productionPackage | scope 为 project、stock、sheet，后两者有 stockId，单板有 sheet | 数组 `[{name:"list.txt",text:"..."}]` 或每项的 base64 数据 |

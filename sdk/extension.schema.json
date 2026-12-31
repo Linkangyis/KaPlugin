@@ -1986,7 +1986,8 @@
               }
             },
             "required": [
-              "id"
+              "id",
+              "command"
             ]
           }
         },

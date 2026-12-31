@@ -125,6 +125,11 @@ func installFilePicker(window webview.WebView, hwnd uintptr, dispatch func(func(
 		if !ok || id == "" || len(id) > 80 || request.Multiple && (request.Kind == "directory" || request.Kind == "executable") {
 			return errors.New("文件选择参数无效")
 		}
+		if request.Kind == "project" {
+			if suffixes := filestore.ImportSuffixes(); len(suffixes) > 0 {
+				options.filter = "工程和扩展文件\x00*.kaproj;*.json;*.zip;*" + strings.Join(suffixes, ";*") + "\x00"
+			}
+		}
 		if *busy {
 			return errors.New("请先关闭当前系统对话框")
 		}

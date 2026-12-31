@@ -20682,7 +20682,7 @@
 
 ## kap_import_formats
 
-【单独调用】查询可用导入格式。
+【单独调用】查询内置及扩展导入格式。使用 kap_project_open 传入本地文件路径，按后缀分派。
 
 ```json
 {
@@ -20961,7 +20961,7 @@
 
 ## kap_project_open
 
-【单独调用】从明确本地 JSON/ZIP/KAPROJ 路径打开工程，保留稳定 ID。
+【单独调用】从本地 JSON/ZIP/KAPROJ 路径打开工程，保留稳定 ID。也可按后缀调用已启用的导入器，先用 kap_import_formats 核对格式。
 
 ```json
 {

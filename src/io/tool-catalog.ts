@@ -90,7 +90,7 @@ export const IO_TOOLS: ToolDefinition[] = [
   ),
   tool(
     'kap_project_open',
-    '从明确本地 JSON/ZIP/KAPROJ 路径打开工程，保留稳定 ID。',
+    '从本地 JSON/ZIP/KAPROJ 路径打开工程，保留稳定 ID。也可按后缀调用已启用的导入器，先用 kap_import_formats 核对格式。',
     { inputPath: s, replace: b },
     ['inputPath'],
   ),

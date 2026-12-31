@@ -70,15 +70,17 @@ const schema = {
                     }
                   : props,
               required:
-                n === 'menus'
-                  ? ['command', 'location']
-                  : n === 'keybindings'
-                    ? ['command', 'key']
-                    : n === 'mcp'
-                      ? ['id', 'command', 'inputSchema']
-                      : n === 'commands'
-                        ? ['id', 'title']
-                        : ['id'],
+                n === 'importers'
+                  ? ['id', 'command']
+                  : n === 'menus'
+                    ? ['command', 'location']
+                    : n === 'keybindings'
+                      ? ['command', 'key']
+                      : n === 'mcp'
+                        ? ['id', 'command', 'inputSchema']
+                        : n === 'commands'
+                          ? ['id', 'title']
+                          : ['id'],
             },
           },
         ]),
