@@ -69,6 +69,8 @@ import { EditorViewport } from './render/viewport';
 import { FlatEditor } from './editor/flat-editor';
 import { initializeHost, nativeHost, DesktopBridge, chooseNativeSave, hostRequest } from './bridge/desktop';
 import { applicationPaths, loadPaths, pickInput } from './bridge/application-paths';
+import { tutorialSettings } from './editor/tutorial-settings';
+import type { TutorialSettings } from './core/tutorial-settings';
 import { showSettings } from './editor/settings-window';
 import {
   defaults,
@@ -906,6 +908,20 @@ async function applyPreferences(previous?: Values) {
     playbackClock?.reset();
   }
 }
+async function previewGuide(p: Project, value: TutorialSettings) {
+  if (interactionBlocked()) {
+    throw Error('请先完成当前操作');
+  }
+  if (project()?.id !== p.id) {
+    throw Error('工程已切换，请重新选择模板。');
+  }
+  await run('kap_preview_tutorial', {
+    projectId: p.id,
+    expectedRevision: p.revision,
+    tutorial: value,
+    preview: true,
+  });
+}
 function openPathSettings() {
   openGlobalSettings('paths');
 }
@@ -914,6 +930,7 @@ function openGlobalSettings(initial = 'common') {
     initial,
     project,
     changed: applyPreferences,
+    previewGuide,
     action,
     observe: (fn) => engine.subscribeRevision(fn),
     commit: async (projectId, expectedRevision, commands) => {
@@ -1137,7 +1154,16 @@ function renderLeft() {
     ].join('');
   }
 }
+let guideControls: ReturnType<typeof tutorialSettings> | undefined;
+let guideDraft: TutorialSettings | undefined;
+window.addEventListener('kap-extension-ui-change', () => {
+  if (rightTab === 'project') {
+    guideControls?.refresh();
+  }
+});
 function renderProperties() {
+  guideControls = undefined;
+  guideDraft = undefined;
   textureCleanup?.();
   textureCleanup = null;
   const p = project();
@@ -1251,6 +1277,19 @@ function renderProperties() {
     html = panels.projectPanel(p);
   }
   $('properties').innerHTML = html;
+  if (rightTab === 'project') {
+    const container = $('properties').querySelector<HTMLElement>('[data-tutorial-settings]')!;
+    guideControls = tutorialSettings(container, {
+      projectId: p.id,
+      value: p.settings.tutorial ?? { templateId: 'builtin' },
+      change: (value) => {
+        guideDraft = value;
+        container.closest('form')!.dataset.dirty = 'true';
+      },
+      preview: (value) => previewGuide(p, value),
+      extensions: () => action('ext-center'),
+    });
+  }
   if (rightTab === 'texture') {
     textureCleanup = mountTexturePanel($('texture-panel-host'), {
       project: p,
@@ -2991,6 +3030,10 @@ async function action(name: string, id?: string) {
     return;
   }
   if (name === 'tutorial') {
+    const draft = propertyDraft();
+    if (draft?.dataset.form === 'project') {
+      await submitProperties(draft);
+    }
     await run('kap_export_tutorial', { format: pref('output.guide'), preview: true });
     return;
   }
@@ -3320,6 +3363,7 @@ async function submitProperties(form: HTMLFormElement) {
               clearance: +f.clearance,
               gridSize: +f.gridSize,
               background: f.background,
+              ...(guideDraft && guideControls ? { tutorial: guideControls.read() } : {}),
             },
           },
         },

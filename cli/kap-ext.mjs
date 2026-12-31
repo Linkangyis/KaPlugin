@@ -86,6 +86,44 @@ if (cmd === 'create') {
     if (!validator(manifest) || !semver.valid(manifest.version)) {
       throw Error(JSON.stringify(validator.errors) || 'invalid version');
     }
+    const templates = manifest.contributes.tutorialTemplates ?? [];
+    if (templates.length) {
+      if (
+        !manifest.main ||
+        !['production.write', 'project.read'].every((p) => manifest.permissions.includes(p))
+      ) {
+        throw Error('Tutorial templates require main, production.write and project.read');
+      }
+      if (new Set(templates.map((t) => t.id)).size !== templates.length) {
+        throw Error('Duplicate tutorial template ID');
+      }
+      for (const t of templates) {
+        const params = t.parameters ?? [];
+        if (
+          t.command !== undefined ||
+          t.html !== undefined ||
+          new Set(params.map((p) => p.id)).size !== params.length
+        ) {
+          throw Error('Invalid tutorial template ' + t.id);
+        }
+        for (const p of params) {
+          if (
+            p.type === 'select' &&
+            (!p.choices?.some((v) => v.value === p.default) ||
+              new Set(p.choices.map((v) => v.value)).size !== p.choices.length)
+          ) {
+            throw Error('Invalid choices ' + p.id);
+          }
+          if (
+            typeof p.default !== (['text', 'color', 'select'].includes(p.type) ? 'string' : p.type) ||
+            (p.type === 'number' && (p.default < p.min || p.default > p.max)) ||
+            (p.type === 'color' && !/^#[\da-f]{6}$/i.test(p.default))
+          ) {
+            throw Error('Invalid default ' + p.id);
+          }
+        }
+      }
+    }
     const commandIds = new Set((manifest.contributes.commands || []).map((c) => c.id));
     for (const menu of manifest.contributes.menus ?? []) {
       if (!manifest.permissions.includes('ui.contribute')) {

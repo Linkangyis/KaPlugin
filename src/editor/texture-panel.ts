@@ -3,7 +3,7 @@ import './texture-panel.css';
 import { pickInput } from '../bridge/application-paths';
 import { EditorError } from '../core/types';
 import type { Material, Part, Project, TextureFilters, TextureLayer, Vec2 } from '../core/types';
-import { createPrintCanvas } from '../io/render-exports';
+import { renderClippedTexture } from '../io/render-exports';
 import { fileDataUrl } from '../io/project';
 import { bounds2 } from '../render/geometry';
 import { readTexturePlacement } from '../render/textures';
@@ -225,39 +225,7 @@ export async function applyTextureFileToPart(
 }
 
 /** Uses exactly the production artwork generator, then clips its physical face. */
-export async function renderClippedTexture(
-  project: Project,
-  part: Part,
-  side: Side,
-  maxPixels = 640,
-): Promise<HTMLCanvasElement> {
-  const b = bounds2(part);
-  const dpi = Math.min(240, (maxPixels / Math.max(b.width, b.height)) * 25.4);
-  const artwork = await createPrintCanvas(project, part, side, b.width, b.height, dpi, 'preview');
-  const canvas = document.createElement('canvas');
-  canvas.width = artwork.width;
-  canvas.height = artwork.height;
-  const ctx = canvas.getContext('2d')!;
-  ctx.beginPath();
-  for (const ring of [part.outline, ...part.holes]) {
-    ring.forEach((point, i) => {
-      const x = ((side === 'front' ? point[0] - b.x : b.x + b.width - point[0]) / b.width) * canvas.width;
-      const y = ((b.y + b.height - point[1]) / b.height) * canvas.height;
-      if (i) {
-        ctx.lineTo(x, y);
-      } else {
-        ctx.moveTo(x, y);
-      }
-    });
-    ctx.closePath();
-  }
-  ctx.save();
-  ctx.clip('evenodd');
-  ctx.drawImage(artwork, 0, 0);
-  ctx.restore();
-  artwork.width = artwork.height = 1;
-  return canvas;
-}
+export { renderClippedTexture };
 
 export function mountTexturePanel(host: HTMLElement, options: TexturePanelOptions): () => void {
   const { project, part, execute, showPreview } = options;

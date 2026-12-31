@@ -2396,6 +2396,121 @@
             ]
           }
         },
+        "tutorialTemplates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "settingsView": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "paper": {
+                "enum": [
+                  "A3",
+                  "A4"
+                ]
+              },
+              "orientation": {
+                "enum": [
+                  "portrait",
+                  "landscape"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "description": {
+                "type": "string"
+              },
+              "parameters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "title",
+                    "type",
+                    "default"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "text",
+                        "color",
+                        "number",
+                        "boolean",
+                        "select"
+                      ]
+                    },
+                    "default": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ]
+                    },
+                    "min": {
+                      "type": "number"
+                    },
+                    "max": {
+                      "type": "number"
+                    },
+                    "choices": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "value",
+                          "title"
+                        ],
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "title": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ]
+          }
+        },
         "tutorial": {
           "type": "array",
           "items": {

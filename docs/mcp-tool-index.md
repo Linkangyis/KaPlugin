@@ -1,6 +1,6 @@
 # KaPlugin Editor MCP 工具目录
 
-共 276 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。命令是否可组合、别名和返回值见每项的执行说明，也可调用 kap_tool_search。
+共 278 个工具，由声明自动生成。长度 mm，旋转 XYZ 度，稳定 ID 为目标。命令是否可组合、别名和返回值见每项的执行说明，也可调用 kap_tool_search。
 
 ## kap_scene_query
 
@@ -700,6 +700,40 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "tutorial": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "templateId"
+              ],
+              "properties": {
+                "templateId": {
+                  "type": "string",
+                  "pattern": "^(builtin|[a-z][a-z0-9-]{0,30}\\.[a-z][a-z0-9-]{0,30}:[A-Za-z][A-Za-z0-9_.-]{0,80})$",
+                  "description": "builtin 或 kap_tutorial_templates 返回的完整 ID。"
+                },
+                "parameters": {
+                  "type": "object",
+                  "propertyNames": {
+                    "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  },
+                  "description": "只传所选模板声明的参数，省略项使用模板默认值。"
+                }
+              }
+            },
             "units": {
               "const": "mm"
             },
@@ -11035,7 +11069,7 @@
 
 ## kap_settings_update
 
-【可入阶段/批处理】更新毫米工程设置。
+【可入阶段/批处理】更新工程设置。changes.tutorial 指定说明书模板及参数，整体替换；用 kap_tutorial_templates 列出可用模板，templateId 为 builtin 时恢复默认。
 
 ```json
 {
@@ -11055,6 +11089,40 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "tutorial": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "templateId"
+          ],
+          "properties": {
+            "templateId": {
+              "type": "string",
+              "pattern": "^(builtin|[a-z][a-z0-9-]{0,30}\\.[a-z][a-z0-9-]{0,30}:[A-Za-z][A-Za-z0-9_.-]{0,80})$",
+              "description": "builtin 或 kap_tutorial_templates 返回的完整 ID。"
+            },
+            "parameters": {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              },
+              "description": "只传所选模板声明的参数，省略项使用模板默认值。"
+            }
+          }
+        },
         "units": {
           "const": "mm"
         },
@@ -20680,6 +20748,26 @@
 }
 ```
 
+## kap_tutorial_templates
+
+【单独调用】列出内置和扩展说明书模板、工程当前选择、参数定义与可用状态。将完整 ID 和参数交给 kap_settings_update 的 changes.tutorial。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "includeUnavailable": {
+      "type": "boolean"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
 ## kap_import_formats
 
 【单独调用】查询内置及扩展导入格式。使用 kap_project_open 传入本地文件路径，按后缀分派。
@@ -21627,9 +21715,73 @@
 }
 ```
 
+## kap_preview_tutorial
+
+【单独调用】按工程模板预览指定页，返回 PNG 和总页数，页码从 1 开始。可用 tutorial 试排，既不写文件也不更改工程。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tutorial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "templateId"
+      ],
+      "properties": {
+        "templateId": {
+          "type": "string",
+          "pattern": "^(builtin|[a-z][a-z0-9-]{0,30}\\.[a-z][a-z0-9-]{0,30}:[A-Za-z][A-Za-z0-9_.-]{0,80})$",
+          "description": "builtin 或 kap_tutorial_templates 返回的完整 ID。"
+        },
+        "parameters": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "description": "只传所选模板声明的参数，省略项使用模板默认值。"
+        }
+      }
+    },
+    "page": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "includeModules": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "additionalProperties": false
+}
+```
+
 ## kap_export_tutorial
 
-【单独调用】根据工程当前模块和步骤生成带编号、箭头的离线 HTML 或 A3 PDF 拼装教程。
+【单独调用】按工程模板导出离线 HTML 或 PDF 说明书。可用 tutorial 临时覆盖，不影响工程。先用 kap_tutorial_templates 查参数。
 
 ```json
 {
@@ -21654,6 +21806,48 @@
         "html",
         "pdf"
       ]
+    },
+    "tutorial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "templateId"
+      ],
+      "properties": {
+        "templateId": {
+          "type": "string",
+          "pattern": "^(builtin|[a-z][a-z0-9-]{0,30}\\.[a-z][a-z0-9-]{0,30}:[A-Za-z][A-Za-z0-9_.-]{0,80})$",
+          "description": "builtin 或 kap_tutorial_templates 返回的完整 ID。"
+        },
+        "parameters": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "description": "只传所选模板声明的参数，省略项使用模板默认值。"
+        }
+      }
+    },
+    "includeModules": {
+      "type": "boolean"
+    },
+    "dpi": {
+      "type": "integer",
+      "minimum": 72,
+      "maximum": 240
     }
   },
   "required": [

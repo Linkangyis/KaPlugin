@@ -223,6 +223,7 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
   for (const [v, t] of [
     ['', '全部类别'],
     ['exporters', '生产与导出'],
+    ['tutorialTemplates', '说明书模板'],
     ['materials', '材质'],
     ['mechanisms', '机构'],
     ['validators', '生产检查'],
@@ -309,7 +310,7 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
       .filter(Boolean);
   const sourceChanged = () => JSON.stringify(sourceLines()) !== JSON.stringify(reg.sources);
   const displayDefault = () =>
-    '扩展 API 1.3  ·  ' +
+    '扩展 API 1.4  ·  ' +
     reg.installed.size +
     ' 个已安装  ·  ' +
     (reg.safe ? '安全模式' : nativeHost() ? 'Windows 桌面' : '浏览器');
@@ -616,6 +617,8 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
         (!filter.value ||
           m.contributes?.[filter.value] ||
           (filter.value === 'exporters' && m.contributes?.printOutputs) ||
+          (filter.value === 'tutorialTemplates' &&
+            m.contributes?.tutorial?.some((v: Item) => v.type === 'template')) ||
           m.categories?.includes(filter.value)),
     );
     if (!rows.some((m) => m.id === selected)) {
@@ -749,6 +752,8 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
             productionPackage: '生产包附加文件',
             exporters: '导出格式',
             printOutputs: '印刷输出',
+            tutorialTemplates: '说明书模板',
+            tutorial: '说明书补充内容',
             configuration: '配置',
             canvas2D: '二维画布',
             viewport3D: '三维装配',

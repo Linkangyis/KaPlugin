@@ -1,3 +1,4 @@
+import { tutorialSettingsSchema } from '../core/tutorial-settings';
 import type { ToolDefinition } from '../core/types';
 const s = { type: 'string' };
 const b = { type: 'boolean' };
@@ -218,9 +219,28 @@ export const IO_TOOLS: ToolDefinition[] = [
     true,
   ),
   tool(
+    'kap_preview_tutorial',
+    '按工程模板预览指定页，返回 PNG 和总页数，页码从 1 开始。可用 tutorial 试排，既不写文件也不更改工程。',
+    {
+      ...project,
+      tutorial: tutorialSettingsSchema,
+      page: { type: 'integer', minimum: 1 },
+      includeModules: b,
+    },
+    ['projectId'],
+    true,
+  ),
+  tool(
     'kap_export_tutorial',
-    '根据工程当前模块和步骤生成带编号、箭头的离线 HTML 或 A3 PDF 拼装教程。',
-    { ...project, ...file, format: { type: 'string', enum: ['html', 'pdf'] } },
+    '按工程模板导出离线 HTML 或 PDF 说明书。可用 tutorial 临时覆盖，不影响工程。先用 kap_tutorial_templates 查参数。',
+    {
+      ...project,
+      ...file,
+      format: { type: 'string', enum: ['html', 'pdf'] },
+      tutorial: tutorialSettingsSchema,
+      includeModules: b,
+      dpi: { type: 'integer', minimum: 72, maximum: 240 },
+    },
     ['projectId'],
   ),
   tool(

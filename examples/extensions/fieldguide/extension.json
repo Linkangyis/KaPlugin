@@ -1,0 +1,35 @@
+{
+  "id": "examples.fieldguide",
+  "name": "纸构手册 · 复古拼装说明书",
+  "publisher": "KaPlugin",
+  "description": "米白纸面、双色分章和可点击页签。按工程生成成品图、模块清单、插接定位与分步图解。",
+  "version": "1.0.0",
+  "license": "MIT",
+  "engines": { "kaplugin": "^0.2.3", "api": "^1.4.0" },
+  "permissions": ["project.read", "production.write", "ui.contribute", "ui.webview"],
+  "main": "dist/extension.js",
+  "contributes": {
+    "views": [
+      {"id":"palette","title":"手册配色","location":"dialog","html":"palette.html"}
+    ],
+    "tutorialTemplates": [
+      {
+        "id": "handbook",
+        "title": "纸构手册",
+        "description": "复古双色印刷风格，带章节跳转、零件索引和装配特写。",
+        "paper": "A4",
+        "settingsView": "palette",
+        "orientation": "portrait",
+        "parameters": [
+          { "id": "cover", "type": "text", "title": "封面标题", "default": "", "description": "留空使用工程名称。" },
+          { "id": "accent", "type": "color", "title": "主题色", "default": "#b94729" },
+          { "id": "density", "type": "select", "title": "每页步数", "default": "2", "choices": [
+            { "value": "1", "title": "1 步 · 放大图解" },
+            { "value": "2", "title": "2 步 · 紧凑排版" }
+          ] },
+          { "id": "reverse", "type": "boolean", "title": "展示背面图", "default": true }
+        ]
+      }
+    ]
+  }
+}

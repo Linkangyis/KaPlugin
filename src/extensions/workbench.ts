@@ -3,7 +3,7 @@ import type { FlatEditor } from '../editor/flat-editor';
 import { status as projectionStatus } from '../projection/links';
 import { Blocks, Box, PenTool, Ruler, Shapes, FileOutput, Settings, Plus } from 'lucide';
 import { button, el, openCenter, type OpenOutput } from './center';
-import { registry as reg, type Entry, type Installed } from './registry';
+import { registry as reg, type Entry, type Installed, type TutorialSettingsView } from './registry';
 import { condition, keyOf, error, type Item } from './api';
 import type { EditorEngine, TransientChange } from '../core/engine';
 import type { EditorViewport } from '../render/viewport';
@@ -143,6 +143,7 @@ export function workbench(opts: Workbench) {
     clearLayer(id);
     for (const [key, node] of docks) {
       if (key.startsWith(id + ':')) {
+        node.closest('dialog')?.close();
         node.remove();
         docks.delete(key);
       }
@@ -331,7 +332,7 @@ export function workbench(opts: Workbench) {
     notify(active ? title(entry) + ' · Esc 退出工具' : '已退出扩展工具');
     void reg.emit('onDidChangeTool', { id: active?.item.id, view: kind });
   }
-  async function view(ext: Installed, id: string) {
+  async function view(ext: Installed, id: string, config?: TutorialSettingsView) {
     const item = ext.manifest.contributes.views?.find((i) => i.id === id);
     if (!item || reg.reason(ext)) {
       throw error('未找到视图');
@@ -341,10 +342,12 @@ export function workbench(opts: Workbench) {
     const where = item.location || 'dialog';
     const root = el('div', 'kext-view');
     const close = () => {
-      channels.get(key)?.close();
-      channels.delete(key);
+      if (docks.get(key) === root) {
+        channels.get(key)?.close();
+        channels.delete(key);
+        docks.delete(key);
+      }
       root.remove();
-      docks.delete(key);
     };
     docks.get(key)?.remove();
     channels.get(key)?.close();
@@ -372,20 +375,57 @@ export function workbench(opts: Workbench) {
     if (item.html) {
       ext.require('ui.webview');
       const page = (await ext.pkg()).pages[id];
+      if (docks.get(key) !== root || !root.isConnected || reg.reason(ext)) {
+        return;
+      }
       const frame = el('iframe');
+      if (config) {
+        frame.dataset.templateSettings = config.settings.templateId;
+      }
       frame.title = item.title || id;
       frame.referrerPolicy = 'no-referrer';
       const channel = new MessageChannel();
       channels.set(key, channel.port1);
       channel.port1.onmessage = (ev) => {
         if (!reg.reason(ext) && root.isConnected) {
+          if (config && ev.data?.type === 'kap.tutorial.apply') {
+            try {
+              if (!config.valid()) {
+                throw error('模板或工程已切换，请重新打开参数窗口。');
+              }
+              const next = ev.data.parameters;
+              if (!next || typeof next !== 'object' || Array.isArray(next)) {
+                throw error('说明书参数必须是对象');
+              }
+              const { parameters } = reg.resolveTutorial({
+                templateId: config.settings.templateId,
+                parameters: next,
+              });
+              config.apply(parameters);
+              root.closest('dialog')?.close();
+            } catch (e) {
+              channel.port1.postMessage({
+                type: 'kap.tutorial.error',
+                message: e instanceof Error ? e.message : String(e),
+              });
+            }
+            return;
+          }
           void reg.emit('onDidReceiveMessage', { view: id, value: ev.data }, undefined, ext);
         }
       };
       frame.onload = () => {
         if (frame.contentWindow) {
           frame.onload = null;
-          frame.contentWindow.postMessage({ type: 'kap.connect', id }, '*', [channel.port2]);
+          frame.contentWindow.postMessage(
+            {
+              type: 'kap.connect',
+              id,
+              ...(config ? { tutorial: config.settings, projectId: config.projectId } : {}),
+            },
+            '*',
+            [channel.port2],
+          );
         }
       };
       frame.srcdoc = '<style>body{color:#ddd;background:#24262a;font:13px system-ui}</style>' + page;
@@ -531,6 +571,12 @@ export function workbench(opts: Workbench) {
       ['viewport3D', 'view', '三维工具'],
     ] as const) {
       for (const v of reg.entries(kind)) {
+        if (
+          kind === 'views' &&
+          v.ext.manifest.contributes.tutorialTemplates?.some((t) => t.settingsView === v.item.id)
+        ) {
+          continue;
+        }
         insert('menubar.' + location, { ...v.item, submenu: [submenu] }, title(v), () =>
           kind === 'views'
             ? view(v.ext, v.item.id!)
@@ -828,6 +874,7 @@ export function workbench(opts: Workbench) {
   }
   async function start() {
     await reg.init(engine, {
+      templateSettings: view,
       camera: () => viewport.getCamera(),
       project: () => {
         const s = state();

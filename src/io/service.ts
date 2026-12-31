@@ -593,19 +593,47 @@ export function createToolService(
         bytes: blob.size,
       };
     }
-    if (name === 'kap_export_tutorial') {
+    if (name === 'kap_preview_tutorial' || name === 'kap_export_tutorial') {
+      const isPreview = name === 'kap_preview_tutorial';
+      const page = args.page ?? 1;
       progress('正在生成装配图解…');
-      const output = await generateTutorial(p, guideOptions(), (ratio, message) =>
-        progress(message || `图解 ${Math.round(ratio * 100)}%`, ratio),
+      const output = await generateTutorial(
+        p,
+        {
+          ...guideOptions(),
+          signal,
+          tutorial: args.tutorial,
+          ...(args.includeModules !== undefined ? { includeModules: args.includeModules } : {}),
+          ...(isPreview
+            ? { preview: true, dpi: 72, previewPage: preview ? undefined : page }
+            : args.dpi
+              ? { dpi: args.dpi }
+              : {}),
+        },
+        (ratio, message) => progress(message || '说明书排版', ratio),
       );
+      signal?.throwIfAborted();
+      const meta = { projectId: p.id, revision: p.revision, ...output.metadata };
       if (preview) {
         hooks.tutorialReady(output.html);
       }
-      return saveOutput(
+      if (isPreview) {
+        if (preview) {
+          return meta;
+        }
+        return {
+          ...meta,
+          page,
+          _mcpImage: { mimeType: 'image/png', data: output.previewImage!.split(',')[1] },
+        };
+      }
+      disableCancel?.();
+      const saved = await saveOutput(
         args.format === 'html' ? new Blob([output.html], { type: 'text/html;charset=utf-8' }) : output.pdf,
         prefix + '-assembly.' + (args.format || 'pdf'),
         args,
       );
+      return { ...saved, ...meta };
     }
     throw new EditorError('UNKNOWN_TOOL', name);
   }
@@ -633,6 +661,7 @@ export function createToolService(
       kap_project_save: args.format === 'json' ? '导出工程 JSON' : '导出工程资源包',
       kap_export_production: '导出生产资源包',
       kap_export_tutorial: '导出装配说明书',
+      kap_preview_tutorial: '预览说明书',
       kap_export_image: '导出图片',
       kap_preview_image: '渲染预览图',
       kap_export_video: '导出装配视频',
@@ -729,7 +758,8 @@ export function createToolService(
       return work;
     }
     const task = beginExportProgress(engine.getProject(args.projectId), titles[name], {
-      cancellable: name === 'kap_export_video',
+      cancellable: name === 'kap_export_tutorial' || name === 'kap_preview_tutorial',
+      cancelMessage: '正在取消说明书绘制…',
     });
     try {
       await new Promise<void>((resolve) => setTimeout(resolve, 0));

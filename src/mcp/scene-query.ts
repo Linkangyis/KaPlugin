@@ -176,6 +176,7 @@ export function sceneQuery(engine: EditorEngine, args: QueryArguments = {}) {
       clearance: project.settings.clearance,
       gridSize: project.settings.gridSize,
       snap: project.settings.snap,
+      tutorial: project.settings.tutorial ?? { templateId: 'builtin' },
     },
     ...(project.manufacturing ? { manufacturing: project.manufacturing } : {}),
     materials: project.materials.map((material) => ({

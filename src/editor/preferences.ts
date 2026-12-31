@@ -288,7 +288,7 @@ add(
   '',
 );
 pick('output.guide', 'output', '单独导出说明书格式', '用于“导出 → 装配教程”。', 'pdf', [
-  ['pdf', 'PDF · A3'],
+  ['pdf', 'PDF · 纸张由模板指定'],
   ['html', 'HTML · 离线网页'],
 ]);
 num(

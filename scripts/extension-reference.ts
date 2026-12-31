@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
-import { contributions, permissions, locations, hooks } from '../src/extensions/api';
+import { tutorialParameterSchema } from '../src/core/tutorial-settings';
+import { contributions, permissions, locations, hooks, EXT_API_VERSION } from '../src/extensions/api';
 const s = { type: 'string' };
 const props = {
   id: { type: 'string', pattern: '^[A-Za-z][A-Za-z0-9_.-]{0,80}$' },
@@ -58,29 +59,41 @@ const schema = {
             items: {
               type: 'object',
               properties:
-                n === 'menus'
+                n === 'tutorialTemplates'
                   ? {
-                      ...props,
-                      submenu: {
-                        ...props.submenu,
-                        items: { ...s, pattern: '\\S' },
-                        description:
-                          '按顺序填写父级菜单标题，例如 ["板件工具", "导入"]。顶层位置由 location 指定，末项通过 command 绑定。',
-                      },
+                      id: props.id,
+                      settingsView: props.id,
+                      paper: { enum: ['A3', 'A4'] },
+                      orientation: { enum: ['portrait', 'landscape'] },
+                      title: { ...s, pattern: '\\S' },
+                      description: s,
+                      parameters: { type: 'array', items: tutorialParameterSchema },
                     }
-                  : props,
-              required:
-                n === 'importers'
-                  ? ['id', 'command']
                   : n === 'menus'
-                    ? ['command', 'location']
-                    : n === 'keybindings'
-                      ? ['command', 'key']
-                      : n === 'mcp'
-                        ? ['id', 'command', 'inputSchema']
-                        : n === 'commands'
-                          ? ['id', 'title']
-                          : ['id'],
+                    ? {
+                        ...props,
+                        submenu: {
+                          ...props.submenu,
+                          items: { ...s, pattern: '\\S' },
+                          description:
+                            '按顺序填写父级菜单标题，例如 ["板件工具", "导入"]。顶层位置由 location 指定，末项通过 command 绑定。',
+                        },
+                      }
+                    : props,
+              required:
+                n === 'tutorialTemplates'
+                  ? ['id', 'title']
+                  : n === 'importers'
+                    ? ['id', 'command']
+                    : n === 'menus'
+                      ? ['command', 'location']
+                      : n === 'keybindings'
+                        ? ['command', 'key']
+                        : n === 'mcp'
+                          ? ['id', 'command', 'inputSchema']
+                          : n === 'commands'
+                            ? ['id', 'title']
+                            : ['id'],
             },
           },
         ]),
@@ -98,7 +111,9 @@ const table = (name: string, ids: readonly string[]) =>
   '## ' + name + '\n\n' + ids.map((id) => '- `' + id + '`').join('\n') + '\n\n';
 await fs.writeFile(
   'docs/extensions/api.md',
-  '# Extension API 1.3.0 参考\n\n[返回开发指南](README.md) · [清单结构](../../sdk/extension.schema.json)\n\n' +
+  '# Extension API ' +
+    EXT_API_VERSION +
+    ' 参考\n\n[返回开发指南](README.md) · [清单结构](../../sdk/extension.schema.json)\n\n' +
     table('清单贡献点', contributions) +
     table('挂载位置', locations) +
     table('权限', permissions) +

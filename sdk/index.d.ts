@@ -22,7 +22,7 @@ export interface Project {
   modules: object[];
   joints: object[];
   materials: object[];
-  settings: object;
+  settings: { tutorial?: TutorialSettings; [key: string]: unknown };
   manufacturing?: object;
   physics?: object;
   mechanics?: object;
@@ -244,6 +244,11 @@ export interface Edit {
 }
 export type Entity = Record<string, (args: object, alias?: string) => void>;
 export type Hook =
+  | 'onDidChangeTutorialTemplate'
+  | 'onWillRenderTutorial'
+  | 'onDidRenderTutorial'
+  | 'onDidFailTutorial'
+  | 'onDidRenderTutorialPage'
   | 'onWillPrint'
   | 'onDidPrint'
   | 'onDidFailPrint'
@@ -486,7 +491,188 @@ export interface PrintMetadata {
   profile?: { name: string; sha256: string; custom: boolean };
   options?: Record<string, unknown>;
 }
+export type TutorialValue = string | number | boolean;
+export interface TutorialSettings {
+  templateId: string;
+  parameters?: Record<string, TutorialValue>;
+}
+export interface TutorialTemplateContribution {
+  settingsView?: string;
+  id: string;
+  title: string;
+  description?: string;
+  paper?: 'A3' | 'A4';
+  orientation?: 'portrait' | 'landscape';
+  parameters?: Array<{
+    id: string;
+    title: string;
+    description?: string;
+    default: TutorialValue;
+    type: 'text' | 'color' | 'number' | 'boolean' | 'select';
+    min?: number;
+    max?: number;
+    choices?: { value: string; title: string }[];
+  }>;
+}
+export interface TutorialStep {
+  id: string;
+  name: string;
+  notes: string;
+  partIds: string[];
+  direction: XYZ;
+  distance: number;
+  duration: number;
+  cameraId: string | null;
+}
+export interface TutorialModule {
+  id: string;
+  name: string;
+  partIds: string[];
+  notes: string;
+  color: string;
+}
+export interface TutorialJoint {
+  id: string;
+  name: string;
+  type: 'glue' | 'tab-slot' | 'cross-lap';
+  partA: string;
+  partB: string;
+  anchorA: XYZ;
+  anchorB: XYZ;
+  clearance: number;
+  notes: string;
+}
+export interface TutorialCamera {
+  id: string;
+  name: string;
+  position: XYZ;
+  target: XYZ;
+  projection: 'orthographic' | 'perspective';
+  zoom: number;
+}
+export interface TutorialConnection {
+  jointId: string;
+  movingPartId: string;
+  targetPartId: string;
+  movingAnchor: XYZ;
+  targetAnchor: XYZ;
+  type: TutorialJoint['type'];
+}
+export interface TutorialPlan {
+  activePartIds: string[];
+  contextPartIds: string[];
+  offsets: Record<string, XYZ>;
+  connections: TutorialConnection[];
+  internalConnections: TutorialConnection[];
+}
+export interface TutorialSnapshot {
+  width?: number;
+  height?: number;
+  camera?: TutorialCamera;
+  partIds?: string[];
+  moduleId?: string;
+  fit?: boolean;
+  background?: string;
+  transparent?: boolean;
+  labels?: boolean;
+  arrows?: boolean;
+  view?: {
+    mode?: '2d' | '3d';
+    explosion?: number;
+    grid?: boolean;
+    materialMode?: 'printed' | 'paper' | 'modules';
+  };
+  focusBounds?: { min: XYZ; max: XYZ };
+  tutorial?: TutorialPlan;
+}
+export interface TutorialBook {
+  /** Captured revision, including edits already applied. Never write into this object. */
+  readonly project: Readonly<
+    Omit<Project, 'joints' | 'steps' | 'modules' | 'settings' | 'cameras'> & {
+      settings: { defaultThickness: number; clearance: number; units: 'mm'; tutorial?: TutorialSettings };
+      joints: TutorialJoint[];
+      steps: TutorialStep[];
+      modules: TutorialModule[];
+      cameras: TutorialCamera[];
+    }
+  >;
+  readonly templateId: string;
+  readonly parameters: Readonly<Record<string, TutorialValue>>;
+  readonly title: string;
+  readonly includeModules: boolean;
+  readonly steps: TutorialStep[];
+  readonly groups: TutorialModule[];
+  readonly rows: {
+    module: TutorialModule;
+    partIds: string[];
+    index: number;
+    total: number;
+    imageKey: string;
+  }[];
+  readonly images: Readonly<Record<string, string>>;
+  readonly dpi: number;
+  /** Canvas units are 6 per millimetre, independent of raster resolution. */
+  readonly width: number;
+  readonly height: number;
+  readonly widthMm: number;
+  readonly heightMm: number;
+  readonly pageNumber: number;
+  readonly signal: AbortSignal;
+  /** Starting another page commits and releases the preceding canvas. */
+  newPage(title: string): CanvasRenderingContext2D;
+  /** Add an HTML and PDF page link in logical page coordinates. Target page starts at 1. */
+  linkToPage(target: number, label: string, x: number, y: number, width: number, height: number): void;
+  drawImage(
+    ctx: CanvasRenderingContext2D,
+    keyOrDataURL: string,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): Promise<void>;
+  drawPart(
+    ctx: CanvasRenderingContext2D,
+    part: Board,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): void;
+  wrapText(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    x: number,
+    y: number,
+    width: number,
+    font?: number,
+    lines?: number,
+    color?: string,
+  ): number;
+  snapshot(options: TutorialSnapshot): Promise<string>;
+  assembly(
+    partIds: string[],
+    options: { width: number; height: number; stepId?: string; camera?: TutorialCamera },
+  ): Promise<string>;
+  connectionPlan(partIds: string[], stepId?: string): TutorialPlan;
+  artwork(partId: string, side?: 'front' | 'back', maxPixels?: number): Promise<string>;
+  progress(ratio: number, message?: string): void;
+}
+export interface TutorialEvent {
+  projectId: string;
+  revision: number;
+  templateId: string;
+  destination: 'preview' | 'standalone' | 'production';
+  pageCount?: number;
+  pageNumber?: number;
+  title?: string;
+  message?: string;
+  cancelled?: boolean;
+}
 export interface Context {
+  tutorial: {
+    /** Bind only a template declared in contributes.tutorialTemplates at activation. */
+    register(id: string, draw: (book: TutorialBook) => MaybePromise<void>): Disposable;
+  };
   /** Aborted on extension unload. */
   signal: AbortSignal;
   exporters: {

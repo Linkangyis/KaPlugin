@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 14px;
+        background: #262728;
+        color: #e0e1e1;
+        font:
+          13px 'Microsoft YaHei',
+          sans-serif;
+      }
+      h1 {
+        font-size: 15px;
+        margin: 0 0 12px;
+      }
+      #colors {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 9px;
+      }
+      button {
+        background: #343536;
+        color: inherit;
+        cursor: pointer;
+        border-radius: 4px;
+        padding: 6px;
+        border: 1px solid #535557;
+        font: inherit;
+      }
+      button:focus-visible,
+      button:hover,
+      button[aria-pressed='true'] {
+        border-color: #63badf;
+        background: #2c414a;
+      }
+      span {
+        display: block;
+        height: 40px;
+        margin-bottom: 5px;
+        background: linear-gradient(110deg, #193447 0 32%, #f7f3e8 32% 65%, var(--ink) 65%);
+        border-radius: 2px;
+      }
+      footer {
+        margin-top: 15px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      #status {
+        color: #b8babc;
+        flex: 1;
+        font-size: 12px;
+      }
+      #apply {
+        padding: 7px 16px;
+        background: #70491d;
+        border-color: #c4822b;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>选择手册的主题色</h1>
+    <div id="colors"></div>
+    <footer>
+      <div id="status" role="status">选择后可在工程设置里预览，点击应用才会保存。</div>
+      <button id="apply" disabled>使用配色</button>
+    </footer>
+    <script>
+      addEventListener('message', function connect(event) {
+        const data = event.data;
+        if (data?.type !== 'kap.connect' || data.id !== 'palette' || !data.tutorial || !event.ports[0])
+          return;
+        removeEventListener('message', connect);
+        const port = event.ports[0];
+        const values = { ...data.tutorial.parameters };
+        const list = document.querySelector('#colors');
+        const apply = document.querySelector('#apply');
+        for (const [name, color] of [
+          ['砖瓦红', '#b94729'],
+          ['松针绿', '#236653'],
+          ['靛青蓝', '#285f99'],
+        ]) {
+          const button = document.createElement('button');
+          button.textContent = name;
+          button.style.setProperty('--ink', color);
+          button.prepend(document.createElement('span'));
+          button.setAttribute('aria-pressed', String(values.accent === color));
+          button.onclick = () => {
+            for (const item of list.children) item.setAttribute('aria-pressed', String(item === button));
+            values.accent = color;
+          };
+          list.append(button);
+        }
+        apply.disabled = false;
+        apply.onclick = () => port.postMessage({ type: 'kap.tutorial.apply', parameters: values });
+        port.onmessage = ({ data }) => {
+          if (data?.type === 'kap.tutorial.error')
+            document.querySelector('#status').textContent = data.message;
+        };
+      });
+    </script>
+  </body>
+</html>

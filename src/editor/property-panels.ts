@@ -328,7 +328,7 @@ export function projectPanel(p: Project) {
     field('默认间隙 mm', 'clearance', p.settings.clearance),
     field('网格步长 mm', 'gridSize', p.settings.gridSize),
     field('背景颜色', 'background', p.settings.background, 'color'),
-    `</div>`,
+    `</div><div data-tutorial-settings></div>`,
     `<div class="form-actions">`,
     `<button class="primary" type="submit">应用设置</button>`,
     actionButton('validate', '校验工程'),

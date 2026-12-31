@@ -35,7 +35,7 @@ func toolResultForTool(name string, result localapi.CallResult) *mcp.CallToolRes
 		output = map[string]any{}
 	}
 	var preview *mcp.ImageContent
-	if (name == "kap_preview_image" || name == "kap_preview_texture") && result.Error == nil {
+	if (name == "kap_preview_image" || name == "kap_preview_texture" || name == "kap_preview_tutorial") && result.Error == nil {
 		if object, ok := output.(map[string]any); ok {
 			payload, exists := object["_mcpImage"]
 			delete(object, "_mcpImage")

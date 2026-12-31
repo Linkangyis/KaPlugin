@@ -62,7 +62,7 @@ import {
 | --- | --- |
 | `exportGLB(project)` | `Promise<Blob>`，标准二进制 GLB；基准装配姿态、可见零件、嵌入材质贴图。父节点缩放 0.001 将 mm 转为 glTF 米；不包含辅助网格/标签/地面和时间轴动画。 |
 | `exportPNG(project, options?)` | `Promise<Blob>`；任意投影、尺寸、背景/透明、标签、模块/零件范围和预览状态。 |
-| `generateTutorial(project, options?, onProgress?)` | `Promise<{html,pdf,images}>`；完整离线 HTML、A3 竖版图片 PDF 与各视图 PNG dataURL。 |
+| `generateTutorial(project, options?, onProgress?)` | `Promise<{html,pdf,images}>`；完整离线 HTML、按工程模板排版的 PDF、各视图 PNG dataURL 及 metadata。默认 A3 竖版，见[说明书模板](extensions/tutorial-templates.md)。 |
 | `exportFlatPart(project,partId,{side,dpi?,bleed?})` | `Promise<{blob,widthMm,heightMm}>`；用于生产的满版印刷 PNG，默认 300dpi，尺寸为轮廓包围盒加双侧 bleed。 |
 | `createPrintCanvas(project,part,side,widthMm,heightMm,dpi?)` | `Promise<HTMLCanvasElement>`；复用同一生成器的满版画布，制造拼板可直接合成。调用方完成后应将 canvas 宽高设为 1，释放像素。 |
 

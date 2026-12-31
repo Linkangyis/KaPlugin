@@ -10,8 +10,8 @@
 
 [![Windows CI](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml)
 [![Windows x64](https://img.shields.io/github/v/release/Linkangyis/KaPlugin?label=Windows%20x64&color=1676BD)](https://github.com/Linkangyis/KaPlugin/releases/latest)
-[![EXT API 1.3](https://img.shields.io/badge/EXT_API-1.3-27896F)](docs/extensions/README.md)
-[![276 MCP 工具](https://img.shields.io/badge/MCP-276_tools-287A61)](docs/mcp-tool-index.md)
+[![EXT API 1.4](https://img.shields.io/badge/EXT_API-1.4-27896F)](docs/extensions/README.md)
+[![278 MCP 工具](https://img.shields.io/badge/MCP-278_tools-287A61)](docs/mcp-tool-index.md)
 [![编辑器代码 MIT](https://img.shields.io/badge/editor-MIT-617188)](LICENSING.md)
 
 **[下载 v0.2.2 · Windows x64](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.2/KaPluginEditor-v0.2.2-windows-x64.zip)**　·　[SHA-256](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.2/KaPluginEditor-v0.2.2-windows-x64.zip.sha256)　·　[上手教程](docs/getting-started.md)　·　[作品集](https://github.com/Linkangyis/KaPluginGallery)　·　[文档](docs/README.md)　·　[更新记录](CHANGELOG.md)
@@ -27,6 +27,10 @@
 [![KaPlugin Gallery · 进入天坛祈年殿和应县木塔的古建拼装模型图册](docs/images/gallery-v022.jpg)](https://github.com/Linkangyis/KaPluginGallery)
 
 同样用 5 mm 厚的椴木夹板，能拼出怎样的屋顶？在[天坛祈年殿](https://github.com/Linkangyis/KaPluginGallery/blob/main/works/qiniandian/README.md)看 180 片弧椽排成三重圆檐，在[应县木塔](https://github.com/Linkangyis/KaPluginGallery/blob/main/works/yingxian/README.md)看八面坡瓦与翘角如何相接。两册都收录了俯视图、局部特写和按工程步骤生成的装配动图。
+
+## 说明书模板 · 本地开发版 0.2.3
+
+从扩展中心安装 [纸构手册](examples/extensions/fieldguide)，在「工程 → 说明书模板」选择配色、标题和分页。支持 PDF、离线 HTML 和整套生产包。参见 [开发指南](docs/extensions/tutorial-templates.md)。
 
 ## v0.2.2 有哪些变化
 
@@ -80,7 +84,7 @@
 ## 自动化与开发
 
 - **连接 AI**　先启动编辑器，给 MCP 客户端配置 `KaPluginEditor.exe --mcp`。可查询当前工程、分阶段创建模块、获取预览、检查生产条件和查询长任务进度。[配置示例](docs/mcp.md) · [分阶段建模](docs/mcp-workflow.md) · [工具目录](docs/mcp-tool-index.md)
-- **开发扩展**　EXT API 1.3 提供 21 类贡献点、39 个挂载位置与 102 个事件。可从随包的 `examples/packages/` 入手，在画布、刀模、时间轴和导出流程接入自己的工具。[SDK](sdk/README.md) · [API 清单](docs/extensions/api.md) · [开发指南](docs/extensions/README.md)
+- **开发扩展**　EXT API 1.4 提供 21 类贡献点、39 个挂载位置与 102 个事件。可从随包的 `examples/packages/` 入手，在画布、刀模、时间轴和导出流程接入自己的工具。[SDK](sdk/README.md) · [API 清单](docs/extensions/api.md) · [开发指南](docs/extensions/README.md)
 - **运行源码**　前端使用 TypeScript、Three.js 和 Vite，Windows 主机使用 Go 与 WebView2。用 Node.js 24 在仓库根目录运行以下命令。
 
 ```powershell

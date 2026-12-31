@@ -41,6 +41,15 @@ export function committed(reg: Registry, before: Project, after: Project, operat
     }
   };
   send('onDidChangeHistory');
+  if (
+    reg.observes('onDidChangeTutorialTemplate') &&
+    JSON.stringify(before.settings.tutorial) !== JSON.stringify(after.settings.tutorial)
+  ) {
+    send('onDidChangeTutorialTemplate', {
+      templateId: after.settings.tutorial?.templateId ?? 'builtin',
+      previousTemplateId: before.settings.tutorial?.templateId ?? 'builtin',
+    });
+  }
   for (const key of Object.keys(properties) as (keyof typeof properties)[]) {
     const name = properties[key];
     if (reg.observes(name) && JSON.stringify(before[key]) !== JSON.stringify(after[key])) {

@@ -189,6 +189,7 @@ export class EditorEngine {
   private savedRevisions = new Map<string, number>();
   private readonly receipts = new TransactionReceipts();
   private queue: Promise<unknown> = Promise.resolve();
+  validateTutorial?: (value: import('./tutorial-settings').TutorialSettings) => void;
   beforeCommit?: (draft: Project, commands: string[]) => Promise<void> | undefined;
   onCommitted?: (
     before: Project,
@@ -616,6 +617,29 @@ export class EditorEngine {
           folder.partIds = folder.partIds.filter((id) => retained.has(id));
         }
       }
+      // An instruction template never changes a sheet. Only advance an already
+      // current layout for a strictly template-only edit, never a stale one.
+      if (
+        current.layout?.sourceRevision === current.revision &&
+        draft.layout &&
+        JSON.stringify(current.settings.tutorial) !== JSON.stringify(draft.settings.tutorial)
+      ) {
+        // Only settings can vary on these commands. Do not serialize geometry or artwork.
+        const input = transaction ? args.commands : [{ name, args }];
+        const guideOnly = input.every(
+          (c: Args) =>
+            c.name === 'kap_settings_update' ||
+            (c.name === 'kap_project_update' && Object.keys(c.args.changes ?? {}).every((k) => k === 'name')),
+        );
+        if (
+          guideOnly &&
+          current.name === draft.name &&
+          JSON.stringify({ ...current.settings, tutorial: undefined }) ===
+            JSON.stringify({ ...draft.settings, tutorial: undefined })
+        ) {
+          draft.layout.sourceRevision = current.revision + 1;
+        }
+      }
       if (transaction && (name !== 'kap_batch' || args.compact || preview)) {
         Object.assign(result, stageChanges(current, draft));
       }
@@ -718,7 +742,13 @@ export class EditorEngine {
       throw new EditorError('NOT_FOUND', undo ? '没有可撤销的操作' : '没有可重做的操作');
     }
     const restored = clone(undo ? entry.before : entry.after);
+    const retainLayout =
+      restored.layout?.sourceRevision === restored.revision &&
+      JSON.stringify(entry.before.settings.tutorial) !== JSON.stringify(entry.after.settings.tutorial);
     restored.revision = current.revision + 1;
+    if (retainLayout && restored.layout) {
+      restored.layout.sourceRevision = restored.revision;
+    }
     restored.updatedAt = new Date().toISOString();
     assertValidProject(restored);
     source.pop();
@@ -1159,7 +1189,13 @@ export class EditorEngine {
       return { project };
     }
     if (name === 'kap_settings_update') {
+      if (args.changes.tutorial) {
+        this.validateTutorial?.(args.changes.tutorial);
+      }
       Object.assign(project.settings, args.changes);
+      if (args.changes.tutorial?.templateId === 'builtin') {
+        delete project.settings.tutorial;
+      }
       return { settings: project.settings };
     }
     if (name === 'kap_part_create') {

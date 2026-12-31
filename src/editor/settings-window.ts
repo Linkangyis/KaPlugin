@@ -62,6 +62,8 @@ import {
   type Values,
   type Spec,
 } from './preferences';
+import { tutorialSettings } from './tutorial-settings';
+import type { TutorialSettings } from '../core/tutorial-settings';
 import './settings-window.css';
 
 type Scope = 'user' | 'project';
@@ -88,6 +90,7 @@ type Options = {
   action: (name: string) => Promise<unknown>;
   observe?: (fn: () => void) => () => void;
   initial?: string;
+  previewGuide?: (project: Project, settings: TutorialSettings) => Promise<void>;
 };
 const icons: Record<string, Icon> = {
   common: SlidersHorizontal,
@@ -221,6 +224,10 @@ export function showSettings(opts: Options) {
   let userOriginal: Values = {};
   let project: Values = {};
   let projectOriginal: Values = {};
+  const savedGuide = (): TutorialSettings => current?.settings.tutorial ?? { templateId: 'builtin' };
+  let guide = structuredClone(savedGuide());
+  const guideDirty = () => JSON.stringify(guide) !== JSON.stringify(savedGuide());
+  let guidePanel: ReturnType<typeof tutorialSettings> | undefined;
   let lastSource = registry.sources.join('\n');
   const pathFields: Field[] = [];
   const pathSnapshot = applicationPaths();
@@ -274,7 +281,8 @@ export function showSettings(opts: Options) {
   const entries = dom('div', 'setting-entries');
   const activeGroup = () => (scope === 'user' ? user : project);
   const baseline = () => (scope === 'user' ? userOriginal : projectOriginal);
-  const dirty = (s: Scope) => (s === 'user' ? !same(user, userOriginal) : !same(project, projectOriginal));
+  const dirty = (s: Scope) =>
+    s === 'user' ? !same(user, userOriginal) : !same(project, projectOriginal) || guideDirty();
   const initialValue = (s: Field): Value =>
     scope === 'project' ? (userOriginal[s.key] ?? s.initial) : s.initial;
   const changed = (s: Field) => !Object.is(activeGroup()[s.key], initialValue(s));
@@ -288,7 +296,10 @@ export function showSettings(opts: Options) {
     apply.disabled =
       busy ||
       (!dirty(scope) && !(scope === 'user' && (applicationPaths()?.offline || applicationPaths()?.warning)));
-    resetAll.disabled = busy || !allFields().some((s) => changed(s) && !s.readonly);
+    resetAll.disabled =
+      busy ||
+      (!allFields().some((s) => changed(s) && !s.readonly) &&
+        !(scope === 'project' && guide.templateId !== 'builtin'));
     applyScope.classList.toggle('active', scope === 'user');
     applyProject.classList.toggle('active', scope === 'project');
     applyScope.setAttribute('aria-pressed', String(scope === 'user'));
@@ -318,7 +329,9 @@ export function showSettings(opts: Options) {
     const profileChange =
       scope === 'user' &&
       ['profile', 'extensions'].some((k) => user['paths.' + k] !== userOriginal['paths.' + k]);
-    const n = Object.keys(activeGroup()).filter((k) => activeGroup()[k] !== baseline()[k]).length;
+    const n =
+      Object.keys(activeGroup()).filter((k) => activeGroup()[k] !== baseline()[k]).length +
+      Number(scope === 'project' && guideDirty());
     feedback(
       n
         ? hasStockChanges
@@ -368,6 +381,9 @@ export function showSettings(opts: Options) {
       keyboard.actions = [['ext-palette', '命令面板', '查找内置命令和扩展命令。']];
       result.push(keyboard);
     }
+    if (scope === 'project') {
+      result.push(make('tutorial', '说明书', FileText));
+    }
     for (const [id, name] of projectCategories) {
       result.push(make(id, name, icons[id]));
     }
@@ -383,7 +399,7 @@ export function showSettings(opts: Options) {
           ['路径与存储', 'paths', 'exports', 'data', 'environment'],
           ['扩展与服务', 'diagnostics', 'extensions'],
         ]
-      : [['工程参数', 'design', 'stock', 'printing', 'physics', 'mechanism']];
+      : [['工程参数', 'design', 'stock', 'printing', 'tutorial', 'physics', 'mechanism']];
   const expandActive = () => {
     for (const [group, ...ids] of groups()) {
       if (ids.includes(active)) {
@@ -458,6 +474,7 @@ export function showSettings(opts: Options) {
   }
   function captureProject() {
     current = opts.project();
+    guide = structuredClone(savedGuide());
     stockId = null;
     stockSelect.replaceChildren();
     if (!current) {
@@ -844,6 +861,44 @@ export function showSettings(opts: Options) {
     for (const s of visible) {
       entries.append(makeRow(s));
     }
+    guidePanel = undefined;
+    if (
+      scope === 'project' &&
+      current &&
+      (!changedOnly || guide.templateId !== 'builtin') &&
+      (filtering
+        ? matches(
+            [
+              '说明书 装配教程 模板 预览 template tutorial PDF HTML',
+              ...registry
+                .tutorialTemplates()
+                .flatMap((t) => [t.id, t.title, ...t.parameters.map((f) => f.title)]),
+            ].join(' '),
+          )
+        : category.id === 'tutorial')
+    ) {
+      const container = dom('div', 'setting-row');
+      container.dataset.setting = 'settings.tutorial';
+      entries.append(container);
+      guidePanel = tutorialSettings(container, {
+        projectId: current.id,
+        value: guide,
+        change: (value) => {
+          guide = value;
+          indicate();
+        },
+        preview: async (value) => {
+          if (!current || !freshProject()) {
+            return;
+          }
+          if (!opts.previewGuide) {
+            throw Error('说明书预览不可用');
+          }
+          await opts.previewGuide(current, value);
+        },
+        extensions: () => opts.action('ext-center'),
+      });
+    }
     const actions = filtering ? matchingActions : category.actions || [];
     for (const [name, title, hint] of actions) {
       const row = dom('div', 'setting-row setting-action');
@@ -931,6 +986,9 @@ export function showSettings(opts: Options) {
     if (busy) {
       return;
     }
+    if (scope === 'project') {
+      guide = { templateId: 'builtin' };
+    }
     for (const spec of allFields()) {
       if (!spec.readonly && (!spec.path || desktop)) {
         activeGroup()[spec.key] = initialValue(spec);
@@ -957,6 +1015,12 @@ export function showSettings(opts: Options) {
           .map(([k, v]) => [k.slice(group.length + 1), v]),
       );
     const settings = diff('settings');
+    if (guideDirty()) {
+      const { info, parameters } = registry.resolveTutorial(guide);
+      Object.assign(settings, {
+        tutorial: { templateId: info.id, ...(info.parameters.length ? { parameters } : {}) },
+      });
+    }
     const stock = diff('stock');
     const physics = diff('physics');
     if (Object.keys(settings).length) {
@@ -1192,6 +1256,8 @@ export function showSettings(opts: Options) {
     };
     input.click();
   }
+  const refreshTemplates = () => guidePanel?.refresh();
+  window.addEventListener('kap-extension-ui-change', refreshTemplates);
   function close() {
     if (busy || disposed) {
       return;
@@ -1200,6 +1266,7 @@ export function showSettings(opts: Options) {
     disposed = true;
     live = undefined;
     unsubscribe();
+    window.removeEventListener('kap-extension-ui-change', refreshTemplates);
     resizeObserver.disconnect();
     windowUI.dispose();
   }

@@ -69,7 +69,7 @@ export function createRuntime(ext: Installed) {
   const pkg = ext.module!;
   const commands = new Map<string, Callback>();
   const providers = new Map<string, Callback>();
-  function register(kind: 'exporters' | 'printOutputs', id: string, fn: Callback) {
+  function register(kind: 'exporters' | 'printOutputs' | 'tutorialTemplates', id: string, fn: Callback) {
     ensure();
     const key = kind + ':' + id;
     if (!ext.manifest.contributes[kind]?.some((i) => i.id === id) || providers.has(key)) {
@@ -147,6 +147,16 @@ export function createRuntime(ext: Installed) {
     signal: lifetime.signal,
     exporters: { register: (id: string, fn: Callback) => register('exporters', id, fn) },
     print: { register: (id: string, fn: Callback) => register('printOutputs', id, fn) },
+    tutorial: {
+      register: (id: string, fn: Callback) => {
+        ext.require('production.write');
+        ext.require('project.read');
+        if (typeof fn !== 'function') {
+          throw error('说明书模板缺少绘制函数');
+        }
+        return register('tutorialTemplates', id, fn);
+      },
+    },
     resources: {
       read: (path: string) => {
         ensure();
@@ -289,7 +299,7 @@ export function createRuntime(ext: Installed) {
               throw error('没有注册命令 ' + cmd.id);
             }
           }
-          for (const key of ['printOutputs', 'exporters'] as const) {
+          for (const key of ['printOutputs', 'exporters', 'tutorialTemplates'] as const) {
             for (const item of ext.manifest.contributes[key] ?? []) {
               if (!item.command && !providers.has(key + ':' + item.id)) {
                 throw error('未注册文件提供者 ' + item.id);

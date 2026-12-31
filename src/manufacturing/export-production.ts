@@ -791,6 +791,10 @@ export async function exportProduction(
   };
   options.signal?.throwIfAborted();
   const project = structuredClone(source);
+  if (options.includeTutorial !== false) {
+    registry.resolveTutorial(project.settings.tutorial);
+  }
+  let tutorialMetadata: import('../io/tutorial').TutorialMetadata | undefined;
   const providers = selectedOutputs(options.requiredFormats);
   const formats = planFormats(
     options.requiredFormats?.filter((id) => !providers.some((v) => v.item.id === id)),
@@ -1029,9 +1033,10 @@ export async function exportProduction(
       await extraFiles(project, 'tutorial', 'tutorial/', { steps: project.steps }, addFile, options.signal);
       const tutorial = await generateTutorial(
         project,
-        { ...options.guide, signal: options.signal },
+        { ...options.guide, signal: options.signal, destination: 'production' },
         (progress, message) => onProgress(`装配教程 · ${message || '生成中'}`, progress),
       );
+      tutorialMetadata = tutorial.metadata;
       await addFile('tutorial/assembly.html', tutorial.html);
       await addFile('tutorial/assembly.pdf', tutorial.pdf);
     }
@@ -1057,6 +1062,7 @@ export async function exportProduction(
       createdAt: new Date().toISOString(),
       projectId: project.id,
       projectRevision: project.revision,
+      ...(tutorialMetadata ? { tutorial: tutorialMetadata } : {}),
       units: 'mm',
       process:
         new Set(stocks.map((stock) => stock.process)).size > 1

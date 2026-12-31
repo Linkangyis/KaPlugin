@@ -1,4 +1,8 @@
-# 扩展开发指南 · EXT API 1.3
+# 扩展开发指南 · EXT API 1.4
+
+## 说明书模板
+
+[说明书模板开发](tutorial-templates.md) 介绍工程选择、模板参数、独立配色窗、真实装配特写和 PDF / HTML 绘制。[纸构手册示例](../../examples/extensions/fieldguide) 可以用发行版内的 CLI 单独打包。
 
 ## EXT 1.3 · 应用内插件
 
@@ -182,10 +186,11 @@ node cli/kap-ext.mjs dev my-board
 
 `kap-ext install my-board` 只构建一次并放入开发目录。首次安装仍由用户在界面确认。日志页显示执行次数、最近耗时、活跃任务和最近 100 条插件记录。正常响应时可点 **停止扩展**。桌面版也可关闭编辑器后运行 `KaPluginEditor.exe --safe-mode`。
 
-### 七个工程示例
+### 八个工程示例
 
 | 示例 | 实际入口与验证点 |
 | --- | --- |
+| [纸构手册](../../examples/extensions/fieldguide) | 工程 → 说明书模板，自绘配色窗、装配图、补充页和可跳转章节 |
 | [投影开孔助手](../../examples/extensions/projection/src/index.ts) | 在五舌练习中提供特征选择、定位预设、标注、右键开孔与动态 MCP 查询 |
 | [菜单与工具窗](../../examples/extensions/menu/src/index.ts) | 扩展 → 示例工具 → 打开工具窗…，或按 Ctrl+Alt+K。扩展 → 示例工具 → 计数器 → 重置计数。原有零件菜单和右键入口仍可用 |
 | [参数化底板](../../examples/extensions/board/src/index.ts) | 新建板件、保存配方、恢复编辑、撤销和重做 |

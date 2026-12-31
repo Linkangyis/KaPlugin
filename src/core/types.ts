@@ -167,6 +167,7 @@ export interface CameraPreset {
   zoom: number;
 }
 export interface ProjectSettings {
+  tutorial?: import('./tutorial-settings').TutorialSettings;
   units: 'mm';
   defaultThickness: number;
   clearance: number;

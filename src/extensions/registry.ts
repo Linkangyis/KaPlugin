@@ -1,4 +1,10 @@
 import { createRuntime } from './runtime';
+import {
+  DEFAULT_TUTORIAL,
+  resolveParameters,
+  type TutorialSettings,
+  type TutorialParameter,
+} from '../core/tutorial-settings';
 import Ajv from 'ajv';
 import { extensionDefinition } from '../mcp/catalog';
 import { beginExportProgress } from '../io/export-progress';
@@ -31,6 +37,19 @@ import {
   type PackageData,
 } from './packages';
 
+export interface TutorialTemplateInfo {
+  id: string;
+  title: string;
+  description: string;
+  provider: string;
+  paper: 'A3' | 'A4';
+  orientation: 'portrait' | 'landscape';
+  version?: string;
+  available: boolean;
+  reason?: string;
+  parameters: TutorialParameter[];
+  kind: 'builtin' | 'renderer' | 'annotations';
+}
 export type Entry = { ext: Installed; item: Item };
 export type UIAction = { kind: string; payload: any };
 export type Request = {
@@ -43,6 +62,12 @@ export type Request = {
   revision?: number;
   recipeId?: string;
 };
+export interface TutorialSettingsView {
+  settings: TutorialSettings;
+  projectId: string;
+  apply: (parameters: NonNullable<TutorialSettings['parameters']>) => void;
+  valid: () => boolean;
+}
 type UI = {
   refresh: () => void;
   apply: (e: Installed, action: UIAction) => void;
@@ -51,6 +76,7 @@ type UI = {
   context?: () => object;
   project?: () => Project | undefined;
   workbench?: () => unknown;
+  templateSettings?: (ext: Installed, view: string, options: TutorialSettingsView) => Promise<void>;
   confirm: (text: string) => Promise<boolean>;
 };
 const builtinImports = ['kaproj', 'zip', 'json', 'svg', 'png', 'jpeg', 'jpg', 'webp'];
@@ -76,6 +102,7 @@ const grants: Partial<Record<Kind, string>> = {
   productionPackage: 'production.write',
   printOutputs: 'production.write',
   tutorial: 'production.write',
+  tutorialTemplates: 'production.write',
   importers: 'files.import',
   canvas2D: 'canvas.draw',
   viewport3D: 'canvas.draw',
@@ -323,6 +350,9 @@ export class Registry {
   >();
   async init(engine: EditorEngine, ui: UI) {
     this.engine = engine;
+    engine.validateTutorial = (value) => {
+      this.resolveTutorial(value);
+    };
     this.ui = ui;
     engine.projectionEvent = (event, data, p) => this.emit(event, data, p);
     this.safe =
@@ -415,6 +445,62 @@ export class Registry {
       return undefined;
     }
     return this.entries('importers').find(({ item }) => item.id === suffix);
+  }
+  tutorialTemplates(includeUnavailable = false) {
+    const out: TutorialTemplateInfo[] = [
+      {
+        id: DEFAULT_TUTORIAL,
+        title: '默认模板',
+        description: 'A3 竖版 · 成品正反面、模块分解和每页四步图解',
+        provider: 'builtin',
+        paper: 'A3',
+        orientation: 'portrait',
+        available: true,
+        parameters: [],
+        kind: 'builtin',
+      },
+    ];
+    for (const { item, ext } of this.templateEntries(includeUnavailable)) {
+      const reason = this.reason(ext);
+      out.push({
+        id: keyOf(ext.id, item.id!),
+        title: item.title || ext.manifest.name,
+        description: item.description ?? '',
+        provider: ext.id,
+        paper: item.paper ?? 'A3',
+        orientation: item.orientation ?? 'portrait',
+        version: ext.manifest.version,
+        available: !reason,
+        reason: reason || undefined,
+        parameters: structuredClone(item.parameters ?? []),
+        kind: item.type === 'template' && item.command ? 'annotations' : 'renderer',
+      });
+    }
+    return out;
+  }
+  private templateEntries(includeUnavailable = false) {
+    return [
+      ...this.entries('tutorialTemplates', includeUnavailable).filter((e) => e.ext.has('project.read')),
+      ...this.entries('tutorial', includeUnavailable).filter((e) => e.item.type === 'template'),
+    ];
+  }
+  resolveTutorial(value?: TutorialSettings) {
+    const id = value?.templateId ?? DEFAULT_TUTORIAL;
+    const info = this.tutorialTemplates(true).find((t) => t.id === id);
+    if (!info?.available) {
+      throw error(
+        '说明书模板「' +
+          (info?.title ?? id) +
+          '」不可用。请安装或启用对应扩展，或在工程设置中切换到默认模板。',
+        'TUTORIAL_TEMPLATE_UNAVAILABLE',
+        { templateId: id, reason: info?.reason ?? 'NOT_INSTALLED' },
+      );
+    }
+    const entry = this.templateEntries().find((v) => keyOf(v.ext.id, v.item.id!) === id);
+    if (id !== DEFAULT_TUTORIAL && !entry) {
+      throw error('模板已停用，请重新选择。', 'TUTORIAL_TEMPLATE_UNAVAILABLE');
+    }
+    return { info, entry, parameters: resolveParameters(info.parameters, value?.parameters) };
   }
   private checkConflicts(m: RecordInfo['manifest']) {
     for (const kind of ['exporters', 'importers', 'mcp', 'printOutputs'] as const) {
@@ -676,6 +762,9 @@ export class Registry {
       return;
     }
     for (const e of [...this.installed.values()].sort((a, b) => a.id.localeCompare(b.id))) {
+      if (name.includes('Tutorial') && !e.has('project.read')) {
+        continue;
+      }
       if (name === 'onWillCommit' && !e.has('project.read')) {
         continue;
       }
@@ -876,7 +965,7 @@ export class Registry {
   }
   async provide(
     ext: Installed,
-    kind: 'exporters' | 'printOutputs',
+    kind: 'exporters' | 'printOutputs' | 'tutorialTemplates',
     item: Item,
     payload: any,
     other: Partial<Request>,
@@ -885,6 +974,9 @@ export class Registry {
       throw error('提供者已注销');
     }
     ext.require('production.write');
+    if (kind === 'tutorialTemplates') {
+      ext.require('project.read');
+    }
     if (item.command) {
       return this.run(ext, item.command, payload, other);
     }
@@ -903,6 +995,23 @@ export class Registry {
     const matching = [...this.installed.values()].filter((e) => !args.id || e.id === args.id);
     const found = matching[0];
     switch (name) {
+      case 'kap_tutorial_templates': {
+        const project = this.engine?.hasProject(args.projectId ?? this.engine.activeProjectId ?? '')
+          ? this.engine.getSceneProject(args.projectId)
+          : undefined;
+        if (args.projectId && !project) {
+          throw error('工程不存在', 'NOT_FOUND');
+        }
+        const current = project?.settings.tutorial ?? { templateId: DEFAULT_TUTORIAL };
+        const templates = this.tutorialTemplates(!!args.includeUnavailable);
+        return {
+          projectId: project?.id,
+          revision: project?.revision,
+          current: structuredClone(current),
+          available: templates.some((t) => t.id === current.templateId && t.available),
+          templates,
+        };
+      }
       case 'kap_export_formats':
       case 'kap_import_formats':
         return {

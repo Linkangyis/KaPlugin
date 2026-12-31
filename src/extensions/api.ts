@@ -3,6 +3,17 @@ import type { ToolDefinition } from '../core/types';
 import satisfies from 'semver/functions/satisfies';
 import valid from 'semver/functions/valid';
 import { APP_VERSION } from '../build-info';
+import Ajv from 'ajv';
+import {
+  resolveParameters,
+  tutorialParameterSchema,
+  type TutorialParameter,
+} from '../core/tutorial-settings';
+export const EXT_API_VERSION = '1.4.0';
+const validTutorialParameters = new Ajv({ strict: false, ownProperties: true }).compile({
+  type: 'array',
+  items: tutorialParameterSchema,
+});
 
 export const locations = [
   'menubar.file',
@@ -46,6 +57,11 @@ export const locations = [
   'context.projection',
 ] as const;
 export const hooks = [
+  'onDidChangeTutorialTemplate',
+  'onWillRenderTutorial',
+  'onDidRenderTutorial',
+  'onDidRenderTutorialPage',
+  'onDidFailTutorial',
   'onWillPrint',
   'onDidPrint',
   'onDidFailPrint',
@@ -181,6 +197,7 @@ export const contributions = [
   'exporters',
   'productionPackage',
   'printOutputs',
+  'tutorialTemplates',
   'tutorial',
   'timeline',
   'mcp',
@@ -188,6 +205,10 @@ export const contributions = [
 ] as const;
 export type Kind = (typeof contributions)[number];
 export interface Item {
+  parameters?: TutorialParameter[];
+  settingsView?: string;
+  paper?: 'A3' | 'A4';
+  orientation?: 'portrait' | 'landscape';
   id?: string;
   title?: string;
   command?: string;
@@ -329,7 +350,8 @@ export function validateManifest(m: Manifest) {
   }
   if (
     !satisfies(APP_VERSION, m.engines?.kaplugin) ||
-    (!satisfies('1.3.0', m.engines?.api) &&
+    (!satisfies(EXT_API_VERSION, m.engines?.api) &&
+      !satisfies('1.3.0', m.engines?.api) &&
       !satisfies('1.2.0', m.engines?.api) &&
       !satisfies('1.1.0', m.engines?.api) &&
       !satisfies('1.0.0', m.engines?.api))
@@ -357,6 +379,7 @@ export function validateManifest(m: Manifest) {
       validators: 'production.inspect',
       exporters: 'production.write',
       tutorial: 'production.write',
+      tutorialTemplates: 'production.write',
       productionPackage: 'production.write',
       printOutputs: 'production.write',
       importers: 'files.import',
@@ -426,6 +449,50 @@ export function validateManifest(m: Manifest) {
         if (!m.permissions.includes('files.import') || !i.command || !i.accept) {
           throw error('文件配置需要 files.import、accept 和校验命令');
         }
+      }
+      if (name === 'tutorialTemplates') {
+        if (
+          (i.paper !== undefined && !['A3', 'A4'].includes(i.paper)) ||
+          (i.orientation !== undefined && !['portrait', 'landscape'].includes(i.orientation))
+        ) {
+          throw error('说明书纸张或方向无效');
+        }
+        if (
+          !m.main ||
+          !m.permissions.includes('project.read') ||
+          !i.title?.trim() ||
+          i.command !== undefined ||
+          i.html !== undefined
+        ) {
+          throw error('说明书模板需声明 main、project.read 和标题，在入口中绑定绘制函数。');
+        }
+        if (
+          i.settingsView !== undefined &&
+          (!safeKey(i.settingsView) ||
+            !m.contributes.views?.some((v) => v.id === i.settingsView && v.location === 'dialog' && v.html))
+        ) {
+          throw error('说明书设置须引用已声明的 HTML 对话框视图');
+        }
+        if (m.contributes.tutorial?.some((old) => old.type === 'template' && old.id === i.id)) {
+          throw error('重复的说明书模板 ' + i.id);
+        }
+        const params = i.parameters === undefined ? [] : i.parameters;
+        if (!validTutorialParameters(params) || new Set(params.map((f) => f.id)).size !== params.length) {
+          throw error('说明书参数定义无效或重名');
+        }
+        for (const field of params) {
+          if (
+            !safeKey(field.id) ||
+            (field.type === 'select' &&
+              (!field.choices?.length ||
+                new Set(field.choices.map((c) => c.value)).size !== field.choices.length)) ||
+            (field.type !== 'select' && field.choices !== undefined) ||
+            (field.type !== 'number' && (field.min !== undefined || field.max !== undefined))
+          ) {
+            throw error('说明书参数定义无效 ' + field.id);
+          }
+        }
+        resolveParameters(params);
       }
       if (name === 'printOutputs') {
         if (
@@ -642,6 +709,11 @@ export const EXT_TOOLS = [
     scope,
     includeUnavailable,
   }),
+  tool(
+    'tutorial_templates',
+    '列出内置和扩展说明书模板、工程当前选择、参数定义与可用状态。将完整 ID 和参数交给 kap_settings_update 的 changes.tutorial。',
+    { includeUnavailable },
+  ),
   tool('import_formats', '查询内置及扩展导入格式。使用 kap_project_open 传入本地文件路径，按后缀分派。', {
     scope,
     includeUnavailable,

@@ -1,4 +1,5 @@
 import Ajv from 'ajv';
+import { tutorialSettingsSchema } from './tutorial-settings';
 import { physicsSettingsSchema, physicsProperties } from '../physics/schema';
 import { mechanicsSchema } from '../mechanics/schema';
 import { MECHANICS_TOOLS } from '../mechanics/tools-schema';
@@ -157,6 +158,7 @@ const cameraProperties = {
   zoom: positive,
 };
 export const settingsProperties = {
+  tutorial: tutorialSettingsSchema,
   units: { const: 'mm' },
   defaultThickness: positive,
   clearance: nonnegative,
@@ -278,7 +280,10 @@ export const projectSchema: Schema = objectSchema(
     revision: { type: 'integer', minimum: 0 },
     createdAt: str,
     updatedAt: str,
-    settings: objectSchema(settingsProperties),
+    settings: objectSchema(
+      settingsProperties,
+      Object.keys(settingsProperties).filter((k) => k !== 'tutorial'),
+    ),
     parts: arr(objectSchema({ id: idSchema, ...partProperties }, ['id', ...partRequired])),
     folders: arr(folderSchema),
     projections: arr(projectionSchema),
@@ -839,7 +844,12 @@ tool(
   },
   ['placements', 'sheetCount'],
 );
-tool('settings_update', '更新毫米工程设置。', { changes: objectSchema(settingsProperties, []) }, ['changes']);
+tool(
+  'settings_update',
+  '更新工程设置。changes.tutorial 指定说明书模板及参数，整体替换；用 kap_tutorial_templates 列出可用模板，templateId 为 builtin 时恢复默认。',
+  { changes: objectSchema(settingsProperties, []) },
+  ['changes'],
+);
 
 const projectionPair = { partA: idSchema, partB: idSchema };
 const projectionQuery = { ...projectionPair, projectionId: idSchema };
