@@ -14,13 +14,19 @@
 [![276 MCP 工具](https://img.shields.io/badge/MCP-276_tools-287A61)](docs/mcp-tool-index.md)
 [![编辑器代码 MIT](https://img.shields.io/badge/editor-MIT-617188)](LICENSING.md)
 
-**[下载 v0.2.2 · Windows x64](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.2/KaPluginEditor-v0.2.2-windows-x64.zip)**　·　[SHA-256](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.2/KaPluginEditor-v0.2.2-windows-x64.zip.sha256)　·　[上手教程](docs/getting-started.md)　·　[文档](docs/README.md)　·　[更新记录](CHANGELOG.md)
+**[下载 v0.2.2 · Windows x64](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.2/KaPluginEditor-v0.2.2-windows-x64.zip)**　·　[SHA-256](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.2/KaPluginEditor-v0.2.2-windows-x64.zip.sha256)　·　[上手教程](docs/getting-started.md)　·　[作品集](https://github.com/Linkangyis/KaPluginGallery)　·　[文档](docs/README.md)　·　[更新记录](CHANGELOG.md)
 
 </div>
 
 [![6∶1 全板件齿轮滑块。左侧是轴系树，右侧是齿轮参数，底部显示输入角度和三根轴的转速](docs/images/editor-v021.png)](docs/images/editor-v021.png)
 
 **试试这套 107 片机构**　打开 **文件 → 样例 → 6:1 齿轮滑块**，在底部选择 **理想运转 → 播放**。转动最左侧的输入轮，观察二级传动如何带动右侧滑块走完 20 mm 行程。理想运转用于看运动关系，打样前还要做受载和装配检查。
+
+## 作品集 · 一殿一塔
+
+[![KaPlugin Gallery · 进入天坛祈年殿和应县木塔的古建拼装模型图册](docs/images/gallery-v022.jpg)](https://github.com/Linkangyis/KaPluginGallery)
+
+同样用 5 mm 厚的椴木夹板，能拼出怎样的屋顶？在[天坛祈年殿](https://github.com/Linkangyis/KaPluginGallery/blob/main/works/qiniandian/README.md)看 180 片弧椽排成三重圆檐，在[应县木塔](https://github.com/Linkangyis/KaPluginGallery/blob/main/works/yingxian/README.md)看八面坡瓦与翘角如何相接。两册都收录了俯视图、局部特写和按工程步骤生成的装配动图。
 
 ## v0.2.2 有哪些变化
 
