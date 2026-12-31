@@ -368,7 +368,13 @@ export function workbench(opts: Workbench) {
       root.append(header);
       parent.append(root);
     } else {
-      open(item.title || id, root, 740, 'ext-view');
+      if (item.height) {
+        root.style.height = 'min(' + item.height + 'px, 76vh)';
+      }
+      if (item.standalone) {
+        root.classList.add('kext-standalone');
+      }
+      open(item.title || id, root, item.width ?? 740, 'ext-view');
       // A reused output dialog can receive the previous view's queued close after it reopens.
       const dialog = root.closest('dialog');
       if (dialog) {
@@ -591,7 +597,8 @@ export function workbench(opts: Workbench) {
       for (const v of reg.entries(kind)) {
         if (
           kind === 'views' &&
-          v.ext.manifest.contributes.tutorialTemplates?.some((t) => t.settingsView === v.item.id)
+          (v.item.standalone ||
+            v.ext.manifest.contributes.tutorialTemplates?.some((t) => t.settingsView === v.item.id))
         ) {
           continue;
         }

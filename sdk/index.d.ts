@@ -363,6 +363,7 @@ export interface CanvasShape {
   width?: number;
 }
 export interface GeometryContext {
+  surface(partId: string): BoardSurface;
   localToWorld(partId: string, point: XYZ): XYZ;
   worldToLocal(partId: string, point: XYZ): XYZ;
   relativePose(partA: string, partB: string): { position: XYZ; rotation: XYZ };
@@ -684,7 +685,69 @@ export interface TutorialEvent {
   message?: string;
   cancelled?: boolean;
 }
+export interface NativeToolContribution {
+  id: string;
+  title: string;
+  /** Windows x64 standalone program, relative to the package root and also included in files. */
+  executable: string;
+  /** Additional assets or libraries to extract, retaining their relative paths. */
+  files?: string[];
+  args?: string[];
+  allowArgs?: boolean;
+}
+export type NativeInput = ExtensionBytes | Blob | string;
+export interface NativeRunOptions {
+  input?: NativeInput;
+  args?: string[];
+  signal?: AbortSignal;
+  /** Chunks are binary, with no line or record boundaries. Optional backpressure via returned promises. */
+  onStdout?: (chunk: Uint8Array<ArrayBuffer>) => MaybePromise<void>;
+  onStderr?: (chunk: Uint8Array<ArrayBuffer>) => MaybePromise<void>;
+  /** Defaults to true when no handler is supplied for that stream. */
+  collectStdout?: boolean;
+  collectStderr?: boolean;
+}
+export interface NativeResult {
+  exitCode: number;
+  stdout: Uint8Array<ArrayBuffer>;
+  stderr: Uint8Array<ArrayBuffer>;
+}
+export interface BoardSurface {
+  widthMm: number;
+  heightMm: number;
+  edgeColor: string;
+  /** Stable within a project snapshot. Identical keys may share an image at the same resolution. */
+  key(side: 'front' | 'back'): string;
+  /** Material pixels before outline clipping. Origin at upper left. Release canvas after use. */
+  compose(
+    side: 'front' | 'back',
+    options: { widthPx: number; heightPx: number; purpose?: 'print' | 'preview' },
+  ): Promise<HTMLCanvasElement>;
+}
+export interface ExtensionTask {
+  readonly signal: AbortSignal;
+  update(message: string, ratio?: number): void;
+  finish(): void;
+}
+export interface ExtensionSaveResult {
+  path?: string;
+  filename?: string;
+  size: number;
+  downloaded?: boolean;
+}
 export interface Context {
+  native: {
+    /** Only manifest-declared programs, available on Windows x64. Rejects aborts, returns nonzero exit codes. */
+    run(id: string, options?: NativeRunOptions): Promise<NativeResult>;
+  };
+  files: {
+    /** Defaults to the OS Save As dialog. Pass prompt:false for a unique local export. */
+    save(
+      name: string,
+      data: NativeInput,
+      options?: { prompt?: boolean; outputPath?: string; overwrite?: boolean },
+    ): Promise<ExtensionSaveResult | null>;
+  };
   tutorial: {
     /** Bind only a template declared in contributes.tutorialTemplates at activation. */
     register(id: string, draw: (book: TutorialBook) => MaybePromise<void>): Disposable;
@@ -746,7 +809,11 @@ export interface Context {
     clear(view?: '2d' | '3d'): void;
     draw(shapes: CanvasShape[], view?: '2d' | '3d'): void;
   };
-  tasks: { readonly signal: AbortSignal; progress(message: string, ratio?: number): void };
+  tasks: {
+    begin(title: string): ExtensionTask;
+    readonly signal: AbortSignal;
+    progress(message: string, ratio?: number): void;
+  };
   log: { info(text: string): void; error(text: string): void };
 }
 export interface Definition {

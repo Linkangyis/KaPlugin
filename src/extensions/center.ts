@@ -102,6 +102,12 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
       [
         m.publisher + ' · ' + m.id + ' · ' + (m.license || '许可未声明'),
         '申请能力  ' + m.permissions.join(' / '),
+        ...(m.permissions.includes('native.run')
+          ? [
+              '原生程序将以你的 Windows 用户权限运行，可访问文件和网络。仅安装你信任的软件。',
+              ...(m.contributes.nativeTools ?? []).map((t) => t.title + ' · ' + t.executable),
+            ]
+          : []),
         signer ? '签名有效，请与发布者核对指纹  ' + signer : '未签名。请先核实离线包的来源。',
         'SHA-256  ' + pkg.digest,
         '只安装你信任的扩展。脚本会直接在编辑器页面运行，可以访问页面、工程和浏览器接口。',
@@ -753,6 +759,7 @@ export function openCenter(open: OpenOutput, initial = 'installed', paths?: () =
             exporters: '导出格式',
             printOutputs: '印刷输出',
             tutorialTemplates: '说明书模板',
+            nativeTools: '原生工具',
             tutorial: '说明书补充内容',
             configuration: '配置',
             canvas2D: '二维画布',

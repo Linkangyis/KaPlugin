@@ -84,7 +84,7 @@
 ## 自动化与开发
 
 - **连接 AI**　先启动编辑器，给 MCP 客户端配置 `KaPluginEditor.exe --mcp`。可查询当前工程、分阶段创建模块、获取预览、检查生产条件和查询长任务进度。[配置示例](docs/mcp.md) · [分阶段建模](docs/mcp-workflow.md) · [工具目录](docs/mcp-tool-index.md)
-- **开发扩展**　EXT API 1.4 提供 21 类贡献点、39 个挂载位置与 102 个事件。可从随包的 `examples/packages/` 入手，在画布、刀模、时间轴和导出流程接入自己的工具。[SDK](sdk/README.md) · [API 清单](docs/extensions/api.md) · [开发指南](docs/extensions/README.md)
+- **开发扩展**　EXT API 1.4 提供 23 类贡献点、39 个挂载位置与 102 个事件。可从随包的 `examples/packages/` 入手，在画布、刀模、时间轴和导出流程接入自己的工具。[SDK](sdk/README.md) · [API 清单](docs/extensions/api.md) · [开发指南](docs/extensions/README.md)
 - **运行源码**　前端使用 TypeScript、Three.js 和 Vite，Windows 主机使用 Go 与 WebView2。用 Node.js 24 在仓库根目录运行以下命令。
 
 ```powershell

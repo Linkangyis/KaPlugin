@@ -1,6 +1,13 @@
 import fs from 'node:fs/promises';
 import { tutorialParameterSchema, tutorialPapersSchema } from '../src/core/tutorial-settings';
-import { contributions, permissions, locations, hooks, EXT_API_VERSION } from '../src/extensions/api';
+import {
+  nativeToolSchema,
+  contributions,
+  permissions,
+  locations,
+  hooks,
+  EXT_API_VERSION,
+} from '../src/extensions/api';
 const s = { type: 'string' };
 const props = {
   id: { type: 'string', pattern: '^[A-Za-z][A-Za-z0-9_.-]{0,80}$' },
@@ -30,6 +37,9 @@ const props = {
   accept: s,
   format: s,
   enabledByDefault: { type: 'boolean' },
+  standalone: { type: 'boolean' },
+  width: { type: 'integer', minimum: 1 },
+  height: { type: 'integer', minimum: 1 },
 };
 const schema = {
   type: 'object',
@@ -56,45 +66,48 @@ const schema = {
           n,
           {
             type: 'array',
-            items: {
-              type: 'object',
-              ...(n === 'tutorialTemplates' ? { additionalProperties: false } : {}),
-              properties:
-                n === 'tutorialTemplates'
-                  ? {
-                      id: props.id,
-                      settingsView: props.id,
-                      papers: tutorialPapersSchema,
-                      title: { ...s, pattern: '\\S' },
-                      description: s,
-                      parameters: { type: 'array', items: tutorialParameterSchema },
-                    }
-                  : n === 'menus'
-                    ? {
-                        ...props,
-                        submenu: {
-                          ...props.submenu,
-                          items: { ...s, pattern: '\\S' },
-                          description:
-                            '按顺序填写父级菜单标题，例如 ["板件工具", "导入"]。顶层位置由 location 指定，末项通过 command 绑定。',
-                        },
-                      }
-                    : props,
-              required:
-                n === 'tutorialTemplates'
-                  ? ['id', 'title', 'papers']
-                  : n === 'importers'
-                    ? ['id', 'command']
-                    : n === 'menus'
-                      ? ['command', 'location']
-                      : n === 'keybindings'
-                        ? ['command', 'key']
-                        : n === 'mcp'
-                          ? ['id', 'command', 'inputSchema']
-                          : n === 'commands'
-                            ? ['id', 'title']
-                            : ['id'],
-            },
+            items:
+              n === 'nativeTools'
+                ? nativeToolSchema
+                : {
+                    type: 'object',
+                    ...(n === 'tutorialTemplates' ? { additionalProperties: false } : {}),
+                    properties:
+                      n === 'tutorialTemplates'
+                        ? {
+                            id: props.id,
+                            settingsView: props.id,
+                            papers: tutorialPapersSchema,
+                            title: { ...s, pattern: '\\S' },
+                            description: s,
+                            parameters: { type: 'array', items: tutorialParameterSchema },
+                          }
+                        : n === 'menus'
+                          ? {
+                              ...props,
+                              submenu: {
+                                ...props.submenu,
+                                items: { ...s, pattern: '\\S' },
+                                description:
+                                  '按顺序填写父级菜单标题，例如 ["板件工具", "导入"]。顶层位置由 location 指定，末项通过 command 绑定。',
+                              },
+                            }
+                          : props,
+                    required:
+                      n === 'tutorialTemplates'
+                        ? ['id', 'title', 'papers']
+                        : n === 'importers'
+                          ? ['id', 'command']
+                          : n === 'menus'
+                            ? ['command', 'location']
+                            : n === 'keybindings'
+                              ? ['command', 'key']
+                              : n === 'mcp'
+                                ? ['id', 'command', 'inputSchema']
+                                : n === 'commands'
+                                  ? ['id', 'title']
+                                  : ['id'],
+                  },
           },
         ]),
       ),

@@ -1,3 +1,5 @@
+import { boardSurface, extensionTask, runNative, saveExtensionFile } from './native-tools';
+import type { NativeInput, NativeRunOptions } from '../../sdk/index';
 import { error, hooks as names } from './api';
 import { extensionQuery } from './queries';
 import type { Project } from '../core/types';
@@ -145,6 +147,16 @@ export function createRuntime(ext: Installed) {
   const query = (name: string, args: any = {}) => extensionQuery(active(), name, args);
   const ctx = {
     signal: lifetime.signal,
+    native: {
+      run: (id: string, options: NativeRunOptions = {}) => runNative(ext, id, options, lifetime.signal),
+    },
+    files: {
+      save: (
+        name: string,
+        data: NativeInput,
+        options?: { prompt?: boolean; overwrite?: boolean; outputPath?: string },
+      ) => saveExtensionFile(ext, lifetime.signal, name, data, options),
+    },
     exporters: { register: (id: string, fn: Callback) => register('exporters', id, fn) },
     print: { register: (id: string, fn: Callback) => register('printOutputs', id, fn) },
     tutorial: {
@@ -241,6 +253,7 @@ export function createRuntime(ext: Installed) {
       open: (args = {}) => send('projectionOpen', args),
     },
     geometry: {
+      surface: (id: string) => boardSurface(active(), id, lifetime.signal),
       localToWorld: (partId: string, point: number[]) => query('geometry_local', { partId, point }),
       worldToLocal: (partId: string, point: number[]) => query('geometry_world', { partId, point }),
       section: (partA: string, partB: string, section = 0.5) =>
@@ -256,6 +269,8 @@ export function createRuntime(ext: Installed) {
       getCamera: () => (ext.has('canvas.draw') ? ext.owner.ui?.camera() : undefined),
     },
     tasks: {
+      begin: (title: string) =>
+        extensionTask(ext, ext.has('project.read') ? active() : undefined, lifetime.signal, title),
       progress: (message: string, ratio?: number) => current?.report(message, ratio),
       get signal() {
         return current?.signal ?? lifetime.signal;

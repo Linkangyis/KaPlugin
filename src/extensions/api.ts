@@ -183,6 +183,8 @@ export const permissions = [
   'production.write',
   'print.pixels',
   'files.import',
+  'files.export',
+  'native.run',
 ] as const;
 export const contributions = [
   'commands',
@@ -207,9 +209,31 @@ export const contributions = [
   'timeline',
   'mcp',
   'projectionProviders',
+  'nativeTools',
 ] as const;
 export type Kind = (typeof contributions)[number];
+export const nativeToolSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['id', 'title', 'executable'],
+  properties: {
+    id: { type: 'string', pattern: '^[A-Za-z][A-Za-z0-9_.-]{0,80}$' },
+    title: { type: 'string', pattern: '\\S' },
+    executable: { type: 'string', pattern: '^(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\\.[Ee][Xx][Ee]$' },
+    args: { type: 'array', items: { type: 'string' } },
+    allowArgs: { type: 'boolean' },
+    files: { type: 'array', uniqueItems: true, items: { type: 'string' } },
+  },
+};
+const validProgram = new Ajv({ strict: false, ownProperties: true }).compile<Item>(nativeToolSchema);
 export interface Item {
+  executable?: string;
+  files?: string[];
+  args?: string[];
+  allowArgs?: boolean;
+  width?: number;
+  height?: number;
+  standalone?: boolean;
   parameters?: TutorialParameter[];
   settingsView?: string;
   papers?: TutorialPaper[];
@@ -387,6 +411,7 @@ export function validateManifest(m: Manifest) {
       productionPackage: 'production.write',
       printOutputs: 'production.write',
       importers: 'files.import',
+      nativeTools: 'native.run',
     };
     if (values?.length && grant[k] && !m.permissions.includes(grant[k])) {
       throw error('缺少授权 ' + grant[k]);
@@ -453,6 +478,38 @@ export function validateManifest(m: Manifest) {
         if (!m.permissions.includes('files.import') || !i.command || !i.accept) {
           throw error('文件配置需要 files.import、accept 和校验命令');
         }
+      }
+      if (name === 'nativeTools') {
+        const names = [i.executable, ...(Array.isArray(i.files) ? i.files : [])];
+        if (
+          !m.main ||
+          !validProgram(i) ||
+          new Set(names.map((name) => name?.toLowerCase())).size !== names.length ||
+          names.some(
+            (name) =>
+              !name ||
+              !m.files?.includes(name) ||
+              !/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*$/.test(name) ||
+              name
+                .split('/')
+                .some(
+                  (p) =>
+                    p.endsWith('.') ||
+                    p === '__proto__' ||
+                    /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(p),
+                ),
+          ) ||
+          i.args?.some((v) => v.includes('\0'))
+        ) {
+          throw error('原生工具需要独立 ID、标题及 files 中的相对 EXE 和依赖路径');
+        }
+      }
+      if (
+        name === 'views' &&
+        ([i.width, i.height].some((n) => n !== undefined && (!Number.isSafeInteger(n) || n <= 0)) ||
+          (i.standalone !== undefined && typeof i.standalone !== 'boolean'))
+      ) {
+        throw error('扩展视图尺寸或入口设置无效');
       }
       if (name === 'tutorialTemplates') {
         if (

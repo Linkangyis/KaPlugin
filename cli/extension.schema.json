@@ -75,7 +75,9 @@
           "production.inspect",
           "production.write",
           "print.pixels",
-          "files.import"
+          "files.import",
+          "files.export",
+          "native.run"
         ]
       }
     },
@@ -223,6 +225,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -361,6 +374,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -497,6 +521,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -633,6 +668,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -768,6 +814,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -903,6 +960,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -1038,6 +1106,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -1173,6 +1252,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -1308,6 +1398,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -1443,6 +1544,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -1578,6 +1690,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -1713,6 +1836,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -1848,6 +1982,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -1983,6 +2128,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -2119,6 +2275,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -2254,6 +2421,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -2389,6 +2567,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -2663,6 +2852,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -2798,6 +2998,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -2933,6 +3144,17 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -3070,11 +3292,64 @@
               },
               "enabledByDefault": {
                 "type": "boolean"
+              },
+              "standalone": {
+                "type": "boolean"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
               "id"
             ]
+          }
+        },
+        "nativeTools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "executable"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$"
+              },
+              "title": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "executable": {
+                "type": "string",
+                "pattern": "^(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\\.[Ee][Xx][Ee]$"
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "allowArgs": {
+                "type": "boolean"
+              },
+              "files": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }

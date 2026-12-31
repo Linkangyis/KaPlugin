@@ -86,6 +86,31 @@ if (cmd === 'create') {
     if (!validator(manifest) || !semver.valid(manifest.version)) {
       throw Error(JSON.stringify(validator.errors) || 'invalid version');
     }
+    const native = manifest.contributes.nativeTools ?? [];
+    if (
+      native.length &&
+      (!manifest.main ||
+        !manifest.permissions.includes('native.run') ||
+        new Set(native.map((t) => t.id)).size !== native.length)
+    ) {
+      throw Error('Native programs require main, native.run and unique IDs');
+    }
+    for (const t of native) {
+      const files = [t.executable, ...(t.files ?? [])];
+      if (
+        new Set(files.map((name) => name.toLowerCase())).size !== files.length ||
+        files.some(
+          (name) =>
+            !manifest.files?.includes(name) ||
+            name
+              .split('/')
+              .some((s) => s.endsWith('.') || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(s)),
+        ) ||
+        t.args?.some((s) => s.includes('\0'))
+      ) {
+        throw Error('Invalid native tool resources ' + t.id);
+      }
+    }
     const templates = manifest.contributes.tutorialTemplates ?? [];
     if (templates.length) {
       if (

@@ -434,6 +434,12 @@ html:not(.kap-panel-window) #output-dialog.floating-dialog[data-panel-kind='exte
 .kext-view:has(iframe[data-template-settings]) {
   min-height: min(285px, 60vh);
 }
+#output-body:has(> .kext-standalone) {
+  padding: 0;
+}
+.kap-panel-window .kext-view.kext-standalone {
+  height: 100% !important;
+}
 .kext-view iframe {
   display: block;
   width: 100%;

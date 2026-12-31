@@ -105,6 +105,7 @@ const grants: Partial<Record<Kind, string>> = {
   tutorial: 'production.write',
   tutorialTemplates: 'production.write',
   importers: 'files.import',
+  nativeTools: 'native.run',
   canvas2D: 'canvas.draw',
   viewport3D: 'canvas.draw',
   menus: 'ui.contribute',
@@ -752,6 +753,7 @@ export class Registry {
               bytes,
               async (p) =>
                 p.manifest.id === e.id &&
+                !p.manifest.permissions.includes('native.run') &&
                 (!needsTrust(e.info) || e.info.trusted === true) &&
                 p.manifest.permissions.every((v) => e.info.grants.includes(v)),
               name,
