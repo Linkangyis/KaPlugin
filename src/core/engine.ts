@@ -54,8 +54,17 @@ import {
 } from '../manufacturing/stocks';
 import { cloneData as clone } from './clone-data';
 import { StageCommandReferences } from './command-references';
-import { MECHANICS_CREATORS } from '../mechanics/tools-schema';
-import { G2_CREATORS } from '../mechanics/g2-tools-schema';
+import { creators, discoverTools, domainCatalog, transient } from '../mcp/catalog';
+import {
+  resolveStep,
+  stageChanges,
+  stepError,
+  validationError,
+  TransactionReceipts,
+} from '../mcp/transactions';
+import { planOnDraft } from '../manufacturing/connectors';
+import { validateManufacturing, packSheets, productionPreflight } from '../manufacturing/model';
+import { getPhysicsSettings, validatePhysicsSettings } from '../physics/types';
 import { mutateG2Command, readG2Command } from '../mechanics/g2-commands';
 import {
   mutateMechanicsCommand,
@@ -93,18 +102,6 @@ const collectionNames = {
   camera: 'cameras',
 } as const;
 const readonly = new Set(DOMAIN_TOOLS.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name));
-const transient = new Set(['kap_selection_set', 'kap_view_set', 'kap_playback_set']);
-const disallowedBatch = new Set([
-  'kap_batch',
-  'kap_edit_stage',
-  'kap_project_create',
-  'kap_project_import_data',
-  'kap_project_activate',
-  'kap_project_close',
-  'kap_history_undo',
-  'kap_history_redo',
-  ...transient,
-]);
 const find = <T extends { id: string }>(items: T[], id: string, label = '对象'): T => {
   const item = items.find((x) => x.id === id);
   if (!item) {
@@ -142,6 +139,34 @@ function compactCommandResult(result: Args, index: number, name: string, alias?:
   if (result.outputRefs) {
     compact.outputRefs = result.outputRefs;
   }
+  if (result.jointId) {
+    compact.jointId = result.jointId;
+  }
+  if (name === 'kap_connector_create' && result.summary) {
+    const { partA, partB, clearance, slot, check } = result.summary;
+    compact.connector = {
+      partA,
+      partB,
+      center: slot.center,
+      width: slot.width,
+      thicknessWidth: slot.thicknessWidth,
+      clearance,
+      aligned: check.aligned,
+    };
+  }
+  if (result.layout) {
+    compact.layout = {
+      sheetCount: result.layout.sheetCount,
+      sourceRevision: result.layout.sourceRevision,
+      sheetStockIds: result.layout.sheetStockIds,
+    };
+  }
+  if (result.warning) {
+    compact.warning = result.warning;
+  }
+  if (result.part?.code) {
+    compact.code = result.part.code;
+  }
   if (result.deleted === true) {
     compact.deleted = true;
   }
@@ -162,6 +187,7 @@ export class EditorEngine {
   private transientListeners = new Set<(change: TransientChange) => void>();
   private histories = new Map<string, History>();
   private savedRevisions = new Map<string, number>();
+  private readonly receipts = new TransactionReceipts();
   private queue: Promise<unknown> = Promise.resolve();
   beforeCommit?: (draft: Project, commands: string[]) => Promise<void> | undefined;
   onCommitted?: (
@@ -231,7 +257,7 @@ export class EditorEngine {
     return clone(this.workspace.projects.find((p) => p.id === this.workspace.activeProjectId) ?? null);
   }
   get tools() {
-    return clone(DOMAIN_TOOLS);
+    return clone(domainCatalog);
   }
   getProject(id?: string): Project {
     return clone(this.project(id));
@@ -240,6 +266,11 @@ export class EditorEngine {
    * The returned snapshot is detached; callers cannot mutate the live project. */
   getGeometryProject(id?: string): Project {
     return clone({ ...this.project(id), assets: [] });
+  }
+  /** A scene query needs asset counts, not their image bytes or any other open document. */
+  getSceneProject(id?: string): Project {
+    const p = this.project(id);
+    return clone({ ...p, assets: p.assets.map((a) => ({ ...a, dataUrl: '' })) });
   }
   getProjectRevision(id?: string): number {
     return this.project(id).revision;
@@ -262,6 +293,7 @@ export class EditorEngine {
     assertValidWorkspace(next);
     this.workspace = next;
     this.histories.clear();
+    this.receipts.clear();
     this.savedRevisions.clear();
     this.emit();
   }
@@ -290,7 +322,7 @@ export class EditorEngine {
         captured.commands.some(
           (c: any) => typeof c?.name === 'string' && c.name.startsWith('kap_projection_'),
         ));
-    if (this.projectionEvent && hasProjection) {
+    if (this.projectionEvent && hasProjection && name !== 'kap_stage_preview' && captured?.dryRun !== true) {
       void run.catch((e) => {
         if (this.hasProject(captured?.projectId)) {
           void this.projectionEvent?.(
@@ -320,7 +352,7 @@ export class EditorEngine {
   }
   private expected(project: Project, args: Args) {
     if (args.expectedRevision !== undefined && args.expectedRevision !== project.revision) {
-      throw new EditorError('REVISION_CONFLICT', '工程已发生变化，请重新读取后再修改', {
+      throw new EditorError('REVISION_CONFLICT', '工程版本已发生变化，请重新读取后再修改', {
         expectedRevision: args.expectedRevision,
         actualRevision: project.revision,
       });
@@ -387,7 +419,7 @@ export class EditorEngine {
     }
     this.cleanTransient(project);
   }
-  private commit(before: Project, draft: Project, label: string) {
+  private validateDraft(draft: Project) {
     if (draft.projections?.length) {
       const parts = new Set(draft.parts.map((p) => p.id));
       const joints = new Set(draft.joints.map((j) => j.id));
@@ -407,7 +439,10 @@ export class EditorEngine {
         recipe.partIds = recipe.partIds.filter((id) => live.has(id));
       }
     }
-    assertValidProject(draft);
+    return assertValidProject(draft);
+  }
+  private commit(before: Project, draft: Project, label: string) {
+    this.validateDraft(draft);
     draft.revision = before.revision + 1;
     draft.updatedAt = new Date().toISOString();
     this.install(draft);
@@ -429,13 +464,14 @@ export class EditorEngine {
   }
   private async run(name: string, args: Args): Promise<any> {
     validateToolArguments(name, args);
+
     if (name === 'kap_get_state') {
       return this.state;
     }
     if (name === 'kap_get_capabilities') {
       return {
         schemaVersion: 1,
-        tools: this.tools,
+        ...discoverTools(args, [], true, domainCatalog),
         units: 'mm',
         rotation: 'XYZ degrees',
         durationUnit: 'seconds',
@@ -469,6 +505,14 @@ export class EditorEngine {
       return this.importProject(args);
     }
     const current = this.project(args.projectId);
+    const transaction = name === 'kap_batch' || name === 'kap_edit_stage' || name === 'kap_stage_preview';
+    const preview = transaction && (name === 'kap_stage_preview' || args.dryRun === true);
+    if (name === 'kap_stage_status') {
+      return this.receipts.status(current, args.requestId);
+    }
+    if (transaction && args.requestId && !preview) {
+      this.receipts.guard(current, args.requestId);
+    }
     this.expected(current, args);
     if (name === 'kap_project_get') {
       return this.result(current, { id: current.id, project: current });
@@ -486,6 +530,7 @@ export class EditorEngine {
     if (name === 'kap_project_close') {
       this.workspace.projects = this.workspace.projects.filter((p) => p.id !== current.id);
       this.histories.delete(current.id);
+      this.receipts.clear(current.id);
       this.savedRevisions.delete(current.id);
       if (this.workspace.activeProjectId === current.id) {
         this.workspace.activeProjectId = this.workspace.projects[0]?.id ?? null;
@@ -514,10 +559,11 @@ export class EditorEngine {
     if (transient.has(name)) {
       return this.updateTransient(current, name, args);
     }
-    if (readonly.has(name)) {
+    if (readonly.has(name) && !preview) {
       return this.read(current, name, args);
     }
     const projectionWrites: Args[] = [];
+
     const write = async (draft: Project, tool: string, input: Args) => {
       if (!tool.startsWith('kap_projection_')) {
         return this.mutate(draft, tool, input);
@@ -525,118 +571,97 @@ export class EditorEngine {
       const op =
         tool === 'kap_projection_detach' ? 'Detach' : tool === 'kap_projection_update' ? 'Update' : 'Apply';
       const plan = op === 'Detach' ? undefined : await projectionTask(draft, 'kap_projection_preview', input);
-      await this.projectionEvent?.('onWill' + op + 'Projection', { args: input, plan }, draft);
+      if (!preview) {
+        await this.projectionEvent?.('onWill' + op + 'Projection', { args: input, plan }, draft);
+      }
       const result = applyProjection(draft, tool, input, plan);
       projectionWrites.push({ op, result });
       return result;
     };
     const draft = clone(current);
     let result: Args;
-    if (name === 'kap_batch' || name === 'kap_edit_stage') {
+    if (transaction) {
       const results: Args[] = [];
-      const aliases = new StageCommandReferences({
-        ...MECHANICS_CREATORS,
-        ...G2_CREATORS,
-        kap_projection_apply: { primary: 'id', outputs: ['jointIds', 'partIds'] },
-      });
-      for (let index = 0; index < args.commands.length; index++) {
-        const command = args.commands[index];
-        if (disallowedBatch.has(command.name) || readonly.has(command.name)) {
-          throw new EditorError(
-            'INVALID_ARGUMENT',
-            '批处理仅支持工程数据写入，不支持生命周期、历史、视图或文件操作',
-            { index, name: command.name },
-          );
-        }
+      const aliases = new StageCommandReferences(creators, () => draft.parts);
+      const compact = preview || (args.compact ?? name !== 'kap_batch');
+      for (const [index, command] of args.commands.entries()) {
         try {
-          if (command.as && aliases.has(command.as)) {
-            throw new EditorError('INVALID_ARGUMENT', '事务中的别名不可重复', { alias: command.as });
-          }
-          if (command.as && !aliases.canBind(command.name)) {
-            throw new EditorError('INVALID_ARGUMENT', 'as 只能用于已注册的创建或复制对象命令', {
-              alias: command.as,
-            });
-          }
-          const resolved = aliases.resolve(command.args);
-          const subArgs = { ...resolved, projectId: resolved.projectId ?? current.id };
-          if (subArgs.projectId !== current.id) {
-            throw new EditorError('INVALID_ARGUMENT', '批处理不能跨工程写入');
-          }
-          validateToolArguments(command.name, subArgs);
+          const subArgs = resolveStep(current, command, aliases, args, index);
           this.expected(current, subArgs);
           const entry = await write(draft, command.name, subArgs);
-          results.push(entry);
           if (command.as) {
             aliases.bind(command.as, command.name, entry);
           }
+          results.push(compact ? compactCommandResult(entry, index, command.name, command.as) : entry);
         } catch (error) {
-          if (error instanceof EditorError) {
-            throw new EditorError(error.code, error.message, {
-              index,
-              name: command.name,
-              cause: error.details,
-            });
-          }
-          throw error;
+          throw stepError(error, current, index, command, preview);
         }
       }
-      if (name === 'kap_edit_stage') {
-        const previousParts = new Map(current.parts.map((part) => [part.id, part]));
-        const remainingIds = new Set(draft.parts.map((part) => part.id));
-        const previousMaterials = new Map(
-          current.materials.map((material) => [material.id, JSON.stringify(material)]),
-        );
-        const changedMaterials = new Set(
-          draft.materials
-            .filter((material) => previousMaterials.get(material.id) !== JSON.stringify(material))
-            .map((material) => material.id),
-        );
-        result = {
-          label: args.label,
-          idMap: aliases.idMap,
-          createdPartIds: draft.parts.filter((part) => !previousParts.has(part.id)).map((part) => part.id),
-          changedPartIds: draft.parts
-            .filter(
-              (part) =>
-                changedMaterials.has(part.materialId) ||
-                JSON.stringify(previousParts.get(part.id)) !== JSON.stringify(part),
-            )
-            .map((part) => part.id),
-          deletedPartIds: current.parts.filter((part) => !remainingIds.has(part.id)).map((part) => part.id),
-          results: results.map((entry, index) =>
-            compactCommandResult(entry, index, args.commands[index].name, args.commands[index].as),
-          ),
-        };
-      } else {
-        result = { results, ...(aliases.size ? { idMap: aliases.idMap } : {}) };
-      }
+      result = {
+        ...(args.label ? { label: args.label } : {}),
+        ...(args.requestId ? { requestId: args.requestId } : {}),
+        ...(aliases.size || name !== 'kap_batch' || compact ? { idMap: aliases.idMap } : {}),
+        results,
+      };
     } else {
       result = await write(draft, name, args);
     }
-    await reconcileMechanicsPartChanges(current, draft);
-    if (draft.folders?.length) {
-      // Generated mechanisms can also retire parts. Keep organizational references in sync.
-      const retained = new Set(draft.parts.map((part) => part.id));
-      for (const folder of draft.folders) {
-        folder.partIds = folder.partIds.filter((id) => retained.has(id));
+    let phase: 'validation' | 'beforeCommit' = 'validation';
+    try {
+      await reconcileMechanicsPartChanges(current, draft);
+      if (draft.folders?.length) {
+        // Generated mechanisms can also retire parts. Keep organizational references in sync.
+        const retained = new Set(draft.parts.map((part) => part.id));
+        for (const folder of draft.folders) {
+          folder.partIds = folder.partIds.filter((id) => retained.has(id));
+        }
+      }
+      if (transaction && (name !== 'kap_batch' || args.compact || preview)) {
+        Object.assign(result, stageChanges(current, draft));
+      }
+      if (preview) {
+        draft.revision = current.revision + 1;
+        const diagnostics = this.validateDraft(draft);
+        return this.result(current, {
+          ...result,
+          dryRun: true,
+          committed: false,
+          valid: true,
+          provisionalIds: true,
+          diagnostics,
+          next: '仅试算，未运行扩展否决或生产门禁。提交相同 commands，使用当前 revision 和原别名，不要引用试算 ID。',
+        });
+      }
+      if (this.beforeCommit) {
+        const commands =
+          name === 'kap_edit_stage' || name === 'kap_batch'
+            ? args.commands.map((c: { name: string }) => c.name)
+            : [name];
+        phase = 'beforeCommit';
+        await this.beforeCommit(draft, commands);
+        phase = 'validation';
+      }
+      this.commit(
+        current,
+        draft,
+        name === 'kap_edit_stage'
+          ? `建模阶段 · ${args.label}`
+          : name === 'kap_batch'
+            ? `批量编辑 · ${args.commands.length} 项`
+            : name,
+      );
+    } catch (cause) {
+      if (!transaction || this.project(current.id) !== current) {
+        throw cause;
+      }
+      throw validationError(cause, current, args.commands, result.results, preview, phase);
+    }
+    if (transaction) {
+      result.committed = true;
+      if (args.requestId) {
+        this.receipts.record(draft, args.requestId, name, result);
       }
     }
-    if (this.beforeCommit) {
-      const commands =
-        name === 'kap_edit_stage' || name === 'kap_batch'
-          ? args.commands.map((c: { name: string }) => c.name)
-          : [name];
-      await this.beforeCommit(draft, commands);
-    }
-    this.commit(
-      current,
-      draft,
-      name === 'kap_edit_stage'
-        ? `建模阶段 · ${args.label}`
-        : name === 'kap_batch'
-          ? `批量编辑 · ${args.commands.length} 项`
-          : name,
-    );
     for (const { op, result: out } of projectionWrites) {
       void this.projectionEvent?.(
         'onDid' + op + 'Projection',
@@ -671,6 +696,7 @@ export class EditorEngine {
       imported.id = existing.id;
       imported.createdAt = existing.createdAt;
       this.commit(existing, imported, '导入工程数据');
+      this.receipts.clear(existing.id);
     } else {
       if (args.expectedRevision !== undefined && args.expectedRevision !== imported.revision) {
         throw new EditorError('REVISION_CONFLICT', '导入工程版本不一致');
@@ -741,6 +767,16 @@ export class EditorEngine {
     return this.result(project, { selection: next.selection, view: next.view, playback: next.playback });
   }
   private async read(project: Project, name: string, args: Args) {
+    if (name === 'kap_connector_preview') {
+      const { summary, edgeCenter, angle } = planOnDraft(project, args, true);
+      return this.result(project, {
+        valid: true,
+        summary: { ...summary, check: { ...summary.check, jointId: null } },
+        edgeCenter,
+        angle,
+        committed: false,
+      });
+    }
     if (name === 'kap_tab_detect' || name.startsWith('kap_projection_')) {
       const event =
         name === 'kap_tab_detect'
@@ -1037,6 +1073,73 @@ export class EditorEngine {
     return `P${String(n).padStart(2, '0')}`;
   }
   private async mutate(project: Project, name: string, args: Args): Promise<Args> {
+    if (name === 'kap_connector_create') {
+      const { commands, summary, edgeCenter, angle } = planOnDraft(project, args);
+      // All three mutations operate on this same draft. No nested queue, commit or intermediate history.
+      const results: Args[] = [];
+      for (const c of commands) {
+        validateToolArguments(c.name, c.args);
+        results.push(await this.mutate(project, c.name, c.args));
+      }
+      const jointId = results[2].id as string;
+      summary.check = { ...summary.check, jointId };
+      const partIds = [args.partA, args.partB];
+      return {
+        id: jointId,
+        jointId,
+        partIds,
+        changedPartIds: partIds,
+        summary,
+        edgeCenter,
+        angle,
+        results,
+        outputRefs: { jointId, partA: args.partA, partB: args.partB, partIds },
+      };
+    }
+    if (name === 'kap_physics_settings_set') {
+      const physics = { ...getPhysicsSettings(project), ...args.changes };
+      validatePhysicsSettings(physics);
+      project.physics = physics;
+      return { project, physics };
+    }
+    if (name === 'kap_manufacturing_set') {
+      const manufacturing = { ...getStockManufacturing(project, args.stockId), ...args.changes };
+      validateManufacturing(manufacturing);
+      if (Object.hasOwn(args, 'stockId') || args.syncThickness !== undefined) {
+        return this.mutateStock(project, 'kap_stock_update', {
+          stockId: args.stockId ?? null,
+          changes: { manufacturing: args.changes },
+          syncThickness: args.syncThickness ?? true,
+        });
+      }
+      project.manufacturing = manufacturing;
+      delete project.layout;
+      return { project, manufacturing };
+    }
+    if (name === 'kap_layout_pack' || name === 'kap_layout_set') {
+      const layout =
+        name === 'kap_layout_pack'
+          ? packSheets(project)
+          : {
+              placements: args.placements,
+              sheetCount: args.sheetCount,
+              ...(args.sheetStockIds ? { sheetStockIds: args.sheetStockIds } : {}),
+              sourceRevision: project.revision,
+            };
+      layout.sourceRevision = project.revision + 1;
+      if (name === 'kap_layout_set') {
+        const diagnostics = productionPreflight(
+          { ...project, revision: layout.sourceRevision },
+          layout,
+          false,
+        );
+        if (diagnostics.some((d) => d.severity === 'error')) {
+          throw new EditorError('INVALID_LAYOUT', '拼板存在需要修复的问题', diagnostics);
+        }
+      }
+      project.layout = layout;
+      return { project, layout };
+    }
     if (name.startsWith('kap_folder_')) {
       return mutateFolder(project, name, args);
     }
@@ -1283,7 +1386,13 @@ export class EditorEngine {
           });
         }
       }
-      return { id: module.id, module, partIds: module.partIds, idMap: Object.fromEntries(mapping) };
+      return {
+        id: module.id,
+        module,
+        partIds: module.partIds,
+        idMap: Object.fromEntries(mapping),
+        outputRefs: { partIds: module.partIds },
+      };
     }
     if (name === 'kap_material_assign') {
       find(project.materials, args.materialId, '材质');

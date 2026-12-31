@@ -1,62 +1,8 @@
-import type { ToolDefinition } from '../core/types';
 import { EditorError } from '../core/types';
 import type { EditorEngine } from '../core/engine';
 import type { createMechanismPlayback } from '../editor/mechanism-playback';
 export type MechanismPlaybackController = ReturnType<typeof createMechanismPlayback>;
-const id = { type: 'string', minLength: 1 };
-const num = { type: 'number' };
-const define = (
-  name: string,
-  description: string,
-  properties: Record<string, unknown> = {},
-  required: string[] = [],
-): ToolDefinition => ({
-  name,
-  description,
-  inputSchema: {
-    type: 'object',
-    properties: { projectId: id, expectedRevision: { type: 'integer', minimum: 0 }, ...properties },
-    required: ['projectId', ...required],
-    additionalProperties: false,
-  },
-  annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-});
-export const MECHANISM_PLAYBACK_TOOLS: ToolDefinition[] = [
-  define(
-    'kap_mechanism_playback_start',
-    '在活动工程三维视口开始共享理想机构预览。direction仅改变瞬态方向，playbackRate仅改变瞬态倍速，不写驱动配方/Part/历史。只核验可运行的真实构造，不能替代生产检查。',
-    {
-      mechanismId: id,
-      direction: { type: 'string', enum: ['forward', 'reverse'] },
-      playbackRate: { type: 'number', exclusiveMinimum: 0 },
-    },
-    ['mechanismId'],
-  ),
-  define(
-    'kap_mechanism_playback_pause',
-    '暂停当前机构预览或取消正在准备的预览，保留当前姿态，速度读数变为0。',
-  ),
-  define(
-    'kap_mechanism_playback_reverse',
-    '反转当前预览的瞬态方向，保持当前位置；不修改工程声明的驱动转速。',
-  ),
-  define(
-    'kap_mechanism_playback_seek',
-    '跳到timeSec或inputAngleDeltaRad指定的设计初态相对位置并暂停，两者必须选一个。timeSec按声明驱动解释，输入角保持未折叠值。',
-    { timeSec: num, inputAngleDeltaRad: num },
-  ),
-  define(
-    'kap_mechanism_playback_step',
-    '按deltaTimeSec或deltaAngleRad单步并暂停，两者必须选一个。秒数按工程声明的驱动解释，独立于当前反向/倍率。',
-    { deltaTimeSec: num, deltaAngleRad: num },
-  ),
-  define('kap_mechanism_playback_reset', '结束预览并恢复装配显示、释放运行态缓存，不改变真实制造姿态。'),
-  define(
-    'kap_mechanism_playback_status',
-    '读取当前预览源版本、正反方向、倍率、输入角、循环时间、轴rpm与滑块位置。默认不返回所有片件姿态；partIds可请求指定实际片件。',
-    { partIds: { type: 'array', items: id, minItems: 1, uniqueItems: true } },
-  ),
-];
+export { MECHANISM_PLAYBACK_TOOLS } from './service-schema';
 export async function executeMechanismPlayback(
   engine: EditorEngine,
   getController: () => MechanismPlaybackController | undefined,

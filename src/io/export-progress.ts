@@ -82,6 +82,7 @@ export function beginExportProgress(
   notify();
   return {
     signal: controller.signal,
+    cancel: () => cancelExportProgress(id),
     disableCancel() {
       const job = active.get(id);
       if (job) {

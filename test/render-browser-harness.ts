@@ -10,15 +10,17 @@ import { tmpdir } from 'node:os';
  */
 export async function startBrowserTestServer(name: string, route: string, html: string) {
   const cacheDir = await mkdtemp(join(tmpdir(), `kap-vite-${name}-`));
+  const http = createHTTPServer();
   const vite = await createViteServer({
     root: process.cwd(),
     configFile: false,
     cacheDir,
     logLevel: 'error',
-    // ws:false matters as well as hmr:false: in middleware mode Vite otherwise
-    // creates its transport on the shared fallback port 24678 even without HMR.
+    // Dynamic extension imports require Vite's injectQuery helper. Its client
+    // opens a socket even on the test page. Use the same ephemeral HTTP port
+    // for this connection and turn off file watching for isolated fixtures.
     appType: 'custom',
-    server: { middlewareMode: true, hmr: false, ws: false },
+    server: { middlewareMode: true, watch: null, hmr: { server: http, overlay: false } },
     optimizeDeps: {
       noDiscovery: true,
       entries: [],
@@ -46,7 +48,7 @@ export async function startBrowserTestServer(name: string, route: string, html: 
       },
     ],
   });
-  const http = createHTTPServer(vite.middlewares);
+  http.on('request', vite.middlewares);
   await new Promise<void>((done, reject) => {
     http.once('error', reject);
     http.listen(0, '127.0.0.1', () => {
@@ -64,8 +66,8 @@ export async function startBrowserTestServer(name: string, route: string, html: 
     url: origin + route,
     cacheDir,
     async close() {
-      await new Promise<void>((done, reject) => http.close((error) => (error ? reject(error) : done())));
       await vite.close();
+      await new Promise<void>((done, reject) => http.close((error) => (error ? reject(error) : done())));
       const target = resolve(cacheDir);
       const parent = resolve(tmpdir());
       if (dirname(target) !== parent || !basename(target).startsWith('kap-vite-')) {

@@ -28,6 +28,30 @@
 
 所有尺寸单位为 mm，XYZ 旋转单位为度。新建对象返回稳定 `id`、`projectId`、`revision`，后续调用必须使用真实返回 ID。示例中的 `$project`、`$base`、`$upright` 等仅表示这些已返回 ID，不是工具接受的字面值。
 
+## 同一层创建两块板和接头
+
+以下示例适用于 v0.2.2。先建空工程，用 `kap_scene_query` 取真实 ID 和版本，替换示例中的 `projectId` 与 `expectedRevision`。先把这份参数交给 `kap_stage_preview`，确认生成的孔和接头符合预期，再用相同的参数调用 `kap_edit_stage`。正式提交可另加一个唯一的 `requestId`。
+
+```json
+{
+  "projectId": "替换为真实工程ID",
+  "expectedRevision": 0,
+  "label": "底座与立板",
+  "commands": [
+    {"name":"kap_part_create","as":"wall","args":{"code":"A1","width":40,"height":50,"thickness":2,"position":[0,27,0]}},
+    {"name":"kap_part_create","as":"base","args":{"code":"B1","width":120,"height":100,"thickness":2,"rotation":[-90,0,0],"position":[0,1,0]}},
+    {"name":"kap_connector_create","as":"foot","args":{"partA":{"$ref":"wall"},"partB":{"$code":"B1"},"edgeIndex":0,"offset":20,"width":10,"depth":2,"clearance":0.2}},
+    {"name":"kap_step_create","args":{"name":"立板插到底座上","partIds":{"$ref":"foot.partIds"}}}
+  ]
+}
+```
+
+- 立板下边在 Y=2 mm，与底座上表面齐平。接头生成 10 × 2 mm 插舌、10.2 × 2.2 mm 槽和一条有效连接。`foot` 是接头 ID，还可以读取 `foot.jointId`、`foot.partA`、`foot.partB`、`foot.partIds`。按编号取零件必须唯一。别名只在本次事务内有效，进入下一层要用提交结果的 `idMap` 或重新查询。
+- 已有零件可用 `kap_scene_query` 配合 `includeEdges`、`includeJoints`、`selectedOnly`、`stockId` 筛选和查边，翻页带上 `expectedRevision`。用 `kap_connector_preview` 试配两片已存在的板。正交接头的 `offset` 从所选直边起点向终点量，省略取中点。也可用 `edgeCenter` 指定局部中心，两种方式二选一。已有插舌或斜面应走投影流程。
+- `kap_edit_stage` 和 `kap_batch` 也可以直接传 `dryRun:true`。试算校验几何、锁定、版本和引用，返回临时 ID，不触发提交钩子，不改变历史，不替代生产检查。默认阶段返回精简结果，批处理保留完整结果，均可用 `compact` 指定。
+- `kap_tool_search` 的 `stageable`、`batchable`、`acceptsAlias`、`outputRefs` 和 `lastOnly` 说明可组合性、命名输出和末条限制。设置板材和物理参数后可以在同层最后拼板。读操作、切换工程、导出、模拟和扩展命令独立调用。
+- 写入断线后用 `kap_stage_status {"projectId":"实际ID","requestId":"提交时使用的标识"}` 确认。每个打开的工程保留本会话最近 100 条带标识的成功提交回执。相同标识再次提交会被拒绝，撤销后也一样。`stale:true` 表示工程已有后续变化。替换、关闭工程或重启会清除回执，`found:false` 时先核对场景与历史，禁止盲目重发。
+
 ## 从空工程建立两片插接玩具
 
 AI 建模优先使用 **查询→完成一层→观察→继续下一层**，让每一步都成为真正可编辑、可撤销的工程状态。`kap_project_import_data` 用于载入已有完整工程；`kap_batch` 是一次提交的原子事务，把整套模型塞进一批会一次性出现。
@@ -53,7 +77,7 @@ AI 建模优先使用 **查询→完成一层→观察→继续下一层**，让
 
 `as` 为新建对象的 ID 起一个本次阶段内的别名，后面的参数可以用 `{"$ref":"floor"}` 或 `{"$ref":"floor.id"}` 引用；只允许引用前面已经创建的对象。回执 `idMap` 返回真实 ID，下一层使用这个 ID 和新的 `revision`。每层提交后界面选择本次变化的零件，并等待实际绘制；`presentation.status` 单独表示显示结果。若 `presentation` 失败但已经返回新版本，创建仍已提交，应检查视图而不是重复创建。
 
-失败只回滚当前层，之前的层保留；撤销一次也只撤销一层。阶段之间的连接仍使用 `kap_connector_create`，它会原子生成双方真实孔槽。生产结构未完成时不必每层调用完整生产门禁，可按需用 `kap_project_validate`、`kap_joint_check` 或 `kap_assembly_check` 检查局部问题。
+失败只回滚当前层，之前的层保留；撤销一次也只撤销一层。同一阶段内或阶段之间都可使用 `kap_connector_create`，它会原子生成双方真实孔槽。生产结构未完成时不必每层调用完整生产门禁，可按需用 `kap_project_validate`、`kap_joint_check` 或 `kap_assembly_check` 检查局部问题。
 
 `kap_module_transform` 接受模块 ID、世界平移增量 `translation`、世界旋转增量 `rotation` 和可选旋转中心 `pivot`，用于整体调整一层；默认绕该模块实际几何包围盒中心旋转，再平移。锁定成员会使整个操作失败，与模块外的连接会提示重新检查。`kap_view_focus {projectId,moduleId}` 或 `{projectId,partIds}` 聚焦用户当前镜头；省略两者聚焦全工程。需要 AI 查看图像时再明确调用 `kap_preview_image`。
 

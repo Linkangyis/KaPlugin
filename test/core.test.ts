@@ -821,6 +821,38 @@ test('projection tools share the project revision and guard stale geometry', asy
   assert.equal(engine.activeProject!.joints.length, 0);
 });
 
+test('stage transactions and standalone connector, settings and layout tools use the core entry', async () => {
+  const { engine, projectId } = await setup();
+  const first = {
+    name: 'kap_part_create',
+    args: { width: 40, height: 50, position: [0, 27, 0], thickness: 2 },
+  };
+  const second = {
+    name: 'kap_part_create',
+    args: { width: 120, height: 100, position: [0, 1, 0], rotation: [-90, 0, 0], thickness: 2 },
+  };
+  const request = { projectId, commands: [first, second] };
+  const preview = await call(engine, 'kap_stage_preview', request);
+  assert.equal(preview.committed, false);
+  await call(engine, 'kap_batch', { ...request, requestId: 'make-parts' });
+  assert.equal((await call(engine, 'kap_stage_status', { projectId, requestId: 'make-parts' })).found, true);
+  const [a, b] = engine.activeProject!.parts;
+  const args = { projectId, partA: a.id, partB: b.id, width: 10, depth: 2, edgeIndex: 0 };
+  assert.equal((await call(engine, 'kap_connector_preview', args)).valid, true);
+  const joint = await call(engine, 'kap_connector_create', args);
+  assert.equal(joint.summary.check.jointId, engine.activeProject!.joints[0].id);
+  await call(engine, 'kap_manufacturing_set', { projectId, changes: { fitClearance: 0.15 } });
+  await call(engine, 'kap_physics_settings_set', { projectId, changes: { durationSec: 0.5 } });
+  const { layout } = await call(engine, 'kap_layout_pack', { projectId });
+  await call(engine, 'kap_layout_set', {
+    projectId,
+    placements: layout.placements,
+    sheetCount: layout.sheetCount,
+    sheetStockIds: layout.sheetStockIds,
+  });
+  assert.equal(engine.activeProject!.layout!.sourceRevision, engine.activeProject!.revision);
+});
+
 test('every advertised legacy core tool has been executed; mechanics has a separate real-engine complete inventory suite', () => {
   const mechanical = new Set([...MECHANICS_TOOLS, ...G2_TOOLS].map((t) => t.name));
   const missing = DOMAIN_TOOLS.filter((tool) => !mechanical.has(tool.name) && !used.has(tool.name)).map(

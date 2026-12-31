@@ -39,9 +39,6 @@ export function planAssemblyVideo(
     throw new EditorError('INVALID_ARGUMENT', '视频poseMode须为assembly或mechanism');
   }
   const total = project.steps.reduce((sum, step) => sum + step.duration, 0);
-  if (poseMode === 'assembly' && (!project.steps.length || !Number.isFinite(total) || total <= 0)) {
-    throw new EditorError('VIDEO_NO_STEPS', '先添加有效的装配步骤，再导出装配视频');
-  }
   if (poseMode === 'assembly' && options.mechanismId !== undefined) {
     throw new EditorError('INVALID_ARGUMENT', 'mechanismId仅用于机构poseMode');
   }
@@ -94,6 +91,19 @@ export function planAssemblyVideo(
     options.mechanismDefaultTimeRangeSec === undefined
   ) {
     throw new EditorError('MECHANISM_VIDEO_DURATION_PENDING', '有限行程默认起点须先准备共享运行时');
+  }
+  // Validate the explicit request before reporting a missing assembly timeline.
+  // Mechanism video can use a signed time range.
+  if (poseMode === 'assembly') {
+    if (
+      options.endTime !== undefined &&
+      (!Number.isFinite(options.endTime) || options.endTime <= startTime)
+    ) {
+      throw new EditorError('INVALID_ARGUMENT', '装配视频的结束时间须大于开始时间');
+    }
+    if (!project.steps.length || !Number.isFinite(total) || total <= 0) {
+      throw new EditorError('VIDEO_NO_STEPS', '先添加有效的装配步骤，再导出装配视频');
+    }
   }
   if (endTime === undefined) {
     throw new EditorError(

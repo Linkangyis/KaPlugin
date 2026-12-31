@@ -1,5 +1,12 @@
 # 更新记录
 
+## [0.2.2](https://github.com/Linkangyis/KaPlugin/releases/tag/v0.2.2) · 2026-12-31
+
+- 统一 MCP 工具目录和事务入口。修复建板后同一阶段调用 `kap_connector_create` 报未知工具的问题。支持试算、提交回执、零件编号引用、连接查询及分步错误建议。
+- 修复多层水平素板反向接触、换层和大幅穿透。保持原来的运动判据和实体检查容差。相同的并发检查共用求解，修改判定阈值可复用运动记录。
+- 视频取消限定到本次任务，纹理导入和材质分配可一起撤销。
+- [版本说明](docs/releases/v0.2.2.md) · [分层编辑示例](docs/mcp-workflow.md) · [重力检查](docs/physics-check.md)
+
 ## [0.2.1](https://github.com/Linkangyis/KaPlugin/releases/tag/v0.2.1) · 2026-12-31
 
 - 新增 [CMYK 印刷导出](docs/cmyk-export.md) 的宿主支持。扩展通过官方目录独立安装，保留原 RGB，按板材追加双面 CMYK PDF 与 TIFF。

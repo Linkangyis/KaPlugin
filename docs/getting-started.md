@@ -8,9 +8,9 @@
 
 **升级提醒**　需要 CMYK 请安装 [CMYK 印刷导出](cmyk-export.md)。从 v0.2.0 起，CDR 刀线移到[独立扩展](cdr-export.md)。基础版可以直接导出 SVG、DXF、AI 及正反面印刷稿。需要 CDR 时，在交付前安装扩展并确认所需格式。
 
-1. 从 [v0.2.1 下载页](https://github.com/Linkangyis/KaPlugin/releases/tag/v0.2.1) 的 **Assets** 下载 `KaPluginEditor-v0.2.1-windows-x64.zip`。同名的 `.sha256` 文件用于核对下载，GitHub 的 **Source code** 供开发者构建。
+1. 从 [v0.2.2 下载页](https://github.com/Linkangyis/KaPlugin/releases/tag/v0.2.2) 的 **Assets** 下载 `KaPluginEditor-v0.2.2-windows-x64.zip`。同名的 `.sha256` 文件用于核对下载，GitHub 的 **Source code** 供开发者构建。
 2. 升级前先把正在编辑的工程保存为 `.kaproj`，退出旧版。将整个 ZIP 解压到新目录，保留 `static`、`WebView2Loader.dll` 和其他配套文件。
-3. 在解压目录运行 **KaPluginEditor.exe**，确认底栏显示 **v0.2.1**。若提示缺少 WebView2，请安装 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
+3. 在解压目录运行 **KaPluginEditor.exe**，确认底栏显示 **v0.2.2**。若提示缺少 WebView2，请安装 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 4. 按 **Ctrl+,** 检查工程与导出目录。旧工程保留自己的参数，新建空白工程使用「新工程默认值」。若换了安装位置，请同步更新快捷方式和 [MCP 客户端配置](mcp.md)，再重新连接。
 
 <details>
@@ -19,7 +19,7 @@
 把 ZIP 和同名的 `.sha256` 放到同一目录，在该目录打开 PowerShell 并运行以下命令。结果应为 `True`。若为 `False`，请重新下载这两个文件并核对版本号。
 
 ```powershell
-$file = 'KaPluginEditor-v0.2.1-windows-x64.zip'
+$file = 'KaPluginEditor-v0.2.2-windows-x64.zip'
 $expected = ((Get-Content -LiteralPath "$file.sha256" -Raw) -split '\s+')[0]
 (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -eq $expected
 ```

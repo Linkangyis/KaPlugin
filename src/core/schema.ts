@@ -1,5 +1,5 @@
 import Ajv from 'ajv';
-import { physicsSettingsSchema } from '../physics/schema';
+import { physicsSettingsSchema, physicsProperties } from '../physics/schema';
 import { mechanicsSchema } from '../mechanics/schema';
 import { MECHANICS_TOOLS } from '../mechanics/tools-schema';
 import { G2_TOOLS } from '../mechanics/g2-tools-schema';
@@ -374,7 +374,24 @@ function tool(
   });
 }
 tool('get_state', '读取工程、选择、视图与播放状态。', {}, [], true, false);
-tool('get_capabilities', '读取由当前命令实现生成的领域工具目录。', {}, [], true, false);
+export const discoveryFields = {
+  query: { type: 'string', maxLength: 256, description: '按工具名、用途或中英文关键词筛选，空格分隔。' },
+  names: { type: 'array', items: idSchema, uniqueItems: true, minItems: 1 },
+  stageable: bool,
+  batchable: bool,
+  readOnly: bool,
+  includeSchema: bool,
+  offset: { type: 'integer', minimum: 0 },
+  limit: { type: 'integer', minimum: 1 },
+};
+tool(
+  'get_capabilities',
+  '查询当前工具目录及事务能力。无参数保留完整 Schema，建议优先 kap_tool_search。',
+  discoveryFields,
+  [],
+  true,
+  false,
+);
 tool('project_create', '新建空白毫米工程并激活。', { name }, [], false, false);
 tool('project_list', '列出已打开工程。', {}, [], true, false);
 tool('project_get', '读取指定工程的完整数据。', {}, [], true);
@@ -540,7 +557,14 @@ for (const [entity, props] of Object.entries({
   camera: cameraProperties,
 })) {
   const required = entity === 'joint' ? ['partA', 'partB'] : [];
-  tool(`${entity}_create`, `创建${entity}并生成稳定ID。`, props, required);
+  tool(
+    `${entity}_create`,
+    entity === 'joint'
+      ? '记录两个零件间的已有连接或点胶，不修改几何。新开孔并生成插舌用 kap_connector_create。'
+      : `创建${entity}并生成稳定ID。`,
+    props,
+    required,
+  );
   const updateProps = { ...props };
   if (entity === 'module') {
     delete (updateProps as any).partIds;
@@ -699,13 +723,29 @@ const commandAlias: Schema = {
   pattern: '^[A-Za-z][A-Za-z0-9_-]{0,63}$',
   description: '为本条命令新建的对象 ID 命名，仅供后续命令引用；同一事务内不可重复。',
 };
+const requestId = {
+  ...idSchema,
+  pattern: '\\S',
+  description: '可选的工程内事务标识。断线后用 kap_stage_status 确认结果，不要盲目重放。',
+};
+const transactionOptions = {
+  requestId,
+  dryRun: {
+    type: 'boolean',
+    description: '只在草稿上计算，不提交，不触发编辑 Hook，试算 ID 不可用于正式请求。',
+  },
+  compact: { type: 'boolean', description: '精简回执。阶段默认精简，批处理默认保留各命令原始结果。' },
+};
 const commandSchema = objectSchema(
   {
-    name: idSchema,
+    name: {
+      ...idSchema,
+      description: '使用 kap_tool_search({stageable:true}) 查询可嵌入的工具。命令名保留 kap_ 前缀。',
+    },
     args: {
       type: 'object',
       description:
-        '领域命令参数。前序新对象使用仅含 $ref 的对象，例如 moduleId:{"$ref":"wallModule"}。除别名/.id 外，机构创建工具可引用其 outputRefs 中已注册的命名 ID 或 ID 数组；不支持任意对象路径、索引、前向引用或代码执行。',
+        '省略子命令 projectId 和 expectedRevision 即沿用外层。用 {"$ref":"wall"} 引用此前创建的对象，{"$ref":"joint.partA"} 取命名输出，{"$code":"P01"} 按唯一零件编号取 ID。不得引用未来命令或任意属性。',
     },
     as: commandAlias,
   },
@@ -714,17 +754,90 @@ const commandSchema = objectSchema(
 tool(
   'batch',
   '以单事务执行多条领域命令；任意失败完整回滚、成功后一次刷新。as 为本条新建对象设置别名，后续参数可使用 {"$ref":"别名"} 或 {"$ref":"别名.id"}。制作产品请按模块分次调用 kap_edit_stage，避免整个产品放入一次大批处理。',
-  { commands: { type: 'array', minItems: 1, maxItems: 1000, items: commandSchema } },
+  { ...transactionOptions, commands: { type: 'array', minItems: 1, maxItems: 1000, items: commandSchema } },
   ['commands'],
 );
 tool(
   'edit_stage',
-  '提交一个可见的建模阶段（如底座、墙体、屋顶），最多 50 条领域写操作。阶段内原子执行并形成一条撤销记录；成功返回后再创建下一层。必须传当前 expectedRevision；as / $ref 支持引用本阶段前序新建对象。返回精简 ID 映射与变化零件；不支持嵌套阶段、导入、生命周期、视图和文件操作。',
+  '一次提交一个建模阶段，按模块分层。最多 50 条，失败整体回滚，成功可一次撤销。支持同层建板、kap_connector_create、上色和最后拼板。通过 as、$ref、$code 引用对象。先用 kap_stage_preview 试算，用 requestId 查询提交回执。',
   {
+    ...transactionOptions,
     label: { ...name, pattern: '\\S' },
     commands: { type: 'array', minItems: 1, maxItems: 50, items: commandSchema },
   },
   ['expectedRevision', 'label', 'commands'],
+);
+tool(
+  'stage_preview',
+  '用与 kap_edit_stage 相同的几何、锁定、引用和版本校验试算整层，不修改工程、历史、选择或文件。当前 revision 可作正式提交的 expectedRevision。预览不运行扩展否决和生产门禁。',
+  {
+    label: { ...name, pattern: '\\S' },
+    expectedRevision: { type: 'integer', minimum: 0 },
+    commands: { type: 'array', minItems: 1, maxItems: 50, items: commandSchema },
+  },
+  ['commands'],
+  true,
+);
+tool(
+  'stage_status',
+  '用 requestId 查询本次会话当前工程中最近的阶段或批处理提交回执。found=false 仅表示没有记录。若 stale 请重新查询工程。',
+  { requestId },
+  ['requestId'],
+  true,
+);
+
+const connectorInput = {
+  partA: { ...idSchema, description: '插舌板 ID' },
+  partB: { ...idSchema, description: '承接板 ID，使用此板材的默认间隙' },
+  name,
+  edgeCenter: { ...vec2, description: 'A 局部 XY 插舌根部中心，单位 mm。与 edgeIndex 二选一。' },
+  edgeIndex: {
+    type: 'integer',
+    minimum: 0,
+    description: 'A 局部外轮廓边的序号，从 0 开始，按规范化逆时针顺序。',
+  },
+  offset: { ...num, description: '仅用于 edgeIndex，从边起点沿边量到插舌中心的毫米数。省略则居中。' },
+  angle: { ...num, description: 'A 局部 XY 插入方向，+X 为 0 度，+Y 为 90 度。可省略并按外法线推导。' },
+  width: positive,
+  depth: positive,
+  clearance: nonnegative,
+};
+const connectorRequired = ['partA', 'partB', 'width', 'depth'];
+tool(
+  'connector_create',
+  '两片正交板原子生成真实插舌、贯穿槽及连接。先按接触面定位，输入 edgeCenter 或 edgeIndex。可在阶段内用 as 绑定接头 ID。',
+  connectorInput,
+  connectorRequired,
+);
+tool(
+  'connector_preview',
+  '只读检查两片板间的正交插接。选边和参数与 kap_connector_create 一致，返回孔位、角度、截面与配合信息，接触偏差给出世界平移向量。',
+  { ...connectorInput, expectedRevision: { type: 'integer', minimum: 0 } },
+  connectorRequired,
+  true,
+);
+tool(
+  'manufacturing_set',
+  '设置默认或指定 stockId 的制造参数。显式 stockId（null 表示默认板）按板材更新，可设置 syncThickness，省略 stockId 保留只改默认参数的行为。模切刀缝必须为 0。',
+  { stockId: nullable(idSchema), syncThickness: bool, changes: manufacturingChangesSchema },
+  ['changes'],
+);
+tool(
+  'physics_settings_set',
+  '更新当前工程物理检查参数，单位为 mm、秒和度。实际检查需在提交后独立调用。',
+  { changes: objectSchema(physicsProperties, []) },
+  ['changes'],
+);
+tool('layout_pack', '按板材分别自动拼板，返回 sheetStockIds。放在批处理或阶段最后一条，使用本次全部修改。');
+tool(
+  'layout_set',
+  '手动拼板。多板材提供每张板的 sheetStockIds，板号从 0 开始，校验板材、边界和补偿间距。必须为阶段最后一条。',
+  {
+    placements: layoutSchema.properties.placements,
+    sheetCount: { type: 'integer', minimum: 1 },
+    sheetStockIds: layoutSchema.properties.sheetStockIds,
+  },
+  ['placements', 'sheetCount'],
 );
 tool('settings_update', '更新毫米工程设置。', { changes: objectSchema(settingsProperties, []) }, ['changes']);
 
@@ -831,12 +944,17 @@ const validators = new Map(DOMAIN_TOOLS.map((t) => [t.name, ajv.compile(t.inputS
 export function validateToolArguments(name: string, args: unknown) {
   const validate = validators.get(name);
   if (!validate) {
-    throw new EditorError('NOT_FOUND', `未知工具：${name}`);
+    throw new EditorError('NOT_FOUND', `未注册的领域命令 ${name}`, { name, kind: 'UNKNOWN_TOOL' });
   }
   if (!validate(args)) {
     throw new EditorError(
       'INVALID_ARGUMENT',
-      '工具参数不符合Schema',
+      (name === 'kap_physics_settings_set' ? '物理参数不合法' : name + ' 参数不符合 Schema') +
+        ' (' +
+        (validate.errors?.[0]?.instancePath || '/') +
+        ' ' +
+        (validate.errors?.[0]?.message ?? '') +
+        ')',
       validate.errors?.map((e) => ({ path: e.instancePath, message: e.message, params: e.params })),
     );
   }

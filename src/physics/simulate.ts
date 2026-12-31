@@ -2,7 +2,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { partQuaternion, localToWorld } from '../core/geometry';
 import type { Diagnostic, Vec3 } from '../core/types';
-import { convexPrisms } from './colliders';
+import { assessMovement, movementDiagnostics, type HistorySink } from './movement';
+import { sheetCollider } from './sheet-collider';
 import { glueGroups } from './glue-groups';
 import { checkFinalPhysicsContacts } from './contact-quality';
 export { convexPrisms } from './colliders';
@@ -14,7 +15,6 @@ import {
   type PhysicsReport,
   type PartMovement,
   type PhysicsProgress,
-  type ModuleMovement,
   type PhysicsFailureContext,
 } from './types';
 
@@ -25,7 +25,12 @@ const init = () => (initialization ??= RAPIER.init());
 const M = 1;
 const METRE = 1000;
 const SOLVER_SUBSTEPS = 4;
-const CONTACT_FREQUENCY_HZ = 240;
+const CONTACT_FREQUENCY_HZ = 1600;
+const ALLOWED_ERROR_MM = 0.001;
+// A tilted sheet needs the far support edge to enter the contact manifold early enough.
+const PREDICTION_MM = 0.2;
+const SOLVER_ITERATIONS = 12;
+const INTERNAL_ITERATIONS = 3;
 const fail = (code: string, message: string): never => {
   throw Object.assign(new Error(message), { code });
 };
@@ -33,17 +38,17 @@ function rotatePoint(
   point: Vec3,
   q: { x: number; y: number; z: number; w: number },
   t: { x: number; y: number; z: number },
+  out: Vec3 = [0, 0, 0],
 ): Vec3 {
   const [x, y, z] = point;
   const ix = q.w * x + q.y * z - q.z * y;
   const iy = q.w * y + q.z * x - q.x * z;
   const iz = q.w * z + q.x * y - q.y * x;
   const iw = -q.x * x - q.y * y - q.z * z;
-  return [
-    ix * q.w - iw * q.x - iy * q.z + iz * q.y + t.x,
-    iy * q.w - iw * q.y - iz * q.x + ix * q.z + t.y,
-    iz * q.w - iw * q.z - ix * q.y + iy * q.x + t.z,
-  ];
+  out[0] = ix * q.w - iw * q.x - iy * q.z + iz * q.y + t.x;
+  out[1] = iy * q.w - iw * q.y - iz * q.x + ix * q.z + t.y;
+  out[2] = iz * q.w - iw * q.z - ix * q.y + iy * q.x + t.z;
+  return out;
 }
 interface BodyRecord {
   part: PhysicsPart;
@@ -53,10 +58,12 @@ interface BodyRecord {
   local: Vec3[];
   initial: Vec3[];
   movement: PartMovement;
+  peaks?: number[];
 }
 export async function simulateGravity(
   input: PhysicsInput,
   onProgress: (p: PhysicsProgress) => void = () => {},
+  captureHistory?: HistorySink,
 ): Promise<PhysicsReport> {
   const start = performance.now();
   const s = input.settings;
@@ -71,6 +78,8 @@ export async function simulateGravity(
   const diagnostics: Diagnostic[] = [];
   let colliderCount = 0;
   let convexCellCount = 0;
+  let boxCount = 0;
+  let maxCoreInsetMm = 0;
   let primaryFailure: Error | undefined;
   let phase: PhysicsFailureContext['phase'] = 'building';
   let activePart: PhysicsPart | undefined;
@@ -78,12 +87,12 @@ export async function simulateGravity(
   try {
     const ip = world.integrationParameters;
     ip.dt = PHYSICS_STEP_SEC / SOLVER_SUBSTEPS;
-    ip.numSolverIterations = 12;
-    ip.numInternalPgsIterations = 2;
+    ip.numSolverIterations = SOLVER_ITERATIONS;
+    ip.numInternalPgsIterations = INTERNAL_ITERATIONS;
     ip.maxCcdSubsteps = 8;
     ip.lengthUnit = METRE;
-    ip.normalizedAllowedLinearError = 0.00001;
-    ip.normalizedPredictionDistance = 0.0002;
+    ip.normalizedAllowedLinearError = ALLOWED_ERROR_MM / METRE;
+    ip.normalizedPredictionDistance = PREDICTION_MM / METRE;
     ip.contact_natural_frequency = CONTACT_FREQUENCY_HZ;
     const bounds = new THREE.Box3();
     const partBounds = new Map<string, THREE.Box3>();
@@ -138,6 +147,7 @@ export async function simulateGravity(
         .setRestitution(0),
       ground,
     );
+    const movingBodies: { body: RAPIER.RigidBody; predicting: boolean }[] = [];
     const glued = glueGroups(input);
     const { fixedGlueCount, mechanicalLockCount, contactConnectionCount } = glued;
     diagnostics.push(...glued.diagnostics);
@@ -165,39 +175,14 @@ export async function simulateGravity(
           (p.position[2] - center.z) * M,
         ];
         const offset = { x: partOffset[0], y: partOffset[1], z: partOffset[2] };
-        const shapes = convexPrisms(p, M);
-        // One spatially indexed compound per sheet, not thousands of independent
-        // broad-phase entries. Keep every exact convex cell, including slot/hole walls.
-        const cells = shapes.map((vertices) => {
-          const desc = RAPIER.ColliderDesc.convexHull(vertices);
-          if (!desc) {
-            fail('PHYSICS_COLLIDER_ERROR', `${p.code} 无法生成有厚度碰撞体`);
-          }
-          return desc!.shape;
-        });
-        if (!cells.length) {
-          fail('PHYSICS_COLLIDER_ERROR', `${p.code} 没有可模拟的实体区域`);
-        }
-        const desc =
-          cells.length === 1
-            ? new RAPIER.ColliderDesc(cells[0])
-            : RAPIER.ColliderDesc.compound(
-                cells,
-                cells.map(() => ({ x: 0, y: 0, z: 0 })),
-                cells.map(() => ({ x: 0, y: 0, z: 0, w: 1 })),
-              );
-        world.createCollider(
-          desc
-            .setTranslation(...partOffset)
-            .setRotation(q)
-            .setDensity(s.densityKgM3 / METRE ** 3)
-            .setFriction(s.friction)
-            .setRestitution(0)
-            .setContactSkin(0),
-          body,
-        );
+        const shape = sheetCollider(p, q, partOffset, s.densityKgM3 / METRE ** 3);
+        world.createCollider(shape.desc.setFriction(s.friction).setRestitution(0), body);
         colliderCount++;
-        convexCellCount += cells.length;
+        if (shape.box) {
+          boxCount++;
+        }
+        maxCoreInsetMm = Math.max(maxCoreInsetMm, shape.insetMm);
+        convexCellCount += shape.cellCount;
         const local = p.outline.flatMap(([x, y]) =>
           [-p.thickness / 2, p.thickness / 2].map((z) => rotatePoint([x * M, y * M, z * M], q, offset)),
         );
@@ -229,17 +214,39 @@ export async function simulateGravity(
           elapsedMs: performance.now() - start,
         });
       }
+      movingBodies.push({ body, predicting: false });
       body.recomputeMassPropertiesFromColliders();
       if (!(body.mass() > 0) || !Number.isFinite(body.mass())) {
         fail('PHYSICS_MASS_ERROR', '刚体质量无效，请核对轮廓和板厚');
       }
     }
     const steps = Math.ceil(s.durationSec / PHYSICS_STEP_SEC);
+    // A full history is optional. Exceeding its memory budget disables reuse only,
+    // never integration or reporting. Drop every partial row together.
+    let retain = !!captureHistory;
+    let peakCount = 0;
     phase = 'simulating';
+    const point: Vec3 = [0, 0, 0];
     activePart = undefined;
     for (let step = 1; step <= steps; step++) {
       activeStep = step;
       for (let substep = 1; substep <= SOLVER_SUBSTEPS; substep++) {
+        // On a fall the board can travel farther than the normal contact
+        // prediction band in one integration tick. Predict that distance along
+        // the velocity, keeping hard CCD, the same timestep and all contacts.
+        const dt = PHYSICS_STEP_SEC / SOLVER_SUBSTEPS;
+        const gravityTravel = 9.81 * METRE * dt * dt;
+        for (const item of movingBodies) {
+          const v = item.body.linvel();
+          const travel = dt * Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) + gravityTravel;
+          if (travel > PREDICTION_MM) {
+            item.body.setSoftCcdPrediction(travel);
+            item.predicting = true;
+          } else if (item.predicting) {
+            item.body.setSoftCcdPrediction(0);
+            item.predicting = false;
+          }
+        }
         world.step();
         for (const r of records) {
           const t = r.body.translation();
@@ -247,20 +254,41 @@ export async function simulateGravity(
           if (![t.x, t.y, t.z, q.x, q.y, q.z, q.w].every(Number.isFinite)) {
             fail('PHYSICS_NUMERICAL_ERROR', `${r.part.code} 的模拟产生无效数值`);
           }
-          let displacement = 0;
+          // Compare squared lengths; keep the peak over every vertex at every
+          // substep without allocating a temporary array for each point.
+          let maxSquared = 0;
           let drop = 0;
           for (let i = 0; i < r.local.length; i++) {
-            const now = rotatePoint(r.local[i], q, t);
+            const now = rotatePoint(r.local[i], q, t, point);
             const old = r.initial[i];
-            displacement = Math.max(
-              displacement,
-              Math.hypot(now[0] - old[0], now[1] - old[1], now[2] - old[2]) / M,
-            );
-            drop = Math.max(drop, (old[1] - now[1]) / M);
+            const dx = now[0] - old[0];
+            const dy = now[1] - old[1];
+            const dz = now[2] - old[2];
+            maxSquared = Math.max(maxSquared, dx * dx + dy * dy + dz * dz);
+            drop = Math.max(drop, -dy / M);
           }
+          const displacement = Math.sqrt(maxSquared) / M;
           const dot = Math.min(1, Math.abs(q.w) / Math.hypot(q.x, q.y, q.z, q.w));
           const angle = (2 * Math.acos(dot) * 180) / Math.PI;
           const m = r.movement;
+          if (
+            retain &&
+            (displacement > m.maxDisplacementMm || drop > m.maxDropMm || angle > m.maxRotationDeg)
+          ) {
+            if (++peakCount > 262144) {
+              retain = false;
+              for (const item of records) {
+                delete item.peaks;
+              }
+            } else {
+              (r.peaks ??= []).push(
+                (step - 1 + substep / SOLVER_SUBSTEPS) * PHYSICS_STEP_SEC,
+                displacement,
+                drop,
+                angle,
+              );
+            }
+          }
           m.maxDisplacementMm = Math.max(m.maxDisplacementMm, displacement);
           m.maxDropMm = Math.max(m.maxDropMm, drop);
           m.maxRotationDeg = Math.max(m.maxRotationDeg, angle);
@@ -291,50 +319,9 @@ export async function simulateGravity(
         });
       }
     }
-    for (const r of records) {
-      const m = r.movement;
-      const prefix = m.motionKind === 'rigid-assembly' ? '随胶接整体' : '';
-      if (m.maxDisplacementMm > s.displacementThresholdMm) {
-        m.reasons.push(prefix + '大幅位移');
-      }
-      if (m.maxDropMm > s.dropThresholdMm) {
-        m.reasons.push(prefix + '掉落');
-      }
-      if (m.maxRotationDeg > s.rotationThresholdDeg) {
-        m.reasons.push(prefix + '转动/倾倒');
-      }
-      m.failed = m.reasons.length > 0;
-    }
-    const groups = new Map<string, ModuleMovement>();
-    for (const r of records) {
-      const m = r.movement;
-      const key = m.moduleId || '__unassigned__';
-      let group = groups.get(key);
-      if (!group) {
-        group = {
-          moduleId: m.moduleId,
-          moduleName: m.moduleName,
-          partCount: 0,
-          movedPartIds: [],
-          maxDisplacementMm: 0,
-          maxDropMm: 0,
-          maxRotationDeg: 0,
-          failed: false,
-        };
-        groups.set(key, group);
-      }
-      group.partCount++;
-      group.maxDisplacementMm = Math.max(group.maxDisplacementMm, m.maxDisplacementMm);
-      group.maxDropMm = Math.max(group.maxDropMm, m.maxDropMm);
-      group.maxRotationDeg = Math.max(group.maxRotationDeg, m.maxRotationDeg);
-      if (m.failed) {
-        group.failed = true;
-        group.movedPartIds.push(m.partId);
-      }
-    }
-    const parts = records.map((r) => r.movement).sort((a, b) => b.maxDisplacementMm - a.maxDisplacementMm);
-    const modules = [...groups.values()].sort((a, b) => b.maxDisplacementMm - a.maxDisplacementMm);
-    const moved = parts.filter((p) => p.failed);
+    const unsorted = records.map((r) => r.movement);
+    const modules = assessMovement(unsorted, s);
+    const parts = unsorted.sort((a, b) => b.maxDisplacementMm - a.maxDisplacementMm);
     onProgress({
       phase: 'validating',
       ratio: 0.95,
@@ -344,7 +331,6 @@ export async function simulateGravity(
     });
     const contactQuality = checkFinalPhysicsContacts(input, parts);
     const reliable = contactQuality.status === 'passed';
-    const passed = reliable && moved.length === 0;
     const mechanicalParts = new Set(
       input.joints.filter((j) => j.type !== 'glue').flatMap((j) => [j.partA, j.partB]),
     );
@@ -372,34 +358,13 @@ export async function simulateGravity(
           failed: members.some((p) => p.failed),
         };
       });
-    for (const assembly of assemblies.filter((a) => reliable && a.failed)) {
-      diagnostics.push({
-        severity: 'error',
-        code: 'PHYSICS_ASSEMBLY_MOVED',
-        message: `胶接总装（${assembly.partCodes.join('、')}）整体移动：下落 ${assembly.maxDropMm.toFixed(2)} mm；内部相对姿态保持固定，应检查总装承托，不能将这些片件分别解释为脱胶。`,
+    if (reliable && retain && captureHistory) {
+      captureHistory({
+        rows: records.map((r) => ({ id: r.movement.partId, peaks: new Float64Array(r.peaks ?? []) })),
+        initialDiagnostics: [...diagnostics],
       });
     }
-    diagnostics.push(...contactQuality.diagnostics);
-    diagnostics.push({
-      severity: passed ? 'info' : 'error',
-      code: !reliable ? 'PHYSICS_CONTACT_QUALITY_ERROR' : passed ? 'PHYSICS_PASSED' : 'PHYSICS_FAILED',
-      message: !reliable
-        ? '模拟末态存在超出数值容差的穿模或接触检查未完成，本次位移结果不能直接解释为实物松脱。'
-        : passed
-          ? `物理模拟通过：${parts.length} 片在 ${s.durationSec} 秒重力模拟中均未超过阈值。`
-          : `物理模拟不通过：${moved.length} 片、${modules.filter((m) => m.failed).length} 组存在掉落或大幅移动。`,
-    });
-    for (const group of modules.filter((m) => reliable && m.failed)) {
-      diagnostics.push({
-        severity: 'error',
-        code: 'PHYSICS_MODULE_MOVED',
-        moduleId: group.moduleId || undefined,
-        message: `${group.moduleName}：最大位移 ${group.maxDisplacementMm.toFixed(2)} mm，下落 ${group.maxDropMm.toFixed(2)} mm；异常零件 ${parts
-          .filter((p) => group.movedPartIds.includes(p.partId))
-          .map((p) => `${p.code} ${p.name}`)
-          .join('、')}。`,
-      });
-    }
+    const passed = movementDiagnostics(diagnostics, parts, modules, assemblies, contactQuality, s);
     return {
       engine: 'Rapier 3D',
       engineVersion: RAPIER.version(),
@@ -425,7 +390,12 @@ export async function simulateGravity(
         integrationSteps: steps * SOLVER_SUBSTEPS,
         substeps: SOLVER_SUBSTEPS,
         contactFrequencyHz: CONTACT_FREQUENCY_HZ,
-        allowedLinearErrorMm: 0.01,
+        allowedLinearErrorMm: ALLOWED_ERROR_MM,
+        predictionDistanceMm: PREDICTION_MM,
+        solverIterations: SOLVER_ITERATIONS,
+        internalIterations: INTERNAL_ITERATIONS,
+        boxCount,
+        maxCoreInsetMm,
       },
       ...(!reliable
         ? {

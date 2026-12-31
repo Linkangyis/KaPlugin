@@ -1,6 +1,7 @@
 import { escapeHtml as esc } from '../ui/fields';
 import './texture-panel.css';
 import { pickInput } from '../bridge/application-paths';
+import { EditorError } from '../core/types';
 import type { Material, Part, Project, TextureFilters, TextureLayer, Vec2 } from '../core/types';
 import { createPrintCanvas } from '../io/render-exports';
 import { fileDataUrl } from '../io/project';
@@ -148,6 +149,7 @@ export async function applyTextureFileToPart(
   file: File,
   side: Side,
   execute: TexturePanelOptions['execute'],
+  expectedRevision?: number,
 ) {
   if (file.size > 20 * 1024 * 1024) {
     throw new Error('图片不能超过20MB');
@@ -171,24 +173,55 @@ export async function applyTextureFileToPart(
   if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 64_000_000) {
     throw new Error('图像像素过大，请缩小到6400万像素以内');
   }
-  const before = await currentPartMaterial(projectId, partId, execute);
-  const asset = await execute('kap_asset_create', {
+  const { project, part, material } = await currentPartMaterial(projectId, partId, execute);
+  if (expectedRevision !== undefined && expectedRevision !== project.revision) {
+    throw new EditorError('REVISION_CONFLICT', '导入期间工程已改变', {
+      expectedRevision,
+      actualRevision: project.revision,
+    });
+  }
+  const back = sourceBack(part, side);
+  const legacy = readTexturePlacement(material, true);
+  const asset = { $ref: 'image' };
+  const changes = back
+    ? { backTextureAssetId: asset }
+    : {
+        textureAssetId: asset,
+        backTextureScale: legacy.scale,
+        backTextureOffset: legacy.offset,
+        backTextureRotation: legacy.rotation,
+      };
+  const commands: Record<string, unknown>[] = [
+    { name: 'kap_asset_create', as: 'image', args: { name: file.name.slice(0, 256), mime, dataUrl } },
+  ];
+  const shared = project.parts.some((p) => p.id !== partId && p.materialId === material.id);
+  if (shared) {
+    const { id: _id, ...copy } = material;
+    commands.push(
+      {
+        name: 'kap_material_create',
+        as: 'surface',
+        args: { ...copy, name: (part.code + ' · ' + material.name).slice(0, 256), ...changes },
+      },
+      { name: 'kap_material_assign', args: { partIds: [partId], materialId: { $ref: 'surface' } } },
+    );
+  } else {
+    commands.push({ name: 'kap_material_update', args: { materialId: material.id, changes } });
+  }
+  const result = await execute('kap_batch', {
     projectId,
-    expectedRevision: before.project.revision,
-    name: file.name.slice(0, 256),
-    mime,
-    dataUrl,
+    expectedRevision: project.revision,
+    commands,
+    compact: true,
   });
-  const latest = await currentPartMaterial(projectId, partId, execute);
-  const back = sourceBack(latest.part, side);
-  const materialId = await applyPartMaterial(
+  return {
     projectId,
     partId,
-    { [back ? 'backTextureAssetId' : 'textureAssetId']: asset.id },
-    back,
-    execute,
-  );
-  return { projectId, partId, assetId: asset.id as string, materialId, side };
+    assetId: result.idMap.image as string,
+    materialId: result.idMap.surface ?? material.id,
+    side,
+    revision: result.revision,
+  };
 }
 
 /** Uses exactly the production artwork generator, then clips its physical face. */

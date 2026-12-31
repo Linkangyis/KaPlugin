@@ -175,11 +175,29 @@ test(
             failures.push({ args, code: error.code });
           }
         }
-        const job = beginExportProgress(engine.getProject(projectId), '导出装配视频', { cancellable: true });
-        const first = await service.execute('kap_export_video_cancel', { projectId });
-        const second = await service.execute('kap_export_video_cancel', { projectId });
-        const aborted = job.signal.aborted;
-        job.finish();
+        // A same-project progress card is not a video job. Check cancellation
+        // against a real job ID with a second cancellable export still active.
+        const other = beginExportProgress(engine.getProject(projectId), '生产检查', { cancellable: true });
+        const part = await service.execute('kap_part_create', { projectId });
+        await service.execute('kap_step_create', { projectId, partIds: [part.id], duration: 1 });
+        const sourceRevision = engine.getProject(projectId).revision;
+        const job = await service.execute('kap_export_video', { projectId, background: true });
+        let missingId = '';
+        try {
+          await service.execute('kap_export_video_cancel', { projectId, jobId: 'missing' });
+        } catch (error: any) {
+          missingId = error.code;
+        }
+        const first = await service.execute('kap_export_video_cancel', { projectId, jobId: job.jobId });
+        const second = await service.execute('kap_export_video_cancel', { projectId, jobId: job.jobId });
+        let status;
+        do {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          status = await service.execute('kap_export_video_status', { projectId, jobId: job.jobId });
+        } while (status.status === 'running' || status.status === 'writing');
+        const aborted = status.status === 'cancelled';
+        const otherAborted = other.signal.aborted;
+        other.finish();
         const idle = await service.execute('kap_export_video_cancel', { projectId });
         await service.execute('kap_project_create', { name: '其他工程' });
         let inactiveCode = '';
@@ -194,7 +212,9 @@ test(
           second,
           idle,
           aborted,
-          revision,
+          otherAborted,
+          missingId,
+          revision: sourceRevision,
           currentRevision: engine.getProject(projectId).revision,
           inactiveCode,
           tools: service.catalog
@@ -211,6 +231,8 @@ test(
       assert.equal(result.second.cancelled, 0);
       assert.equal(result.idle.cancelled, 0);
       assert.equal(result.aborted, true);
+      assert.equal(result.otherAborted, false);
+      assert.equal(result.missingId, 'NOT_FOUND');
       assert.equal(result.currentRevision, result.revision);
       assert.deepEqual(result.tools, [
         'kap_export_video',
@@ -291,8 +313,7 @@ test(
           busy = error.code;
         }
         let complete = await service.execute('kap_export_video_status', { projectId, jobId: first.jobId });
-        const deadline = performance.now() + 20000;
-        while (['running', 'writing'].includes(complete.status) && performance.now() < deadline) {
+        while (['running', 'writing'].includes(complete.status)) {
           await new Promise((resolve) => setTimeout(resolve, 30));
           complete = await service.execute('kap_export_video_status', { projectId, jobId: first.jobId });
         }
@@ -319,7 +340,7 @@ test(
           projectId,
           jobId: second.jobId,
         });
-        while (['running', 'writing'].includes(cancellation.status) && performance.now() < deadline) {
+        while (['running', 'writing'].includes(cancellation.status)) {
           await new Promise((resolve) => setTimeout(resolve, 10));
           cancellation = await service.execute('kap_export_video_status', { projectId, jobId: second.jobId });
         }

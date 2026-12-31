@@ -7,17 +7,35 @@ export interface CommandCreatorDefinition {
 export type CommandCreatorRegistry = Readonly<Record<string, CommandCreatorDefinition>>;
 type ReferenceOutput = string | string[];
 type CommandResult = Record<string, unknown>;
-const legacyCreator =
-  /^kap_(?:folder_create|(part|module|joint|material|asset|step|camera|stock)_(create|duplicate)|texture_layer_(add|duplicate))$/;
+export const BASE_CREATORS: CommandCreatorRegistry = Object.fromEntries(
+  [
+    'folder_create',
+    'part_create',
+    'part_duplicate',
+    'module_create',
+    'module_duplicate',
+    'joint_create',
+    'material_create',
+    'asset_create',
+    'step_create',
+    'camera_create',
+    'stock_create',
+    'texture_layer_add',
+    'texture_layer_duplicate',
+  ].map((name) => ['kap_' + name, { primary: 'id' as const, outputs: [] }]),
+);
 
 /** Stage-only named outputs. No object paths, indexing, forward references or evaluation. */
 export class StageCommandReferences {
   private primary = new Map<string, string>();
   private outputs = new Map<string, Map<string, ReferenceOutput>>();
-  constructor(private readonly creators: CommandCreatorRegistry = {}) {}
+  constructor(
+    private readonly creators: CommandCreatorRegistry = {},
+    private readonly parts?: () => readonly { code: string; id: string }[],
+  ) {}
 
   canBind(commandName: string) {
-    return legacyCreator.test(commandName) || Object.hasOwn(this.creators, commandName);
+    return Object.hasOwn(BASE_CREATORS, commandName) || Object.hasOwn(this.creators, commandName);
   }
   has(alias: string) {
     return this.primary.has(alias);
@@ -78,6 +96,24 @@ export class StageCommandReferences {
       return value.map((item, index) => this.resolve(item, `${path}[${index}]`));
     }
     if (value && typeof value === 'object') {
+      if (Object.hasOwn(value, '$code')) {
+        const code = (value as { $code: unknown }).$code;
+        if (Object.keys(value).length !== 1 || typeof code !== 'string' || !code.trim()) {
+          throw new EditorError('INVALID_ARGUMENT', '零件编号引用只能包含一个非空 $code', { path });
+        }
+        const matches = (this.parts?.() ?? []).filter((part) => part.code === code);
+        if (!matches.length) {
+          throw new EditorError('NOT_FOUND', '找不到零件编号 ' + code, { path, code });
+        }
+        if (matches.length !== 1) {
+          throw new EditorError('AMBIGUOUS_CODE', '零件编号不唯一，请使用稳定 ID 或别名', {
+            path,
+            code,
+            candidates: matches.map((p) => p.id),
+          });
+        }
+        return matches[0].id;
+      }
       if (Object.hasOwn(value, '$ref')) {
         const reference = (value as { $ref?: unknown }).$ref;
         if (
@@ -94,7 +130,11 @@ export class StageCommandReferences {
         const [alias, output = 'id'] = reference.split('.');
         const named = this.outputs.get(alias);
         if (!named) {
-          throw new EditorError('INVALID_ARGUMENT', '引用别名不存在或尚未创建', { path, alias });
+          throw new EditorError('INVALID_ARGUMENT', '引用别名不存在或尚未创建', {
+            path,
+            alias,
+            availableAliases: [...this.primary.keys()],
+          });
         }
         const resolved = named.get(output);
         if (resolved === undefined) {
@@ -102,6 +142,7 @@ export class StageCommandReferences {
             path,
             alias,
             output,
+            availableOutputs: [...named.keys()],
           });
         }
         return Array.isArray(resolved) ? [...resolved] : resolved;

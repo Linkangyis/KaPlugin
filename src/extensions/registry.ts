@@ -1,5 +1,6 @@
 import { createRuntime } from './runtime';
 import Ajv from 'ajv';
+import { extensionDefinition } from '../mcp/catalog';
 import { beginExportProgress } from '../io/export-progress';
 import satisfies from 'semver/functions/satisfies';
 import type { EditorEngine } from '../core/engine';
@@ -442,12 +443,12 @@ export class Registry {
     for (const entry of this.entries('mcp')) {
       const { item, ext } = entry;
       const name = mcpName(ext.id, item.id!);
-      const definition: ToolDefinition = {
+      const definition: ToolDefinition = extensionDefinition({
         name,
         description: item.description || item.title || name,
         inputSchema: item.inputSchema!,
         annotations: { readOnlyHint: !!item.readOnly, openWorldHint: false },
-      };
+      });
       this.cachedTools.set(name, { entry, definition, validate: ajv.compile(item.inputSchema!) });
     }
     this.generation++;

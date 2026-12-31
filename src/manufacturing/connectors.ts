@@ -11,6 +11,8 @@ import {
   signedArea,
   worldToLocal,
 } from '../core/geometry';
+import { partEdges } from '../core/part-edges';
+import { getPartManufacturing } from './stocks';
 import { assertValidProject } from '../core/validation';
 
 /** A straight-edge, orthogonal tab/closed-slot connector. Angles are degrees in A's local XY plane. */
@@ -88,6 +90,94 @@ function requiredPart(project: Project, id: string): Part {
  * No automatic part movement, arbitrary constraint solver, kerf compensation, or structural-strength claim.
  */
 export function createConnectorCommands(project: Project, args: ConnectorArgs): ConnectorPlan {
+  return planConnector(project, args, true);
+}
+
+/** The transaction validates its entire draft once, immediately before committing. */
+export function planOnDraft(project: Project, input: Record<string, any>, validateAll = false) {
+  const a = requiredPart(project, input.partA);
+  const b = requiredPart(project, input.partB);
+  if (
+    (input.edgeCenter === undefined) === (input.edgeIndex === undefined) ||
+    (input.offset !== undefined && input.edgeIndex === undefined)
+  ) {
+    throw new EditorError(
+      'INVALID_ARGUMENT',
+      'edgeCenter 和 edgeIndex 必须二选一。offset 只用于 edgeIndex。',
+    );
+  }
+  let edgeCenter: Vec2 = input.edgeCenter;
+  let angle: number = input.angle;
+  if (input.edgeIndex !== undefined || input.angle === undefined) {
+    const edges = partEdges(a);
+    const candidates =
+      input.edgeIndex === undefined
+        ? edges.filter((edge) => {
+            const dx = edgeCenter[0] - edge.start[0];
+            const dy = edgeCenter[1] - edge.start[1];
+            const [nx, ny] = edge.direction;
+            const along = dy * nx - dx * ny;
+            return (
+              Math.abs(dx * nx + dy * ny) <= LENGTH_TOL &&
+              along >= input.width / 2 - LENGTH_TOL &&
+              along <= edge.length - input.width / 2 + LENGTH_TOL
+            );
+          })
+        : edges.filter((e) => e.edgeIndex === input.edgeIndex);
+    if (candidates.length !== 1) {
+      throw new EditorError(
+        'CONNECTOR_EDGE',
+        '没有唯一可用直边，请用 kap_scene_query 的 includeEdges 查询边序号或指定插舌中心。',
+        {
+          partId: a.id,
+          edgeIndex: input.edgeIndex,
+          edgeCount: edges.length,
+          candidates: candidates.map((e) => e.edgeIndex),
+        },
+      );
+    }
+    const edge = candidates[0];
+    if (input.edgeIndex !== undefined) {
+      const offset = input.offset ?? edge.length / 2;
+      if (offset < input.width / 2 - LENGTH_TOL || offset > edge.length - input.width / 2 + LENGTH_TOL) {
+        throw new EditorError('CONNECTOR_EDGE', '插舌超出所选边。缩小宽度或调整从起点量起的偏移。', {
+          partId: a.id,
+          edgeIndex: edge.edgeIndex,
+          length: edge.length,
+          offset,
+          width: input.width,
+        });
+      }
+      edgeCenter = [edge.start[0] - edge.direction[1] * offset, edge.start[1] + edge.direction[0] * offset];
+      if (
+        input.angle !== undefined &&
+        Math.cos(((input.angle - edge.angle) * Math.PI) / 180) < Math.cos(ANGLE_TOL_RADIANS)
+      ) {
+        throw new EditorError('CONNECTOR_EDGE', '角度与所选边的外法线不一致', {
+          expectedAngle: edge.angle,
+          edgeIndex: edge.edgeIndex,
+        });
+      }
+    }
+    angle = input.angle ?? edge.angle;
+  }
+  const proposal = planConnector(
+    project,
+    {
+      partA: a.id,
+      partB: b.id,
+      name: input.name,
+      edgeCenter,
+      width: input.width,
+      depth: input.depth,
+      angle,
+      clearance: input.clearance ?? getPartManufacturing(project, b).fitClearance,
+    },
+    validateAll,
+  );
+  return { ...proposal, edgeCenter, angle };
+}
+function planConnector(project: Project, args: ConnectorArgs, validateAll: boolean): ConnectorPlan {
   if (
     !args ||
     typeof args.partA !== 'string' ||
@@ -289,36 +379,37 @@ export function createConnectorCommands(project: Project, args: ConnectorArgs): 
     notes: '沿直边创建的正交插舌/闭槽；间隙为总间隙，生产前请试插校准。',
     tab: { width: args.width, depth: args.depth, direction: attachment.direction },
   };
-  const preview = structuredClone(project);
-  Object.assign(
-    preview.parts.find((p) => p.id === a.id)!,
-    updatedA,
-  );
-  Object.assign(
-    preview.parts.find((p) => p.id === b.id)!,
-    updatedB,
-  );
-  let previewId = 'joint_connector_preview';
-  const ids = new Set([
-    preview.id,
+  // Share untouched parts and artwork. A new connector has no projection link.
+  const occupied = new Set([
+    project.id,
     ...[
-      preview.parts,
-      preview.modules,
-      preview.joints,
-      preview.materials,
-      preview.assets,
-      preview.steps,
-      preview.cameras,
+      project.parts,
+      project.modules,
+      project.joints,
+      project.materials,
+      project.assets,
+      project.steps,
+      project.cameras,
+      project.folders ?? [],
+      project.projections ?? [],
+      project.stocks ?? [],
     ]
       .flat()
       .map((item) => item.id),
   ]);
-  while (ids.has(previewId)) {
+  let previewId = 'joint_connector_preview';
+  while (occupied.has(previewId)) {
     previewId += '_';
   }
   const previewJoint: Joint = { id: previewId, ...jointArgs };
-  preview.joints.push(previewJoint);
-  assertValidProject(preview);
+  const preview = {
+    ...project,
+    parts: project.parts.map((p) => (p === a ? { ...p, ...updatedA } : p === b ? { ...p, ...updatedB } : p)),
+    joints: [...project.joints, previewJoint],
+  };
+  if (validateAll) {
+    assertValidProject(preview);
+  }
   const check = jointCheck(preview, previewJoint);
   if (!check.aligned) {
     return fail('CONNECTOR_ALIGNMENT', '计算后的插接未通过完整截面检查，未生成修改命令', check);

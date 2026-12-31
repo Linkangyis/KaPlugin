@@ -538,9 +538,12 @@ function execute(
         playbackClock?.reset();
         $('action-status').textContent = '正在处理…';
       }
+      const previewOnly =
+        name === 'kap_stage_preview' ||
+        ((name === 'kap_batch' || name === 'kap_edit_stage') && captured.dryRun === true);
       const beforeRevision = state.projects.find((p) => p.id === captured.projectId)?.revision;
       if (name === 'kap_edit_stage') {
-        $('action-status').textContent = '正在制作 · ' + captured.label;
+        $('action-status').textContent = (previewOnly ? '正在试算 · ' : '正在制作 · ') + captured.label;
       }
       const eventName =
         (
@@ -558,6 +561,7 @@ function execute(
           : '');
       const event = { command: name, projectId: captured.projectId, revision: beforeRevision, source };
       const observe =
+        !previewOnly &&
         extensions.installed.size > 0 &&
         logged &&
         !name.startsWith('kap_ext') &&
@@ -594,6 +598,7 @@ function execute(
       const changed = typeof result?.revision === 'number' && result.revision !== beforeRevision;
       if (
         source === 'mcp' &&
+        !previewOnly &&
         !service.catalog.find((tool) => tool.name === name)?.annotations?.readOnlyHint &&
         current &&
         current.id === result?.projectId &&
@@ -603,7 +608,7 @@ function execute(
           const stageIds: string[] | undefined =
             name === 'kap_edit_stage'
               ? result.changedPartIds || result.createdPartIds
-              : name === 'kap_module_transform'
+              : name === 'kap_module_transform' || name === 'kap_connector_create'
                 ? result.changedPartIds
                 : name === 'kap_part_create'
                   ? [result.id]
@@ -634,8 +639,9 @@ function execute(
           };
         }
       }
-      $('action-status').textContent =
-        name === 'kap_edit_stage'
+      $('action-status').textContent = previewOnly
+        ? '试算通过 · 未提交'
+        : name === 'kap_edit_stage'
           ? '已完成阶段 · ' + captured.label
           : source === 'mcp'
             ? 'AI 操作已完成'
@@ -646,10 +652,12 @@ function execute(
           event: 'completed',
           context: {
             ...logContext,
-            projectId: current?.id || logContext.projectId,
-            revision: current?.revision,
-            partCount: current?.parts.length,
-            assetCount: current?.assets.length,
+            projectId: result?.projectId ?? logContext.projectId,
+            revision: result?.revision ?? state.projects.find((p) => p.id === logContext.projectId)?.revision,
+            partCount: state.projects.find((p) => p.id === (result?.projectId ?? logContext.projectId))?.parts
+              .length,
+            assetCount: state.projects.find((p) => p.id === (result?.projectId ?? logContext.projectId))
+              ?.assets.length,
             durationMs: performance.now() - started,
             success: true,
           },
@@ -657,7 +665,7 @@ function execute(
       }
       return source === 'mcp' ? summarizeMcpResult(result) : result;
     } catch (error: any) {
-      if (logged && !name.startsWith('kap_ext')) {
+      if (logged && !name.startsWith('kap_ext') && name !== 'kap_stage_preview' && !captured.dryRun) {
         void extensions.emit('onDidFailCommand', {
           command: name,
           source,

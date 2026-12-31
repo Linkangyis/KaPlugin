@@ -1,16 +1,15 @@
 import { projectionExample } from '../projection/example';
-import Ajv from 'ajv';
+import { toolCatalog, validateCall, toolPolicy, discoverTools } from '../mcp/catalog';
+import { APP_VERSION, BUILD_ID } from '../build-info';
 import { pref, guideOptions, seedBlankProject, startupView } from '../editor/preferences';
-import { registry, tools as extTools } from '../extensions/registry';
+import { registry } from '../extensions/registry';
 import type { EditorEngine } from '../core/engine';
-import { DOMAIN_TOOLS } from '../core/schema';
 import { EditorError, type Project, type CameraPreset } from '../core/types';
 import type { EditorViewport } from '../render/viewport';
-import { IO_TOOLS } from './tool-catalog';
-import { MANUFACTURING_TOOLS, manufacturingExecute } from '../manufacturing/tools';
+import { manufacturingExecute } from '../manufacturing/tools';
 import { readNativeFile, writeOutput, nativeHost, hostRequest } from '../bridge/desktop';
-import { beginExportProgress, cancelExports } from './export-progress';
-import { SCENE_QUERY_TOOLS, sceneQuery } from '../mcp/scene-query';
+import { beginExportProgress } from './export-progress';
+import { sceneQuery } from '../mcp/scene-query';
 import { zipProject, decodeProject, safeName, importSVG, fileDataUrl, cutSVG, bom } from './project';
 import { loadExample } from './example';
 import { createValidationDemo } from './validation-demo';
@@ -23,16 +22,12 @@ import { planAssemblyVideo } from './video-plan';
 import { applyTextureFileToPart, renderClippedTexture } from '../editor/texture-panel';
 import { applyTextureFilesAsLayers } from '../editor/texture-layer-import';
 import { applyNormalMapFileToPart } from './normal-map-import';
-import { MECHANISM_CHECK_TOOLS, createMechanismCheckService } from '../mechanics/check-tools';
-import { createManufacturingJobService, MANUFACTURING_JOB_TOOLS } from './manufacturing-jobs';
+import { createMechanismCheckService } from '../mechanics/check-tools';
+import { createManufacturingJobService } from './manufacturing-jobs';
 import { inspectProduction } from '../manufacturing/preflight';
 import { exportProduction } from '../manufacturing/export-production';
-import {
-  MECHANISM_PLAYBACK_TOOLS,
-  executeMechanismPlayback,
-  type MechanismPlaybackController,
-} from '../mechanics/playback-tools';
-import { MECHANISM_PHYSICS_TOOLS, createMechanismPhysicsService } from '../mechanics/physics-tools';
+import { executeMechanismPlayback, type MechanismPlaybackController } from '../mechanics/playback-tools';
+import { createMechanismPhysicsService } from '../mechanics/physics-tools';
 import { createGearMechanismDemo } from './gear-demo';
 import { createG2MechanismDemo, type G2DemoKind } from './g2-demo';
 export function createToolService(
@@ -44,23 +39,9 @@ export function createToolService(
     getMechanismPlayback?: () => MechanismPlaybackController | undefined;
   },
 ) {
-  const catalog = [
-    ...SCENE_QUERY_TOOLS,
-    ...DOMAIN_TOOLS,
-    ...IO_TOOLS,
-    ...MANUFACTURING_TOOLS,
-    ...MECHANISM_CHECK_TOOLS,
-    ...MECHANISM_PLAYBACK_TOOLS,
-    ...MECHANISM_PHYSICS_TOOLS,
-  ];
-  const ajv = new Ajv({ allErrors: true, strict: false });
-  const validators = new Map(catalog.map((t) => [t.name, ajv.compile(t.inputSchema)]));
+  const catalog = toolCatalog;
   const mechanismChecks = createMechanismCheckService(engine, hooks.progress);
-  const mechanismCheckNames = new Set(MECHANISM_CHECK_TOOLS.map((t) => t.name));
   const mechanismPhysics = createMechanismPhysicsService(engine, hooks.progress);
-  const mechanismPhysicsNames = new Set(MECHANISM_PHYSICS_TOOLS.map((t) => t.name));
-  const ioNames = new Set(IO_TOOLS.map((t) => t.name));
-  const manufacturingNames = new Set(MANUFACTURING_TOOLS.map((t) => t.name));
   const manufacturingJobs = createManufacturingJobService<
     Record<string, unknown> & { projectId: string; revision: number }
   >(
@@ -109,11 +90,6 @@ export function createToolService(
     },
     { progress: hooks.progress },
   );
-  const manufacturingJobNames = new Set([
-    'kap_production_preflight',
-    'kap_export_production',
-    ...MANUFACTURING_JOB_TOOLS.map((tool) => tool.name),
-  ]);
   const active = () => {
     const p = engine.activeProject;
     if (!p) {
@@ -134,8 +110,11 @@ export function createToolService(
     error?: { code: string; message: string };
   };
   const videoJobs = new Map<string, VideoJob>();
+  const videoCancels = new Map<string, () => boolean>();
   const videoJobState = (job: VideoJob) => ({
     ...job,
+    sourceRevision: job.revision,
+    stale: !engine.hasProject(job.projectId) || engine.getProjectRevision(job.projectId) !== job.revision,
     elapsedMs: Math.max(0, (job.endedAt ?? performance.now()) - job.startedAt),
   });
   const trimVideoJobs = () => {
@@ -165,7 +144,12 @@ export function createToolService(
     }
     return camera;
   }
-  async function importImage(file: File, projectId: string, name?: string) {
+  async function importImage(
+    file: File,
+    projectId: string,
+    name?: string,
+    expectedRevision = engine.getProjectRevision(projectId),
+  ) {
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
       throw new EditorError('INVALID_ASSET', '只支持 PNG/JPEG/WebP 印刷图像');
     }
@@ -181,12 +165,19 @@ export function createToolService(
     });
     return engine.execute('kap_asset_create', {
       projectId,
+      expectedRevision,
       name: name || file.name,
       mime: file.type,
       dataUrl,
     });
   }
-  async function importSvgFile(file: File, projectId: string, scale = 1, thickness?: number) {
+  async function importSvgFile(
+    file: File,
+    projectId: string,
+    scale = 1,
+    thickness?: number,
+    expectedRevision = engine.getProjectRevision(projectId),
+  ) {
     const p = engine.getProject(projectId);
     const profiles = importSVG(await file.text());
     const commands = profiles.map((profile) => ({
@@ -199,7 +190,7 @@ export function createToolService(
         thickness: thickness || p.settings.defaultThickness,
       },
     }));
-    return engine.execute('kap_batch', { projectId, commands });
+    return engine.execute('kap_batch', { projectId, expectedRevision, commands });
   }
   async function openFile(file: File, options: { replace?: boolean; projectId?: string } = {}) {
     if (file.name.toLowerCase().endsWith('.svg')) {
@@ -240,21 +231,40 @@ export function createToolService(
       progress(nativeHost() ? '正在写入文件，请稍候…' : '正在交给浏览器下载…');
       return writeOutput(blob, filename, options);
     };
+    if (name.startsWith('kap_ext_')) {
+      return registry.query(name, args);
+    }
     // UI-only preview flag is removed before validating the public protocol schema.
     const preview = Boolean(args.preview);
     const clean = { ...args };
     delete clean.preview;
+    const route = validateCall(name, clean).route;
+    if (name === 'kap_tool_search') {
+      return discoverTools(clean, registry.dynamicTools());
+    }
     if (name === 'kap_get_capabilities') {
       return {
         schemaVersion: 1,
         units: 'mm',
         rotation: 'XYZ degrees',
-        tools: [...catalog, ...registry.dynamicTools()],
+        ...discoverTools(clean, registry.dynamicTools(), true),
+        appVersion: APP_VERSION,
+        buildId: BUILD_ID,
+        transactions: {
+          search: 'kap_tool_search',
+          preview: 'kap_stage_preview',
+          receipt: 'kap_stage_status',
+          examples: {
+            create: { name: 'kap_part_create', as: 'wall', args: { width: 60, height: 40 } },
+            reference: { $ref: 'wall' },
+            existing: { $code: 'P01' },
+          },
+        },
         productionProcesses: ['die-cut', 'laser'],
         workflow: {
           start: 'kap_scene_query',
           build:
-            'kap_edit_stage：每次提交一个有意义的层或模块，等回执后继续；同阶段新对象可通过 as 与 {$ref:别名} 引用。',
+            'kap_tool_search 查询可组合命令，kap_stage_preview 试算，kap_edit_stage 按层提交。as 与 $ref 引用本层新对象，$code 引用已有零件。kap_stage_status 按 requestId 查提交结果。',
           edit: 'kap_module_transform 可整体移动旋转一个模块；小修改用原有 part/profile 工具。',
           inspect:
             'kap_view_focus 调整用户当前镜头；kap_preview_image 明确请求图片；结构未完成时无需运行整套生产门禁。',
@@ -262,31 +272,30 @@ export function createToolService(
         },
       };
     }
-    if (name.startsWith('kap_ext_')) {
-      return registry.query(name, clean);
-    }
-    const validate = validators.get(name);
-    if (!validate) {
-      throw new EditorError('UNKNOWN_TOOL', `不存在工具 ${name}`);
-    }
-    if (!validate(clean)) {
-      throw new EditorError('INVALID_ARGUMENT', ajv.errorsText(validate.errors, { separator: '; ' }));
-    }
     args = clean;
-    if (extTools.some((v) => v.name === name)) {
+    if (route === 'extension') {
       return registry.query(name, clean);
     }
-    if (mechanismCheckNames.has(name)) {
+    if (route === 'mechanismCheck') {
       return mechanismChecks.execute(name, args);
     }
-    if (mechanismPhysicsNames.has(name)) {
+    if (route === 'mechanismPhysics') {
       return mechanismPhysics.execute(name, args);
     }
-    if (manufacturingJobNames.has(name)) {
+    if (route === 'productionJob') {
       return manufacturingJobs.execute(name, args);
     }
-    if (MECHANISM_PLAYBACK_TOOLS.some((tool) => tool.name === name)) {
+    if (route === 'playback') {
       return executeMechanismPlayback(engine, hooks.getMechanismPlayback ?? (() => undefined), name, args);
+    }
+    if (route === 'io' && args.expectedRevision !== undefined && args.projectId && !videoContext) {
+      const rev = engine.getProjectRevision(args.projectId);
+      if (rev !== args.expectedRevision) {
+        throw new EditorError('REVISION_CONFLICT', '工程已更新，请重新查询。', {
+          expectedRevision: args.expectedRevision,
+          actualRevision: rev,
+        });
+      }
     }
     if (name === 'kap_diagnostics_read') {
       return hostRequest('/__kap/diagnostics?limit=' + (args.limit || 100));
@@ -311,7 +320,22 @@ export function createToolService(
       ) {
         throw new EditorError('NOT_FOUND', '工程不存在');
       }
-      return { projectId: args.projectId, cancelled: cancelExports(args.projectId) };
+      if (args.jobId) {
+        const job = videoJobs.get(args.jobId);
+        if (!job || job.projectId !== args.projectId) {
+          throw new EditorError('NOT_FOUND', '该工程没有对应的视频任务');
+        }
+        if (job.status !== 'running') {
+          return { projectId: job.projectId, jobId: job.jobId, status: job.status, cancelled: 0 };
+        }
+      }
+      const job = args.jobId
+        ? videoJobs.get(args.jobId)
+        : [...videoJobs.values()].find(
+            (item) => item.projectId === args.projectId && item.status === 'running',
+          );
+      const cancelled = job && videoCancels.get(job.jobId)?.() ? 1 : 0;
+      return { projectId: args.projectId, ...(job ? { jobId: job.jobId } : {}), cancelled };
     }
     if (name === 'kap_export_video_status') {
       const job = args.jobId
@@ -322,12 +346,12 @@ export function createToolService(
       }
       return videoJobState(job);
     }
-    if (name === 'kap_scene_query') {
+    if (route === 'scene') {
       return sceneQuery(engine, args);
     }
     if (name === 'kap_view_focus') {
       const project = engine.getProject(args.projectId);
-      if (engine.state.activeProjectId !== project.id) {
+      if (engine.activeProjectId !== project.id) {
         throw new EditorError(
           'PROJECT_NOT_ACTIVE',
           '先用 kap_project_activate 激活目标工程，再聚焦其当前视口',
@@ -358,13 +382,13 @@ export function createToolService(
         presentation: { status: 'presented', documentVisible: document.visibilityState === 'visible' },
       };
     }
-    if (manufacturingNames.has(name)) {
+    if (route === 'manufacturing') {
       return manufacturingExecute(engine, name, args, progress);
     }
     if (name === 'kap_project_create') {
       return engine.createBlank(args.name, seedBlankProject, startupView());
     }
-    if (!ioNames.has(name)) {
+    if (route === 'domain') {
       return engine.execute(name, args);
     }
     if (name === 'kap_load_example') {
@@ -387,6 +411,7 @@ export function createToolService(
       return openFile(await readNativeFile(args.inputPath), { replace: args.replace });
     }
     if (name === 'kap_texture_layer_import') {
+      const revision = engine.getProjectRevision(args.projectId);
       const files: File[] = [];
       for (const inputPath of args.inputPaths) {
         files.push(await readNativeFile(inputPath));
@@ -397,7 +422,7 @@ export function createToolService(
         files,
         args.side || 'front',
         (tool, arguments_) => engine.execute(tool, arguments_),
-        { expectedRevision: args.expectedRevision },
+        { expectedRevision: revision },
       );
     }
     const p = videoContext?.project ?? engine.getProject(args.projectId);
@@ -432,7 +457,7 @@ export function createToolService(
       };
     }
     if (name === 'kap_import_image') {
-      return importImage(await readNativeFile(args.inputPath), p.id, args.name);
+      return importImage(await readNativeFile(args.inputPath), p.id, args.name, p.revision);
     }
     if (name === 'kap_part_texture_import') {
       return applyTextureFileToPart(
@@ -441,6 +466,7 @@ export function createToolService(
         await readNativeFile(args.inputPath),
         args.side || 'front',
         (tool, arguments_) => engine.execute(tool, arguments_),
+        p.revision,
       );
     }
     if (name === 'kap_part_normal_import') {
@@ -450,7 +476,7 @@ export function createToolService(
         await readNativeFile(args.inputPath),
         args.side || 'front',
         (tool, arguments_) => engine.execute(tool, arguments_),
-        { source: args.source, expectedRevision: args.expectedRevision },
+        { source: args.source, expectedRevision: p.revision },
       );
     }
     if (name === 'kap_preview_texture') {
@@ -474,7 +500,13 @@ export function createToolService(
       };
     }
     if (name === 'kap_import_svg') {
-      return importSvgFile(await readNativeFile(args.inputPath), p.id, args.scale || 1, args.thickness);
+      return importSvgFile(
+        await readNativeFile(args.inputPath),
+        p.id,
+        args.scale || 1,
+        args.thickness,
+        p.revision,
+      );
     }
     if (name === 'kap_project_save') {
       const format = args.format || 'kaproj';
@@ -575,7 +607,7 @@ export function createToolService(
     return result;
   }
   async function handle(name: string, args: Record<string, any> = {}) {
-    if (manufacturingJobNames.has(name)) {
+    if (toolPolicy(name)?.route === 'productionJob') {
       return executeCommand(name, args);
     }
     const titles: Record<string, string> = {
@@ -597,10 +629,7 @@ export function createToolService(
     // Validate before creating a progress task, preserving the public protocol's error contract.
     const clean = { ...args };
     delete clean.preview;
-    const validate = validators.get(name);
-    if (!validate?.(clean)) {
-      throw new EditorError('INVALID_ARGUMENT', ajv.errorsText(validate?.errors, { separator: '; ' }));
-    }
+    validateCall(name, clean);
     args = { ...args };
     if (name === 'kap_export_video') {
       if ([...videoJobs.values()].some((job) => job.endedAt === undefined)) {
@@ -627,6 +656,7 @@ export function createToolService(
         startedAt: performance.now(),
       };
       videoJobs.set(job.jobId, job);
+      videoCancels.set(job.jobId, task.cancel);
       const work = (async () => {
         try {
           await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -668,6 +698,7 @@ export function createToolService(
           throw failure;
         } finally {
           job.endedAt = performance.now();
+          videoCancels.delete(job.jobId);
           task.finish();
           trimVideoJobs();
         }
@@ -707,13 +738,8 @@ export function createToolService(
       manufacturingJobs.dispose();
     },
     isExternal: (name: string) =>
-      ioNames.has(name) ||
-      mechanismCheckNames.has(name) ||
-      mechanismPhysicsNames.has(name) ||
-      manufacturingJobNames.has(name) ||
-      name.startsWith('kap_export_') ||
-      name === 'kap_production_preflight' ||
-      name === 'kap_physics_check' ||
-      name === 'kap_assembly_check',
+      ['io', 'manufacturing', 'mechanismCheck', 'mechanismPhysics', 'productionJob'].includes(
+        toolPolicy(name)?.route ?? '',
+      ),
   };
 }

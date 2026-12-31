@@ -24,8 +24,13 @@ test('reports expose physical millimetre integration and only actual glue-depend
     integrationStepSeconds: PHYSICS_STEP_SEC / 4,
     integrationSteps: 240,
     substeps: 4,
-    contactFrequencyHz: 240,
-    allowedLinearErrorMm: 0.01,
+    contactFrequencyHz: 1600,
+    allowedLinearErrorMm: 0.001,
+    predictionDistanceMm: 0.2,
+    solverIterations: 12,
+    internalIterations: 3,
+    boxCount: 1,
+    maxCoreInsetMm: 0.001,
   });
   assert.equal(
     report.simulatedSeconds,

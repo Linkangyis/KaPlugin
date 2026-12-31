@@ -1,7 +1,7 @@
 import type { ToolDefinition } from '../core/types';
 const s = { type: 'string' };
 const b = { type: 'boolean' };
-const project = { projectId: s };
+const project = { projectId: s, expectedRevision: { type: 'integer', minimum: 0 } };
 const file = { outputPath: s, overwrite: b };
 const imageOptions = {
   cameraId: {
@@ -56,9 +56,7 @@ function tool(
     annotations: { readOnlyHint: readOnly, destructiveHint: false, openWorldHint: false },
   };
 }
-import { EXT_TOOLS } from '../extensions/api';
 export const IO_TOOLS: ToolDefinition[] = [
-  ...EXT_TOOLS,
   tool(
     'kap_diagnostics_read',
     '读取本机持久诊断日志的最近记录及日志目录；无需工程。由原生服务处理，即使编辑器页面掉线也能读取。仅含脱敏操作/错误/运行指标；默认100条，最大300条。',
@@ -98,7 +96,7 @@ export const IO_TOOLS: ToolDefinition[] = [
   ),
   tool(
     'kap_project_save',
-    '保存当前工程为包含全部图像资源的 KAPROJ/ZIP 或 JSON；返回实际本机路径。',
+    '将指定工程及图像资源保存为 KAPROJ 或 JSON，返回实际路径和保存版本。可传 expectedRevision 防止版本误写。',
     { ...project, ...file, format: { type: 'string', enum: ['kaproj', 'zip', 'json'] } },
     ['projectId'],
   ),
@@ -196,14 +194,14 @@ export const IO_TOOLS: ToolDefinition[] = [
   ),
   tool(
     'kap_export_video_cancel',
-    '取消指定工程正在进行的视频导出，立即返回被取消任务数；未运行时返回 0。仅终止导出，不修改工程或其他文件。',
-    { ...project },
+    '取消指定工程的视频任务。可传 jobId 精确匹配，已开始写入的任务不可取消。未运行返回 0。',
+    { projectId: s, jobId: { type: 'string', minLength: 1 } },
     ['projectId'],
   ),
   tool(
     'kap_export_video_status',
     '查询视频导出作业的阶段、进度和耗时；完成后提供真实保存路径，失败提供原因。jobId省略时返回该工程最新任务；只保留最近20个已完成记录。可在导出期间立即查询，不等待普通写命令。',
-    { ...project, jobId: s },
+    { projectId: s, jobId: { type: 'string', minLength: 1 } },
     ['projectId'],
     true,
   ),

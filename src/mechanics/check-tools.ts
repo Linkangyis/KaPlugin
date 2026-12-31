@@ -1,4 +1,4 @@
-import type { ToolDefinition, Project } from '../core/types';
+import type { Project } from '../core/types';
 import { EditorError } from '../core/types';
 import type { EditorEngine } from '../core/engine';
 import type { MechanismConstructionReport } from './inspection-types';
@@ -7,44 +7,7 @@ import type { G2ProjectInspection } from './g2-inspection';
 import { hasCompleteMechanismMaterialCertificate } from './unified-inspection';
 import { beginExportProgress } from '../io/export-progress';
 
-const text = { type: 'string', minLength: 1 };
-const bool = { type: 'boolean' };
-const define = (
-  name: string,
-  description: string,
-  properties: Record<string, unknown>,
-  required: string[],
-): ToolDefinition => ({
-  name,
-  description,
-  inputSchema: {
-    type: 'object',
-    properties: { projectId: text, expectedRevision: { type: 'integer', minimum: 0 }, ...properties },
-    required: ['projectId', ...required],
-    additionalProperties: false,
-  },
-  annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-});
-export const MECHANISM_CHECK_TOOLS: ToolDefinition[] = [
-  define(
-    'kap_mechanism_check',
-    '在独立Worker核验真实板件、胶面、轴承孔、止推挡圈、滑轨和啮合。默认stage=full-cycle完成构造及正反完整姿态周期、驱动周期或真实有限工作范围的连续材料证明。stage=construction对G1单独核验构造；G2同时联合核验原始板件/板材SHA、真实连接/机构方程与完整世界材料范围。默认background=true立即返回jobId，用status查进度/报告、cancel终止。几何检查不等于负载物理、材料强度或生产放行。',
-    { mechanismId: text, background: bool, stage: { type: 'string', enum: ['construction', 'full-cycle'] } },
-    ['mechanismId'],
-  ),
-  define(
-    'kap_mechanism_check_status',
-    '读取指定或最新机构检查任务，返回进度、源revision及stale。includeReport=true取得逐项真实板件证据与可定位诊断，不返回贴图或逐帧位姿。',
-    { jobId: text, includeReport: bool },
-    [],
-  ),
-  define(
-    'kap_mechanism_check_cancel',
-    '终止指定或最新机构检查Worker，保留任务状态与进度；已返回的完整报告仍可查询。取消或计算未完成绝不会视为通过，不改变工程。',
-    { jobId: text },
-    [],
-  ),
-];
+export { MECHANISM_CHECK_TOOLS } from './service-schema';
 export type MechanismCheckReport = MechanismConstructionReport & {
   motion?: MechanismMotionInspection;
   g2?: G2ProjectInspection;

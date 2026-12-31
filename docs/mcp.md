@@ -2,6 +2,12 @@
 
 先启动桌面编辑器。客户端再启动一个带 `--mcp` 的进程，通过标准输入输出转发命令。编辑器只在本机回环地址提供服务。可在 **帮助 → 本地工具连接与配置** 查看连接状态。
 
+## 先查能力，再按层提交
+
+调用 `kap_tool_search {"query":"插接","stageable":true,"includeSchema":true}` 查可组合的写入。返回的 `arguments`、`required` 和 `inputSchema` 对应单独调用。放进阶段时，子命令可省略工程 ID 和版本，分别由外层的 `projectId` 和 `expectedRevision` 补齐。精确查名用 `names`，一次可查多条。客户端也可以读取工具列表的 `_meta["kaplugin/editor"]`。
+
+[两块板与第三条插接命令](mcp-workflow.md#同一层创建两块板和接头) 演示试算、一次提交和断线核对。写入失败时先看 `details.index`（从 0 开始）、`number`（从 1 开始）、`path`、`cause` 和 `hint`。整层校验失败时按 `phase` 和 `relatedCommands` 查涉及的操作。工具名拼写建议只作提示。
+
 ## 复用已有插舌
 
 使用 `kap_load_example` 传入 `{"preset":"projection"}` 打开五舌练习。依次调用 `kap_tab_detect`、`kap_projection_preview`、`kap_projection_apply`。后续用 `kap_projection_list`、`kap_projection_check`、`kap_projection_update` 和 `kap_projection_detach` 管理关联。[完整参数、坐标约定与示例](extensions/projection.md#mcp-与事务)。
@@ -14,7 +20,7 @@
 
 打开 **帮助 → 本地工具连接与配置…**，按客户端要求复制 TOML 或 JSON。**文件 → 应用配置… → 常用路径** 设置 MCP 启动程序，**分类导出** 设置不同文件的保存位置。工具显式传入 `outputPath` 时以指定路径为准。
 
-**升级并重连**　先退出旧版，启动新目录的编辑器，核对底栏版本。检查“常用路径”里是否还指定了旧版 EXE。将新配置中的 `command` 与 `args` 一起更新到客户端，再重启 MCP 连接。连接就绪后可读取 272 个内置工具及已授权的动态扩展工具。
+**升级并重连**　先退出旧版，启动新目录的编辑器，核对底栏版本。检查“常用路径”里是否还指定了旧版 EXE。将新配置中的 `command` 与 `args` 一起更新到客户端，再重启 MCP 连接。连接就绪后可读取 276 个内置工具及已授权的动态扩展工具。
 
 假设应用解压在 `C:\KaPluginEditor`。把下面的路径替换为你机器上的真实 EXE 路径，并合并到客户端已有配置。发布包根目录也提供 JSON 和 TOML 示例。
 

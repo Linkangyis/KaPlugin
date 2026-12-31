@@ -83,6 +83,11 @@ export interface PhysicsReport {
     substeps: number;
     contactFrequencyHz: number;
     allowedLinearErrorMm: number;
+    predictionDistanceMm?: number;
+    solverIterations?: number;
+    internalIterations?: number;
+    boxCount?: number;
+    maxCoreInsetMm?: number;
   };
   contactQuality?: PhysicsContactQuality;
   glueAssumptions?: { jointCount: number; glueOnlyParts: { partId: string; code: string; name: string }[] };
@@ -109,7 +114,7 @@ export interface PhysicsReport {
     cleanupMessage?: string;
     context?: PhysicsFailureContext;
   };
-  cache?: { hit: boolean; sourceRevision: number };
+  cache?: { hit: boolean; sourceRevision: number; trajectoryReused?: boolean; shared?: boolean };
 }
 export interface AssemblyMovement {
   id: string;

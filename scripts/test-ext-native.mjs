@@ -246,7 +246,8 @@ try {
     } while (cursor);
     return tools;
   };
-  assert.equal((await listTools()).length, 272);
+  const builtinNames = await page.evaluate(() => window.kapEditor.catalog.map((t) => t.name));
+  assert.deepEqual((await listTools()).sort(), builtinNames.sort());
   const cdr = async () =>
     (await tool('kap_export_formats', { scope: 'sheet', includeUnavailable: true })).formats.find(
       (v) => v.id === 'cdr',
@@ -619,7 +620,7 @@ try {
   check('disabled plugin withdrawn from format list and stdio');
   await finish(center, '.panel-caption [data-window=close]');
   await page.reload();
-  await page.waitForFunction(() => window.kapEditor?.catalog?.length >= 272);
+  await page.waitForFunction(() => window.kapEditor?.catalog?.some((t) => t.name === 'kap_tool_search'));
   await page.locator('#ext-center').waitFor();
   await waitUntil(
     async () =>

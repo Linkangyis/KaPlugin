@@ -11,10 +11,10 @@
 [![Windows CI](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Linkangyis/KaPlugin/actions/workflows/ci.yml)
 [![Windows x64](https://img.shields.io/github/v/release/Linkangyis/KaPlugin?label=Windows%20x64&color=1676BD)](https://github.com/Linkangyis/KaPlugin/releases/latest)
 [![EXT API 1.3](https://img.shields.io/badge/EXT_API-1.3-27896F)](docs/extensions/README.md)
-[![272 MCP 工具](https://img.shields.io/badge/MCP-272_tools-287A61)](docs/mcp-tool-index.md)
+[![276 MCP 工具](https://img.shields.io/badge/MCP-276_tools-287A61)](docs/mcp-tool-index.md)
 [![编辑器代码 MIT](https://img.shields.io/badge/editor-MIT-617188)](LICENSING.md)
 
-**[下载 v0.2.1 · Windows x64](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.1/KaPluginEditor-v0.2.1-windows-x64.zip)**　·　[SHA-256](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.1/KaPluginEditor-v0.2.1-windows-x64.zip.sha256)　·　[上手教程](docs/getting-started.md)　·　[文档](docs/README.md)　·　[更新记录](CHANGELOG.md)
+**[下载 v0.2.2 · Windows x64](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.2/KaPluginEditor-v0.2.2-windows-x64.zip)**　·　[SHA-256](https://github.com/Linkangyis/KaPlugin/releases/download/v0.2.2/KaPluginEditor-v0.2.2-windows-x64.zip.sha256)　·　[上手教程](docs/getting-started.md)　·　[文档](docs/README.md)　·　[更新记录](CHANGELOG.md)
 
 </div>
 
@@ -22,7 +22,13 @@
 
 **试试这套 107 片机构**　打开 **文件 → 样例 → 6:1 齿轮滑块**，在底部选择 **理想运转 → 播放**。转动最左侧的输入轮，观察二级传动如何带动右侧滑块走完 20 mm 行程。理想运转用于看运动关系，打样前还要做受载和装配检查。
 
-## v0.2.1 有哪些变化
+## v0.2.2 有哪些变化
+
+**用 AI 逐层搭建**　[四条命令建两块板、孔槽与装配步骤](docs/mcp-workflow.md#同一层创建两块板和接头)。先试算，确认后一次提交。失败会标出命令序号，断线可以按请求标识查回执。
+
+**重力检查**　修复叠放素板换层的错误。仅调整位移、掉落和旋转阈值时，可按原运动记录重新判定，保留首次超限时刻。相同的并发检查共享求解，取消其中一项不会影响其他调用。
+
+## 投影与印刷
 
 **应用内扩展**　EXT 1.3 让插件直接读取画布、刀模和时间轴。请仅安装可信来源的扩展。两款[独立插件范例](docs/extensions/README.md)展示了如何注册刀线和印刷输出。
 
@@ -31,7 +37,7 @@
 | [![五舌投影的三维试装、二维孔位与尺寸明细](docs/images/projection-v021.png)](docs/images/projection-v021.png) | [![CMYK 扩展的 ICC、黑点补偿与纯黑设置](docs/images/cmyk-v021.png)](docs/images/cmyk-v021.png) |
 | 在 **零件 → 插舌与开槽** 里选择已有插舌或成对创建。并排查看三维试装与二维刀模，换边、翻面、调整间隙。插舌变化后可预览再更新对应的孔。[查看操作步骤](docs/user-guide.md#插舌与开槽) | 安装可选的 **CMYK 印刷导出** 扩展。原 RGB 文件照常保留，另附双面 CMYK PDF 和逐板 TIFF。内置 FOGRA39L Coated，也能换用印厂 ICC。[查看安装和验收流程](docs/cmyk-export.md) |
 
-[完整版本说明](docs/releases/v0.2.1.md) · [扩展开发指南](docs/extensions/README.md) · [Hook 注册示例](docs/extensions/hooks.md) · [编写印刷扩展](docs/extensions/production.md)
+[完整版本说明](docs/releases/v0.2.2.md) · [扩展开发指南](docs/extensions/README.md) · [Hook 注册示例](docs/extensions/hooks.md) · [编写印刷扩展](docs/extensions/production.md)
 
 ## 第一次做拼装玩具
 

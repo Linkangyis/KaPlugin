@@ -1,10 +1,17 @@
 import { registry as extensionRegistry } from '../extensions/registry';
 import type { EditorEngine } from '../core/engine';
-import { EditorError, type Project, type ToolDefinition } from '../core/types';
+import { EditorError, type Project } from '../core/types';
 import { beginExportProgress } from './export-progress';
 
 export type ManufacturingOperation = 'preflight' | 'export-production';
-export type ManufacturingStartTool = 'kap_production_preflight' | 'kap_export_production';
+import { MANUFACTURING_JOB_TOOLS, type ManufacturingStartTool } from '../manufacturing/service-schema';
+export {
+  MANUFACTURING_JOB_TOOLS,
+  MANUFACTURING_JOB_START_SCHEMAS,
+  MANUFACTURING_BACKGROUND_PROPERTIES,
+  MANUFACTURING_EXPORT_FILE_PROPERTIES,
+  type ManufacturingStartTool,
+} from '../manufacturing/service-schema';
 export type ManufacturingJobStatus =
   'running' | 'cancelling' | 'writing' | 'completed' | 'failed' | 'cancelled';
 export interface ManufacturingArguments {
@@ -57,95 +64,6 @@ export interface ManufacturingJobState<Result extends ManufacturingSourceResult 
   error?: ManufacturingJobError;
 }
 
-const id = { type: 'string', minLength: 1 };
-const bool = { type: 'boolean' };
-const revision = { type: 'integer', minimum: 0 };
-export const MANUFACTURING_BACKGROUND_PROPERTIES = {
-  background: {
-    type: 'boolean',
-    description: '默认false保留同步结果；true在捕获真实工程快照后立即返回jobId，后续查询status或cancel。',
-  },
-};
-export const MANUFACTURING_EXPORT_FILE_PROPERTIES = {
-  outputPath: {
-    type: 'string',
-    minLength: 1,
-    description: '可选保存路径，原样交给现有文件保存服务；省略时沿用现有保存位置策略。',
-  },
-  overwrite: {
-    type: 'boolean',
-    description: '只有显式true才允许现有文件服务覆盖同名文件；任务失败或通信中断不会自动重写。',
-  },
-};
-const schema = (properties: Record<string, unknown>, required: string[] = ['projectId']) => ({
-  type: 'object',
-  properties,
-  required,
-  additionalProperties: false,
-});
-/** Replace/extend the EXISTING start-tool schemas; these are not extra tools. */
-export const MANUFACTURING_JOB_START_SCHEMAS: Record<ManufacturingStartTool, Record<string, unknown>> = {
-  kap_production_preflight: schema({
-    projectId: id,
-    expectedRevision: revision,
-    ...MANUFACTURING_BACKGROUND_PROPERTIES,
-  }),
-  kap_export_production: schema({
-    projectId: id,
-    expectedRevision: revision,
-    ...MANUFACTURING_BACKGROUND_PROPERTIES,
-    ...MANUFACTURING_EXPORT_FILE_PROPERTIES,
-    includeTutorial: bool,
-    requiredFormats: {
-      type: 'array',
-      items: { type: 'string', pattern: '^[a-z][a-z0-9]{0,15}$' },
-      uniqueItems: true,
-    },
-  }),
-};
-const controlTool = (
-  name: string,
-  description: string,
-  readOnly: boolean,
-  includeResult = false,
-): ToolDefinition => ({
-  name,
-  description,
-  inputSchema: schema({
-    projectId: id,
-    jobId: id,
-    expectedRevision: {
-      ...revision,
-      description: '匹配任务捕获的sourceRevision；当前工程改变时仍可查询旧任务并读取stale。',
-    },
-    ...(includeResult ? { includeResult: bool } : {}),
-  }),
-  annotations: { readOnlyHint: readOnly, destructiveHint: false, openWorldHint: false },
-});
-export const MANUFACTURING_JOB_TOOLS: ToolDefinition[] = [
-  controlTool(
-    'kap_production_preflight_status',
-    '查询指定或当前工程最新生产预检任务的源版本、stale、阶段进度及耗时。includeResult:true仅在completed时返回完整检查结果；completed不代表valid:true。',
-    true,
-    true,
-  ),
-  controlTool(
-    'kap_production_preflight_cancel',
-    '立即请求取消指定或当前工程最新生产预检，不排队等待普通编辑命令。cancelling表示计算尚未确认退出，cancelled不会返回成功结果。',
-    false,
-  ),
-  controlTool(
-    'kap_export_production_status',
-    '查询指定或当前工程最新生产包任务；includeResult:true仅在完成且写出返回后提供结果。writing不可取消；failed且writeStarted:true时须检查目标文件，禁止自动重试写入。',
-    true,
-    true,
-  ),
-  controlTool(
-    'kap_export_production_cancel',
-    '立即取消尚未写出的生产包任务。返回cancelling时保留任务占用直到计算退出，防止再次导出双写；已开始写出则保持writing且cancellable:false，不谎报撤销文件。',
-    false,
-  ),
-];
 const operations: Record<ManufacturingStartTool, ManufacturingOperation> = {
   kap_production_preflight: 'preflight',
   kap_export_production: 'export-production',

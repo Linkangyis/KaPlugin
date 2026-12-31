@@ -1,35 +1,12 @@
-import Ajv from 'ajv';
+import { validateCall } from './catalog';
+import { partEdges } from '../core/part-edges';
+import { getPartStockId, getManufacturing } from '../manufacturing/stocks';
+export { SCENE_QUERY_TOOLS } from './scene-schema';
 import { folderIndex } from '../core/folders';
 import type { EditorEngine } from '../core/engine';
 import { measureParts, partBounds } from '../core/geometry';
-import { EditorError, type Part, type ToolDefinition } from '../core/types';
+import { EditorError, type Part } from '../core/types';
 
-const id = { type: 'string', minLength: 1, maxLength: 256 };
-export const SCENE_QUERY_TOOLS: ToolDefinition[] = [
-  {
-    name: 'kap_scene_query',
-    description:
-      'AI 编辑优先入口：分页读取当前工程的紧凑零件索引、毫米坐标、真实包围盒、模块及连接/步骤引用，不返回贴图或完整工程。省略 projectId 使用活动工程。query 按名称/编号不区分大小写搜索；partIds、codes、moduleId 等过滤条件取交集。按编号精确查询遇到重号会返回候选 ID，请用 ID 消歧。只有 includeGeometry:true 才返回二维轮廓和孔洞。读取 revision 后以 expectedRevision 小步编辑，每层完成后观察。',
-    inputSchema: {
-      type: 'object',
-      additionalProperties: false,
-      required: [],
-      properties: {
-        projectId: id,
-        query: { type: 'string', maxLength: 1024 },
-        partIds: { type: 'array', items: id, uniqueItems: true },
-        codes: { type: 'array', items: { type: 'string' }, uniqueItems: true },
-        moduleId: id,
-        folderId: { ...id, description: '只查看该层级文件夹及子目录里的零件。由 kap_folder_list 获取 ID。' },
-        offset: { type: 'integer', minimum: 0 },
-        limit: { type: 'integer', minimum: 1, maximum: 100 },
-        includeGeometry: { type: 'boolean' },
-      },
-    },
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  },
-];
-const validate = new Ajv({ allErrors: true }).compile(SCENE_QUERY_TOOLS[0].inputSchema);
 type QueryArguments = {
   projectId?: string;
   query?: string;
@@ -39,6 +16,11 @@ type QueryArguments = {
   folderId?: string;
   offset?: number;
   limit?: number;
+  stockId?: string | null;
+  includeEdges?: boolean;
+  includeJoints?: boolean;
+  selectedOnly?: boolean;
+  expectedRevision?: number;
   includeGeometry?: boolean;
 };
 const candidate = (part: Part) => ({
@@ -50,19 +32,20 @@ const candidate = (part: Part) => ({
 
 /** Read-only, DOM-free projection. The project and any returned arrays are snapshots. */
 export function sceneQuery(engine: EditorEngine, args: QueryArguments = {}) {
-  if (!validate(args)) {
-    throw new EditorError(
-      'INVALID_ARGUMENT',
-      '场景查询参数无效',
-      validate.errors?.map((error) => ({
-        path: error.instancePath,
-        message: error.message,
-        params: error.params,
-      })),
-    );
+  validateCall('kap_scene_query', args);
+  const actualRevision = engine.getProjectRevision(args.projectId);
+  if (args.expectedRevision !== undefined && args.expectedRevision !== actualRevision) {
+    throw new EditorError('REVISION_CONFLICT', '场景已改变，请从第一页重新查询。', {
+      expectedRevision: args.expectedRevision,
+      actualRevision,
+    });
   }
-  const project = engine.getProject(args.projectId);
-  const state = engine.state;
+  const project = engine.getSceneProject(args.projectId);
+  const selection = engine.activeProjectId === project.id ? engine.selectionIds : [];
+  const selectedSet = new Set(selection);
+  if (args.stockId != null && !project.stocks?.some((s) => s.id === args.stockId)) {
+    throw new EditorError('NOT_FOUND', '查询板材不存在', { stockId: args.stockId });
+  }
   const folders = folderIndex(project);
   const inFolder = args.folderId
     ? new Set(folders.descendants(args.folderId).flatMap((folder) => folder.partIds))
@@ -100,6 +83,8 @@ export function sceneQuery(engine: EditorEngine, args: QueryArguments = {}) {
   const query = args.query?.trim().toLocaleLowerCase();
   const matches = project.parts.filter(
     (part) =>
+      (!args.selectedOnly || selectedSet.has(part.id)) &&
+      (args.stockId === undefined || args.stockId === getPartStockId(part)) &&
       (!inFolder || inFolder.has(part.id)) &&
       (!partIds || partIds.has(part.id)) &&
       (!codes || codes.has(part.code)) &&
@@ -127,8 +112,13 @@ export function sceneQuery(engine: EditorEngine, args: QueryArguments = {}) {
       stepIds.set(partId, entries);
     }
   }
-  const selected =
-    state.activeProjectId === project.id ? state.selection.filter((partId) => byId.has(partId)) : [];
+  const selected = selection.filter((id) => byId.has(id));
+  const shown = new Set(page.map((p) => p.id));
+  const defaultStock = getManufacturing(project);
+  const stockIndex = [
+    { id: null, name: defaultStock.materialName, manufacturing: defaultStock },
+    ...(project.stocks ?? []),
+  ];
   return {
     projectId: project.id,
     name: project.name,
@@ -142,6 +132,31 @@ export function sceneQuery(engine: EditorEngine, args: QueryArguments = {}) {
       bounds: 'localBounds 为局部毫米包围盒，worldBounds 包含实际轮廓顶点旋转后的厚度范围。',
     },
     selection: selected,
+    active: engine.activeProjectId === project.id,
+    stocks: stockIndex.map(({ id, name, manufacturing: m }) => ({
+      id,
+      name,
+      thickness: m.materialThickness,
+      fitClearance: m.fitClearance,
+      process: m.process,
+    })),
+    ...(args.includeJoints
+      ? {
+          joints: project.joints
+            .filter((j) => shown.has(j.partA) || shown.has(j.partB))
+            .map(({ id, name, type, partA, partB, anchorA, anchorB, clearance, tab }) => ({
+              id,
+              name,
+              type,
+              partA,
+              partB,
+              anchorA,
+              anchorB,
+              clearance,
+              tab,
+            })),
+        }
+      : {}),
     folders: (project.folders ?? []).map(({ id, name, parentId, partIds }) => ({
       id,
       name,
@@ -187,6 +202,8 @@ export function sceneQuery(engine: EditorEngine, args: QueryArguments = {}) {
         code: part.code,
         name: part.name,
         moduleId: part.moduleId,
+        stockId: getPartStockId(part),
+        ...(args.includeEdges ? { edges: partEdges(part) } : {}),
         folderId: folders.owner.get(part.id) ?? null,
         materialId: part.materialId,
         visible: part.visible,
@@ -214,6 +231,10 @@ export function sceneQuery(engine: EditorEngine, args: QueryArguments = {}) {
       nextOffset: offset + page.length < matches.length ? offset + page.length : null,
     },
     nextTools: {
+      discover: 'kap_tool_search 支持 names、query、stageable、includeSchema。',
+      plan: 'kap_stage_preview 试算整层。正式提交后可用 kap_stage_status 按 requestId 查回执。',
+      connector:
+        'includeEdges 查询外边，kap_connector_preview 试配正交板，kap_connector_create 可直接放进同一阶段。',
       geometry: 'kap_scene_query：指定少量 partIds 或 codes 并设置 includeGeometry:true。',
       edit: 'kap_part_update / kap_part_transform：使用返回的稳定 ID、projectId 和 expectedRevision=revision；过期时重新查询。',
       connections: 'kap_joint_get / kap_step_get：按 jointIds / stepIds 读取需要检查的局部装配关系。',

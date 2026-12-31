@@ -201,6 +201,7 @@ test('completed results are reused by structure; edits invalidate; immediate can
         movedHit: moved.cache.hit,
         movedPass: moved.passed,
         thresholdHit: threshold.cache.hit,
+        trajectoryReused: threshold.cache.trajectoryReused,
         thresholdPass: threshold.passed,
         cancelled: cancelled.error?.code,
         retryHit: retry.cache.hit,
@@ -216,6 +217,7 @@ test('completed results are reused by structure; edits invalidate; immediate can
     assert.equal(result.movedHit, false);
     assert.equal(result.movedPass, false);
     assert.equal(result.thresholdHit, false);
+    assert.equal(result.trajectoryReused, true);
     assert.equal(result.thresholdPass, true);
     assert.equal(result.cancelled, 'PHYSICS_CANCELLED');
     assert.equal(result.retryHit, false);

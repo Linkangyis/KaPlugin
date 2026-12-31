@@ -141,7 +141,7 @@ export function physicsReportHTML(r: PhysicsReport) {
     hasRecords
       ? [
           `<p class="physics-compute-info">`,
-          `${r.cache?.hit ? `结构与物理参数未变，复用完整结果（原计算 ${(r.elapsedMs / 1000).toFixed(2)} 秒）` : `本次计算 ${(r.elapsedMs / 1000).toFixed(2)} 秒`}`,
+          `${r.cache?.trajectoryReused ? '已按新阈值复核运动记录' : r.cache?.shared ? '同一结构共用本次计算' : r.cache?.hit ? `结构与物理参数未变，复用完整结果（原计算 ${(r.elapsedMs / 1000).toFixed(2)} 秒）` : `本次计算 ${(r.elapsedMs / 1000).toFixed(2)} 秒`}`,
           ` · ${r.rigidBodyCount} 个动态刚体 / ${r.colliderCount} 个碰撞体${r.convexCellCount === undefined ? '' : `（保留 ${r.convexCellCount} 个实体单元）`}`,
           `</p>`,
         ].join('')

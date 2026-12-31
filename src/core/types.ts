@@ -286,7 +286,18 @@ export interface WorkspaceState {
   view: ViewState;
   playback: PlaybackState;
 }
+export interface ToolPolicy {
+  route: string;
+  batchable: boolean;
+  stageable: boolean;
+  acceptsAlias: boolean;
+  outputRefs: readonly string[];
+  revision: 'required' | 'optional' | 'unsupported';
+  lastOnly: boolean;
+  immediate: boolean;
+}
 export interface ToolDefinition {
+  _meta?: { 'kaplugin/editor': ToolPolicy };
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;

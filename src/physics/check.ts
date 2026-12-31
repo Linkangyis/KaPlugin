@@ -7,6 +7,7 @@ import {
   type PhysicsReport,
   type PhysicsProgress,
 } from './types';
+import { reassessMotion, type MotionHistory, type HistorySink } from './movement';
 import { logDiagnostic } from '../diagnostics/client-log';
 export interface PhysicsCheckOptions {
   settings?: Partial<PhysicsSettings>;
@@ -20,7 +21,27 @@ export interface PhysicsActivity {
   startedAt: number;
   progress: PhysicsProgress;
 }
-const cache = new Map<string, PhysicsReport>();
+interface CachedRun {
+  report: PhysicsReport;
+  history?: MotionHistory;
+}
+const cache = new Map<string, CachedRun>();
+const running = new Map<string, SharedCheck>();
+interface SharedCheck {
+  controller: AbortController;
+  listeners: Set<(p: PhysicsProgress) => void>;
+  result: Promise<CachedRun>;
+}
+function motionKey(input: PhysicsInput) {
+  // Only these three comparisons are downstream of the physical trajectory.
+  const settings = {
+    ...input.settings,
+    displacementThresholdMm: 0,
+    dropThresholdMm: 0,
+    rotationThresholdDeg: 0,
+  };
+  return JSON.stringify({ ...input, settings, revision: 0 });
+}
 const active = new Map<number, { activity: PhysicsActivity; cancel: () => void }>();
 const listeners = new Set<(jobs: PhysicsActivity[]) => void>();
 let nextId = 0;
@@ -61,12 +82,12 @@ export function clearPhysicsCache() {
   idleWorker?.terminate();
   idleWorker = undefined;
 }
-function remember(key: string, report: PhysicsReport) {
+function remember(key: string, report: PhysicsReport, history?: MotionHistory) {
   if (report.status === 'error') {
     return;
   }
   cache.delete(key);
-  cache.set(key, structuredClone(report));
+  cache.set(key, { report: structuredClone(report), history });
   while (cache.size > 4 || [...cache.keys()].reduce((n, k) => n + k.length, 0) > 4_000_000) {
     cache.delete(cache.keys().next().value!);
   }
@@ -100,16 +121,21 @@ async function runWorker(
   input: PhysicsInput,
   signal: AbortSignal,
   progress: (p: PhysicsProgress) => void,
+  capture: HistorySink,
 ): Promise<PhysicsReport> {
   if (typeof Worker === 'undefined') {
     try {
       const { simulateGravity } = await import('./simulate');
-      return await simulateGravity(input, (p) => {
-        if (signal.aborted) {
-          throw Object.assign(new Error('物理检查已取消'), { code: 'PHYSICS_CANCELLED' });
-        }
-        progress(p);
-      });
+      return await simulateGravity(
+        input,
+        (p) => {
+          if (signal.aborted) {
+            throw Object.assign(new Error('物理检查已取消'), { code: 'PHYSICS_CANCELLED' });
+          }
+          progress(p);
+        },
+        capture,
+      );
     } catch (error) {
       return physicsError(input, error);
     }
@@ -146,6 +172,9 @@ async function runWorker(
       if (event.data.type === 'progress') {
         progress(event.data.progress);
       } else if (event.data.type === 'result') {
+        if (!done && event.data.history) {
+          capture(event.data.history);
+        }
         finish(event.data.result);
       }
     };
@@ -172,6 +201,87 @@ async function runWorker(
     }
   });
 }
+// Join identical active checks. Each consumer owns its cancellation. The
+// solver is terminated only when the last consumer has gone away.
+async function shareCheck(
+  input: PhysicsInput,
+  key: string,
+  signal: AbortSignal,
+  progress: (p: PhysicsProgress) => void,
+): Promise<CachedRun> {
+  const cancelled = () => physicsError(input, { code: 'PHYSICS_CANCELLED', message: '物理检查已取消' });
+  if (signal.aborted) {
+    return { report: cancelled() };
+  }
+  let job = running.get(key);
+  const shared = !!job;
+  if (!job) {
+    const controller = new AbortController();
+    const listeners = new Set<(p: PhysicsProgress) => void>();
+    let history: MotionHistory | undefined;
+    const result = Promise.resolve()
+      .then(async () => {
+        const report = await runWorker(
+          input,
+          controller.signal,
+          (p) => {
+            for (const push of listeners) {
+              push({ ...p });
+            }
+          },
+          (h) => {
+            history = h;
+          },
+        );
+        return { report, history };
+      })
+      .finally(() => {
+        if (running.get(key)?.controller === controller) {
+          running.delete(key);
+        }
+      });
+    job = { controller, listeners, result };
+    running.set(key, job);
+  }
+  const current = job;
+  current.listeners.add(progress);
+  return new Promise<CachedRun>((resolve, reject) => {
+    function release() {
+      signal.removeEventListener('abort', abort);
+      current.listeners.delete(progress);
+    }
+    function abort() {
+      release();
+      if (!current.listeners.size) {
+        if (running.get(key) === current) {
+          running.delete(key);
+        }
+        current.controller.abort();
+      }
+      resolve({ report: cancelled() });
+    }
+    signal.addEventListener('abort', abort, { once: true });
+    current.result.then(
+      ({ report, history }) => {
+        release();
+        if (!signal.aborted) {
+          resolve({
+            report: {
+              ...report,
+              revision: input.revision,
+              cache: { hit: false, sourceRevision: report.revision, ...(shared ? { shared: true } : {}) },
+            },
+            history,
+          });
+        }
+      },
+      (error) => {
+        release();
+        reject(error);
+      },
+    );
+  });
+}
 export async function checkPhysics(
   project: Project,
   options: PhysicsCheckOptions = {},
@@ -186,22 +296,41 @@ export async function checkPhysics(
     return physicsError(input, error);
   }
   // Geometry, poses, connections, membership and settings form the key. Artwork and layout edits do not require re-simulation.
-  const key = JSON.stringify({ ...input, revision: 0 });
+  const key = motionKey(input);
   const cached = cache.get(key);
   if (cached) {
-    cache.delete(key);
-    cache.set(key, cached);
-    const report = structuredClone(cached);
-    report.revision = input.revision;
-    report.cache = { hit: true, sourceRevision: cached.revision };
-    try {
-      options.onProgress?.({
-        phase: 'simulating',
-        ratio: 1,
-        message: '物理结构和参数未改变，复用完整检查结果',
-      });
-    } catch {}
-    return report;
+    const { settings: s } = cached.report;
+    const same =
+      s.displacementThresholdMm === input.settings.displacementThresholdMm &&
+      s.dropThresholdMm === input.settings.dropThresholdMm &&
+      s.rotationThresholdDeg === input.settings.rotationThresholdDeg;
+    const report = same
+      ? structuredClone(cached.report)
+      : cached.history && reassessMotion(cached.report, cached.history, input.settings);
+    if (report) {
+      cache.delete(key);
+      cache.set(key, cached);
+      report.revision = input.revision;
+      report.cache = {
+        hit: same,
+        sourceRevision: cached.report.revision,
+        ...(!same ? { trajectoryReused: true } : {}),
+      };
+      try {
+        options.onProgress?.({
+          phase: 'simulating',
+          ratio: 1,
+          message: same ? '物理结构和参数未改变，复用完整检查结果' : '已按新阈值复核完整运动记录',
+        });
+      } catch {}
+      if (options.signal?.aborted) {
+        return physicsError(input, { code: 'PHYSICS_CANCELLED', message: '物理检查已取消' });
+      }
+      if (!same) {
+        remember(key, report, cached.history);
+      }
+      return report;
+    }
   }
   const controller = new AbortController();
   const id = ++nextId;
@@ -226,8 +355,14 @@ export async function checkPhysics(
     }
   };
   try {
-    const report = await runWorker(input, controller.signal, progress);
-    report.cache = { hit: false, sourceRevision: input.revision };
+    const { displacementThresholdMm, dropThresholdMm, rotationThresholdDeg } = input.settings;
+    const { report, history } = await shareCheck(
+      input,
+      key + JSON.stringify([displacementThresholdMm, dropThresholdMm, rotationThresholdDeg]),
+      controller.signal,
+      progress,
+    );
+    report.cache ??= { hit: false, sourceRevision: input.revision };
     if (report.status === 'error') {
       logDiagnostic({
         level: report.error?.code === 'PHYSICS_CANCELLED' ? 'info' : 'error',
@@ -255,7 +390,7 @@ export async function checkPhysics(
         });
       }
     }
-    remember(key, report);
+    remember(key, report, history);
     return structuredClone(report);
   } finally {
     active.delete(id);
