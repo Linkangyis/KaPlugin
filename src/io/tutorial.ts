@@ -108,12 +108,18 @@ function flatMini(
   height: number,
 ) {
   const b = bounds2(part);
-  const scale = Math.min((width - 12) / Math.max(1, b.width), (height - 42) / Math.max(1, b.height));
-  ctx.save();
-  ctx.translate(
-    x + width / 2 - (b.x + b.width / 2) * scale,
-    y + (height - 32) / 2 + (b.y + b.height / 2) * scale,
+  if (width <= 0 || height <= 0) {
+    throw new Error('零件示意框需要正宽高');
+  }
+  const label = Math.min(18, height * 0.22, width * 0.26);
+  const inset = Math.min(6, width * 0.07, height * 0.07);
+  const picture = height - label * 1.7;
+  const scale = Math.min(
+    (width - 2 * inset) / Math.max(1, b.width),
+    (picture - 2 * inset) / Math.max(1, b.height),
   );
+  ctx.save();
+  ctx.translate(x + width / 2 - (b.x + b.width / 2) * scale, y + picture / 2 + (b.y + b.height / 2) * scale);
   ctx.scale(scale, -scale);
   ctx.beginPath();
   for (const poly of [part.outline, ...part.holes]) {
@@ -127,15 +133,17 @@ function flatMini(
   ctx.stroke();
   ctx.restore();
   ctx.fillStyle = '#4c594a';
-  ctx.font = '18px "Microsoft YaHei",sans-serif';
+  ctx.font = label + 'px "Microsoft YaHei",sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(part.code || part.name, x + width / 2, y + height - 8, width - 8);
+  ctx.fillText(part.code || part.name, x + width / 2, y + height - label * 0.4, width - inset * 2);
   ctx.textAlign = 'left';
 }
 
 type Frame = { width: number; height: number; stepId?: string; camera?: CameraPreset };
 type Progress = (ratio: number, message?: string) => void;
 export interface TutorialBook {
+  paperId: string;
+  paper: Readonly<import('../core/tutorial-settings').TutorialPaper>;
   project: Project;
   title: string;
   templateId: string;
@@ -164,6 +172,7 @@ export interface TutorialBook {
   progress: Progress;
 }
 export interface TutorialMetadata {
+  paperId: string;
   templateId: string;
   title: string;
   provider: string;
@@ -209,6 +218,8 @@ export async function generateTutorial(
   try {
     signal.throwIfAborted();
     const selected = registry.resolveTutorial(config);
+    const { id: paperId, widthMm, heightMm } = selected.paper;
+    Object.assign(event, { paperId, widthMm, heightMm });
     // Keep extensions and render helpers on the captured revision, including for background exports.
     const project = structuredClone(source);
     if (config) {
@@ -272,15 +283,36 @@ async function compose(
   notifyPages: (titles: string[]) => Promise<void>,
 ): Promise<TutorialResult> {
   const { entry, info, parameters } = selected;
-  const dpi = options.dpi ?? 150;
-  if (!Number.isFinite(dpi) || dpi < 72 || dpi > 240) {
+  const requested = options.dpi ?? 150;
+  if (!Number.isFinite(requested) || requested < 72 || requested > 240) {
     throw new EditorError('INVALID_ARGUMENT', '教程分辨率须为72–240dpi');
   }
-  const portrait = info.orientation === 'portrait';
-  const sizes = info.paper === 'A4' ? [210, 297] : [297, 420];
-  const [widthMm, heightMm] = portrait ? sizes : sizes.reverse();
+  const { widthMm, heightMm } = selected.paper;
   const width = widthMm * 6;
   const height = heightMm * 6;
+  // Only the inline MCP thumbnail has a transport budget. It uses the full layout coordinates.
+  const dpi =
+    options.previewPage === undefined
+      ? requested
+      : Math.min(
+          requested,
+          (4096 * 25.4) / Math.max(widthMm, heightMm),
+          25.4 * Math.sqrt(2800000 / (widthMm * heightMm)),
+        );
+  const pixelsX = Math.round((widthMm / 25.4) * dpi);
+  const pixelsY = Math.round((heightMm / 25.4) * dpi);
+  if (!Number.isSafeInteger(pixelsX) || !Number.isSafeInteger(pixelsY) || Math.min(pixelsX, pixelsY) < 1) {
+    throw new EditorError(
+      'INVALID_TUTORIAL_PAPER',
+      '此纸张在当前分辨率下无法生成有效像素，请核对毫米宽高和 DPI。',
+    );
+  }
+  if (Math.max(pixelsX, pixelsY) > 32767 || pixelsX * pixelsY > 268435456) {
+    throw new EditorError(
+      'INVALID_TUTORIAL_PAPER',
+      '页面超过画布可用尺寸，请降低说明书 DPI 或调整纸张宽高。',
+    );
+  }
   let lastProgress = 0;
   const progress: Progress = (ratio, msg) => {
     signal.throwIfAborted();
@@ -413,14 +445,24 @@ async function compose(
   const assemblySnapshot = async (key: string, ids: string[], o: Frame, label: string) =>
     put(key, await detail(ids, o), label);
   const previewOnly = options.preview === true || options.previewPage !== undefined;
+  // PDF page boxes are limited to 14,400 units. A PDF 1.6 UserUnit preserves mm on long rolls.
+  const userUnit = Math.max(1, Math.ceil(Math.max(widthMm, heightMm) / 5080));
+  const format: [number, number] = [widthMm / userUnit, heightMm / userUnit];
+  const orientation = widthMm > heightMm ? 'landscape' : 'portrait';
   const pdf = previewOnly
     ? undefined
     : new jsPDF({
         unit: 'mm',
-        format: info.paper.toLowerCase(),
-        orientation: info.orientation,
+        format,
+        orientation,
+        userUnit,
         compress: true,
       });
+  if (pdf && userUnit > 1) {
+    (pdf as unknown as { __private__: { setPdfVersion(version: string): void } }).__private__.setPdfVersion(
+      '1.6',
+    );
+  }
   const htmlPages: string[] = [];
   const titles: string[] = [];
   const links: { page: number; target: number; label: string; x: number; y: number; w: number; h: number }[] =
@@ -454,11 +496,8 @@ async function compose(
     current = undefined;
     try {
       active();
-      if (
-        canvas.width !== Math.round((widthMm / 25.4) * dpi) ||
-        canvas.height !== Math.round((heightMm / 25.4) * dpi)
-      ) {
-        throw new Error('模板改变了页面尺寸，请使用清单定义纸张。');
+      if (canvas.width !== pixelsX || canvas.height !== pixelsY) {
+        throw new Error('模板改变了画布尺寸，请按 book.width 和 book.height 排版。');
       }
       if (options.previewPage !== undefined && options.previewPage !== pageCount) {
         return;
@@ -469,9 +508,9 @@ async function compose(
       }
       if (pdf) {
         if (pageCount > 1) {
-          pdf.addPage(info.paper.toLowerCase(), info.orientation);
+          pdf.addPage(format, orientation);
         }
-        pdf.addImage(image, 'PNG', 0, 0, widthMm, heightMm, 'sheet-' + pageCount, 'FAST');
+        pdf.addImage(image, 'PNG', 0, 0, format[0], format[1], 'sheet-' + pageCount, 'FAST');
       }
       const anchors = links
         .filter((v) => v.page === pageCount)
@@ -494,8 +533,8 @@ async function compose(
       throw new Error('说明书页面需要标题');
     }
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round((widthMm / 25.4) * dpi);
-    canvas.height = Math.round((heightMm / 25.4) * dpi);
+    canvas.width = pixelsX;
+    canvas.height = pixelsY;
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       throw new Error('无法创建说明书页面');
@@ -550,6 +589,8 @@ async function compose(
     releaseScene();
     progress(0.7, '使用说明书模板 · ' + info.title);
     const book: TutorialBook = {
+      paperId: selected.paper.id,
+      paper: Object.freeze({ ...selected.paper }),
       project,
       steps,
       rows,
@@ -624,7 +665,8 @@ async function compose(
       }
       if (pdf) {
         pdf.setPage(l.page);
-        pdf.link(l.x / 6, l.y / 6, l.w / 6, l.h / 6, { pageNumber: l.target });
+        const units = 6 * userUnit;
+        pdf.link(l.x / units, l.y / units, l.w / units, l.h / units, { pageNumber: l.target });
       }
     }
     await notifyPages(titles);
@@ -632,6 +674,7 @@ async function compose(
       throw new EditorError('INVALID_ARGUMENT', '说明书页码超出范围', { pageCount });
     }
     const metadata: TutorialMetadata = {
+      paperId: selected.paper.id,
       templateId: info.id,
       title: info.title,
       provider: info.provider,
@@ -644,10 +687,10 @@ async function compose(
     };
     pdf?.setProperties({
       title: options.title || project.name + ' · 装配教程',
-      subject: info.paper + ' 装配图解',
+      subject: widthMm + ' × ' + heightMm + ' mm 装配图解',
       creator: 'KaPlugin Editor',
     });
-    const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="kap-template" content="${escape(info.id)}"><title>${escape(project.name)} · 装配教程</title><style>@page{size:${info.paper} ${info.orientation};margin:0}*{box-sizing:border-box}body{margin:0;background:#deded8}.tutorial-sheet{position:relative;width:${widthMm}mm;height:${heightMm}mm;margin:14px auto;background:white;break-after:page;page-break-after:always}.tutorial-sheet:last-child{break-after:auto;page-break-after:auto}.tutorial-sheet img{display:block;width:100%;height:100%}.tutorial-sheet span{position:absolute;top:0}.tutorial-sheet a{position:absolute;display:block}.tutorial-sheet a:focus-visible,.tutorial-sheet a:hover{outline:2px solid #228bb8}@media print{body{background:white}.tutorial-sheet{margin:0}}@media screen and (max-width:${Math.ceil((widthMm * 96) / 25.4)}px){.tutorial-sheet{width:100%;height:auto;aspect-ratio:${widthMm}/${heightMm}}}</style></head><body>${htmlPages.join('')}</body></html>`;
+    const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="kap-paper" content="${escape(selected.paper.id)}"><meta name="kap-template" content="${escape(info.id)}"><title>${escape(project.name)} · 装配教程</title><style>@page{size:${widthMm}mm ${heightMm}mm;margin:0}*{box-sizing:border-box}body{margin:0;background:#deded8}.tutorial-sheet{position:relative;width:${widthMm}mm;height:${heightMm}mm;margin:14px auto;background:white;break-after:page;page-break-after:always}.tutorial-sheet:last-child{break-after:auto;page-break-after:auto}.tutorial-sheet img{display:block;width:100%;height:100%}.tutorial-sheet span{position:absolute;top:0}.tutorial-sheet a{position:absolute;display:block}.tutorial-sheet a:focus-visible,.tutorial-sheet a:hover{outline:2px solid #228bb8}@media print{body{background:white}.tutorial-sheet{margin:0}}@media screen and (max-width:${Math.ceil((widthMm * 96) / 25.4)}px){.tutorial-sheet{width:100%;height:auto;aspect-ratio:${widthMm}/${heightMm}}}</style></head><body>${htmlPages.join('')}</body></html>`;
     const blob = pdf?.output('blob') ?? new Blob();
     progress(1, '说明书完成 · ' + pageCount + ' 页');
     return { html, pdf: blob, images, metadata, previewImage };

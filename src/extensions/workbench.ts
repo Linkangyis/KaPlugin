@@ -398,7 +398,7 @@ export function workbench(opts: Workbench) {
                 throw error('说明书参数必须是对象');
               }
               const { parameters } = reg.resolveTutorial({
-                templateId: config.settings.templateId,
+                ...config.settings,
                 parameters: next,
               });
               config.apply(parameters);
@@ -421,7 +421,13 @@ export function workbench(opts: Workbench) {
             {
               type: 'kap.connect',
               id,
-              ...(config ? { tutorial: config.settings, projectId: config.projectId } : {}),
+              ...(config
+                ? {
+                    tutorial: config.settings,
+                    paper: reg.resolveTutorial(config.settings).paper,
+                    projectId: config.projectId,
+                  }
+                : {}),
             },
             '*',
             [channel.port2],

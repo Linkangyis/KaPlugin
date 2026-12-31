@@ -492,17 +492,26 @@ export interface PrintMetadata {
   options?: Record<string, unknown>;
 }
 export type TutorialValue = string | number | boolean;
+export interface TutorialPaper {
+  /** Stable within this template. Width and height already include orientation. */
+  id: string;
+  title: string;
+  widthMm: number;
+  heightMm: number;
+}
 export interface TutorialSettings {
   templateId: string;
+  /** One of the selected template's paper IDs. Omit to use its first entry. */
+  paperId?: string;
   parameters?: Record<string, TutorialValue>;
 }
 export interface TutorialTemplateContribution {
+  /** Required. The first paper is the default. Each format needs its own layout. */
+  papers: [TutorialPaper, ...TutorialPaper[]];
   settingsView?: string;
   id: string;
   title: string;
   description?: string;
-  paper?: 'A3' | 'A4';
-  orientation?: 'portrait' | 'landscape';
   parameters?: Array<{
     id: string;
     title: string;
@@ -597,6 +606,8 @@ export interface TutorialBook {
     }
   >;
   readonly templateId: string;
+  readonly paper: Readonly<TutorialPaper>;
+  readonly paperId: string;
   readonly parameters: Readonly<Record<string, TutorialValue>>;
   readonly title: string;
   readonly includeModules: boolean;
@@ -611,7 +622,7 @@ export interface TutorialBook {
   }[];
   readonly images: Readonly<Record<string, string>>;
   readonly dpi: number;
-  /** Canvas units are 6 per millimetre, independent of raster resolution. */
+  /** Layout uses 6 units per mm at every resolution. Reflow using these effective dimensions on every render. */
   readonly width: number;
   readonly height: number;
   readonly widthMm: number;
@@ -662,6 +673,11 @@ export interface TutorialEvent {
   revision: number;
   templateId: string;
   destination: 'preview' | 'standalone' | 'production';
+  paperId?: string;
+  previousPaperId?: string;
+  /** Effective page size. Not available if template resolution itself failed. */
+  widthMm?: number;
+  heightMm?: number;
   pageCount?: number;
   pageNumber?: number;
   title?: string;

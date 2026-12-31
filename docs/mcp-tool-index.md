@@ -712,6 +712,11 @@
                   "pattern": "^(builtin|[a-z][a-z0-9-]{0,30}\\.[a-z][a-z0-9-]{0,30}:[A-Za-z][A-Za-z0-9_.-]{0,80})$",
                   "description": "builtin 或 kap_tutorial_templates 返回的完整 ID。"
                 },
+                "paperId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$",
+                  "description": "仅限所选模板的 papers[].id，省略使用该模板第一项。纸张尺寸由模板定义。"
+                },
                 "parameters": {
                   "type": "object",
                   "propertyNames": {
@@ -11069,7 +11074,7 @@
 
 ## kap_settings_update
 
-【可入阶段/批处理】更新工程设置。changes.tutorial 指定说明书模板及参数，整体替换；用 kap_tutorial_templates 列出可用模板，templateId 为 builtin 时恢复默认。
+【可入阶段/批处理】更新工程设置。changes.tutorial 整体替换说明书模板、模板支持的 paperId 和参数。先用 kap_tutorial_templates 查询，仅传 {templateId:"builtin"} 恢复默认。
 
 ```json
 {
@@ -11100,6 +11105,11 @@
               "type": "string",
               "pattern": "^(builtin|[a-z][a-z0-9-]{0,30}\\.[a-z][a-z0-9-]{0,30}:[A-Za-z][A-Za-z0-9_.-]{0,80})$",
               "description": "builtin 或 kap_tutorial_templates 返回的完整 ID。"
+            },
+            "paperId": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$",
+              "description": "仅限所选模板的 papers[].id，省略使用该模板第一项。纸张尺寸由模板定义。"
             },
             "parameters": {
               "type": "object",
@@ -20750,7 +20760,7 @@
 
 ## kap_tutorial_templates
 
-【单独调用】列出内置和扩展说明书模板、工程当前选择、参数定义与可用状态。将完整 ID 和参数交给 kap_settings_update 的 changes.tutorial。
+【单独调用】列出说明书模板、参数、各自支持的 papers 与当前纸张。用 kap_settings_update 的 changes.tutorial 提交 templateId、paperId 及参数。
 
 ```json
 {
@@ -21717,7 +21727,7 @@
 
 ## kap_preview_tutorial
 
-【单独调用】按工程模板预览指定页，返回 PNG 和总页数，页码从 1 开始。可用 tutorial 试排，既不写文件也不更改工程。
+【单独调用】按工程模板预览指定页，返回 PNG、实际毫米宽高、预览 DPI 和总页数，页码从 1 开始。可用 tutorial 试排，既不写文件也不更改工程。
 
 ```json
 {
@@ -21741,6 +21751,11 @@
           "type": "string",
           "pattern": "^(builtin|[a-z][a-z0-9-]{0,30}\\.[a-z][a-z0-9-]{0,30}:[A-Za-z][A-Za-z0-9_.-]{0,80})$",
           "description": "builtin 或 kap_tutorial_templates 返回的完整 ID。"
+        },
+        "paperId": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$",
+          "description": "仅限所选模板的 papers[].id，省略使用该模板第一项。纸张尺寸由模板定义。"
         },
         "parameters": {
           "type": "object",
@@ -21781,7 +21796,7 @@
 
 ## kap_export_tutorial
 
-【单独调用】按工程模板导出离线 HTML 或 PDF 说明书。可用 tutorial 临时覆盖，不影响工程。先用 kap_tutorial_templates 查参数。
+【单独调用】按工程模板导出离线 HTML 或 PDF 说明书。可用 tutorial 临时覆盖模板、纸张与参数，不影响工程。先用 kap_tutorial_templates 查参数。
 
 ```json
 {
@@ -21818,6 +21833,11 @@
           "type": "string",
           "pattern": "^(builtin|[a-z][a-z0-9-]{0,30}\\.[a-z][a-z0-9-]{0,30}:[A-Za-z][A-Za-z0-9_.-]{0,80})$",
           "description": "builtin 或 kap_tutorial_templates 返回的完整 ID。"
+        },
+        "paperId": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,80}$",
+          "description": "仅限所选模板的 papers[].id，省略使用该模板第一项。纸张尺寸由模板定义。"
         },
         "parameters": {
           "type": "object",

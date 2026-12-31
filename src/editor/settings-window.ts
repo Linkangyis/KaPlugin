@@ -63,7 +63,7 @@ import {
   type Spec,
 } from './preferences';
 import { tutorialSettings } from './tutorial-settings';
-import type { TutorialSettings } from '../core/tutorial-settings';
+import { isDefaultTutorial, type TutorialSettings } from '../core/tutorial-settings';
 import './settings-window.css';
 
 type Scope = 'user' | 'project';
@@ -299,7 +299,7 @@ export function showSettings(opts: Options) {
     resetAll.disabled =
       busy ||
       (!allFields().some((s) => changed(s) && !s.readonly) &&
-        !(scope === 'project' && guide.templateId !== 'builtin'));
+        !(scope === 'project' && !isDefaultTutorial(guide)));
     applyScope.classList.toggle('active', scope === 'user');
     applyProject.classList.toggle('active', scope === 'project');
     applyScope.setAttribute('aria-pressed', String(scope === 'user'));
@@ -865,14 +865,19 @@ export function showSettings(opts: Options) {
     if (
       scope === 'project' &&
       current &&
-      (!changedOnly || guide.templateId !== 'builtin') &&
+      (!changedOnly || !isDefaultTutorial(guide)) &&
       (filtering
         ? matches(
             [
-              '说明书 装配教程 模板 预览 template tutorial PDF HTML',
+              '说明书 装配教程 模板 预览 纸张 规格 尺寸 宽度 高度 横版 竖版 横向 竖向 template tutorial paper PDF HTML',
               ...registry
                 .tutorialTemplates()
-                .flatMap((t) => [t.id, t.title, ...t.parameters.map((f) => f.title)]),
+                .flatMap((t) => [
+                  t.id,
+                  t.title,
+                  ...t.papers.map((p) => p.title),
+                  ...t.parameters.map((f) => f.title),
+                ]),
             ].join(' '),
           )
         : category.id === 'tutorial')
@@ -1016,10 +1021,7 @@ export function showSettings(opts: Options) {
       );
     const settings = diff('settings');
     if (guideDirty()) {
-      const { info, parameters } = registry.resolveTutorial(guide);
-      Object.assign(settings, {
-        tutorial: { templateId: info.id, ...(info.parameters.length ? { parameters } : {}) },
-      });
+      Object.assign(settings, { tutorial: registry.resolveTutorial(guide).settings });
     }
     const stock = diff('stock');
     const physics = diff('physics');

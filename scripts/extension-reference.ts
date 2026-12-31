@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import { tutorialParameterSchema } from '../src/core/tutorial-settings';
+import { tutorialParameterSchema, tutorialPapersSchema } from '../src/core/tutorial-settings';
 import { contributions, permissions, locations, hooks, EXT_API_VERSION } from '../src/extensions/api';
 const s = { type: 'string' };
 const props = {
@@ -58,13 +58,13 @@ const schema = {
             type: 'array',
             items: {
               type: 'object',
+              ...(n === 'tutorialTemplates' ? { additionalProperties: false } : {}),
               properties:
                 n === 'tutorialTemplates'
                   ? {
                       id: props.id,
                       settingsView: props.id,
-                      paper: { enum: ['A3', 'A4'] },
-                      orientation: { enum: ['portrait', 'landscape'] },
+                      papers: tutorialPapersSchema,
                       title: { ...s, pattern: '\\S' },
                       description: s,
                       parameters: { type: 'array', items: tutorialParameterSchema },
@@ -82,7 +82,7 @@ const schema = {
                     : props,
               required:
                 n === 'tutorialTemplates'
-                  ? ['id', 'title']
+                  ? ['id', 'title', 'papers']
                   : n === 'importers'
                     ? ['id', 'command']
                     : n === 'menus'

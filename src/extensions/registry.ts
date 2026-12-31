@@ -1,6 +1,8 @@
 import { createRuntime } from './runtime';
 import {
   DEFAULT_TUTORIAL,
+  defaultTutorialPapers,
+  type TutorialPaper,
   resolveParameters,
   type TutorialSettings,
   type TutorialParameter,
@@ -42,8 +44,7 @@ export interface TutorialTemplateInfo {
   title: string;
   description: string;
   provider: string;
-  paper: 'A3' | 'A4';
-  orientation: 'portrait' | 'landscape';
+  papers: TutorialPaper[];
   version?: string;
   available: boolean;
   reason?: string;
@@ -351,7 +352,7 @@ export class Registry {
   async init(engine: EditorEngine, ui: UI) {
     this.engine = engine;
     engine.validateTutorial = (value) => {
-      this.resolveTutorial(value);
+      return this.resolveTutorial(value).paper.id;
     };
     this.ui = ui;
     engine.projectionEvent = (event, data, p) => this.emit(event, data, p);
@@ -451,10 +452,9 @@ export class Registry {
       {
         id: DEFAULT_TUTORIAL,
         title: '默认模板',
-        description: 'A3 竖版 · 成品正反面、模块分解和每页四步图解',
+        description: '成品正反面、模块分解和分步图解，按纸张大小分栏分页。',
         provider: 'builtin',
-        paper: 'A3',
-        orientation: 'portrait',
+        papers: structuredClone(defaultTutorialPapers),
         available: true,
         parameters: [],
         kind: 'builtin',
@@ -467,8 +467,9 @@ export class Registry {
         title: item.title || ext.manifest.name,
         description: item.description ?? '',
         provider: ext.id,
-        paper: item.paper ?? 'A3',
-        orientation: item.orientation ?? 'portrait',
+        papers: structuredClone(
+          item.type === 'template' && item.command ? defaultTutorialPapers : (item.papers ?? []),
+        ),
         version: ext.manifest.version,
         available: !reason,
         reason: reason || undefined,
@@ -485,6 +486,9 @@ export class Registry {
     ];
   }
   resolveTutorial(value?: TutorialSettings) {
+    if (value && Object.keys(value).some((k) => !['templateId', 'paperId', 'parameters'].includes(k))) {
+      throw error('请选择模板声明的纸张 ID，不能直接指定尺寸或方向。', 'INVALID_TUTORIAL_PAPER');
+    }
     const id = value?.templateId ?? DEFAULT_TUTORIAL;
     const info = this.tutorialTemplates(true).find((t) => t.id === id);
     if (!info?.available) {
@@ -500,7 +504,24 @@ export class Registry {
     if (id !== DEFAULT_TUTORIAL && !entry) {
       throw error('模板已停用，请重新选择。', 'TUTORIAL_TEMPLATE_UNAVAILABLE');
     }
-    return { info, entry, parameters: resolveParameters(info.parameters, value?.parameters) };
+    const paper =
+      value?.paperId === undefined ? info.papers[0] : info.papers.find((p) => p.id === value.paperId);
+    if (!paper) {
+      throw error(
+        '「' + info.title + '」不支持纸张「' + value?.paperId + '」，请重新选择该模板列出的纸张。',
+        'TUTORIAL_PAPER_UNAVAILABLE',
+        { templateId: id, paperId: value?.paperId, papers: info.papers },
+      );
+    }
+    const parameters = resolveParameters(info.parameters, value?.parameters);
+    const settings: TutorialSettings = { templateId: id };
+    if (id !== DEFAULT_TUTORIAL || paper.id !== info.papers[0].id) {
+      settings.paperId = paper.id;
+    }
+    if (info.parameters.length) {
+      settings.parameters = parameters;
+    }
+    return { info, entry, parameters, settings, paper };
   }
   private checkConflicts(m: RecordInfo['manifest']) {
     for (const kind of ['exporters', 'importers', 'mcp', 'printOutputs'] as const) {
@@ -1004,11 +1025,17 @@ export class Registry {
         }
         const current = project?.settings.tutorial ?? { templateId: DEFAULT_TUTORIAL };
         const templates = this.tutorialTemplates(!!args.includeUnavailable);
+        const selected = templates.find((t) => t.id === current.templateId);
+        const paper =
+          current.paperId === undefined
+            ? selected?.papers[0]
+            : selected?.papers.find((p) => p.id === current.paperId);
         return {
           projectId: project?.id,
           revision: project?.revision,
           current: structuredClone(current),
-          available: templates.some((t) => t.id === current.templateId && t.available),
+          available: !!selected?.available && !!paper,
+          paper: paper ?? null,
           templates,
         };
       }

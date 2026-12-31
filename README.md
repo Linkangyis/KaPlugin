@@ -30,7 +30,7 @@
 
 ## 说明书模板 · 本地开发版 0.2.3
 
-从扩展中心安装 [纸构手册](examples/extensions/fieldguide)，在「工程 → 说明书模板」选择配色、标题和分页。支持 PDF、离线 HTML 和整套生产包。参见 [开发指南](docs/extensions/tutorial-templates.md)。
+从扩展中心安装 [纸构手册](examples/extensions/fieldguide)，在「工程 → 说明书模板」选择模板支持的纸张、配色、标题和分页。插件可声明任意毫米宽高并分别排版。支持 PDF、离线 HTML 和整套生产包。参见 [开发指南](docs/extensions/tutorial-templates.md)。
 
 ## v0.2.2 有哪些变化
 

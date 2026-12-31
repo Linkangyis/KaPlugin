@@ -846,7 +846,7 @@ tool(
 );
 tool(
   'settings_update',
-  '更新工程设置。changes.tutorial 指定说明书模板及参数，整体替换；用 kap_tutorial_templates 列出可用模板，templateId 为 builtin 时恢复默认。',
+  '更新工程设置。changes.tutorial 整体替换说明书模板、模板支持的 paperId 和参数。先用 kap_tutorial_templates 查询，仅传 {templateId:"builtin"} 恢复默认。',
   { changes: objectSchema(settingsProperties, []) },
   ['changes'],
 );

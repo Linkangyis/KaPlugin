@@ -82,7 +82,7 @@ if (cmd === 'create') {
   async function pack() {
     const manifest = await json(path.join(dir, 'extension.json'));
     const schema = await json(path.join(here, 'extension.schema.json'));
-    const validator = new Ajv({ strict: false }).compile(schema);
+    const validator = new Ajv({ strict: false, strictNumbers: true }).compile(schema);
     if (!validator(manifest) || !semver.valid(manifest.version)) {
       throw Error(JSON.stringify(validator.errors) || 'invalid version');
     }
@@ -100,6 +100,8 @@ if (cmd === 'create') {
       for (const t of templates) {
         const params = t.parameters ?? [];
         if (
+          new Set(t.papers.map((p) => p.id)).size !== t.papers.length ||
+          t.papers.some((p) => ['prototype', 'constructor', '__proto__'].includes(p.id)) ||
           t.command !== undefined ||
           t.html !== undefined ||
           new Set(params.map((p) => p.id)).size !== params.length

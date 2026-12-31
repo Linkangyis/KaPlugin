@@ -22,6 +22,10 @@ function fixture(id = 'test.guide'): Manifest {
         {
           id: 'book',
           title: '练习册',
+          papers: [
+            { id: 'square', title: '方型', widthMm: 180, heightMm: 180 },
+            { id: 'long', title: '长页', widthMm: 300.25, heightMm: 110 },
+          ],
           parameters: [
             { id: 'count', title: '步数', type: 'number', min: 1, max: 5, default: 2 },
             { id: 'ink', title: '颜色', type: 'color', default: '#223344' },
@@ -35,7 +39,11 @@ function fixture(id = 'test.guide'): Manifest {
             },
           ],
         },
-        { id: 'second', title: '第二种', paper: 'A4', orientation: 'landscape' },
+        {
+          id: 'second',
+          title: '第二种',
+          papers: [{ id: 'single', title: '横版', widthMm: 297, heightMm: 210 }],
+        },
       ],
     },
   };
@@ -101,7 +109,20 @@ test('reject undeclared providers and invalid template manifests before drawing'
   for (const change of [
     { id: 'second' },
     { command: 'java' },
-    { paper: 'A1' },
+    { paper: 'A4' },
+    { papers: undefined },
+    { papers: [] },
+    { papers: [{ id: 'x', title: '', widthMm: 150, heightMm: 120 }] },
+    { papers: [{ id: 'x', title: 'x', widthMm: Infinity, heightMm: 120 }] },
+    { papers: [{ id: 'bad id', title: 'x', widthMm: 150, heightMm: 120 }] },
+    { papers: [{ id: 'x', title: 'x', widthMm: 0, heightMm: 120 }] },
+    { papers: [{ id: 'x', title: 'x', widthMm: 80, heightMm: -120 }] },
+    {
+      papers: [
+        { id: 'x', title: 'x', widthMm: 120, heightMm: 120 },
+        { id: 'x', title: 'y', widthMm: 50, heightMm: 75 },
+      ],
+    },
     { settingsView: 'missing' },
     { parameters: [{ type: 'number', id: 'n', title: '测试', default: 0, min: 1 }] },
     { parameters: [{ type: 'select', id: 'n', title: '测试', default: 'a' }] },
@@ -121,6 +142,48 @@ test('reject undeclared providers and invalid template manifests before drawing'
   assert.throws(() => validateCall('kap_preview_tutorial', { projectId: 'x', page: 0 }), {
     code: 'INVALID_ARGUMENT',
   });
+});
+test('a paper is scoped to its template, saved by ID and validated even after a template update', async () => {
+  const reg = registered();
+  const templateId = 'test.one:book';
+  assert.equal(reg.resolveTutorial({ templateId }).paper.id, 'square');
+  const selected = { templateId, paperId: 'long' };
+  assert.equal(reg.resolveTutorial(selected).paper.widthMm, 300.25);
+  assert.throws(() => reg.resolveTutorial({ templateId: 'test.one:second', paperId: 'long' }), {
+    code: 'TUTORIAL_PAPER_UNAVAILABLE',
+  });
+  for (const props of [
+    { paper: { widthMm: 20, heightMm: 50 } },
+    { widthMm: 80 },
+    { orientation: 'landscape' },
+    { paperId: 1 },
+  ]) {
+    assert.throws(
+      () => validateCall('kap_preview_tutorial', { projectId: 'p', tutorial: { templateId, ...props } }),
+      { code: 'INVALID_ARGUMENT' },
+    );
+  }
+  const engine = new EditorEngine();
+  engine.validateTutorial = (t) => reg.resolveTutorial(t).paper.id;
+  const project = createValidationDemo();
+  const projectId = project.id;
+  await engine.execute('kap_project_import_data', { project });
+  const set = (tutorial: object) =>
+    engine.execute('kap_settings_update', { projectId, changes: { tutorial } });
+  await set({ templateId: 'builtin', paperId: 'a4-wide' });
+  assert.equal(engine.getProject().settings.tutorial?.paperId, 'a4-wide');
+  await set({ templateId });
+  assert.deepEqual(engine.getProject().settings.tutorial, { templateId, paperId: 'square' });
+  await set(selected);
+  const file = await zipProject(engine.getProject());
+  const definition = reg.installed.get('test.one')!.manifest.contributes.tutorialTemplates![0];
+  definition.papers!.pop();
+  const saved = await decodeProject(file, 'test.kaproj');
+  assert.deepEqual(saved.settings.tutorial, selected);
+  assert.throws(() => reg.resolveTutorial(saved.settings.tutorial), { code: 'TUTORIAL_PAPER_UNAVAILABLE' });
+  await assert.rejects(set(selected), { code: 'TUTORIAL_PAPER_UNAVAILABLE' });
+  await set({ templateId: 'builtin' });
+  assert.equal(engine.getProject().settings.tutorial, undefined);
 });
 test('project setting is atomic, supports old projects and keeps only current layouts valid', async () => {
   const engine = new EditorEngine();

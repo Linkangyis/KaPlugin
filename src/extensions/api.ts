@@ -7,9 +7,14 @@ import Ajv from 'ajv';
 import {
   resolveParameters,
   tutorialParameterSchema,
+  tutorialPapersSchema,
+  type TutorialPaper,
   type TutorialParameter,
 } from '../core/tutorial-settings';
 export const EXT_API_VERSION = '1.4.0';
+const validPapers = new Ajv({ strict: false, strictNumbers: true, ownProperties: true }).compile<
+  TutorialPaper[]
+>(tutorialPapersSchema);
 const validTutorialParameters = new Ajv({ strict: false, ownProperties: true }).compile({
   type: 'array',
   items: tutorialParameterSchema,
@@ -207,8 +212,7 @@ export type Kind = (typeof contributions)[number];
 export interface Item {
   parameters?: TutorialParameter[];
   settingsView?: string;
-  paper?: 'A3' | 'A4';
-  orientation?: 'portrait' | 'landscape';
+  papers?: TutorialPaper[];
   id?: string;
   title?: string;
   command?: string;
@@ -452,10 +456,14 @@ export function validateManifest(m: Manifest) {
       }
       if (name === 'tutorialTemplates') {
         if (
-          (i.paper !== undefined && !['A3', 'A4'].includes(i.paper)) ||
-          (i.orientation !== undefined && !['portrait', 'landscape'].includes(i.orientation))
+          !validPapers(i.papers) ||
+          new Set(i.papers.map((p) => p.id)).size !== i.papers.length ||
+          i.papers.some((p) => !safeKey(p.id)) ||
+          Object.keys(i).some(
+            (key) => !['id', 'title', 'description', 'parameters', 'papers', 'settingsView'].includes(key),
+          )
         ) {
-          throw error('说明书纸张或方向无效');
+          throw error('说明书模板需声明 papers，纸张 ID 不能重复，宽高须为正毫米数。');
         }
         if (
           !m.main ||
@@ -711,7 +719,7 @@ export const EXT_TOOLS = [
   }),
   tool(
     'tutorial_templates',
-    '列出内置和扩展说明书模板、工程当前选择、参数定义与可用状态。将完整 ID 和参数交给 kap_settings_update 的 changes.tutorial。',
+    '列出说明书模板、参数、各自支持的 papers 与当前纸张。用 kap_settings_update 的 changes.tutorial 提交 templateId、paperId 及参数。',
     { includeUnavailable },
   ),
   tool('import_formats', '查询内置及扩展导入格式。使用 kap_project_open 传入本地文件路径，按后缀分派。', {

@@ -48,6 +48,8 @@ export function committed(reg: Registry, before: Project, after: Project, operat
     send('onDidChangeTutorialTemplate', {
       templateId: after.settings.tutorial?.templateId ?? 'builtin',
       previousTemplateId: before.settings.tutorial?.templateId ?? 'builtin',
+      paperId: after.settings.tutorial?.paperId,
+      previousPaperId: before.settings.tutorial?.paperId,
     });
   }
   for (const key of Object.keys(properties) as (keyof typeof properties)[]) {

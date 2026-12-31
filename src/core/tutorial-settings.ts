@@ -3,8 +3,22 @@ import { EditorError } from './types';
 /** The saved reference never contains code or requires the plugin just to open a project. */
 export const DEFAULT_TUTORIAL = 'builtin';
 export type TutorialValue = string | number | boolean;
+export interface TutorialPaper {
+  /** Stable within this template. Width and height already include orientation. */
+  id: string;
+  title: string;
+  widthMm: number;
+  heightMm: number;
+}
+export const defaultTutorialPapers: TutorialPaper[] = [
+  { id: 'a3', title: 'A3 竖版', widthMm: 297, heightMm: 420 },
+  { id: 'a4', title: 'A4 竖版', widthMm: 210, heightMm: 297 },
+  { id: 'a4-wide', title: 'A4 横版', widthMm: 297, heightMm: 210 },
+];
 export interface TutorialSettings {
   templateId: string;
+  /** One of the selected template's paper IDs. Omit to use its first entry. */
+  paperId?: string;
   parameters?: Record<string, TutorialValue>;
 }
 export interface TutorialParameter {
@@ -19,6 +33,31 @@ export interface TutorialParameter {
 }
 const parameterID = '^[A-Za-z][A-Za-z0-9_.-]{0,80}$';
 const scalar = { anyOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }] };
+const mm = { type: 'number', exclusiveMinimum: 0 };
+export const tutorialPapersSchema = {
+  type: 'array',
+  minItems: 1,
+  uniqueItems: true,
+  description: '模板支持的成品纸张。第一项为默认规格，宽高以毫米计，顺序包含方向。',
+  items: {
+    type: 'object',
+    required: ['id', 'title', 'widthMm', 'heightMm'],
+    additionalProperties: false,
+    properties: {
+      id: { type: 'string', pattern: parameterID },
+      title: { type: 'string', pattern: '\\S' },
+      widthMm: mm,
+      heightMm: mm,
+    },
+  },
+};
+export function isDefaultTutorial(value: TutorialSettings) {
+  return (
+    value.templateId === DEFAULT_TUTORIAL &&
+    (value.paperId === undefined || value.paperId === defaultTutorialPapers[0].id) &&
+    !Object.keys(value.parameters ?? {}).length
+  );
+}
 export const tutorialSettingsSchema = {
   type: 'object',
   additionalProperties: false,
@@ -28,6 +67,11 @@ export const tutorialSettingsSchema = {
       type: 'string',
       pattern: '^(builtin|[a-z][a-z0-9-]{0,30}\\.[a-z][a-z0-9-]{0,30}:[A-Za-z][A-Za-z0-9_.-]{0,80})$',
       description: 'builtin 或 kap_tutorial_templates 返回的完整 ID。',
+    },
+    paperId: {
+      type: 'string',
+      pattern: parameterID,
+      description: '仅限所选模板的 papers[].id，省略使用该模板第一项。纸张尺寸由模板定义。',
     },
     parameters: {
       type: 'object',

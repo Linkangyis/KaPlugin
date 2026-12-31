@@ -17,9 +17,12 @@
         "id": "handbook",
         "title": "纸构手册",
         "description": "复古双色印刷风格，带章节跳转、零件索引和装配特写。",
-        "paper": "A4",
+        "papers":[
+          {"id":"a4","title":"A4 竖版","widthMm":210,"heightMm":297},
+          {"id":"square","title":"方形手册","widthMm":180,"heightMm":180},
+          {"id":"wide","title":"横向折页","widthMm":240,"heightMm":160}
+        ],
         "settingsView": "palette",
-        "orientation": "portrait",
         "parameters": [
           { "id": "cover", "type": "text", "title": "封面标题", "default": "", "description": "留空使用工程名称。" },
           { "id": "accent", "type": "color", "title": "主题色", "default": "#b94729" },

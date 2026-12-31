@@ -2,7 +2,7 @@
 
 ## 说明书模板
 
-[说明书模板开发](tutorial-templates.md) 介绍工程选择、模板参数、独立配色窗、真实装配特写和 PDF / HTML 绘制。[纸构手册示例](../../examples/extensions/fieldguide) 可以用发行版内的 CLI 单独打包。
+[说明书模板开发](tutorial-templates.md) 介绍工程选择、清单纸张列表、自定义毫米宽高、模板参数、独立配色窗、真实装配特写和 PDF / HTML 绘制。[纸构手册示例](../../examples/extensions/fieldguide) 可以用发行版内的 CLI 单独打包。
 
 ## EXT 1.3 · 应用内插件
 

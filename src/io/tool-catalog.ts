@@ -220,7 +220,7 @@ export const IO_TOOLS: ToolDefinition[] = [
   ),
   tool(
     'kap_preview_tutorial',
-    '按工程模板预览指定页，返回 PNG 和总页数，页码从 1 开始。可用 tutorial 试排，既不写文件也不更改工程。',
+    '按工程模板预览指定页，返回 PNG、实际毫米宽高、预览 DPI 和总页数，页码从 1 开始。可用 tutorial 试排，既不写文件也不更改工程。',
     {
       ...project,
       tutorial: tutorialSettingsSchema,
@@ -232,7 +232,7 @@ export const IO_TOOLS: ToolDefinition[] = [
   ),
   tool(
     'kap_export_tutorial',
-    '按工程模板导出离线 HTML 或 PDF 说明书。可用 tutorial 临时覆盖，不影响工程。先用 kap_tutorial_templates 查参数。',
+    '按工程模板导出离线 HTML 或 PDF 说明书。可用 tutorial 临时覆盖模板、纸张与参数，不影响工程。先用 kap_tutorial_templates 查参数。',
     {
       ...project,
       ...file,

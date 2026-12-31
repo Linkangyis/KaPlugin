@@ -1,3 +1,4 @@
+import { isDefaultTutorial } from './tutorial-settings';
 import { projectionTask } from '../projection/compute';
 import { applyProjection } from '../projection/plan';
 import { findLink } from '../projection/links';
@@ -189,7 +190,7 @@ export class EditorEngine {
   private savedRevisions = new Map<string, number>();
   private readonly receipts = new TransactionReceipts();
   private queue: Promise<unknown> = Promise.resolve();
-  validateTutorial?: (value: import('./tutorial-settings').TutorialSettings) => void;
+  validateTutorial?: (value: import('./tutorial-settings').TutorialSettings) => string | void;
   beforeCommit?: (draft: Project, commands: string[]) => Promise<void> | undefined;
   onCommitted?: (
     before: Project,
@@ -1189,12 +1190,15 @@ export class EditorEngine {
       return { project };
     }
     if (name === 'kap_settings_update') {
-      if (args.changes.tutorial) {
-        this.validateTutorial?.(args.changes.tutorial);
-      }
+      const guide = args.changes.tutorial;
+      const paperId = guide && this.validateTutorial?.(guide);
       Object.assign(project.settings, args.changes);
-      if (args.changes.tutorial?.templateId === 'builtin') {
-        delete project.settings.tutorial;
+      if (guide) {
+        if (isDefaultTutorial(guide)) {
+          delete project.settings.tutorial;
+        } else if (paperId) {
+          project.settings.tutorial = { ...guide, paperId };
+        }
       }
       return { settings: project.settings };
     }
